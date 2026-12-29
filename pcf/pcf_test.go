@@ -164,6 +164,8 @@ func TestShanghaiXMLFieldPresence(t *testing.T) {
 	}{
 		{"可选头字段自闭合", shXML, "<PreCashComponent>0</PreCashComponent>", "<PreCashComponent/>", "PreCashComponent", 0},
 		{"可选头字段仅空白", shXML, "230000.00", " &#9; ", "NAVperCU", 0},
+		{"头部空扩展", shXML, "<ComponentList>", "<PrivateExtension/><ComponentList>", "field", 0},
+		{"成分空扩展", shXML, "<TestOnly>", "<PrivateExtension> </PrivateExtension><TestOnly>", "field", 2},
 		{"未启用头字段填零", shXML, "<ComponentList>", "<RTGSFlag>0</RTGSFlag><ComponentList>", "RTGSFlag", 0},
 		{"未启用成分字段", shXML, "<TestOnly>", "<BuyorSelltoOpen>1</BuyorSelltoOpen><TestOnly>", "BuyorSelltoOpen", 2},
 		{"实物允许替代但留空金额", shXML, "<Quantity>200", "<SubstitutionCashAmount/><Quantity>200", "SubstitutionCashAmount", 1},
@@ -179,6 +181,12 @@ func TestShanghaiXMLFieldPresence(t *testing.T) {
 			if !errors.Is(err, model.ErrData) || !errors.As(err, &at) || at.Field != tc.field ||
 				at.Line != line || at.Component != tc.component || len(b.Components) != 0 {
 				t.Fatalf("应拒绝整份篮子并定位到第 %d 行 %s，实际 %v", line, tc.field, err)
+			}
+			if tc.field == "field" {
+				data, err := json.Marshal(at)
+				if err != nil || strings.Contains(fmt.Sprintf("%v %#v %s", at, at, data), "PrivateExtension") {
+					t.Fatal("诊断不得包含扩展标签名")
+				}
 			}
 		})
 	}

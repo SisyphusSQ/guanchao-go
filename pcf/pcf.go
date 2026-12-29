@@ -113,7 +113,7 @@ type Component struct {
 }
 
 // Error 定位文件错误。行号和成分序号从 1 开始，0 表示无对应位置。
-// Field 使用原字段别名或固定的结构标签。诊断字符串不包含文件内容。
+// Field 使用已知字段别名或固定的结构标签。诊断字符串不包含扩展标签名或字段值。
 type Error struct {
 	Kind            model.ErrorKind
 	Line, Component int

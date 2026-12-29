@@ -91,7 +91,7 @@ func (s *store) commit(path string, page model.Result[event], next guanchao.Chec
 func run() error {
 	dir, err := os.MkdirTemp("", "guanchao-pages-")
 	if err != nil {
-		return err
+		return errors.New("无法创建分页示例的临时目录")
 	}
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "local.json")
@@ -123,7 +123,7 @@ func run() error {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return errors.New("无法读取已保存的分页记录和续点")
 	}
 	var recovered store
 	if err := json.Unmarshal(data, &recovered); err != nil {
