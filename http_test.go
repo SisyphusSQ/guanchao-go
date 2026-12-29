@@ -42,6 +42,11 @@ func registerRead(t *testing.T, c *guanchao.Client, s guanchao.Selection, read f
 
 func runHTTP(t *testing.T, request guanchao.HTTPRequest, opts ...guanchao.Option) (guanchao.HTTPResponse, error) {
 	t.Helper()
+	return runHTTPContext(t, context.Background(), request, opts...)
+}
+
+func runHTTPContext(t *testing.T, ctx context.Context, request guanchao.HTTPRequest, opts ...guanchao.Option) (guanchao.HTTPResponse, error) {
+	t.Helper()
 	c := guanchao.NewClient(opts...)
 	s := guanchao.Selection{Source: "feed", Method: model.MethodOnline}
 	var response guanchao.HTTPResponse
@@ -50,7 +55,7 @@ func runHTTP(t *testing.T, request guanchao.HTTPRequest, opts ...guanchao.Option
 		response, err = guanchao.DoHTTP(ctx, request)
 		return err
 	})
-	_, err := guanchao.Query(context.Background(), c, sampleDaily, s, sampleRequest())
+	_, err := guanchao.Query(ctx, c, sampleDaily, s, sampleRequest())
 	return response, err
 }
 

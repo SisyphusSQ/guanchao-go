@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -21,6 +22,8 @@ type HTTPConfig struct {
 	Credentials      func(context.Context, HTTPRequest) (http.Header, error) `json:"-"`
 	Diagnose         func(HTTPDiagnostic)                                    `json:"-"`
 	MaxResponseBytes int64                                                   `json:"-"`
+	Policy           HTTPPolicy                                              `json:"-"`
+	Clock            HTTPClock                                               `json:"-"`
 }
 
 // String 隐藏目标、传输和认证配置。
@@ -65,6 +68,8 @@ type HTTPStage string
 const (
 	// HTTPPrepare 表示请求或目标配置校验失败。
 	HTTPPrepare HTTPStage = "prepare"
+	// HTTPWait 表示并发排队、来源限速或重试退避未完成。
+	HTTPWait HTTPStage = "wait"
 	// HTTPMissingCredentials 表示需要认证但未配置凭据。
 	HTTPMissingCredentials HTTPStage = "missing_credentials"
 	// HTTPCredentials 表示获取或校验认证头失败。
@@ -79,17 +84,34 @@ const (
 	HTTPComplete HTTPStage = "complete"
 )
 
-// HTTPDiagnostic 是可选诊断回调收到的安全摘要。成功时 Kind 为空。
+// HTTPBudget 指明阻止下一次尝试的预算。空值表示未耗尽预算。
+type HTTPBudget string
+
+const (
+	// HTTPAttemptBudget 表示已用完允许的尝试次数。
+	HTTPAttemptBudget HTTPBudget = "attempts"
+	// HTTPTimeBudget 表示已经截止，或者下一次允许发送的时刻不早于截止时间。
+	HTTPTimeBudget HTTPBudget = "deadline"
+)
+
+// HTTPDiagnostic 是一次 DoHTTP 的最终安全摘要。成功时 Kind 为空。
+// Attempts 只计实际调用 RoundTrip 的次数。Retryable 表示故障暂时且读取可重复，
+// 不代表本次仍有预算。RetryAfter 是建议至少等待的时长。
 type HTTPDiagnostic struct {
 	Source     string          `json:"source"`
 	Stage      HTTPStage       `json:"stage"`
 	StatusCode int             `json:"status_code,omitempty"`
 	Kind       model.ErrorKind `json:"kind,omitempty"`
+	Attempts   int             `json:"attempts"`
+	Retryable  bool            `json:"retryable,omitempty"`
+	RetryAfter time.Duration   `json:"retry_after_ns,omitempty"`
+	Exhausted  HTTPBudget      `json:"exhausted,omitempty"`
 }
 
 // String 以安全字段显示摘要，避免将空分类格式化为无效错误。
 func (d HTTPDiagnostic) String() string {
-	return fmt.Sprintf("http(source=%s, stage=%s, status=%d, kind=%s)", d.Source, d.Stage, d.StatusCode, string(d.Kind))
+	return fmt.Sprintf("http(source=%s, stage=%s, status=%d, kind=%s, attempts=%d, retryable=%t, retry_after=%s, exhausted=%s)",
+		d.Source, d.Stage, d.StatusCode, string(d.Kind), d.Attempts, d.Retryable, d.RetryAfter, d.Exhausted)
 }
 
 // HTTPError 可由 errors.As 提取，携带一次失败的阶段和状态，不保存上游原始错误。
@@ -100,7 +122,8 @@ func (e HTTPError) Error() string { return e.String() }
 
 type httpTarget struct {
 	HTTPConfig
-	host string
+	host  string
+	limit httpLimit
 }
 
 // WithHTTP 将一个来源绑定到一个显式注入的单跳传输。相同来源重复配置会拒绝请求。
@@ -119,6 +142,9 @@ func WithHTTP(config HTTPConfig) Option {
 		origin, err := url.Parse(config.Origin)
 		if err != nil || nilImplementation(config.Transport) || origin.Scheme != "https" || origin.Hostname() == "" || origin.User != nil ||
 			(origin.Path != "" && origin.Path != "/") || strings.ContainsAny(config.Origin, "?#") {
+			return
+		}
+		if !target.configurePolicy() {
 			return
 		}
 		target.host = origin.Host
@@ -165,15 +191,12 @@ func DoHTTP(ctx context.Context, request HTTPRequest) (HTTPResponse, error) {
 	if target == nil {
 		return HTTPResponse{}, model.ErrUnsupported
 	}
-	response, stage, err := target.attempt(ctx, request)
-	event := HTTPDiagnostic{Source: target.Source, Stage: stage, StatusCode: response.StatusCode}
-	if err != nil {
-		kind, cause := classifyHTTP(ctx, stage, response.StatusCode, err)
-		event.Kind = kind
-		err = model.NewError(kind, errors.Join(&HTTPError{event}, cause))
-	}
+	response, event, cause := target.execute(ctx, request)
 	if target.Diagnose != nil {
 		target.Diagnose(event)
 	}
-	return response, err
+	if event.Kind != "" {
+		return response, model.NewError(event.Kind, errors.Join(&HTTPError{event}, cause))
+	}
+	return response, nil
 }
