@@ -2,7 +2,7 @@
 
 先查 [用户任务表](tasks.csv) 的 `goal` 和 `scope`，再按 `id` 查 [参考入口表](references.csv) 的 `task` 和 `related`。反向查找时从入口的 `task` 找到唯一主责卡和验收条件。两个 CSV 都是 UTF-8，首行为列名，多值字段用 `|` 分隔。
 
-[跨领域验收记录](../acceptance.md)按执行卡列出开发提交 `dbb7381` 的核对结果和未通过原因。本次将 143 个非归档条目的版本证据统一指向该提交。可从[原任务表](https://github.com/SisyphusSQ/guanchao-go/blob/dbb7381e35609c9239a75506d9ebfb099e357fb6/docs/capabilities/tasks.csv)追溯较早记录。以后修改某一项时，按实际验证范围更新对应行，不把本次记录用于未经核对的新版本。
+[跨领域验收记录](../acceptance.md)分别列出[基线任务表](https://github.com/SisyphusSQ/guanchao-go/blob/c6d5e17ffedfb4614703c15e086a3a5aa2fee5f9/docs/capabilities/tasks.csv)的开发验证及后续补验。读取 `version` 和 `evidence` 时，按每一行的提交、用途和样本区间判断。基线结果不自动覆盖后续修订。
 
 **按路径核对支持范围。** `supported=yes` 的具体范围见任务表的 `scope` 列。公共类型使用合成输入验证，构建结果区分原生执行与交叉编译。任何工程能力通过都不能作为金融数据真实验收的证据。
 
@@ -12,12 +12,12 @@
 
 对资料与文件类能力，表内 `approved` 仅适用于 `scope` 列列明的自备输入和用途。验证使用自建样本或获准的单项核对，详见各行证据。SDK 不附完整名录、行情、公告或交易日表。该状态不批准任何供应商接口，也不打开内置准入清单中的待核路径。
 
-- [深市交易日历导入](../szse.md)的文件用途有条件获准，实际原件尚未核验。`file.calendar` 的 `verification=blocked` 与 `supported=no` 均保留。
-- [通达信文件](../tdx.md)和 [Longbridge 日线](../longbridge.md)均在准入时停止。[逐字段对账示例](../reconciliation.md)的合成通过只覆盖算法。
+- [深市交易日历](../szse.md)限合法自备的个人非商业核对。正式休市通知须配合独立的月交易日数才能核齐示例月份，事后确认日期不能倒填。网页日历 JSON 未核。
+- [通达信文件](../tdx.md)和 [Longbridge 日线](../longbridge.md)均在准入时停止。[逐字段对账](../reconciliation.md)已核深市 2024 年 1 月的 22 个开市日。双源实查仍需同股、同窗的获权文件和账号。
 - [公司行为](../actions.md)、[财报与指标](../earnings.md)和[基金组合](../fund-holdings.md)要求调用方提供可用的结构化资料。部分披露、不确定时点和计算失败的处理随各份证据列明。
-- [原生周月线和分钟线](../stock-bars.md)待核成对真实样本。本地聚合按调用方给定的交易日历独立验证。[盘口、逐笔和分笔](../stock-intraday.md)仍缺获权双侧盘口、来源序号与匹配日线。
+- [周月线和分钟线](../stock-bars.md)的沪深北原生数据待核。台股个别周月示例与日线复算存在量额差异。[盘口和逐笔](../stock-intraday.md)已核沪市五档与科创板盘后固定价格交易。原生分笔另需获权实样。
 - [股本与解禁](../shares.md)、[复权](../adjustments.md)与[估值](../valuation.md)保留不同的日期。参见[历史回放](../historical-replay.md)中可核对的单项与时点缺口。
-- [指数目录](../index-series.md)支持自有结构化输入。不能从个别收盘点位推断其余量价字段和股本口径。[ETF 清单](../pcf.md)尚缺获权的实际申赎文件。
+- [指数目录、日线与估值](../index-series.md)限已获权的离线输入。按指数类型和统计范围核实四价、量额及独立估值截面。[ETF 申赎清单](../pcf.md)已核沪深三份 XML 的头部和成分，仍缺禁止现金替代的真实行。
 - [龙虎榜](../flow-seats.md)、[大宗交易](../flow-blocks.md)和[两融](../flow-margin.md)按自有披露范围抽查。选列、遗漏品种及单场所数据不代表全市场。按[基金排行](../fund-nav.md)和[ETF 折溢价](../etf.md)核对时还需同份额、同币种和完整的比较窗口。
 - [统计局 PMI](../macro.md)只接受符合 s19 用途的本局资料。其他[信贷与货币表](../credit.md)、[经济事件](../macro-calendar.md)及[夜盘](../contracts.md)使用自有输入。获准处理某一类资料不改变另一产品的准入状态。
 - [公告索引](../disclosure.md)、[互动与调研](../interaction.md)默认只读元数据。自有文字仅在确认授权后使用专用入口。[股东持仓](../flow-holders.md)以同口径名单和稳定主体为比较条件。
