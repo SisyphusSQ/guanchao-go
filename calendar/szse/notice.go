@@ -86,7 +86,7 @@ func bodyText(b []byte) (string, error) {
 var (
 	heading = regexp.MustCompile(`关于([0-9]{4})年(部分节假日|中秋节、国庆节)休市安排的通知时间：([0-9]{4}-[0-9]{2}-[0-9]{2})`)
 	holiday = regexp.MustCompile(`^（[一二三四五六七]）(元旦|春节|清明节|劳动节|端午节|中秋节|国庆节)：`)
-	civil   = regexp.MustCompile(`([0-9]{1,2})月([0-9]{1,2})日（(?:星期|周)([日一二三四五六])）`)
+	civil   = regexp.MustCompile(`(?:([0-9]{4})年)?([0-9]{1,2})月([0-9]{1,2})日（(?:星期|周)([日一二三四五六])）`)
 )
 
 func (r *Result) notice(index int, b []byte, dates model.DateRange, published model.Date) error {
@@ -140,13 +140,27 @@ func (r *Result) clause(base Row, dates model.DateRange, year, text string) erro
 		base.Reason = label[1]
 		text = strings.TrimPrefix(text, label[0])
 	}
+	matches := civil.FindAllStringSubmatch(text, 4)
 	var ds []model.Date
-	for _, parts := range civil.FindAllStringSubmatch(text, 4) {
-		month, _ := strconv.Atoi(parts[1])
-		day, _ := strconv.Atoi(parts[2])
-		d := fmt.Sprintf("%s-%02d-%02d", year, month, day)
+	for i, parts := range matches {
+		y := parts[1]
+		if y == "" {
+			y = year
+		}
+		month, _ := strconv.Atoi(parts[2])
+		day, _ := strconv.Atoi(parts[3])
+		if y != year {
+			// 元旦休市可从上年十二月开始。两端都须明示年份，不能靠月份倒序推年。
+			target, _ := strconv.Atoi(year)
+			start, _ := strconv.Atoi(y)
+			if base.Reason != "元旦" || i != 0 || start < 1 || start != target-1 || month != 12 ||
+				len(matches) != 3 || matches[1][1] != year || (matches[1][2] != "1" && matches[1][2] != "01") {
+				return model.ErrInvalidTime
+			}
+		}
+		d := fmt.Sprintf("%s-%02d-%02d", y, month, day)
 		when, err := time.Parse(time.DateOnly, d)
-		if err != nil || string([]rune("日一二三四五六")[when.Weekday()]) != parts[3] {
+		if err != nil || string([]rune("日一二三四五六")[when.Weekday()]) != parts[4] {
 			return model.ErrInvalidTime
 		}
 		ds = append(ds, model.Date(d))
