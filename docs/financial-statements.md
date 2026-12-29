@@ -36,6 +36,8 @@
 
 保险已赚保费、银行净利息收入等行业专属项目没有通用映射。保留专属原行和 `Mapping` 的来源解释，不能直接并入营业收入。没有证据时不要通过更名把不相容的项目归并。
 
+需要按会计期间推导数值时，参见[单季、累计和滚动计算](periods.md)。
+
 ## 可核对的公开样本
 
 会计期间和现金流列示可对照财政部[中期财务报告准则](https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46249.htm)和[现金流量表准则](https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46250.htm)。
