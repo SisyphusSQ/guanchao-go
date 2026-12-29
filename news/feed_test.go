@@ -1,0 +1,168 @@
+package news_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/news"
+	"github.com/SisyphusSQ/guanchao-go/security"
+)
+
+func directory(t *testing.T, other security.ID) *security.Directory {
+	t.Helper()
+	scope := security.Scope{Market: "CN", Venue: "XSHE", Asset: model.AssetStock}
+	rows := []security.Entry{}
+	for code, id := range map[string]security.ID{"001A": "A", "001B": other} {
+		rows = append(rows, security.Entry{ID: id, Instrument: model.InstrumentID{Market: "CN", Venue: scope.Venue, Asset: scope.Asset, Code: code}})
+	}
+	d, err := security.NewDirectory("own-dir", []security.Snapshot{{
+		Scope: scope, Dates: model.DateRange{Start: "2025-07-01", End: "2025-07-03"}, Published: model.Publication{Day: "2025-06-01", Zone: "Asia/Shanghai"}, Complete: true, Entries: rows,
+	}}, scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func TestStockLinksAndPendingPage(t *testing.T) {
+	ctx := context.Background()
+	a, b := article("A", "02T00:00:00"), article("B", "01T23:59:59")
+	a.Links = []news.Link{{Instrument: model.InstrumentID{Market: "CN", Venue: "XSHE", Asset: "stock", Code: "001A"}, Day: "2025-07-02"}}
+	b.Links = []news.Link{{Instrument: model.InstrumentID{Market: "CN", Venue: "XSHE", Asset: "stock", Code: "001B"}, Day: "2025-07-01"}}
+	s := archive(a, b)
+	s.Feed.Kind = news.Stock
+	idx := read(t, directory(t, "B"), s)
+	q := request(s)
+	q.Security = "B"
+	out, err := guanchao.Query(ctx, client(t, idx), news.StockEndpoint(), selection, q)
+	if err != nil || len(out.Records) != 1 || out.Records[0].Value.Origin.ID != b.Origin.ID {
+		t.Fatal(out, err)
+	}
+	out.Records[0].Value.Links[0].Day = "2025-07-02"
+	q.Security = ""
+	first, err := idx.Changes(ctx, q, news.Checkpoint{})
+	if err != nil || !first.More {
+		t.Fatal(first, err)
+	}
+	if _, err = read(t, directory(t, "new-id"), s).Changes(ctx, q, first.Checkpoint); !errors.Is(err, guanchao.ErrSnapshotChanged) {
+		t.Fatal(err)
+	}
+	last, err := idx.Changes(ctx, q, first.Checkpoint)
+	if err != nil || last.More || last.Result.Records[0].Value.Links[0].Day != b.Links[0].Day {
+		t.Fatal(last, err)
+	}
+}
+
+func TestBroadcastAndPublication(t *testing.T) {
+	ctx := context.Background()
+	e := article("show", "02T00:00:00")
+	e.BroadcastDay = "2025-07-01"
+	e.Origin.Published = model.Publication{Day: "2025-07-02", Zone: "Asia/Shanghai"}
+	a := archive(e)
+	a.Feed.Kind = news.Program
+	q := request(a)
+	q.BroadcastDates = &model.DateRange{Start: e.BroadcastDay, End: e.BroadcastDay}
+	idx := read(t, nil, a)
+	q.AsOf = instant("02T20:00:00").Time()
+	out, err := idx.Lookup(ctx, q)
+	if !errors.Is(err, model.ErrTimeUncertain) || out.Empty() || len(out.Records) != 0 {
+		t.Fatal(out, err)
+	}
+	q.AsOf = q.Times.End
+	out, err = guanchao.Query(ctx, client(t, idx), news.ProgramEndpoint(), selection, q)
+	if err != nil || len(out.Records) != 1 || out.Records[0].Value.BroadcastDay == out.Records[0].Value.Origin.Published.Day {
+		t.Fatal(out, err)
+	}
+	q.Times.Start = instant("02T07:00:00").Time()
+	if _, err = idx.Lookup(ctx, q); !errors.Is(err, model.ErrTimeUncertain) {
+		t.Fatal(err)
+	}
+}
+
+func TestEmptyDeniedAndInterrupted(t *testing.T) {
+	ctx := context.Background()
+	empty := archive([]news.Entry{}...)
+	q := request(empty)
+	out, err := read(t, nil, empty).Lookup(ctx, q)
+	if err != nil || !out.Empty() {
+		t.Fatal(out, err)
+	}
+	for _, tc := range []struct {
+		status news.Status
+		cause  error
+	}{
+		{news.Denied, model.ErrUnauthorized}, {news.Interrupted, model.ErrTransport}, {news.Truncated, guanchao.ErrTruncated},
+	} {
+		a := empty
+		a.Status = tc.status
+		out, err = read(t, nil, a).Lookup(ctx, q)
+		if !errors.Is(err, tc.cause) || out.Empty() {
+			t.Fatal(tc, out, err)
+		}
+	}
+	q.Feed.Language = "en"
+	out, err = read(t, nil, empty).Lookup(ctx, q)
+	if !errors.Is(err, model.ErrNotCovered) || out.Empty() {
+		t.Fatal(out, err)
+	}
+}
+
+func TestDuplicatePagesAndInterruption(t *testing.T) {
+	x, y := article("x", "01T02:00:00"), article("y", "02T02:00:00")
+	a, b := archive(x), archive(x, y)
+	total := 3
+	b.Total = &total
+	ctx := context.Background()
+	idx := read(t, nil, a, b)
+	q := request(a)
+	c := client(t, idx)
+	p, err := guanchao.QueryPage(ctx, c, news.FlashEndpoint(), selection, q, "")
+	if err != nil || p.Next == "" || *p.Info.Total != 2 {
+		t.Fatal(p, err)
+	}
+	out, err := guanchao.Query(ctx, c, news.FlashEndpoint(), selection, q)
+	if !errors.Is(err, guanchao.ErrTruncated) || len(out.Records) != 2 {
+		t.Fatal(out, err)
+	}
+	mutated := q
+	mutated.Feed.Channel = "换栏目"
+	if _, err = guanchao.QueryPage(ctx, c, news.FlashEndpoint(), selection, mutated, p.Next); !errors.Is(err, guanchao.ErrCursor) {
+		t.Fatal(err)
+	}
+}
+
+func TestUnknownFieldsAndHistory(t *testing.T) {
+	for _, raw := range []string{`[{"Rows":[{"Transcript":"private"}]}]`, `[{"Rows":[{"Body":"private"}]}]`, `[{"Rows":[{"Title":"private","title":"other"}]}]`} {
+		if _, err := news.Read("own", strings.NewReader(raw), nil); !errors.Is(err, model.ErrParse) || strings.Contains(err.Error(), "private") {
+			t.Fatal(err)
+		}
+	}
+	a, b := article("a", "01T09:00:00"), article("b", "01T09:00:00")
+	a.Action, a.Previous = news.Correction, b.Origin.ID
+	b.Action, b.Previous = news.Correction, a.Origin.ID
+	raw, err := json.Marshal([]news.Archive{archive(a, b)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = news.Read("own", bytes.NewReader(raw), nil); !errors.Is(err, model.ErrData) {
+		t.Fatal("循环引用", err)
+	}
+}
+
+func TestUnknownTimeInEachWindow(t *testing.T) {
+	x := article("x", "01T10:00:00")
+	x.Origin.Published = model.Publication{}
+	a, b := archive(x), archive(x, x)
+	a.Times.End = instant("02T00:00:00").Time()
+	b.Times.Start = a.Times.End
+	r, err := read(t, nil, a, b).Lookup(context.Background(), request(b))
+	if !errors.Is(err, model.ErrTimeUncertain) || r.Empty() || len(r.Records) > 0 {
+		t.Fatal(r, err)
+	}
+}
