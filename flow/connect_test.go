@@ -168,3 +168,53 @@ func TestConnectQuarterAndHoldingChange(t *testing.T) {
 		t.Fatal("错误通道证券")
 	}
 }
+
+func TestConnectMissingValue(t *testing.T) {
+	d := model.Date("2024-08-19")
+	for _, tc := range []struct {
+		name, raw  string
+		missing    model.MissingKind
+		sufficient bool
+	}{
+		{name: "空值", missing: model.MissingEmpty},
+		{name: "占位符", raw: "--", missing: model.MissingPlaceholder},
+		{name: "真实零", raw: "0"},
+		{name: "额度充足", sufficient: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			row := flow.ConnectInput{
+				ConnectSeries: flow.ConnectSeries{Channel: flow.ShenzhenNorth, Frequency: flow.Snapshot, Field: flow.ConnectQuota, Kind: flow.Official},
+				Point:         flow.FlowPoint{Date: d, At: time.Date(2024, 8, 19, 2, 0, 0, 0, time.UTC)}, Evidence: publicDay(d), QuotaSufficient: tc.sufficient,
+			}
+			if !tc.sufficient {
+				row.Value = value(t, tc.raw, model.UnitTenThousand, model.CurrencyCNY)
+			}
+			q := connectQuery(row)
+			q.Expected = []flow.FlowPoint{row.Point}
+			r, err := flow.QueryConnect(context.Background(), connectClient(t, row), flowSelection, q)
+			if len(r.Result.Records) != 1 {
+				t.Fatal("缺失的原始记录不能被丢弃")
+			}
+			got := r.Result.Records[0].Value
+			if tc.missing != "" {
+				if !errors.Is(err, model.ErrPartial) || !errors.Is(err, model.ErrNotCovered) || len(r.Gaps) != 1 || r.Gaps[0].Point != row.Point {
+					t.Fatalf("缺值未定位到观察点，状态 %s，缺口 %v，错误 %v", r.Result.Completeness, r.Gaps, err)
+				}
+				if got.Raw.Value.Missing != tc.missing || got.Converted.Normalized.Missing != tc.missing || got.Converted.Normalized.Number != nil {
+					t.Fatal("误填零或丢失缺失原因")
+				}
+				return
+			}
+			if err != nil || len(r.Gaps) != 0 || r.Result.Completeness != model.Complete {
+				t.Fatal("真实零或额度状态标为缺报", err)
+			}
+			if tc.sufficient {
+				if !got.Raw.QuotaSufficient || got.Converted != nil {
+					t.Fatal("充足状态不能补金额")
+				}
+			} else if n := got.Converted.Normalized.Number; n == nil || n.Sign() != 0 {
+				t.Fatal("真实零被丢弃")
+			}
+		})
+	}
+}

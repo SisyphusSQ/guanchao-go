@@ -96,6 +96,12 @@ func QueryConnect(ctx context.Context, c *guanchao.Client, sel guanchao.Selectio
 	if err := readObservations(ctx, c, sel, ConnectEndpoint(), "flow.connect", q.ConnectRequest, q.AsOf, &out.Observations, q.normalize); err != nil {
 		return out, err
 	}
+	// 有披露行不等于有数值。成交笔数和仅有额度状态的行没有换算项。
+	for _, record := range out.Result.Records {
+		if v := record.Value; v.Converted != nil && v.Converted.Normalized.Number == nil {
+			out.gap(v.Raw.Point, model.ErrNotCovered)
+		}
+	}
 	known := out.knownPoints(func(v ConnectRow) FlowPoint { return v.Raw.Point })
 	for p := range expected {
 		reason := error(model.ErrNotCovered)

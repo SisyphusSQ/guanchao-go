@@ -54,6 +54,8 @@ go run ./examples/flow
 - `ConnectHolding` 按股或基金份额归一。北向季末持仓用 `Quarterly`。提供 `NorthCalendar` 时必须是对应通道的交易日历，用于排除早于下一季第 5 个通道交易日的错误发布日期。没有日历时只排除不足 5 个自然日的明显矛盾，不能据此确定第 5 个交易日。程序不会从日历生成发布时间。`ConnectHoldingChange` 仅供另有依据的独立观测或估算，须保留 `Previous` 比较日。不能据持仓差、结算日、额度或成交总额推算北向实时净买入。
 - 用 `ConnectQuery.Expected` 提供该通道、字段与频率的预期统计点。以真实通道安排为准，不能拿 A 股或港股日历单独替代。单个日、月、季或年末查询默认检查该点。多日和盘中查询未声明预期点时，`ScheduleKnown=false`，仅列实际收录记录。`ErrConnectField` 表示本实现核对的公开机制不提供该字段或频率，`ErrFlowPending` 表示尚未公布，预期观察点缺报或整条通道无数据匹配 `model.ErrNotCovered`。部分覆盖匹配 `model.ErrPartial`，仍可查可见点。金额或笔数为零须有明确数值。
 
+当某个观察点有记录但数值为空或来源占位符时，`QueryConnect` 在 `Records` 保留原行及 `MissingEmpty` 或 `MissingPlaceholder`，同时在 `Gaps` 标出该点。结果匹配 `model.ErrPartial` 和 `model.ErrNotCovered`。明确的零金额、零笔数和只披露额度充足的合法状态不记作缺口。
+
 ## 验证边界
 
 独立消费模块对公开材料中的个别事实人工核对。可知日期取所用报道的发布日期，不外推交易所或供应商原始发布时间。未保留原表或接入行情接口。
