@@ -29,7 +29,7 @@
 | 候选 | 范围、未复权模式与历史 | 身份、价格、频率 | 本次不启用的依据 |
 |---|---|---|---|
 | Tushare Pro | [A 股 daily](https://tushare.pro/document/2?doc_id=27) 为未复权 OHLC，停牌无行，量为手、额为千元，盘后另列。[权限表](https://tushare.pro/document/1?doc_id=108)列全部历史。 | [HTTP 文档](https://tushare.pro/document/1?doc_id=130)要求个人 token。[积分表](https://tushare.pro/document/1?doc_id=290)的 120 积分试用档为 50 次/分钟、8000 次/日。日线页另列 5000 积分档 500 次/分钟、每次 6000 条。 | [用户协议](https://tushare.pro/document/1?doc_id=409)第五部分第 1 项第 5 款限制未获许可的第三方软件。[付费服务协议](https://tushare.pro/document/1?doc_id=405)另限个人用途。需补足第三方开源客户端接入许可和样本核对范围。 |
-| 麦蕊智数 | [沪深历史分时交易](https://www.mairuiapi.com/hsdata)按 `d/n` 取未复权日线，未给日期时为全部历史。提供 OHLC、量、额、停牌标志，需独立核对量额单位和品种实际起点。 | [接入说明](https://www.mairui.club/linkmeans)按证书和套餐区分。接口页列常规档 300 次/分钟，体验或包月 1000、包年 3000、钻石 6000。具体费用和余额依证书确认。 | [服务条款](https://mairui.club/legal)第 1.1 和 2.1 节涉及购买、本人使用、转交接口和转让集成限制。免费证书范围、第三方客户端公开分发及核对用途需单独确认。 |
+| 麦蕊智数 | [沪深历史分时交易](https://www.mairuiapi.com/hsdata)按 `d/n` 取未复权日线，未给日期时为全部历史。提供 OHLC、量、额、停牌标志，需独立核对量额单位和品种实际起点。 | [接入说明](https://www.mairui.club/linkmeans)按证书和套餐区分。接口页列常规档 300 次/分钟，体验或包月 1000、包年 3000、钻石 6000。具体费用和余额依证书确认。 | [官方 Go SDK](https://www.mairuiapi.com/sdk) 的 [MIT 许可](https://github.com/MaiRuiApi/mairui-go/blob/main/LICENSE)支持按许可分发软件。[服务条款](https://mairui.club/legal)第 1.1、2.1 和 6 节另限证书、本人使用、转交接口和集成授权。免费证书范围、独立持证用户通过第三方封装接入及对账用途待核。 |
 | BaoStock | [K 线说明](https://www.baostock.com/mainContent?file=stockKData.md)列沪深历史行情，日线 `adjustflag=3`，量为股、额为元。停牌可返回前收价格和零量额。按证券核对历史起点。 | [官方 API](https://baostock.com/mainContent?file=pythonAPI.md)使用登录会话，普通通道按[访问规则](https://www.baostock.com/blacklist)每日不超 5 万次且不并发。高速通道另计。 | [免责声明](https://www.baostock.com/disclaimer)对网站内容有限制。尚无足以确认可公开提供独立 Go 协议实现、授权留存与使用实样的依据。不能将 Python 客户端或非官方实现视为获准的纯 Go 路径。 |
 
 ## 真实验收步骤与恢复条件
