@@ -7,11 +7,13 @@
 | 字段 | 类型 | 规则 | 示例 |
 | --- | --- | --- | --- |
 | `Market` | `model.Market` | 市场标签，大写字母开头，其后允许大写字母、数字、下划线和连字符 | `model.MarketCN` 对应中国内地 `CN` |
-| `Venue` | `model.Venue` | 交易场所标签，格式同市场。沪、深、北三个已知场所要求市场为 `CN` | `model.VenueXSHG` 上海、`model.VenueXSHE` 深圳、`model.VenueBJSE` 北京 |
+| `Venue` | `model.Venue` | 交易场所标签，格式同市场。沪、深、北及[境内期货和黄金场所](contracts.md)的已知标签要求市场为 `CN` | `model.VenueXSHG` 上海、`model.VenueXSHE` 深圳、`model.VenueBJSE` 北京 |
 | `Asset` | `model.AssetClass` | 资产标签，小写字母开头，其后允许小写字母、数字、下划线和连字符 | `model.AssetStock` 股票、`model.AssetIndex` 指数 |
 | `Code` | `string` | 非空 UTF-8 本地代码，区分大小写，不允许首尾空白、控制字符或表示解码损坏的替代字符 U+FFFD。保留前导零、标点和内部空格 | `000001`、`Ab.C/2:Q` |
 
 前三个标签限 ASCII。构造和解析要求输入使用规范大小写，不自动修正。代码不转整数，不预设市场的代码长度。零值无效。可选证券字段使用 `*model.InstrumentID`，用 `nil` 表示缺失。
+
+期货、期权和贵金属分别使用 `model.AssetFuture`、`model.AssetOption` 和 `model.AssetMetal`。某些合约代码会跨年复用，查询或持久化具体合约时使用 [derivative.Key](contracts.md) 一并保存品种、合约月和合约类型。
 
 ## 编码与比较
 
