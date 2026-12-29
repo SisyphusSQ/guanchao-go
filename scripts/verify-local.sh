@@ -70,7 +70,7 @@ cleanup() {
   rmdir "$tmp"
 }
 trap cleanup EXIT
-cp examples/consumer/main.go "$tmp/"
+cp examples/consumer/main.go go.sum "$tmp/"
 (
   cd "$tmp"
   run_go mod init example.org/consumer
