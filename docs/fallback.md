@@ -50,7 +50,7 @@ selected, err := guanchao.QueryWithFallback(ctx, client, endpoint, primary, requ
 
 ## 核对 12 个参考备用入口
 
-按[参考清单](capabilities/references.csv)的 `row` 96–107 对应原文第 361–372 行。[准入声明](../admission/restrictions.go)版本 `2026-12-29.1` 按完整路径展开为 28 条，其中 6 条待核、22 条暂停。**没有获准调用的内置备用路径。** 以下场景只界定审查和核对范围，不能据此联网或获取文件。
+按[参考清单](capabilities/references.csv)的 `row` 96–107 对应原文第 361–372 行。[准入声明](../admission/restrictions.go)版本 `2026-12-29.2` 按完整路径展开为 28 条，其中 6 条待核、22 条暂停。**没有获准调用的内置备用路径。** 以下场景只界定审查和核对范围，不能据此联网或获取文件。
 
 | 行与入口 | 来源、方式和可能对照的能力 | 口径差异与当前限制 |
 | --- | --- | --- |

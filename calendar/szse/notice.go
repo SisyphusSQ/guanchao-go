@@ -15,17 +15,27 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
-// 只解释 HTML 中的正式通知正文。没有页面执行、外部实体或网络加载。
-// 允许常见 HTML 省略闭合标签，无法分离正文或结构异常时拒绝文件。
-func bodyText(b []byte) (string, error) {
+// script 与 style 是 HTML 原始文本元素，内部的小于号不能交给 XML 分词。
+// 只在读到真实的开始标签后跳过内容，既不执行脚本，也不从脚本生成公告。
+var rawEnd = map[string]*regexp.Regexp{
+	"script": regexp.MustCompile(`(?i)</script[\t\r\n\f ]*>`),
+	"style":  regexp.MustCompile(`(?i)</style[\t\r\n\f ]*>`),
+}
+
+func noticeDecoder(b []byte) *xml.Decoder {
 	d := xml.NewDecoder(bytes.NewReader(b))
 	d.Strict = false
-	d.AutoClose = xml.HTMLAutoClose
 	d.Entity = xml.HTMLEntity
+	return d
+}
+
+func bodyText(b []byte) (string, error) {
+	d := noticeDecoder(b)
 	inBody := false
+	hidden := 0
 	var buf strings.Builder
 	for {
-		tok, err := d.Token()
+		tok, err := d.RawToken()
 		if err == io.EOF {
 			break
 		}
@@ -34,23 +44,41 @@ func bodyText(b []byte) (string, error) {
 		}
 		switch v := tok.(type) {
 		case xml.StartElement:
-			switch strings.ToLower(v.Name.Local) {
-			case "body":
-				inBody = true
-			case "script", "style", "template", "noscript":
-				if err := d.Skip(); err != nil {
+			name := strings.ToLower(v.Name.Local)
+			if closeTag := rawEnd[name]; closeTag != nil {
+				tail := b[d.InputOffset():]
+				end := closeTag.FindIndex(tail)
+				if end == nil {
 					return "", ErrFormat
 				}
+				b = tail[end[1]:]
+				d = noticeDecoder(b)
+				continue
+			}
+			switch name {
+			case "body":
+				inBody = true
+			case "template", "noscript":
+				hidden++
 			}
 		case xml.EndElement:
-			if strings.EqualFold(v.Name.Local, "body") {
+			switch strings.ToLower(v.Name.Local) {
+			case "body":
 				inBody = false
+			case "template", "noscript":
+				if hidden == 0 {
+					return "", ErrFormat
+				}
+				hidden--
 			}
 		case xml.CharData:
-			if inBody {
+			if inBody && hidden == 0 {
 				buf.Write(v)
 			}
 		}
+	}
+	if hidden != 0 {
+		return "", ErrFormat
 	}
 	return strings.Join(strings.FieldsFunc(buf.String(), unicode.IsSpace), ""), nil
 }

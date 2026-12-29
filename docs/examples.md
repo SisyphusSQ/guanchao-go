@@ -119,7 +119,7 @@
 
 | 命令 | 预期与边界 |
 | --- | --- |
-| [`go run ./examples/szse`](../examples/szse/main.go) | [深市日历文件](szse.md)。无参数只解析合成闰月，官方原件的封装和整月结果待核。 |
+| [`go run ./examples/szse`](../examples/szse/main.go) | [深市日历文件](szse.md)。无参数只解析合成闰月。可另传正式通知及独立交易日数核对已结束月份。 |
 | [`go run ./examples/longbridge`](../examples/longbridge/main.go) | [在线日线](longbridge.md)仅预检，显示待准入，不取凭据或行情。 |
 | [`go run ./examples/tdx -id CN:XSHE:stock:000008`](../examples/tdx/main.go) | [盘后文件](tdx.md)当前预期非零退出，提示未打开文件。标识仅用于准入检查。 |
 | [`go run ./examples/reconcile`](../examples/reconcile/) | [日线对账](reconciliation.md)默认只用合成输入，五项相等，一项成交额可由存储精度解释。加 `-live` 后当前预期非零退出，正式对账未执行。 |
