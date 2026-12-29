@@ -222,7 +222,7 @@ func latestPeriod[T comparable](versions []Period[T], asOf time.Time) (*Period[T
 	}
 	selected := versions[n]
 	for i, p := range versions {
-		if !reflect.DeepEqual(p.Published, selected.Published) {
+		if i != n && !p.Published.SameEvidence(selected.Published) {
 			visible, err := times[i].VisibleAt(asOf)
 			if err != nil {
 				return nil, err

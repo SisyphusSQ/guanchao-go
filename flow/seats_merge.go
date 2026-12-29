@@ -57,7 +57,7 @@ func (e *event) add(b BoardInput, meta model.Provenance) error {
 	}
 	if i, ok := e.reasons[b.Reason]; ok {
 		known := e.Reasons[i]
-		if known.Expected != b.Expected || !reflect.DeepEqual(known.Published, b.Published) {
+		if known.Expected != b.Expected || !known.Published.SameEvidence(b.Published) {
 			return ErrBoardConflict
 		}
 	} else {

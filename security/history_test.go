@@ -142,6 +142,26 @@ func TestRevisionMovesInterval(t *testing.T) {
 	}
 }
 
+func TestHistoryRevisionFirstInstant(t *testing.T) {
+	input := lifecycle()
+	original := &input.ShortNames[0]
+	original.Published = model.Publication{At: moment(t, "2024-02-20T18:00:00")}
+	correction := *original
+	utc, err := model.ParseInstant("2024-02-20T10:00:00.000Z")
+	if err != nil {
+		t.Fatal(err)
+	}
+	correction.Published.At = &utc
+	correction.Revised = &model.Publication{At: moment(t, "2024-02-22T18:00:00")}
+	correction.Value = "更正名称"
+	input.ShortNames = append(input.ShortNames, correction)
+	q := security.HistoryQuery{Scope: sz, ID: input.ID, Day: original.Dates.Start, AsOf: correction.Revised.At.Time()}
+	r, err := history(t, input).Lookup(context.Background(), q)
+	if err != nil || len(r.Records) != 1 || r.Records[0].Value.ShortName.Value != correction.Value {
+		t.Fatal(r, err)
+	}
+}
+
 func TestHistoryConflictsAndGaps(t *testing.T) {
 	ctx := context.Background()
 	input := lifecycle()

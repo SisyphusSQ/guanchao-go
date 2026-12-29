@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -60,7 +59,7 @@ func selectReport(versions []HoldingReport, asOf time.Time) (*HoldingReport, err
 		if !ok {
 			continue
 		}
-		if seen[r.Version] || len(visible) > 0 && !reflect.DeepEqual(visible[0].Published, r.Published) {
+		if seen[r.Version] || len(visible) > 0 && !visible[0].Published.SameEvidence(r.Published) {
 			return nil, model.ErrVersionConflict
 		}
 		seen[r.Version] = true

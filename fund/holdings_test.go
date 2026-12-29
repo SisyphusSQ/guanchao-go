@@ -163,6 +163,40 @@ func TestHoldingScopesAndUnknown(t *testing.T) {
 	}
 }
 
+func TestHoldingRevisionFirstInstant(t *testing.T) {
+	first := portfolio(t)
+	first.Scope = fund.FullPortfolio
+	first.Published = navAt("2024-04-18T18:00:00+08:00")
+	correction := first
+	fixed := navAt("2024-04-22T11:45:00+08:00")
+	correction.Version, correction.Revised = "second", &fixed
+	q := holdingQuery(first)
+	q.AsOf = fixed.At.Time()
+	for _, tc := range []struct {
+		raw      string
+		conflict bool
+	}{
+		{"2024-04-18T10:00:00Z", false},
+		{"2024-04-18T10:00:01Z", true},
+	} {
+		correction.Published = navAt(tc.raw)
+		h, err := fund.NewHoldings("forms", []fund.HoldingReport{correction, first})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := h.Lookup(context.Background(), q)
+		if tc.conflict {
+			if !errors.Is(err, model.ErrVersionConflict) || len(r.Records) != 0 {
+				t.Fatal("首发时间不一致", err)
+			}
+			continue
+		}
+		if err != nil || len(r.Records) != 1 || r.Records[0].Value.Version != correction.Version || r.Records[0].Value.Published.At.String() != tc.raw {
+			t.Fatal(r, err)
+		}
+	}
+}
+
 func TestHoldingConflict(t *testing.T) {
 	r, duplicate := portfolio(t), portfolio(t)
 	duplicate.Positions[0].Quantity = amount(t, "10", model.UnitShare, "")

@@ -96,6 +96,37 @@ func TestTradingDayAndPrecision(t *testing.T) {
 	}
 }
 
+func TestPublicationSameEvidence(t *testing.T) {
+	exact := func(s string) model.Publication { return model.Publication{At: moment(t, s)} }
+	local := exact("2025-04-18T00:00:00.000+08:00")
+	utc := exact("2025-04-17T16:00:00Z")
+	day := model.Publication{Day: "2025-04-18", Zone: "Asia/Shanghai"}
+	for _, tc := range []struct {
+		name string
+		a, b model.Publication
+		want bool
+	}{
+		{"跨日和小数尾零", local, utc, true},
+		{"相差一纳秒", local, exact("2025-04-17T16:00:00.000000001Z"), false},
+		{"夏令时回拨", exact("2024-11-03T01:30:00-04:00"), exact("2024-11-03T01:30:00-05:00"), false},
+		{"同日同时区", day, day, true},
+		{"同日不同地区", day, model.Publication{Day: day.Day, Zone: "Asia/Singapore"}, false},
+		{"不同日期", day, model.Publication{Day: "2025-04-19", Zone: day.Zone}, false},
+		{"日期与当地午夜", day, local, false},
+		{"缺失", model.Publication{}, model.Publication{}, false},
+		{"缺时区", model.Publication{Day: day.Day}, model.Publication{Day: day.Day}, false},
+		{"混合形式", local, model.Publication{At: utc.At, Day: day.Day, Zone: day.Zone}, false},
+	} {
+		if tc.a.SameEvidence(tc.b) != tc.want || tc.b.SameEvidence(tc.a) != tc.want {
+			t.Error(tc.name)
+		}
+	}
+	versions := []model.VersionTimes{{Published: local}, {Published: utc}}
+	if _, err := model.LatestKnown(versions, utc.At.Time()); !errors.Is(err, model.ErrVersionConflict) {
+		t.Fatal("同一时刻的不同版本仍然冲突", err)
+	}
+}
+
 func TestLatestKnown(t *testing.T) {
 	first := model.Publication{At: moment(t, "2024-04-01T16:30:00+08:00")}
 	correction := model.Publication{At: moment(t, "2024-04-03T17:00:00+08:00")}

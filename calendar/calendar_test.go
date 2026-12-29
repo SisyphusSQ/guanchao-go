@@ -124,6 +124,21 @@ func TestPublicationAndAdjustment(t *testing.T) {
 	}
 }
 
+func TestCalendarRevisionFirstInstant(t *testing.T) {
+	local := instant(t, "2024-12-01T18:00:00+08:00")
+	utc := instant(t, "2024-12-01T10:00:00Z")
+	revised := instant(t, "2025-01-02T08:00:00+08:00")
+	base := entry("2025-01-02", calendar.Open)
+	base.Published = model.Publication{At: &local}
+	change := entry(base.Date, calendar.Closed)
+	change.Published = model.Publication{At: &utc}
+	change.Revised, change.Version = &model.Publication{At: &revised}, "v2"
+	got, err := mustCalendar(t, info(), base, change).Lookup(base.Date, revised.Time())
+	if err != nil || got.Status != calendar.Closed || got.Published.At.String() != utc.String() {
+		t.Fatal(got, err)
+	}
+}
+
 func TestCrossMidnightAndBreak(t *testing.T) {
 	i := info()
 	i.Market, i.Venue, i.Zone = "US", "XSIM", "America/New_York"
