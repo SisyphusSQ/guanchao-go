@@ -23,6 +23,8 @@
 | `Query(ctx, client, endpoint, selection, q)` | 从第一页开始的全量消费结果，发生中断时保留可用部分 |
 | `Stream(ctx, client, endpoint, selection, q, plan, from, consume)` | 按业务唯一键逐页交付，返回最后已确认续点和可能的未提交页 |
 | `QueryBatch(ctx, client, endpoint, selection, requests, plan)` | 按输入顺序返回每项的记录、错误和续点 |
+| `QueryWithFallback(ctx, client, endpoint, primary, q, policy)` | [按显式策略选择备用源](fallback.md)，保留主源失败、拒选原因和最终来源 |
+| `Compare(left, right)` | 按证券、时间和字段比较两组独立观测，保留原值、目标单位、缺失项和双方轨迹 |
 
 `Selection{Source: source, Method: method}` 明确指定来源及取得方式。对于内置路径，还需按[准入清单](sources/admission.md)提供真实用途 `Use`。可通过 `WithCatalog` 为客户端传入 `Catalog.Disable` 返回的收窄快照。没有登记、仍待核实、已暂停或已撤销的内置路径均不能调用。适配器自报的声明不能打开内置路径。内置标识由 SDK 保留，自定义实现应使用独立来源名并自行核对外部权限。
 

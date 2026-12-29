@@ -24,6 +24,14 @@ func TestExternalDailyProvider(t *testing.T) {
 	})
 }
 
+// TestExternalClientWorkflow 在独立模块串联能力检查、账号、重试、分页、续取、切换与对比。
+func TestExternalClientWorkflow(t *testing.T) {
+	testConsumer(t, "fallback", true, []string{
+		"primary timeout", "standby 2024-04-01 2024-04-02",
+		"2024-04-01 1230 cent = 12.30 CNY", "2024-04-02 missing control",
+	})
+}
+
 func testConsumer(t *testing.T, name string, contract bool, expected []string) {
 	t.Helper()
 	sdk, err := os.Getwd()

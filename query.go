@@ -48,6 +48,10 @@ func Query[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selecti
 	if err != nil {
 		return model.Result[T]{}, err
 	}
+	return queryResolved(ctx, c, p, selection, scope, q)
+}
+
+func queryResolved[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection Selection, scope Scope, q Q) (model.Result[T], error) {
 	page, err := fetch(ctx, c, p, selection, scope, q, "")
 	if err != nil {
 		return page.Result, err
