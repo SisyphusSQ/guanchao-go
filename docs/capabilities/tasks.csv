@@ -11,7 +11,7 @@ result.coverage,support,TOO-813,TOO-838,核查出处完整性和可判定错误,
 client.select,support,TOO-814,TOO-839,按市场方式与粒度选择来源,跨市场,sdk,local,implemented,verified,yes,guanchao.Client|guanchao.Register|guanchao.Query|guanchao.Check,5b7faa1,https://github.com/SisyphusSQ/guanchao-go/blob/5b7faa10857ff5626ebfa9c04c0216e968c18a36/client_test.go,对照两种能力声明验证不支持范围不会发请求
 client.auth,support,TOO-814,TOO-840,按实例隔离凭据与诊断,跨市场,sdk,local,implemented,verified,yes,guanchao.WithHTTP|guanchao.DoHTTP,9b6f145,https://github.com/SisyphusSQ/guanchao-go/blob/9b6f145dfaa16c8c2ad41e89324d547a6d9eecbf/http_test.go,用虚拟凭据检查重定向与错误输出不泄漏
 client.cancel,support,TOO-814,TOO-841,控制查询取消超时与重试,跨市场,sdk,local,implemented,verified,yes,guanchao.HTTPPolicy|guanchao.HTTPClock|guanchao.HTTPDiagnostic,4f6d323,https://github.com/SisyphusSQ/guanchao-go/blob/4f6d323e7724368638aa122f64a7986739c4ea1f/http_retry_test.go,在限速和读取阶段分别取消并检查实际请求数
-client.pages,support,TOO-814,TOO-842,分页批量取数与恢复断点,跨市场,sdk,local,implemented,verified,yes,guanchao.Stream|guanchao.QueryBatch|guanchao.WithPageLimit,f922ff0,https://github.com/SisyphusSQ/guanchao-go/blob/f922ff0edcfeec76978fc8b60c2176dd9526469f/docs/stability.md,注入重叠页与循环游标核最后确认边界
+client.pages,support,TOO-814,TOO-842,分页批量取数与恢复断点,跨市场,sdk,local,implemented,verified,yes,guanchao.Stream|guanchao.QueryBatch|guanchao.WithPageLimit,cd713b4,https://github.com/SisyphusSQ/guanchao-go/blob/cd713b44168b6fc05ede9821c0b1b33d2cb59d3d/docs/stability.md,注入重叠页与循环游标核最后确认边界
 client.compare,support,TOO-814,TOO-843,显式选择备选并报告多源差异,跨市场,sdk,local,implemented,verified,yes,guanchao.QueryWithFallback|guanchao.Compare,a487c8e,https://github.com/SisyphusSQ/guanchao-go/blob/a487c8e8822001ba3058ebb20151b6ef115e55e7/docs/fallback.md,拒权不切换且差异保留双方原值和单位
 client.contract,support,TOO-814,TOO-844,检验自定义适配器的声明,跨市场,sdk,local,implemented,verified,yes,providertest.Suite|providertest.Recorder,3e61609,https://github.com/SisyphusSQ/guanchao-go/blob/3e616099b8d25a867f156f5177eda446135c3d50/examples/providercontract/contract_test.go,用合成适配器覆盖空结果与中途失败
 file.read,support,TOO-815,TOO-846,从 CSV 或 XLS 或 XLSX 与 ZIP 成员读表,调用方自有表格，限已列格式与资源边界,file,approved,implemented,verified,yes,table.Read,0d87d5d,https://github.com/SisyphusSQ/guanchao-go/blob/0d87d5db2a68b4bec0678e1af30e7e8249b78b2b/docs/files.md,逐格式核日期编码与损坏单元位置，检查展开边界
@@ -41,9 +41,9 @@ equity.capital,task,TOO-818,TOO-862,按生效日查询股本与流通股,沪深�
 equity.unlock,task,TOO-818,TOO-862,查询限售解禁计划与历史执行,沪深北自有分批解禁及实际上市流通公告,data,approved,implemented,verified,yes,equity.CapitalBook.Unlocks,023da0c,https://github.com/SisyphusSQ/guanchao-go/blob/023da0c799f090e61f1e6adbdfa83864735a26cc/docs/shares.md,将延期批次与未来公告加入后复查旧时点
 stock.factor,task,TOO-818,TOO-863,查询来源复权因子,沪深北自有明确算法与基准的逐日因子，不附因子库,data,approved,implemented,verified,yes,adjust.NewFactorBook|adjust.FactorBook.Factors,3882bca,https://github.com/SisyphusSQ/guanchao-go/blob/3882bcaaa2b81236567f882caddc68c3b78ddc95/docs/adjustments.md,按相同基准日和口径复核原始因子
 stock.adjust,task,TOO-818,TOO-863,按锚点推导因子及前后复权价,沪深北,compute,local,implemented,verified,yes,adjust.Prices,3882bca,https://github.com/SisyphusSQ/guanchao-go/blob/3882bcaaa2b81236567f882caddc68c3b78ddc95/docs/adjustments.md,独立计算同日送配与现金分红，测试停牌锚点
-equity.insiders,task,TOO-818,TOO-864,追踪股东增减持,沪深北,data,pending,planned,unrun,no,,,,对照同一股东多笔变动及披露更正
-equity.buyback,task,TOO-818,TOO-864,追踪回购进度,沪深北,data,pending,planned,unrun,no,,,,按方案复查累计进度与单次变化
-equity.pledge,task,TOO-818,TOO-864,查询质押和解除情况,沪深北,data,pending,planned,unrun,no,,,,核对部分解除与比例基数及发布频率
+equity.insiders,task,TOO-818,TOO-864,追踪股东增减持,沪深北自有股东变动公告，按已知时点和实际变动展开,data,approved,implemented,verified,yes,equity.NewOwnershipBook|equity.OwnershipBook.Holdings,02817c6,https://github.com/SisyphusSQ/guanchao-go/blob/02817c6200f41162c5ff7b62b756d3f77350653a/docs/ownership.md,对照同一股东多笔变动及披露更正
+equity.buyback,task,TOO-818,TOO-864,追踪回购进度,沪深北自有回购计划与实际进展，累计和单次分列,data,approved,implemented,verified,yes,equity.OwnershipBook.Buybacks,02817c6,https://github.com/SisyphusSQ/guanchao-go/blob/02817c6200f41162c5ff7b62b756d3f77350653a/docs/ownership.md,按方案复查累计进度与单次变化
+equity.pledge,task,TOO-818,TOO-864,查询质押和解除情况,沪深北自有质押合同、解除和公告比例基数,data,approved,implemented,verified,yes,equity.OwnershipBook.Pledges,02817c6,https://github.com/SisyphusSQ/guanchao-go/blob/02817c6200f41162c5ff7b62b756d3f77350653a/docs/ownership.md,核对部分解除与比例基数及发布频率
 finance.versions,task,TOO-819,TOO-861,按可知时点选取财报版本,沪深北自有报表及正式修订依据,data,approved,implemented,verified,yes,finance.NewIndex|finance.Index.Lookup,0183dd2,https://github.com/SisyphusSQ/guanchao-go/blob/0183dd2328c7413795887c365d614d57e7daedcc/docs/filings.md,对照原报与更正公布前后及母公司合并边界
 finance.snapshot,task,TOO-819,TOO-865,读取同一披露范围内的季报摘要,沪深北自有三表的同口径摘要,data,approved,implemented,verified,yes,finance.Book.Snapshot,8761e8f,https://github.com/SisyphusSQ/guanchao-go/blob/8761e8fe45d97f309423cb3ced6b7a7029114e7a/docs/financial-statements.md,同版原报逐字段核币种和未披露值
 finance.statements,task,TOO-819,TOO-865,查询资产负债利润及现金流三表,沪深北自有三表，限已列科目与显式映射,data,approved,implemented,verified,yes,finance.Book.Statement,8761e8f,https://github.com/SisyphusSQ/guanchao-go/blob/8761e8fe45d97f309423cb3ced6b7a7029114e7a/docs/financial-statements.md,核主要科目符号与期初期末及比较期
@@ -54,12 +54,12 @@ finance.flash,task,TOO-819,TOO-867,查询业绩快报,沪深北自有公司快�
 finance.valuation,task,TOO-819,TOO-868,查询来源披露的历史估值,沪深北自有原始估值与明确期间和定义,data,approved,implemented,verified,yes,finance.NewValuations|finance.Valuations.Lookup,1dbfc5a,https://github.com/SisyphusSQ/guanchao-go/blob/1dbfc5af5045d5716939b79cca39e13ed1f72023/docs/valuation.md,核原始估值定义和各市场覆盖
 finance.reprice,task,TOO-819,TOO-868,复算历史估值市值与股息率,沪深北,compute,local,implemented,verified,yes,finance.Reprice,1dbfc5a,https://github.com/SisyphusSQ/guanchao-go/blob/1dbfc5af5045d5716939b79cca39e13ed1f72023/docs/valuation.md,以有效股本原价和已知财务版本手算并核亏损及零分母
 finance.replay,task,TOO-819,TOO-869,回放历史股票池与估值,沪深北,compute,local,implemented,verified,yes,security.Universe.Lookup|finance.Book.Statement|adjust.Prices|finance.Reprice,67cbfec,https://github.com/SisyphusSQ/guanchao-go/blob/67cbfec0856a8a6b2e2547140cd77af25a18a082/docs/historical-replay.md,向样本追加盘后修订和除权记录再查早期结果
-flow.seats,task,TOO-820,TOO-870,查询龙虎榜席位与机构买卖,沪深北,data,pending,planned,unrun,no,,,,逐席位核买卖净额并区分当日榜与三日榜
-flow.leaders,task,TOO-820,TOO-870,检索全市场上榜事件,沪深北,data,pending,planned,unrun,no,,,,按事件去重多原因上榜并与席位汇总对照
-block.trades,task,TOO-820,TOO-871,查询大宗交易及营业部,沪深北,data,pending,planned,unrun,no,,,,核同日多笔与重叠页的真实成交数
-block.premium,task,TOO-820,TOO-871,计算大宗交易折溢价,沪深北,compute,local,planned,unrun,no,,,,以可比成交价与指定基准价手算，错日单列
-margin.detail,task,TOO-820,TOO-872,查询融资融券明细,沪深北,data,pending,planned,unrun,no,,,,分开核融资金额融券数量与未披露余额
-margin.total,task,TOO-820,TOO-872,对照两融市场汇总,沪深北,data,pending,planned,unrun,no,,,,同范围同单位重算并解释未纳入的品种
+flow.seats,task,TOO-820,TOO-870,查询龙虎榜席位与机构买卖,沪深北自有龙虎榜披露，按席位和榜期核算,data,approved,implemented,verified,yes,flow.QuerySeats,e06d8f4,https://github.com/SisyphusSQ/guanchao-go/blob/e06d8f4bad65391d783bf5a95d5c74ab9f82205f/docs/flow-seats.md,逐席位核买卖净额并区分当日榜与三日榜
+flow.leaders,task,TOO-820,TOO-870,检索全市场上榜事件,沪深北自有披露范围，保留多原因与局部缺口,data,approved,implemented,verified,yes,flow.QueryLeaders,e06d8f4,https://github.com/SisyphusSQ/guanchao-go/blob/e06d8f4bad65391d783bf5a95d5c74ab9f82205f/docs/flow-seats.md,按事件去重多原因上榜并与席位汇总对照
+block.trades,task,TOO-820,TOO-871,查询大宗交易及营业部,沪深北自有大宗交易资料，按真实身份和已披露范围汇总,data,approved,implemented,verified,yes,flow.NewBlockSource|flow.QueryBlocks,e7efb28,https://github.com/SisyphusSQ/guanchao-go/blob/e7efb28b620605099e83e3de6211f55bfea7838a/docs/flow-blocks.md,核同日多笔与重叠页的真实成交数
+block.premium,task,TOO-820,TOO-871,计算大宗交易折溢价,沪深北,compute,local,implemented,verified,yes,flow.CalculatePremium|flow.DailyBlockQuote,e7efb28,https://github.com/SisyphusSQ/guanchao-go/blob/e7efb28b620605099e83e3de6211f55bfea7838a/docs/flow-blocks.md,以可比成交价与指定基准价手算，错日单列
+margin.detail,task,TOO-820,TOO-872,查询融资融券明细,沪深北自有两融明细，数量和金额独立披露,data,approved,implemented,verified,yes,flow.QueryMargin|flow.MarginDetailEndpoint,ff1b37a,https://github.com/SisyphusSQ/guanchao-go/blob/ff1b37aa8f5cdcf6bb62a235e891fea780eade8d/docs/flow-margin.md,分开核融资金额融券数量与未披露余额
+margin.total,task,TOO-820,TOO-872,对照两融市场汇总,沪深北自有两融总表，只对相同统计范围和单位做完整对账,data,approved,implemented,verified,yes,flow.QueryMargin|flow.MarginTotalEndpoint,ff1b37a,https://github.com/SisyphusSQ/guanchao-go/blob/ff1b37aa8f5cdcf6bb62a235e891fea780eade8d/docs/flow-margin.md,同范围同单位重算并解释未纳入的品种
 holder.count,task,TOO-820,TOO-873,比较股东户数与户均持股,沪深北,data,pending,planned,unrun,no,,,,手算可比报告期间变动与实际披露时点
 holder.positions,task,TOO-820,TOO-873,还原主要股东与机构持仓,沪深北,data,pending,planned,unrun,no,,,,将未列示和确认减持分开核并保留流通口径
 flow.security,task,TOO-820,TOO-875,查询个股及 ETF 的分档资金流,沪深北及 ETF,data,pending,planned,unrun,no,,,,逐日核 120 日覆盖和不同来源分档方法
@@ -67,20 +67,20 @@ flow.connect,task,TOO-820,TOO-875,查询按渠道实际披露的互联互通资�
 index.directory,task,TOO-821,TOO-876,查找指数及其编制口径,中证及国证自有 JSON 目录，限调用方给定方法版本和别名,data,approved,implemented,verified,yes,index.Read|index.Directory.Lookup|index.Directory.Resolve,62ef3e7,https://github.com/SisyphusSQ/guanchao-go/blob/62ef3e7a9c9b55728144bb81230834c53235556b/docs/index-series.md,用字母代码核编制方与全收益标记
 index.daily,task,TOO-821,TOO-876,查询指数日线,中证及国证，缺同日获权开高低收及成交量额,data,pending,partial,blocked,no,index.Directory.Daily,62ef3e7,https://github.com/SisyphusSQ/guanchao-go/blob/62ef3e7a9c9b55728144bb81230834c53235556b/docs/index-series.md,两来源各取一交易日复核价格与成交量额
 index.valuation,task,TOO-821,TOO-876,查询指数估值与股息率,中证及国证，缺获权同日估值原件及完整股本口径,data,pending,partial,blocked,no,index.Directory.Valuations,62ef3e7,https://github.com/SisyphusSQ/guanchao-go/blob/62ef3e7a9c9b55728144bb81230834c53235556b/docs/index-series.md,逐股本口径比对有效字段和不覆盖日期
-sector.members,task,TOO-821,TOO-878,查询行业概念及地域归属,沪深北,data,pending,planned,unrun,no,,,,对照同股多概念和不同层级行业
-sector.history,task,TOO-821,TOO-878,追溯分类版本及成员变迁,沪深北,data,pending,planned,unrun,no,,,,以行业调入调出和同名新版本核历史时点
-index.members,task,TOO-821,TOO-879,查询指数成分名单,中证及国证,data,pending,planned,unrun,no,,,,核文件是全量还是变更并逐项消歧
-index.weights,task,TOO-821,TOO-879,查询指数权重快照,中证及国证,data,pending,planned,unrun,no,,,,核百分数与成分日差异，不补齐缺失权重
-index.history,task,TOO-821,TOO-879,回放历史成分和权重,中证及国证,compute,local,planned,unrun,no,,,,对调整公布与生效之间的查询手算成员，只有快照时列缺口
+sector.members,task,TOO-821,TOO-878,查询行业概念及地域归属,自有沪深北行业、概念与地域文件，按分类体系和层级查询,data,approved,implemented,verified,yes,sector.Read|sector.Directory.Members,dfa5ec3,https://github.com/SisyphusSQ/guanchao-go/blob/dfa5ec39fa8c6756236e507d5a09dc48bcd859d9/docs/sectors.md,对照同股多概念和不同层级行业
+sector.history,task,TOO-821,TOO-878,追溯分类版本及成员变迁,自有分类文件，只回放有时点依据的成员变更,data,approved,implemented,verified,yes,sector.Directory.History,dfa5ec3,https://github.com/SisyphusSQ/guanchao-go/blob/dfa5ec39fa8c6756236e507d5a09dc48bcd859d9/docs/sectors.md,以行业调入调出和同名新版本核历史时点
+index.members,task,TOO-821,TOO-879,查询指数成分名单,自有中证和国证文件，区分基准快照与调样披露,data,approved,implemented,verified,yes,index.Directory.Members,1106145,https://github.com/SisyphusSQ/guanchao-go/blob/1106145f75cc7a9ce3df2d3bc32a2b36a8aeb5db/docs/index-members.md,核文件是全量还是变更并逐项消歧
+index.weights,task,TOO-821,TOO-879,查询指数权重快照,自有中证和国证权重资料，只取有证据的快照与小数精度,data,approved,implemented,verified,yes,index.Directory.Weights,1106145,https://github.com/SisyphusSQ/guanchao-go/blob/1106145f75cc7a9ce3df2d3bc32a2b36a8aeb5db/docs/index-members.md,核百分数与成分日差异，不补齐缺失权重
+index.history,task,TOO-821,TOO-879,回放历史成分和权重,中证及国证,compute,local,implemented,verified,yes,index.Directory.History,1106145,https://github.com/SisyphusSQ/guanchao-go/blob/1106145f75cc7a9ce3df2d3bc32a2b36a8aeb5db/docs/index-members.md,对调整公布与生效之间的查询手算成员，只有快照时列缺口
 sector.rank,task,TOO-821,TOO-881,查询板块行情与排名,沪深北,data,pending,planned,unrun,no,,,,对照并列规则和有效成员及停牌数量
 sector.flow,task,TOO-821,TOO-881,查询板块资金流,沪深北,data,pending,planned,unrun,no,,,,同来源同窗口重算占比并列出缺报成员
 fund.directory,task,TOO-822,TOO-874,按产品和份额查询基金目录,中国公募自有产品、份额与渠道资料,data,approved,implemented,verified,yes,fund.NewDirectory|fund.Directory.Lookup|fund.Directory.Resolve,f034d7f,https://github.com/SisyphusSQ/guanchao-go/blob/f034d7faec562a9811acd635832233f90f87a7e6/docs/funds.md,核转型合并清盘与同名份额身份
-fund.nav,task,TOO-822,TOO-877,查询基金净值和收益,中国公募,data,pending,planned,unrun,no,,,,分开核货币基金万份收益与普通基金累计净值
-fund.rank,task,TOO-822,TOO-877,按同一历史截止日对比业绩排行,中国公募,data,pending,planned,unrun,no,,,,固定类别和分红处理复算名次及样本范围
+fund.nav,task,TOO-822,TOO-877,查询基金净值和收益,自有普通、货币及跨境份额资料，按估值日和发布时间查询,data,approved,implemented,verified,yes,fund.NewNAV|fund.NAV.Lookup,734a11a,https://github.com/SisyphusSQ/guanchao-go/blob/734a11a96e960cfb05f966e112086a5815bfb38f/docs/fund-nav.md,分开核货币基金万份收益与普通基金累计净值
+fund.rank,task,TOO-822,TOO-877,按同一历史截止日对比业绩排行,自有份额资料，按声明的可比组和完整估值日历本地排名,data,approved,implemented,verified,yes,fund.NAV.Rank,734a11a,https://github.com/SisyphusSQ/guanchao-go/blob/734a11a96e960cfb05f966e112086a5815bfb38f/docs/fund-nav.md,固定类别和分红处理复算名次及样本范围
 fund.holdings,task,TOO-822,TOO-880,按披露版本查询重仓股,中国公募自有定期披露及境外持仓映射,data,approved,implemented,verified,yes,fund.NewHoldings|fund.Holdings.Lookup,e626dab,https://github.com/SisyphusSQ/guanchao-go/blob/e626dabc43197cb07d31d0ebbf2dbd83a5e7558d/docs/fund-holdings.md,跨 A 港美市场核持仓身份及份额去重
-etf.quote,task,TOO-822,TOO-882,查询场内行情,沪深 ETF,data,pending,planned,unrun,no,,,,核同一份额的日线与带时间戳快照
-etf.shares,task,TOO-822,TOO-882,查询已披露份额变化,沪深 ETF,data,pending,planned,unrun,no,,,,分场所核份额单位与历史覆盖
-etf.premium,task,TOO-822,TOO-882,复算场内折溢价,沪深 ETF,compute,local,planned,unrun,no,,,,手算正式净值和盘中参考净值两个基准并标出错时
+etf.quote,task,TOO-822,TOO-882,查询场内行情,沪深 ETF 自有日线与快照，保留已定稿和部分行情,data,approved,implemented,verified,yes,etf.New|etf.Book.Quote,1ea827f,https://github.com/SisyphusSQ/guanchao-go/blob/1ea827f12ae3ef7fc74198c113a709119d96ac3f/docs/etf.md,核同一份额的日线与带时间戳快照
+etf.shares,task,TOO-822,TOO-882,查询已披露份额变化,沪深 ETF 自有披露份额，最新截面不回填,data,approved,implemented,verified,yes,etf.Book.Shares,1ea827f,https://github.com/SisyphusSQ/guanchao-go/blob/1ea827f12ae3ef7fc74198c113a709119d96ac3f/docs/etf.md,分场所核份额单位与历史覆盖
+etf.premium,task,TOO-822,TOO-882,复算场内折溢价,沪深 ETF,compute,local,implemented,verified,yes,etf.Book.Premium,1ea827f,https://github.com/SisyphusSQ/guanchao-go/blob/1ea827f12ae3ef7fc74198c113a709119d96ac3f/docs/etf.md,手算正式净值和盘中参考净值两个基准并标出错时
 etf.basket,task,TOO-822,TOO-884,解析申赎清单与现金替代,沪深 ETF 申赎清单，缺获权原件及深市根元素证据,file,pending,partial,blocked,no,pcf.Read|pcf.Endpoint,e350145,https://github.com/SisyphusSQ/guanchao-go/blob/e3501458a8e7b37d5dac96a34ab3b10163df2f85/docs/pcf.md,按文件版核数量现金差额及未知替代码
 disclosure.notice,task,TOO-823,TOO-883,按公告版本检索发布修订与撤回,沪深北,index,pending,planned,unrun,no,,,,对照同标题不同公告及同一事项的补充披露
 disclosure.hint,task,TOO-823,TOO-883,查询 F10 资料提示,沪深北,index,pending,planned,unrun,no,,,,按提示时间与出处核条目，缺历史单列
@@ -96,12 +96,12 @@ research.consensus,task,TOO-823,TOO-888,查询一致预期,证券研究,data,pen
 content.pdf,task,TOO-823,TOO-890,读取用户自有 PDF,公告及研报,file,pending,planned,unrun,no,,,,核材料来源和内容类型，损坏或截断时返回明确错误
 content.remote,task,TOO-823,TOO-890,显式读取获准附件,公告及研报,online,pending,planned,unrun,no,,,,用获准样本核取消和重定向，索引命中时不自动下载
 content.transcript,task,TOO-823,TOO-890,读取获准文字稿,节目,file,pending,planned,unrun,no,,,,核正文使用范围与材料版本，目录权限不可代替
-macro.series,task,TOO-824,TOO-889,按指标代码与维度查历史序列,中国宏观,data,pending,planned,unrun,no,,,,核 GDP 及价格工业消费投资就业进出口的频率单位基期
-macro.pmi,task,TOO-824,TOO-889,查询采购经理指数,中国宏观,data,pending,planned,unrun,no,,,,分制造业非制造业和规模对照同月数据
-macro.revisions,task,TOO-824,TOO-889,还原修订前可见的宏观统计,中国宏观,compute,local,planned,unrun,no,,,,按公布时间手选旧版再与最新版对照
-macro.credit,task,TOO-824,TOO-891,查询社融与信贷分项,中国宏观,data,pending,planned,unrun,no,,,,对照口径变更前后和可加分项合计
-macro.money,task,TOO-824,TOO-891,查询货币供应,中国宏观,data,pending,planned,unrun,no,,,,分开核 M2 存量增量和同比
-macro.calendar,task,TOO-824,TOO-892,按当地日期查宏观事件,跨时区,data,pending,planned,unrun,no,,,,跨夏令时核延迟公布与尚未发布的实际值
+macro.series,task,TOO-824,TOO-889,按指标代码与维度查历史序列,自有宏观序列或矩形长表，按来源定义与公布版本查询,data,approved,implemented,verified,yes,macro.NewCatalog|macro.Read|macro.Catalog.Find|macro.Catalog.Lookup,590afda,https://github.com/SisyphusSQ/guanchao-go/blob/590afda7d93645884176201fa76f642a47326c75/docs/macro.md,核 GDP 及价格工业消费投资就业进出口的频率单位基期
+macro.pmi,task,TOO-824,TOO-889,查询采购经理指数,限符合 s19 条件的统计局自发月度 PMI 自备文件,data,approved,implemented,verified,yes,macro.CheckPMI|macro.ReadPMI|macro.PMIEndpoint,590afda,https://github.com/SisyphusSQ/guanchao-go/blob/590afda7d93645884176201fa76f642a47326c75/docs/macro.md,分制造业非制造业和规模对照同月数据
+macro.revisions,task,TOO-824,TOO-889,还原修订前可见的宏观统计,中国宏观,compute,local,implemented,verified,yes,macro.Catalog.Lookup,590afda,https://github.com/SisyphusSQ/guanchao-go/blob/590afda7d93645884176201fa76f642a47326c75/docs/macro.md,按公布时间手选旧版再与最新版对照
+macro.credit,task,TOO-824,TOO-891,查询社融与信贷分项,自有社融和人民币贷款表，逐版保留脚注与栏名,data,approved,implemented,verified,yes,credit.Read|credit.Book.Lookup|credit.Book.Reconcile,8679ec7,https://github.com/SisyphusSQ/guanchao-go/blob/8679ec7a6374364b5f7fa48a160eafd8959214e2/docs/credit.md,对照口径变更前后和可加分项合计
+macro.money,task,TOO-824,TOO-891,查询货币供应,自有货币供应表，只取明确披露的 M2 口径,data,approved,implemented,verified,yes,credit.MoneyEndpoint|credit.Book.Lookup,8679ec7,https://github.com/SisyphusSQ/guanchao-go/blob/8679ec7a6374364b5f7fa48a160eafd8959214e2/docs/credit.md,分开核 M2 存量增量和同比
+macro.calendar,task,TOO-824,TOO-892,按当地日期查宏观事件,自有多经济体发布资料，时点回放和用户时区筛选,data,approved,implemented,verified,yes,macro.NewCalendar|macro.Calendar.Lookup|macro.CalendarEndpoint|model.Publication.DatesIn,db7d1ca,https://github.com/SisyphusSQ/guanchao-go/blob/db7d1ca35af730cf0b1266dbebfab32c10c0f080/docs/macro-calendar.md,跨夏令时核延迟公布与尚未发布的实际值
 rate.repo,task,TOO-824,TOO-893,查询 FR 与 FDR 定盘序列,中国银行间,data,pending,planned,unrun,no,,,,分品种核同期限基点换算与断档
 rate.lpr,task,TOO-824,TOO-893,查询贷款市场报价利率,中国利率,data,pending,planned,unrun,no,,,,核机制变更两侧的期限与实际发布频率
 rate.shibor,task,TOO-824,TOO-893,查询拆借利率期限截面,中国银行间,data,pending,planned,unrun,no,,,,同日核各期限年化口径与未公布状态
@@ -113,8 +113,8 @@ bond.spread,task,TOO-825,TOO-898,计算可比收益率利差,境内债券,comput
 convertible.terms,task,TOO-825,TOO-897,查询转股价与条款事件,境内转债,data,pending,planned,unrun,no,,,,按公告和生效时间核下修回售赎回及取消
 convertible.quote,task,TOO-825,TOO-899,查询转债原始行情,境内转债,data,pending,planned,unrun,no,,,,逐项核面值和报价基数并标出缺日
 convertible.premium,task,TOO-825,TOO-899,复算转股价值与转股溢价率,境内转债,compute,local,planned,unrun,no,,,,同日正股原价和已生效转股价独立手算并核舍入
-derivative.contract,task,TOO-827,TOO-896,查交易规格与合约身份,期货及期权,data,pending,planned,unrun,no,,,,对照合约月乘数与最小价位的有效区间
-derivative.session,task,TOO-827,TOO-896,按品种确定夜盘所属交易日,期货及期权,data,pending,planned,unrun,no,,,,抽节假日前后跨午夜成交核时段及临时停市
+derivative.contract,task,TOO-827,TOO-896,查交易规格与合约身份,自有期货、期权、贵金属目录和可知规则,data,approved,implemented,verified,yes,derivative.NewCatalog|derivative.Catalog.Contracts|derivative.Catalog.Resolve,51cf3c9,https://github.com/SisyphusSQ/guanchao-go/blob/51cf3c921a43884d2f01dcce31ae23e8dcedeeaf/docs/contracts.md,对照合约月乘数与最小价位的有效区间
+derivative.session,task,TOO-827,TOO-896,按品种确定夜盘所属交易日,自有合约交易日历，按已知版本识别跨午夜与停夜盘,data,approved,implemented,verified,yes,derivative.Catalog.Session,51cf3c9,https://github.com/SisyphusSQ/guanchao-go/blob/51cf3c921a43884d2f01dcce31ae23e8dcedeeaf/docs/contracts.md,抽节假日前后跨午夜成交核时段及临时停市
 future.daily,task,TOO-827,TOO-900,查询期货日行情与结算,境内期货,data,pending,planned,unrun,no,,,,按交易场所逐一核前结算今结算与持仓单位
 future.members,task,TOO-827,TOO-900,查询会员成交与持仓排名,境内期货,data,pending,planned,unrun,no,,,,分合约品种核持买持卖及合计行
 metal.daily,task,TOO-827,TOO-901,查询贵金属现货和延期行情,上金所,data,pending,planned,unrun,no,,,,核成色和重量单位并区分场次与结算

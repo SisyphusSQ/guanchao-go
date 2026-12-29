@@ -1,7 +1,7 @@
 # guanchao-go
 观潮（Guanchao）· A pure Go SDK for financial data across markets, starting with China A-shares.
 
-观潮是可直接引入 Go 工程的金融数据 SDK。可以用自有数据回放证券状态、公司行为和当时已知的财报，复算财务指标，或查询基金份额和持仓。统一客户端可接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
+观潮是可直接引入 Go 工程的金融数据 SDK。可以用自有数据回放证券状态、公司行为和当时已知的财报，核对成交与持仓，或在同一时区查看不同经济体的发布日程。统一客户端可接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
 
 **当前可以离线使用自有数据。** 内置在线行情尚未开放。SDK 不附带完整市场数据或凭据。可用范围和验证证据见[能力矩阵](docs/capabilities/matrix.md)。
 
@@ -32,8 +32,13 @@ go run ./examples/customdaily
 | 登记、解禁与除权 | [股本和解禁](docs/shares.md)按实际有效日和可知时点查询。[价格复权](docs/adjustments.md)同时保留原价和基准日期。 |
 | 财报、预告和快报 | 先核[公开版本](docs/filings.md)，再用[三表](docs/financial-statements.md)复算[单季和滚动十二个月](docs/periods.md)。[业绩时间线与指标](docs/earnings.md)并列展示公司披露和本地计算。 |
 | 历史市值与估值 | 查[输入和公式](docs/valuation.md)，再按[回放对照表](docs/historical-replay.md)核实各时点可用的股本、原价和报告版本。 |
-| 指数资料 | 用[自备目录、日线和估值](docs/index-series.md)区分编制方、方法版本、价格与收益指数。 |
+| 回购、持股与质押 | 沿[公司披露](docs/ownership.md)核对计划、实际变动和未解除余额。 |
+| 龙虎榜、大宗交易与两融 | 按[上榜事件和席位](docs/flow-seats.md)核多原因记录。保留[同日同价的多笔成交](docs/flow-blocks.md)，按场所核对[融资融券](docs/flow-margin.md)的发生额和存量。 |
+| 指数、行业和概念 | 用[自备目录、日线和估值](docs/index-series.md)区分编制方与价格类型。再按生效日期查[指数成分和权重](docs/index-members.md)或[分类归属](docs/sectors.md)。 |
 | 基金目录与定期报告 | 按[产品和份额](docs/funds.md)定位基金，再查[历史持仓](docs/fund-holdings.md)。前十大与完整组合分开。[ETF 申赎清单](docs/pcf.md)另按文件版本和替代规则解析。 |
+| 基金收益和 ETF 行情 | 用[净值与同类排行](docs/fund-nav.md)比较不同分红口径。[ETF 折溢价](docs/etf.md)分清收盘对正式净值和盘中对参考净值。 |
+| 经济指标、社融和发布日程 | 按[宏观序列](docs/macro.md)的公布时点选版。核对[贷款和货币供应](docs/credit.md)的统计范围，按当地日期查看[经济日历](docs/macro-calendar.md)。 |
+| 合约规格与夜盘 | 用[合约目录和场次](docs/contracts.md)确认乘数、最小价位和跨午夜交易日。 |
 | 自己的存储或适配器 | [客户端](docs/client.md)要求显式指定来源和方式。只注册实现的端点，按[公共契约](docs/provider-contract.md)核对错误、结构变化和分页中断。 |
 | 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[在线日线前提](docs/longbridge.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[本地稳定性测试](docs/stability.md)、[显式切换和多源核对](docs/fallback.md)。 |
 
