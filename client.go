@@ -112,6 +112,7 @@ type Client struct {
 	catalog  admission.Catalog
 	reserved map[string]bool
 	routes   map[admission.Path]registration
+	http     map[string]*httpTarget
 }
 
 // 仅注册表内部擦除类型。取出时同时验证端点身份和适配器类型。
@@ -136,6 +137,7 @@ func NewClient(options ...Option) *Client {
 		catalog:  admission.Builtin(),
 		reserved: make(map[string]bool),
 		routes:   make(map[admission.Path]registration),
+		http:     make(map[string]*httpTarget),
 	}
 	for _, d := range c.catalog.Entries() {
 		c.reserved[strings.ToLower(d.Source)] = true
@@ -159,14 +161,17 @@ func validMethod(m model.Method) bool {
 	return m == model.MethodOnline || m == model.MethodFile || m == model.MethodCompute || m == model.MethodCustom
 }
 
+// 实现接口的指针或函数自身仍可能为 nil。
+func nilImplementation(impl any) bool {
+	v := reflect.ValueOf(impl)
+	return !v.IsValid() || (v.Kind() == reflect.Pointer || v.Kind() == reflect.Func) && v.IsNil()
+}
+
 // Register 一次性注册某个适配器的全部声明。同一精确路径不能覆盖或重复注册。
 // 适配器由调用方持有，使用结束后由调用方负责关闭。
 func Register[Q, T any](c *Client, ep *Endpoint[Q, T], source string, method model.Method, scopes []Scope, provider Provider[Q, T]) error {
 	if c == nil || c.routes == nil || !ep.valid() || !publicName.MatchString(source) ||
-		!validMethod(method) || len(scopes) == 0 || provider == nil {
-		return model.ErrInvalidRequest
-	}
-	if v := reflect.ValueOf(provider); (v.Kind() == reflect.Pointer || v.Kind() == reflect.Func) && v.IsNil() {
+		!validMethod(method) || len(scopes) == 0 || nilImplementation(provider) {
 		return model.ErrInvalidRequest
 	}
 	bound, trusted := provider.(*builtin.Provider[Q, Page[T]])

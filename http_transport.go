@@ -1,0 +1,158 @@
+package guanchao
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"math"
+	"net"
+	"net/http"
+	"regexp"
+	"strings"
+
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+var authHeaderName = regexp.MustCompile(`^X-[A-Za-z0-9-]+$`)
+
+// 认证回调只返回本次所需的认证头。不得改写主机、正文、代理、Cookie 或转发目标。
+func addAuthHeaders(dst, headers http.Header) bool {
+	if len(headers) == 0 {
+		return false
+	}
+	for key, values := range headers {
+		name := http.CanonicalHeaderKey(key)
+		if name != "Authorization" && (!authHeaderName.MatchString(name) || strings.HasPrefix(name, "X-Forwarded-")) {
+			return false
+		}
+		if len(values) != 1 || dst.Get(name) != "" || !validHeaderValue(values[0]) {
+			return false
+		}
+		dst.Set(name, values[0])
+	}
+	return true
+}
+
+func validHeaderValue(s string) bool {
+	return strings.TrimSpace(s) != "" && strings.IndexFunc(s, func(r rune) bool {
+		return r < ' ' && r != '\t' || r == 0x7f
+	}) < 0
+}
+
+func (target *httpTarget) prepare(ctx context.Context, in HTTPRequest) (*http.Request, HTTPStage, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, HTTPPrepare, err
+	}
+	if target.host == "" || target.MaxResponseBytes < 1 || target.MaxResponseBytes == math.MaxInt64 ||
+		(in.Method != http.MethodGet && in.Method != http.MethodPost) || strings.Contains(in.URL, "#") {
+		return nil, HTTPPrepare, model.ErrInvalidRequest
+	}
+	req, err := http.NewRequestWithContext(ctx, in.Method, in.URL, bytes.NewReader(in.Body))
+	if err != nil || req.URL.Scheme != "https" || req.URL.Host != target.host || req.URL.User != nil {
+		return nil, HTTPPrepare, model.ErrInvalidRequest
+	}
+	if in.ContentType != "" {
+		if !validHeaderValue(in.ContentType) {
+			return nil, HTTPPrepare, model.ErrInvalidRequest
+		}
+		req.Header.Set("Content-Type", in.ContentType)
+	}
+	if in.RequireAuth {
+		if target.Credentials == nil {
+			return nil, HTTPMissingCredentials, model.ErrUnauthorized
+		}
+		// 签名器可以读取完整请求，修改副本不应影响实际发送的载荷。
+		in.Body = bytes.Clone(in.Body)
+		headers, err := target.Credentials(ctx, in)
+		if err != nil {
+			return nil, HTTPCredentials, err
+		}
+		if !addAuthHeaders(req.Header, headers) {
+			return nil, HTTPCredentials, model.ErrUnauthorized
+		}
+	}
+	return req, HTTPPrepare, nil
+}
+
+// attempt 内的错误只在本次调用栈中用于分类。不得将其直接传给诊断或包装为公共错误。
+func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest) (HTTPResponse, HTTPStage, error) {
+	var out HTTPResponse
+	req, stage, err := target.prepare(ctx, in)
+	if err != nil {
+		return out, stage, err
+	}
+	if err := ctx.Err(); err != nil {
+		return out, HTTPTransport, err
+	}
+	// 读取认证材料时分派可能已经结束，即使去掉上下文取消信号也不能继续使用签名。
+	if currentTarget(ctx) != target {
+		return out, HTTPTransport, context.Canceled
+	}
+	// 单次 RoundTrip 不使用 http.Client 的自动重定向、CookieJar 或默认传输。
+	resp, err := target.Transport.RoundTrip(req)
+	if resp != nil && resp.Body != nil {
+		defer resp.Body.Close()
+	}
+	if err != nil {
+		return out, HTTPTransport, err
+	}
+	if resp == nil || resp.StatusCode < 100 || resp.StatusCode > 599 {
+		return out, HTTPStatus, model.ErrProtocol
+	}
+	out.StatusCode = resp.StatusCode
+	if resp.StatusCode < 200 || (resp.StatusCode >= 300 && resp.StatusCode < 400) || resp.Body == nil {
+		return out, HTTPStatus, model.ErrProtocol
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, target.MaxResponseBytes+1))
+	if int64(len(body)) > target.MaxResponseBytes {
+		return out, HTTPStatus, model.ErrProtocol
+	}
+	if err != nil {
+		return out, HTTPRead, err
+	}
+	if err := ctx.Err(); err != nil {
+		return out, HTTPRead, err
+	}
+	out.Body = body
+	if resp.StatusCode >= 400 {
+		return out, HTTPStatus, model.ErrProtocol
+	}
+	return out, HTTPComplete, nil
+}
+
+// classifyHTTP 仅让标准上下文原因越过传输边界。即使显式 errors.As 也不能取回原始 URL、
+// 认证回调错误或夹有响应内容的读取错误。HTTP 拒权和限流优先于错误体的解析问题。
+func classifyHTTP(ctx context.Context, stage HTTPStage, status int, err error) (model.ErrorKind, error) {
+	switch ctx.Err() {
+	case context.Canceled:
+		return model.ErrCanceled, context.Canceled
+	case context.DeadlineExceeded:
+		return model.ErrTimeout, context.DeadlineExceeded
+	}
+	switch status {
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return model.ErrUnauthorized, nil
+	case http.StatusTooManyRequests:
+		return model.ErrRateLimited, nil
+	case http.StatusRequestTimeout, http.StatusGatewayTimeout:
+		return model.ErrTimeout, nil
+	}
+	switch {
+	case errors.Is(err, context.Canceled):
+		return model.ErrCanceled, context.Canceled
+	case errors.Is(err, context.DeadlineExceeded):
+		return model.ErrTimeout, context.DeadlineExceeded
+	case stage == HTTPPrepare:
+		return model.ErrInvalidRequest, nil
+	case stage == HTTPMissingCredentials || stage == HTTPCredentials:
+		return model.ErrUnauthorized, nil
+	case stage == HTTPStatus:
+		return model.ErrProtocol, nil
+	}
+	var timeout net.Error
+	if errors.As(err, &timeout) && timeout.Timeout() {
+		return model.ErrTimeout, nil
+	}
+	return model.ErrTransport, nil
+}
