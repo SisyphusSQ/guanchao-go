@@ -31,6 +31,18 @@ const (
 	UnitCent Unit = "cent"
 	// UnitTenThousand 表示一万个货币主单位，例如人民币万元。
 	UnitTenThousand Unit = "ten_thousand_currency"
+	// UnitHundredMillion 表示一亿个货币主单位，例如人民币亿元。
+	UnitHundredMillion Unit = "hundred_million_currency"
+	// UnitTrillion 表示万亿个货币主单位，例如人民币万亿元。
+	UnitTrillion Unit = "trillion_currency"
+	// UnitPerson 表示人数，与股数及份额分开。
+	UnitPerson Unit = "person"
+	// UnitTenThousandPeople 表示万人。
+	UnitTenThousandPeople Unit = "ten_thousand_people"
+	// UnitIndexPoint 是指数点位，基期由各指标声明。
+	UnitIndexPoint Unit = "index_point"
+	// UnitPercentagePoint 是两个百分值之间的差，不能直接当作增速。
+	UnitPercentagePoint Unit = "percentage_point"
 	// UnitRatio 表示小数比率，1 表示整体。
 	UnitRatio Unit = "ratio"
 	// UnitPercent 表示百分值，1 等于 0.01 比率。
@@ -140,12 +152,18 @@ func (v Value) Validate() error {
 // definition 返回同类单位的代表和相对它的十进制指数。手数和合约需要额外规格。
 func (u Unit) definition() (Unit, int) {
 	switch u {
-	case UnitCurrency, UnitRatio:
+	case UnitCurrency, UnitRatio, UnitPerson, UnitIndexPoint, UnitPercentagePoint:
 		return u, 0
 	case UnitCent:
 		return UnitCurrency, -2
 	case UnitTenThousand:
 		return UnitCurrency, 4
+	case UnitHundredMillion:
+		return UnitCurrency, 8
+	case UnitTrillion:
+		return UnitCurrency, 12
+	case UnitTenThousandPeople:
+		return UnitPerson, 4
 	case UnitPercent:
 		return UnitRatio, -2
 	case UnitBasisPoint:
@@ -200,7 +218,7 @@ type Conversion struct {
 }
 
 // Convert 在同一币种、同一比例体系或明确的数量规格内精确换算。
-// 金额、比例和股与万股之间的换算无需 spec。手和合约需要正乘数。无限循环小数返回 ErrInexact。
+// 金额、比例、人数和股数的十进制换算无需 spec。手和合约需要正乘数。无限循环小数返回 ErrInexact。
 func (v Value) Convert(to Unit, spec *QuantitySpec) (Conversion, error) {
 	if err := v.Validate(); err != nil {
 		return Conversion{}, err
