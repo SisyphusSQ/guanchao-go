@@ -16,10 +16,15 @@ import (
 type Format string
 
 const (
-	SSE21  Format = "sse-2.1"  // 上交所 IS118 2.4，公告文件 2.1 版。
-	SSEXML Format = "sse-xml"  // 同一规范的 XML 公告文件。
-	SZSE10 Format = "szse-1.0" // 深交所基金公司接口 1.31，PCF 内部版本 1.0。
+	SSE21            Format = "sse-2.1"            // 上交所 IS118 2.4，公告文件 2.1 版。
+	SSEXML           Format = "sse-xml"            // 同一规范的 XML 公告文件。
+	SSEDefinitionXML Format = "sse-definition-xml" // 同一规范表 5，管理人提供的 XML 定义文件。
+	SZSE10           Format = "szse-1.0"           // 深交所基金公司接口 1.31，PCF 内部版本 1.0。
 )
+
+func (f Format) shanghaiXML() bool {
+	return f == SSEXML || f == SSEDefinitionXML
+}
 
 // Query 要求独立指定预期日及二级市场 ETF 标识。可由 fund.Candidate.Instrument 取得 ETF。
 // 每次查询消费一个文件，Input 的关闭及重读由调用方负责。
@@ -29,7 +34,7 @@ type Query struct {
 	Format   Format
 	Input    io.Reader
 	Encoding table.Encoding // 仅 SSE21 可选 GBK 或 GB18030，默认 UTF-8。
-	SZRoot   string         // 深市调用方按持有的 PCF schema 指定根元素本地名。
+	SZRoot   string         // 深市按同版 schema 或发布方另一份已核实的清单指定根元素本地名。
 }
 
 func (q Query) validate() error {
@@ -41,7 +46,7 @@ func (q Query) validate() error {
 		return model.ErrInvalidRequest
 	}
 	switch q.Format {
-	case SSE21, SSEXML:
+	case SSE21, SSEXML, SSEDefinitionXML:
 		switch q.Encoding {
 		case "", table.UTF8, table.GBK, table.GB18030:
 		default:
@@ -60,7 +65,8 @@ func (q Query) validate() error {
 	return nil
 }
 
-// Basket 对应一个业务日的一个申赎单位。Header 保留原字段名到原文本的映射。
+// Basket 对应一个业务日的一个申赎单位。Header 保留业务字段名到原文本的映射。
+// 管理人定义文件不返回申赎账户和交易单元，Header["Version"] 是当日传递序号。
 type Basket struct {
 	ETF                    model.InstrumentID
 	Day                    model.Date
