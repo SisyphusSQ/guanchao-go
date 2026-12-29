@@ -1,6 +1,7 @@
-// Package indicator 仅对调用方提供的同口径股票 K 线做离线统计。
-// 输出与输入逐行对齐，不排序、不补价、不查询行情。日线用 stock.Day 包装 DailyBar。
-// 调用方须为漏报保留 Incomplete 行，不能仅从相邻交易日期推断缺报。
+// Package indicator 用调用方提供的资料离线计算技术指标和筹码估算，不查询行情。
+// 技术指标与输入 K 线逐行对齐，不排序、不补价。日线用 stock.Day 包装 DailyBar，
+// 漏报须保留 Incomplete 行。CYQ 另用核过应报日期的日线、股本与复权资料，
+// 按日期升序列出计算依据，给出最后报价日的成本分布估算。
 package indicator
 
 import (
