@@ -108,11 +108,12 @@ type Provider[Q, T any] interface {
 
 // Client 按实例持有注册表和内置准入快照。可并发注册和查询，注册后不应复制。
 type Client struct {
-	mu       sync.RWMutex
-	catalog  admission.Catalog
-	reserved map[string]bool
-	routes   map[admission.Path]registration
-	http     map[string]*httpTarget
+	mu        sync.RWMutex
+	catalog   admission.Catalog
+	reserved  map[string]bool
+	routes    map[admission.Path]registration
+	http      map[string]*httpTarget
+	pageLimit uint
 }
 
 // 仅注册表内部擦除类型。取出时同时验证端点身份和适配器类型。
@@ -129,6 +130,13 @@ type Option struct{ apply func(*Client) }
 // 即使快照为空，随 SDK 发布的来源标识仍不能由外部适配器占用。
 func WithCatalog(catalog admission.Catalog) Option {
 	return Option{apply: func(c *Client) { c.catalog = catalog }}
+}
+
+// WithPageLimit 限制一次自动翻页最多取得的页数，含空页和跨日期窗口的页面。
+// 0 不另设页数上限。每个批次子请求、每次 Stream 续取独立计数。
+// 限制只约束取页次数，单次请求的超时、单页大小和整个任务的截止时刻由调用方另行指定。
+func WithPageLimit(pages uint) Option {
+	return Option{apply: func(c *Client) { c.pageLimit = pages }}
 }
 
 // NewClient 建立空注册表，不联网，不读取凭据，也没有默认共享实例。

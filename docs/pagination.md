@@ -20,6 +20,14 @@
 
 同键且值的 JSON 一致时只保留首次出现的记录，页级采集时刻等元数据变化不构成值冲突。同键内容不一致时返回 `ErrKeyConflict` 和 `model.ErrData`，应核实快照或业务键。请求和记录须有能稳定表达业务含义的 JSON。`Version` 可加入查询中未序列化的条件、账号的非敏感配置代号、快照约定和键规则版本。改变这些条件时必须一起改变 `Version`。不要用账户密钥、令牌或签名地址作为标识。
 
+## 控制单次取页次数
+
+对自动翻页的客户端，可用 `guanchao.NewClient(guanchao.WithPageLimit(32))` 设置上限。数字仅示例。默认 0 不另设页数上限。来源允许空中间页，客户端无法单凭空页判断是否还有业务数据。持续更换游标可能让请求一直继续，应按来源规则设置页数上限和任务截止时间。
+
+- `Query` 和 `Stream` 每次调用计数，跨日期窗口累计。每个 `QueryBatch` 子请求独立计数。空页也占一次，传输层重试另按 [HTTP 策略](transport.md)控制。`QueryPage` 只取一页，外层循环由调用方控制。
+- 最后一页恰好用完预算仍可成功。尚有后续时，在下一次取页前停止，返回部分结果。用 `errors.Is(err, guanchao.ErrPageLimit)` 和 `model.ErrNotCovered` 定位，检查失败范围和已提交的数据。
+- `Stream` 下次从确认的续点开始，重新获得本次页数预算。若接连看不到记录或确认范围的进展，先检查来源，避免无条件自动续取。页数不能限制单页大小或历史摘要总量，参见[稳定性记录](stability.md)。
+
 ## 适配游标、页码和日期窗口
 
 - 游标来源从空字符串开始，在 `Page.Next` 中给出下一游标。游标过期时应返回 `model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)`，不能静默退回第一页。

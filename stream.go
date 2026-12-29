@@ -120,7 +120,7 @@ func readWindow[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], se
 	}
 	for {
 		current := out.Checkpoint
-		page, err := fetch(ctx, c, p, selection, scope, q, string(current.pos.Cursor))
+		page, err := fetch(ctx, c, p, selection, scope, q, string(current.pos.Cursor), current.pos.Pages-index.startPage)
 		if err != nil && page.Result.Completeness == "" {
 			return err
 		}
@@ -167,13 +167,14 @@ func readWindow[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], se
 }
 
 type pageIndex struct {
-	keys    map[string]string
-	cursors map[string]bool
-	pages   map[string]bool
+	startPage int // 本次调用之前已确认的总页数。
+	keys      map[string]string
+	cursors   map[string]bool
+	pages     map[string]bool
 }
 
 func resumeIndex(c Checkpoint) *pageIndex {
-	index := &pageIndex{keys: make(map[string]string), cursors: make(map[string]bool), pages: make(map[string]bool)}
+	index := &pageIndex{startPage: c.pos.Pages, keys: make(map[string]string), cursors: make(map[string]bool), pages: make(map[string]bool)}
 	for h := c.history; h != nil; h = h.previous {
 		page := h.page
 		if page.Window != c.pos.Window {
