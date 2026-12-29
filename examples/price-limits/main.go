@@ -120,6 +120,9 @@ func run(ctx context.Context) error {
 	}
 	pool := out.Stats[1].Yesterday
 	fmt.Printf("昨日涨停 %d 只，可比 %d 只，平均涨跌幅 %s\n", len(pool.Members), pool.Denominator, pool.Mean.RatString())
+	if n, eligible, rate := pool.Advancement(); rate != nil {
+		fmt.Printf("今日继续收涨停 %d 只，可判断 %d 只，晋级率 %s\n", n, eligible, rate.RatString())
+	}
 	return nil
 }
 

@@ -92,6 +92,25 @@ type LimitPool struct {
 	Mean                                                                  *big.Rat
 }
 
+// Advancement 统计昨日涨停池中今日仍收涨停的只数、可判断的只数及两者之比。
+// 今日是否收涨停有明确结论即可参与，不要求另有计算收益的参考价。
+// 停牌、未上市交易、不设限及缺少判断依据的成员不参与，分母为零时比率为空。
+func (p LimitPool) Advancement() (advanced, eligible int, rate *big.Rat) {
+	for _, m := range p.Members {
+		if m.AtUpperClose == nil {
+			continue
+		}
+		eligible++
+		if *m.AtUpperClose {
+			advanced++
+		}
+	}
+	if eligible > 0 {
+		rate = big.NewRat(int64(advanced), int64(eligible))
+	}
+	return advanced, eligible, rate
+}
+
 func (p *LimitPool) add(old, d LimitDay) {
 	f := LimitFollow{ID: old.ID, YesterdayClose: *old.Close, Group: LimitMissing}
 	switch d.Status {
