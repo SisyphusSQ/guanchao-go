@@ -61,8 +61,9 @@ type Rule struct {
 	Currency       model.Currency
 	Multiplier     model.Decimal
 	MultiplierUnit string
-	OpenInterest   string `json:",omitempty"`
-	Settlement     string `json:",omitempty"`
+	OpenInterest   string      `json:",omitempty"`
+	Settlement     string      `json:",omitempty"`
+	Metal          *MetalTerms `json:",omitempty"` // 仅贵金属现货和延期使用。
 }
 
 // Specification 同时保留具体合约及其当日适用的规则。
@@ -192,6 +193,9 @@ func (r Rule) validate() error {
 		r.Tick.Sign() <= 0 || r.Multiplier.Sign() <= 0 {
 		return model.ErrInvalidRequest
 	}
+	if r.Metal != nil {
+		return r.Metal.validate(r)
+	}
 	return nil
 }
 
@@ -215,6 +219,11 @@ func (c Contract) clone() Contract {
 
 func (r Rule) clone() Rule {
 	r.Published = clonePublication(r.Published)
+	if r.Metal != nil {
+		terms := *r.Metal
+		terms.Delivery = slices.Clone(terms.Delivery)
+		r.Metal = &terms
+	}
 	return r
 }
 

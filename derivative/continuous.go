@@ -261,5 +261,5 @@ func FutureContinuousEndpoint() *guanchao.Endpoint[ContinuousQuery, ContinuousDa
 // RegisterContinuous 注册使用自有日表计算的主力回放。各品种仍需提供实际场次。
 func (b *Futures) RegisterContinuous(client *guanchao.Client) error {
 	return guanchao.Register(client, FutureContinuousEndpoint(), b.source, model.MethodCompute, b.scopes(false),
-		futureReader[ContinuousQuery, ContinuousDay](b.Continuous))
+		localReader[ContinuousQuery, ContinuousDay](b.Continuous))
 }

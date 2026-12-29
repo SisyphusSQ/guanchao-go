@@ -2,6 +2,8 @@
 
 `derivative.NewCatalog(source, derivative.Data{Contracts, Rules, Schedules})` 接受有权使用的合约资料、规则和逐品种场次。目录在内存中保存独立副本，可并发查询。数据来源为调用方注册的 `model.MethodCustom`，SDK 不联网取得交易所文件，不分发行情或内置完整交易日历。
 
+上金所的现货实盘、现货即期与延期交收另有成色和交割规格，见[贵金属历史行情](metals.md)。
+
 运行 `CGO_ENABLED=0 go run ./examples/contracts` 查看[合成示例](../examples/contracts/main.go)。原始时刻 `2024-06-14T16:15:00.0030Z` 在上海已到周六凌晨。样本明确把该夜场列在周一 6 月 17 日，命中场次后采用周一生效的规则。原始偏移和小数精度不变。
 
 ## 合约身份和代码
