@@ -3,6 +3,7 @@ package guanchao
 import (
 	"errors"
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -53,6 +54,11 @@ func PageNumber(cursor string) (int, error) {
 	return n, nil
 }
 
+// 页码来源由客户端生成下一页游标，只有游标来源的 More 才要求提供 Next。
+func (p Page[T]) truncated() bool {
+	return p.Info.Truncated || p.Info.Number == 0 && p.Info.More && p.Next == ""
+}
+
 func pageBoundary[T any](page Page[T], cursor string) (Page[T], error) {
 	info := page.Info
 	if info.Total != nil && *info.Total < 0 {
@@ -70,7 +76,7 @@ func pageBoundary[T any](page Page[T], cursor string) (Page[T], error) {
 	if cursor != "" && page.Next == cursor {
 		return Page[T]{}, model.NewError(model.ErrProtocol, ErrCursor)
 	}
-	if info.Truncated || info.More && page.Next == "" {
+	if page.truncated() {
 		page.Next = ""
 		markTruncated(&page.Result)
 		return page, page.Result.Err()
@@ -80,5 +86,11 @@ func pageBoundary[T any](page Page[T], cursor string) (Page[T], error) {
 
 func markTruncated[T any](r *model.Result[T]) {
 	r.Completeness = model.Partial
-	r.Failures = []model.Failure{{Coverage: r.Meta.Coverage, Err: model.NewError(model.ErrNotCovered, ErrTruncated)}}
+	for _, f := range r.Failures {
+		if errors.Is(f.Err, ErrTruncated) {
+			return
+		}
+	}
+	// 保留原有失败，不写入适配器切片的剩余容量。
+	r.Failures = append(slices.Clip(r.Failures), model.Failure{Coverage: r.Meta.Coverage, Err: model.NewError(model.ErrNotCovered, ErrTruncated)})
 }

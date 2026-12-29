@@ -139,10 +139,14 @@ func fetch[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection
 		}
 		return pageBoundary(page, cursor)
 	}
-	if err != nil {
-		return page, errors.Join(r.Err(), queryError(err))
+	if r.Completeness == model.Partial && page.truncated() {
+		page.Next = ""
+		markTruncated(&page.Result)
 	}
-	return page, r.Err()
+	if err != nil {
+		return page, errors.Join(page.Result.Err(), queryError(err))
+	}
+	return page, page.Result.Err()
 }
 
 func matchesRequest[T any](result model.Result[T], selection Selection, scope Scope) bool {
