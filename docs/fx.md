@@ -48,5 +48,5 @@ CGO_ENABLED=0 go run ./examples/fx
 独立 Go 工程在关闭 CGO、禁止公网出站、系统时区设为 Pacific/Auckland 时，对照以下单项资料。以 19 位小数除法结果复核 12 位小数的五个倒数值，检查四条记录在可知边界前后的差异及原始与换算结果的 JSON 往返。
 
 - [中国人民银行 2025 年 6 月 3 日人民币汇率中间价公告，广东税务转载](https://guangdong.chinatax.gov.cn/gdsw/lvxx/2025-06/03/content_e3691e5f1f214d7593e6eff1d5eaf3a1.shtml)。分别取每 1 美元、每 100 日元对人民币，以及每 1 元人民币对韩元。以转载页时间核验该入口的可见性，未推断首发秒数。
-- [Narodowy Bank Polski](https://www.nbp.pl) 的[第 107/C/NBP/2025 号买卖价表](https://rss.nbp.pl/kursy/TabRss.aspx?n=2025%2Fc%2F25c107)。取一项美元对波兰兹罗提的双边资料，按华沙当地 6 月 3 日表日和 6 月 4 日生效日分别保留。生效日未填作价值日。仅本地核对，见[来源使用说明](https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf#page=1)。
+- 来源为 [nbp.pl](https://nbp.pl/) 的[第 107/C/NBP/2025 号买卖价表](https://rss.nbp.pl/kursy/TabRss.aspx?n=2025%2Fc%2F25c107)。表头日期为 2025 年 6 月 3 日，6 月 4 日生效。2026 年 12 月 29 日 14:02 UTC 重新取得并核对上述表头。项目在仓外对美元与波兰兹罗提的买卖方向作倒数换算，按华沙当地日期区分表日和生效日，未把生效日当作价值日。仓库不附汇价、原表或标识图案。参见[来源使用说明第 2 条](https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf#page=1)。
 - [合成验证](../fx/query_test.go)另核相同货币对的中间价和即期报价隔离、单边缺失、跨时区、发布滞后与修订。以上不构成对在线接口、商业历史深度或原始价表再发布的验证。

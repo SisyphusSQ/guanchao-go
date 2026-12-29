@@ -1,23 +1,35 @@
 # 公开材料审查记录
 
-2026-12-29 · `TOO-912` · [审查提交 c3c6335d1149a31ccb1e05bf6e51cd74fe73c47e](https://github.com/SisyphusSQ/guanchao-go/tree/c3c6335d1149a31ccb1e05bf6e51cd74fe73c47e)
+2026-12-29 · [审查提交 a6df885](https://github.com/SisyphusSQ/guanchao-go/tree/a6df885a7f8e18a59ba0973ace12e614cdc7dcce) · Git 树 `dcfa7fde173b7f085b17620fe442e1acd9691189`
 
-**该提交的源码材料未发现需要下架的样本、明文凭据或缺失的第三方声明。** 结论限于下述源码树及本地构建抽查。尚无正式标签、Release 附件或发行模块包可验。最终候选、其后变更和实际分发物必须分别核对。本页记录工程审查结果，不能授予数据使用权或代替发行决定。
+**审查范围为这份源码、Git 归档和本地生成的开发版模块 ZIP。** 未发现仓内夹带的受限样本或可用凭据。本次补充了统计网站的显著署名、外汇与清单读取用到的第三方组件说明。尚未发行，真正选定提交后要比对增量和实际分发物。这里不授予数据使用权，也不代表已完成在线验收。
+
+[初始审查](https://github.com/SisyphusSQ/guanchao-go/blob/74bdfe2685d0d5e08d2a411b77af41af55ddc4f8/docs/public-materials.md)覆盖 `c3c6335` 的 35 个文件。当时尚未引入外部模块。在 `74bdfe2` 上清点全树，复审其后[八个变动文件](https://github.com/SisyphusSQ/guanchao-go/compare/74bdfe2...a6df885)，再按本页所标的提交重新生成两种归档和四份编译依赖清单。下表不含本页本次修订及同期补充的引用。
 
 ## 源码与构建清单
 
-Git 树为 `a835d49ab717989d95b5f7dda02acb8c7c848bdc`。本地 `git archive --format=tar` 的 35 个普通文件与提交中的文件路径和内容逐一相同，共 241,821 字节。全部是 UTF-8 文本，无子模块、符号链接、生成代码标记、嵌入指令、供应商源码目录、截图、压缩数据包、二进制或已提交日志。Git 归档与 [Go 模块 ZIP](https://go.dev/ref/mod#zip-files) 的生成规则不同，实际模块包待核。
+共 562 个文件，未压缩内容 3,724,660 字节。逐一检查 Git 类型、文件名和内容摘要。559 个普通文件和 3 个可执行的 Shell 脚本，均为 UTF-8 文本。无子模块、符号链接、`vendor`、二进制附件、截图、外部样本包、已提交日志、生成代码标记或 `go:embed` 资源。
 
-| 范围 | 数量 | 来源与处理 |
+| 范围 | 文件数 | 处理 |
 | --- | ---: | --- |
-| [LICENSE](../LICENSE)、[.gitignore](../.gitignore)、[go.mod](../go.mod) | 3 | 建项许可、外来模板及项目模块声明。模板出处与许可见下表。 |
-| 根包、[model](../model)、[admission](../admission) 的非测试 Go 文件 | 10 | 项目实现的证券标识、时间、数值与准入规则。核对提交差异、导入和文件头，未识别出外来 SDK 片段或供应商生成客户端。 |
-| [消费示例](../examples/consumer/main.go) | 1 | 只构造证券身份并做 JSON 往返。代码字符串用于验证前导零，无账户或行情返回值。 |
-| 根目录、model、admission 及 [矩阵目录](../docs/capabilities) 的 Go 测试 | 9 | 测试数据为构造的标识、数值、时点、权限状态和本地临时模块。矩阵与来源表只用于核对元数据。 |
-| [README](../README.md)、[证券身份](instrument-id.md)、[交易时间](time.md)、[数值](values.md)、[本地验证](local-verification.md) | 5 | 自编 API 说明和例子。日期、市场代码和人工算例仅说明接口规则，没有关联真实的量价序列。 |
-| [能力说明](capabilities/matrix.md)、[参考入口](capabilities/references.csv)、[任务表](capabilities/tasks.csv) | 3 | 原表名称与顺序用于定位，其余为项目任务、出处、处置理由和验收办法。两张 CSV 都是清单，无原始行情。 |
-| [来源审查](sources/access.md)、[日线选型](sources/daily.md)、[准入说明](sources/admission.md) | 3 | 公开材料链接、规则摘要和选型条件。证券标识、日期及接口参数是拟核验范围，未附响应、合同或受限正文。 |
-| [本地验证脚本](../scripts/verify-local.sh) | 1 | 项目开发脚本。会生成临时消费工程，保留在本机的构建输出和诊断不作为发行附件。 |
+| Go 库源码 | 278 | 核对包导入、文件头、协议常量与请求出口。未识别出供应商 SDK 片段或复制的第三方源文件 |
+| 示例外的 Go 测试 | 114 | 自编数据、内存适配器、临时文件、故障传输和回环服务。文件格式依据见[依赖与格式说明](file-dependencies.md) |
+| [示例](examples.md)的 Go 文件 | 74 | 68 个目录，含 67 个命令和一组纯测试示例。内置演示用合成材料。接收用户输入的入口见下文 |
+| Markdown | 87 | 含 README、变更记录和领域文档。按链接或刊名、日期和栏目定位事实来源。核对限制、公开算例和调用方式 |
+| [参考入口](capabilities/references.csv)与[任务表](capabilities/tasks.csv) | 2 | 入口与来源映射、字段、公开证据及限制。无逐笔、历史行情或持仓文件 |
+| [开发脚本](../scripts) | 3 | 本地验证、公开材料清点、API 对照。维护工具、导出的 API 文件和机器日志不随模块分发 |
+| [LICENSE](../LICENSE)、[.gitignore](../.gitignore)、[go.mod](../go.mod)、[go.sum](../go.sum) | 4 | 核对模板出处、许可、依赖版本与校验值 |
+
+按完整提交读取 Git 对象并逐文件计算 SHA-256。分别展开 `git archive --format=tar` 和 [x/mod/zip v0.26.0](https://pkg.go.dev/golang.org/x/mod@v0.26.0/zip) 的 `CreateFromVCS` 归档。对比去掉模块前缀后的路径、重复项和内容。两份归档均匹配全部 562 个文件，模块检查无跳过或无效文件。该维护工具在仓库外运行。
+
+| 本机审查产物 | 标识 |
+| --- | --- |
+| Git TAR SHA-256 | `154ee4b9a7a154ad0f2494e6a0beb1c51d5ff29eaa2d5e95da98b1316ac08e19` |
+| 开发伪版本 | `v0.0.0-20261229141221-a6df885a7f8e` |
+| 模块 ZIP SHA-256 | `5cf1a68446276cf4f722b644ec3e2d0f8684c17b600e78ea980f1bd36d462eeb` |
+| [模块内容校验值](https://go.dev/ref/mod#authenticating) | `h1:wTj9qZD2xDbl1JEGLIu/bpmSoH7fBE6JTf5vz8QTcZ4=` |
+
+归档的字节摘要只定位这次产物。版本前缀参与模块内容校验，不能把这份伪版本的校验值直接用作其他版本的校验值。
 
 ## 代码许可与引用
 
@@ -28,37 +40,64 @@ Git 树为 `a835d49ab717989d95b5f7dda02acb8c7c848bdc`。本地 `git archive --fo
 | a-stock-data v3.11.3 | [许可](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/LICENSE) 和 [原表定位](capabilities/matrix.md#计数与来源)。 | 仅核对入口及来源，保留项目、版本与原行引用。未分发该实现、说明正文、图像或数据样本。其代码许可不证明任何供应商准入。 |
 | Longbridge 示例 SDK | [官方代码](https://github.com/longbridge/openapi-go/tree/db61dc6d295f277fe6fef3c9b979ba66fe8075df)、[Apache-2.0](https://github.com/longbridge/openapi-go/blob/db61dc6d295f277fe6fef3c9b979ba66fe8075df/LICENSE-APACHE) 与 [MIT](https://github.com/longbridge/openapi-go/blob/db61dc6d295f277fe6fef3c9b979ba66fe8075df/LICENSE-MIT)。 | 作为接入说明依据，未依赖、复制或随包发布。未来引入代码时按实际使用版本重新核对。 |
 | Go 标准库 | [Go 的 BSD 三条款许可](https://go.dev/LICENSE) 与实际工具链的 `$GOROOT/LICENSE`。 | 当前源码模块引用标准库，未打包工具链或标准库源文件。若另发编译产物，随附实际构建工具链的版权、条件和免责声明，并复核所含其他组件的许可。 |
-| 时区资料 | [model/date.go](../model/date.go) 导入 [time/tzdata](https://pkg.go.dev/time/tzdata)。工具链的 `lib/time/README` 说明了 [IANA 数据](https://www.iana.org/time-zones) 出处，[许可](https://data.iana.org/time-zones/tzdb/LICENSE) 区分数据与少数另有 BSD 条款的文件。 | 只引用标准库。两版本地示例二进制均可见内嵌时区数据，仓库中没有单独分发的时区包。打包时应按实际使用的工具链核对。 |
+| 时区资料 | [model/date.go](../model/date.go) 导入 [time/tzdata](https://pkg.go.dev/time/tzdata)。工具链的 `lib/time/README` 说明了 [IANA 数据](https://www.iana.org/time-zones) 出处，[许可](https://data.iana.org/time-zones/tzdb/LICENSE) 区分数据与少数另有 BSD 条款的文件。 | 只引用标准库。仓库中没有单独分发的时区包。打包时应按实际使用的工具链核对。 |
 
-## 依赖与产物证据
+## 模块图、编译与工具
 
-`go.mod` 仅声明当前模块和 Go 1.23.0，无 require、replace、exclude、go.sum 或其他模块。关闭 CGO 和模块下载后，`go list -m all` 只列本模块，`go mod graph` 仅有模块到 Go 版本及其到工具链要求的两条边。**外部直接依赖 0，间接依赖 0**，测试包也未引入外部模块。计划中的文件解析依赖未计入。
+[模块声明](../go.mod)和[依赖校验值](../go.sum)固定实际使用的组件，无本地替换。完整模块图有 2 个直接和 4 个间接依赖，其中 3 个模块的 15 个包进入 SDK 或测试的依赖清单。各模块的代码出处、作者、许可原文、附加声明和文件格式依据见[依赖与格式说明](file-dependencies.md)。
 
-| 离线工具链 | Darwin/arm64 标准库包数 | Linux/amd64 标准库包数 |
-| --- | ---: | ---: |
-| Go 1.23.6 | 68，含测试 100 | 69，含测试 101 |
-| Go 1.27.2 | 83，含测试 134 | 85，含测试 136 |
+| 模块 | 版本和地位 | 编译内容与许可核对 |
+| --- | --- | --- |
+| `github.com/richardlehane/mscfb` | `v1.0.10` 直接 | 1 个包，读取 CFB。Apache-2.0 |
+| `github.com/richardlehane/msoleps` | `v1.0.3` 间接 | 1 个 `types` 包。Apache-2.0 |
+| `golang.org/x/text` | `v0.28.0` 直接 | 13 个包。表格及 PCF 解码、币种和相关语言表。BSD-3-Clause，另核生成表的上游依据 |
+| `golang.org/x/mod`、`x/sync`、`x/tools` | 分别为 `v0.26.0`、`v0.16.0`、`v0.35.0`，间接 | 来自 `x/text` 的模块图。四个目标清单均未编入，BSD-3-Clause |
 
-包数取自各目标的 `go list -deps` 与 `go list -deps -test`，按标准库导入路径去重。Linux 只做依赖解析。另从该提交的 Git 归档用两版 Go 在 Darwin/arm64 各构建一次消费示例，指定 `-mod=readonly -trimpath -buildvcs=false`。用 `go version -m` 查得只有本模块，用 `go tool nm` 确认时区组件。制品中未匹配到工作树绝对路径或整份 CSV、Markdown 字节串。两个临时二进制都已清理，未对外分发。
+六份实际模块中未见独立 NOTICE 文件。两个 Apache 模块的 `LICENSE.txt` 摘要相同，为 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`。四个 Go 扩展模块的 `LICENSE` 摘要相同，为 `911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad`，均按 SHA-256 计算。Go 扩展模块另保留上游 PATENTS 的位置。
 
-## 样本、访问说明与待处理项
+| 关闭 CGO 的依赖清单（含测试） | Darwin/arm64 标准包 | Linux/amd64 标准包 | 每个目标的外部包 |
+| --- | ---: | ---: | ---: |
+| Go 1.23.0 | 181 | 180 | 15 |
+| Go 1.27.2 | 232 | 233 | 15 |
 
-- **凭据与地址。** 对 35 个文件检查私钥起始标记、常见令牌格式、认证值、URL 用户信息及常见凭据赋值，结合人工复查示例、文档参数和日志调用。未发现可用凭据或带认证参数的链接。URL 只出现在许可文件、忽略模板、能力说明、任务表、来源审查和选型说明，两个 HTTP 地址均在许可正文。复查了公开文档的检索参数和较长的文件路径。未发现嵌入图片或编码附件。字符串检查无法证明所有任意格式的秘密都不存在。
-- **日志。** [消费测试](../consumer_test.go) 与本地验证脚本会展示本地模块替换路径，故障输出也可能带工作目录。公开前仅摘录版本、目标、计数与结论，去掉个人目录、环境、签名地址及原始输入。不得直接附原始日志。运行时 `Disable` 的原因由调用方提供，只传可公开的脱敏描述。
-- **文件与计算。** 按 [s14](https://www.sse.com.cn/home/legal/)、[s15](https://www.szse.cn/application/laws/)、[s19](https://www.stats.gov.cn/wzgl/202302/t20230217_1912857.html) 的官方说明抽核用途。内置清单允许的 3 条文件路径仅限符合条件的沪深原发普通休市资料、深市日历和统计局自行发布的 PMI 文件。6 条计算路径只用获权输入。上述范围均不授权随仓附送真实文件或行情。其余来源未因此获得相同权限。
-- **直连限制。** 在 [准入测试](../admission/catalog_test.go) 中逐条关联 108 条参考记录与声明。精确路径共 276 条，9 条有条件准入，151 条待核，116 条暂停，在线准入为零。对照 [历史 K 线接口说明](https://open.longbridge.com/zh-CN/docs/api/list_history_candlesticks) 及 [日线选型](sources/daily.md)，Longbridge 仍缺适用账号、量额依据和可核对样本，通达信文件还须证实外部读档权。阻塞范围包括真实日线取数、文件核对及相应的对外支持声明。不得据选型结果发布原始响应。
-- **未决分发物。** 本次未审查尚不存在的最终模块 ZIP、二进制附件、正式版本说明或后续新增样本。涉及新依赖、真实数据、附件或截取第三方文字时，先补齐实际版本、出处、再分发依据和必要声明。若权限未明，排除该材料并重新核对受影响的交付物。若疑似泄露，停止分发该范围，按凭据所有人的流程处置，只保留脱敏定位。
+以上统计的是 `go list -deps -test` 的依赖范围。单个应用的链接结果还取决于实际导入。Darwin 原生执行和 Linux 交叉编译见[本地验证](local-verification.md)。[API 对比工具](release.md#保存和比较公开-api)在独立工程中单独构建，不随 SDK 附带。其依赖版本与表中 SDK 依赖区分记录。
+
+本次仅审核源码分发。若另附预编译程序或复制依赖源码，先按产物实际包含的代码、时区和数据表核对归属。随附适用的 Apache、Go BSD、Unicode 和其他许可通知，不能以项目根许可、链接或这份清单替代原文。没有证据的组件不得加入分发包。
+
+## 公开资料与用户权限
+
+| 内容 | 核对和处理 |
+| --- | --- |
+| 自编样例和附件 | [文件读取](files.md)、[PCF](pcf.md)、[交易日历](szse.md)和[附件读取](content.md)使用自编输入覆盖格式。W3C WAI 测试 PDF 仅在独立工程中内存核验，仓内只留依据和结果。未打包真实原件、业务明细或私有配置 |
+| 公司与市场 | [历史回放](historical-replay.md)、[复权](adjustments.md)、[股东与回购](ownership.md)、[涨跌停](price-limits.md)按公开披露或报道定位个别事实，保留计算方法、精度、日期和未核范围。没有原始行情表、研报正文或下载镜像 |
+| 指数、基金与衍生品 | [指数资料](index-series.md)、[基金持仓](fund-holdings.md)、[期货](futures.md)、[连续合约](continuous.md)分开注明手工观察、独立复算和缺失项。不能由单项事实推出批量使用、自动访问或文件再发行权 |
+| 期权金额 | [单位核对](options.md#合约条款与权利金单位核对)采用三组自编权利金。删除教学报价与例题，分别标明合约规格、档数、换算和实际适用边界。未附手册、合约表或交易记录 |
+| 资讯引用 | [快报索引](news.md)按 [Eurostat 说明](https://ec.europa.eu/eurostat/help/copyright-notice)补充原题名、发布日、访问日期及链接。未转载原始序列、图片或第三方正文 |
+| 宏观、外汇与固收 | 见[宏观](macro.md)、[事件](macro-calendar.md)、[外汇](fx.md)、[债券](bonds.md)中的具体出处。对照[国家统计局网站条款](https://www.stats.gov.cn/wzgl/202302/t20230217_1912857.html)和[波兰汇率表使用说明](https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf#page=1)补充来源、网站、复核及加工说明，不随附数据库或汇率表 |
+
+[来源审查](sources/access.md)逐项记录 37 个基线来源、额外产品路径和新增日线候选。[准入清单](sources/admission.md)覆盖 276 条精确路径，9 条有条件准入、151 条待核、116 条暂停。仅有符合条件的沪深普通日历或休市资料、国家统计局本局发布的 PMI 三条文件路径和六条本地计算路径获准进入后续检查。用户另须核对文件的取得方式、用途与保留条件。所有内置联网路径关闭。自定义来源由使用者核实访问资格。
+
+- [Longbridge](longbridge.md)待核账号、区域、具体行情权益和实际量额单位。[通达信](tdx.md)待核外部读档权限与文件格式。文件、连接和[双源核对](reconciliation.md)分别记录，不能以其中一项代替其他验收。
+- 深市整月日历、原生周期及分钟、盘口和逐笔、指数估值与 ETF 清单缺少全部或部分实物证据。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
+
+## 地址、凭据与诊断
+
+- 检查私钥标记、常见令牌、URL 认证与参数、赋值、个人目录、编码附件、进程调用和输出位置。认证相关的 14 处格式命中与 13 处赋值命中逐处核对，含重复位置。涉及合成占位、拒绝与脱敏测试、文档和令牌回调，未发现可用凭据。两处疑似本机目录均为上交所网站路径。媒体标记出自清点脚本自身。模式筛查不能证明任意格式的秘密均不存在。
+- 库中 URL 字面量分为 [Longbridge 固定域名](../longbridge/client.go)、[PCF 命名空间](../pcf/xml.go)和[交易规则出处](../signal/moves_rules.go)。后两类不发请求。另查[通用传输](transport.md)和[附件访问](content.md)的实际目标由调用者显式配置，不能据此开放内置来源。
+- 库中两个疑似日志位置是自然对数计算。检查示例、测试及文档中的输出，读取个人文件和对账只应保留允许的本机结果。[对账摘要](../stock/reconcile/report.go)默认格式化为计数。诊断仍可能涉及用户提供的名称、日期、范围、成员位置或机器路径。不得公开原始日志、续点、签名地址、未脱敏标识或未经授权的行情内容。故障与纠错按[维护手册](maintenance.md)处理。
+
+[PCF 读取](pcf.md)的错误现在只显示已知字段别名或结构标签。用自编 XML 核对了表头和成分空扩展，错误文本、Go 格式与 JSON 均不含私有标签，仍能定位行号和成分序号。成功读取的扩展字段保留原文，需要按用户资料处理。[分页示例](../examples/pagination/main.go)创建临时目录或读取续点失败时只记步骤。模拟这两种失败，均未打印机器路径。
 
 ## 公开行情材料复核补记
 
-在提交 `590afda` 上单独检查[复权](adjustments.md#公开收盘价对照)、[历史回放](historical-replay.md)和[龙虎榜](flow-seats.md)的报道引用。这一补记不改变上方历史清单的基准。根据《证券时报》2025 年 4 月 26 日《版权声明》第二项，复核后移除两份收盘统计的原文链接。按刊名、出版时间、标的和栏目定位，只记录独立核算所需的事实、公式与边界。龙虎榜单项核对同样没有附报道原文或原始表格。以上材料均不作为随包行情、内置采集或分发依据。
+在提交 `590afda` 上单独检查[复权](adjustments.md#公开收盘价对照)、[历史回放](historical-replay.md)和[龙虎榜](flow-seats.md)的报道引用。根据《证券时报》2025 年 4 月 26 日《版权声明》第二项，复核后移除两份收盘统计的原文链接。按刊名、出版时间、标的和栏目定位，只记录独立核算所需的两笔收盘事实、公式与边界。龙虎榜单项核对同样没有附报道原文或原始表格。以上材料均不作为随包行情、内置采集或分发依据。
 
 ## 下一次候选如何复核
 
 在候选验证阶段使用已检出的目标提交，本地执行 [清点脚本](../scripts/audit-public.sh)。不创建远端任务，不调用金融接口。依赖须已在本机可读。无参数时只清点 HEAD，传入上次审查的提交可以同时查看文件变化。
 
 ```sh
-./scripts/audit-public.sh c3c6335d1149a31ccb1e05bf6e51cd74fe73c47e
+./scripts/audit-public.sh a6df885a7f8e18a59ba0973ace12e614cdc7dcce
 GOOS=linux GOARCH=amd64 ./scripts/audit-public.sh
 ```
 
