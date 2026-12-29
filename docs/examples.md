@@ -1,6 +1,6 @@
 # 公开示例和升级核对
 
-下列路径以模块根目录为起点。使用[快速开始](../README.md#快速开始)中的工具链和环境变量。除传输示例启动临时 TLS 回环服务外，数据从程序内的合成输入读取，无须真实账户。请先确定输入可用于约定用途。
+下列路径以模块根目录为起点。使用[快速开始](../README.md#快速开始)中的工具链和环境变量。下面的命令只用合成数据或执行准入检查，无须真实账户。传输示例会启动临时 TLS 回环服务，分页示例会在临时目录保存进度并清理。自备输入须先确认适用的使用条件。
 
 | 命令 | 预期与边界 |
 | --- | --- |
@@ -17,12 +17,34 @@
 | [`go run ./examples/pagination`](../examples/pagination/main.go) | 应用在临时目录保存记录和续点、中断恢复并处理批量拒权，示例结束后清理。 |
 | [`go run ./examples/fallback`](../examples/fallback/main.go) | [显式选择与多源核对](fallback.md)。主源超时后保留失败证据，比较备用源和独立对照组的单位与缺行。 |
 
+## 历史资料与本地计算
+
+| 命令 | 预期与边界 |
+| --- | --- |
+| [`go run ./examples/halts`](../examples/halts/main.go) | [停复牌](halts.md)逐日回放。第五天缺少正式状态，保留未知和缺报。 |
+| [`go run ./examples/universe`](../examples/universe/main.go) | [发行日历与股票池](universe.md)区分上市日期变更、实际上市和可交易条件。 |
+| [`go run ./examples/filings`](../examples/filings/main.go) | [财报版本](filings.md)在 15 时选中初版，17 时选中更正版。 |
+| [`go run ./examples/statements`](../examples/statements/main.go) | [三表摘要](financial-statements.md)保留万元与元、现金净流出的符号及出处。 |
+| [`go run ./examples/periods`](../examples/periods/main.go) | [单季与滚动指标](periods.md)从六份累计表核对跨年计算。 |
+| [`go run ./examples/earnings`](../examples/earnings/main.go) | [业绩披露](earnings.md)展示单侧预告、修订、快报和正式值，再用正式利润表复算净利率。 |
+| [`go run ./examples/funds`](../examples/funds/main.go) | [基金目录](funds.md)从近似名称定位具体份额，核对场内外两个不同代码。 |
+| [`go run ./examples/holdings`](../examples/holdings/main.go) | [跨市场持仓](fund-holdings.md)在报告期末、披露日和次日分别返回未覆盖、时点不确定、部分可用。 |
+
+## 文件和正式来源的准备条件
+
+| 命令 | 预期与边界 |
+| --- | --- |
+| [`go run ./examples/szse`](../examples/szse/main.go) | [深市日历文件](szse.md)。无参数只解析合成闰月，官方原件的封装和整月结果待核。 |
+| [`go run ./examples/longbridge`](../examples/longbridge/main.go) | [在线日线](longbridge.md)仅预检，显示待准入，不取凭据或行情。 |
+| [`go run ./examples/tdx -id CN:XSHE:stock:000008`](../examples/tdx/main.go) | [盘后文件](tdx.md)当前预期非零退出，提示未打开文件。标识仅用于准入检查。 |
+| [`go run ./examples/reconcile`](../examples/reconcile/) | [日线对账](reconciliation.md)默认只用合成输入，五项相等，一项成交额可由存储精度解释。加 `-live` 后当前预期非零退出，正式对账未执行。 |
+
 ## 在已有消费模块使用
 
-将选中示例目录内的全部 Go 文件复制到自己模块的独立子目录，不混合不同示例的 `package main`。消费模块先引用已核验的 SDK 版本。在该子目录执行 `GOWORK=off CGO_ENABLED=0 go run .`，纯测试示例执行 `go test -v .`。当前 SDK 还没有正式版本，源码开发者可直接在仓库根目录运行以下测试，让 Go 在临时目录创建三个独立工程。首次在源码开发环境中使用时，先执行 `./scripts/verify-local.sh prepare` 缓存完整模块列表。
+将选中示例目录内的全部 Go 文件复制到自己模块的独立子目录，不混合不同示例的 `package main`。消费模块先引用已核验的 SDK 版本。在该子目录执行 `GOWORK=off CGO_ENABLED=0 go run .`，保留表内对应的命令行参数。纯测试示例执行 `go test -v .`。当前 SDK 还没有正式版本，源码开发者可直接在仓库根目录运行以下测试，让 Go 在临时目录创建四个独立工程。首次在源码开发环境中使用时，先执行 `./scripts/verify-local.sh prepare` 缓存完整模块列表。
 
 ```sh
-GOWORK=off CGO_ENABLED=0 go test -v -run '^(TestExternalConsumer|TestExternalDailyProvider|TestExternalClientWorkflow)$' .
+GOWORK=off CGO_ENABLED=0 go test -v -run '^(TestExternalConsumer|TestExternalDailyProvider|TestExternalClientWorkflow|TestExternalReconciliation)$' .
 ```
 
 ## 读结果
