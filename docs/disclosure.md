@@ -1,0 +1,43 @@
+# 公告、后续披露与 F10 提示
+
+[运行示例](../examples/disclosure/main.go)用自编档案登记两个渠道的同一份公告、独立更正及一条 F10 提示。执行 `CGO_ENABLED=0 go run ./examples/disclosure`，可看到原公告的两个出处，以及按原编号找到的一次更正。
+
+## 使用范围与权利
+
+`disclosure.Read(source, reader, directory)` 读取一份用户自有或获准在本地处理的 JSON 数组，返回只读的 `*disclosure.Index`。输入在内存中解码，适合按日期分段的文件。代码不发起请求、不读取附件、不缓存原件。若只有标题、发布者和编号的使用权，仅提供这些获准字段及必要的结构化索引信息，URL 可留空。必要索引字段未获许可时不要导入该条。
+
+| 材料 | 本入口处理方式 | 权利边界 |
+| --- | --- | --- |
+| 公告索引、版本关系 | 用户文件，`disclosure.notice` | 核实标题、关联元数据、历史留存和本地使用范围。公开展示不推定批量许可 |
+| F10 资料提示 | 用户文件，`disclosure.hint` | 单独核实提示的出处和类别权限。保留原始发布者，不从公告或当前公司资料生成历史提示 |
+| 公开原文入口 | 可选的 HTTPS 永久链接，只随获准元数据返回 | 不探测可达性，不验证下载权。不可附账号密码、临时签名、追踪串或片段。仅接受单值纯数字查询参数 `id`、`docId`、`announcementId`、`stockCode`。其他格式保留原始编号，另用确认可用的永久直达入口或留空，不擅自删除参数 |
+| 正文、摘要正文、登录页、PDF、附件 | 不支持，未知结构字段拒绝导入 | 链接可用与原件下载、解析、保留、转发各项权限分别确认。不要把正文放入标题等字段 |
+
+只导入已经清理并审核过的元数据。结构校验无法判断路径或文本中是否藏有隐私。原始输入、业务键、链接、续点与编号不要写到公开日志。[巨潮](sources/access.md#s13)、[沪市](sources/access.md#s14)、[深市](sources/access.md#s15)及[其他公告渠道](sources/access.md#x-notice)的内置路径仍按各自准入记录处理。
+
+## 文件与身份
+
+数组元素是 [Archive](../disclosure/archive.go)。可用 `json.Marshal([]disclosure.Archive{...})` 构造，读入时拒绝未知字段、重名键、尾随值、无效身份和越界日期。
+
+- `Read` 的 source 是文件的公开注册标识。`Archive.Source` 是具体渠道标识，两者可以不同。`Kind` 取 `notice` 或 `hint`，`Venue` 取 `XSHG`、`XSHE`、`BJSE`，`Dates` 是索引披露日闭区间。
+- `Rows` 汇入原始各页，空集显式写 `[]`。有截断标记写 `Truncated`，可另填原渠道唯一证券关联数 `Total`。少于声明数量会报告截断，超过则拒收。只有能证明在 `Through` 这个带时区时刻之前及当时，整个窗口内该场所、该类索引和所需历史版本均完整，才填 `Complete=true`。个股摘录、仅最新结果、无法确认页尾等均不能声明全覆盖。
+- 每条 `Record` 有规范的 CN 股票 `Instrument`、统一的发行主体 `Issuer`、索引披露日 `Day`、本渠道标题 `Title`、类别 `Category` 和动作 `Event`。F10 的 Category 是提示种类。用 Day 与查询截止点从[证券目录](directory.md)解析跨期 `security.ID`，不会根据裸代码猜场所。
+- [content.Origin](../content/origin.go) 中的 `Publisher` 为原发布者，`URL` 为直接入口，`Published` 为该渠道本版本的公开时间。精确时刻包含边界，日期加 IANA 时区须到次日零时才可确定。未知时间留空。不要用索引日、采集时间、今天看到的状态补历史。只有当前快照且不能确认原始发布时间时，历史查询报告缺口。
+- `content.ID` 由公开的 `Namespace`、原编号 `Value`、版本 `Version` 组成，区分大小写和前导零。每条 `Origin.ID` 必填，命名空间等于渠道标识。缺少原编号可由资料持有人给独立条目分配稳定的来源侧编号，不能用标题或当次结果行号代替。
+- 只有已核实不同渠道指向同一签发主体的同一版本，才共同填写 `Canonical`。不填时仅去除同一渠道的完全重复行。同种索引同证券同来源身份内容冲突报 `guanchao.ErrKeyConflict`。其他同标题、同日、同裸编号的记录独立保留。
+- 首发 `original`、补充 `supplement`、更正 `correction`、更新 `update` 和撤回 `withdrawal` 均保留独立版本。后四种用 `Parent` 明确指向对应的上版身份，优先采用可证明的跨源标识。未知关联保留动作并报 `disclosure.ErrUnlinked`。引用上版不证明该版也在当前文件、筛选范围或公开时点内。
+
+## 查询与分页
+
+直接调用 `idx.Notices(ctx, q)` 或 `idx.Hints(ctx, q)` 查询整批。客户端分别用 `RegisterNotices`、`RegisterHints` 注册，选择文件标识及 `model.MethodFile`，向 `disclosure.NoticeEndpoint()` 或 `disclosure.HintEndpoint()` 发送 [Query](../disclosure/query.go)。
+
+1. 指定 `Dates` 和 `AsOf`。省略场所核对沪深北，限定单场所需明确给出 `Venue`。可按 `Security`、`Category`、`Event`、`Source`、`Version` 精确取交集。按 `Reference` 找来源或签发版本，按 `Parent` 反查后续动作。检查撤回时要覆盖可能发生撤回的后续日期，避免只筛原公告的渠道或版本。
+2. 在可见且符合筛选的原始条目中，按索引种类、证券身份、动作、是否采用可信身份和完整身份分组。可信组的统一披露日、发行主体、证券及明确的父版本发生冲突时拒绝合并。保留每条 `Sources` 的标题、链接和独立发布时间。较晚的渠道不能提前进入早期结果。后续动作只作为独立事件出现，不删除或改写原版本。
+3. 按 Day 降序、`Item.Key()` 升序返回。客户端 `PageSize` 为零取整批，正数按唯一条目分页。每页由只读文件重新计算。用 `guanchao.Query` 合并，或用 `QueryPage` 持续读取到 `Next` 为空。续取须使用相同文件、目录、端点和请求。[Stream](pagination.md) 的 `Key` 可直接传 `disclosure.Item.Key`，跨窗口恢复时在 `Pagination.Version` 一并标识所用目录版本。
+4. `Page.Info.Total` 为当前文件中可交付的唯一条数。非末页的完整性只说明本页，索引缺口随末页返回。检查整批错误和 `Failures` 中的场所及日期，缺失场所、中间断日、超过 Through、证券映射不明、`model.ErrTimeUncertain` 和 `guanchao.ErrTruncated` 都会阻止完整成功。只有明确覆盖的空结果才满足 `Empty()`，仍只表示本次检索范围内无匹配条目。
+
+## 核验记录
+
+- [合成回归](../disclosure/disclosure_test.go)覆盖同标题、同码异场所、双渠道不同时间、原始跨页重叠、补更撤回、反向关联、F10 出处、未知时间、缺场所与日期、上游总数短缺、单页限制、中断恢复及游标错用。链接和身份边界见 [content 测试](../content/origin_test.go)。
+- 独立本地消费模块只人工核对四份公开披露的身份、日期、入口及原编号引用。采用自编目录、占位标题和部分覆盖，按每页一条查询。以上海时间后续公告前一日 23 时、当日 08 时、次日零时为界。[皇台酒业原公告](https://static.cninfo.com.cn/finalpage/2025-12-06/1224854143.PDF)与[补充](https://static.cninfo.com.cn/finalpage/2025-12-12/1224869138.PDF)可确认 1、1、2 条。[七彩化学原公告](https://static.cninfo.com.cn/finalpage/2025-06-25/1223980631.PDF)与[更正](https://static.cninfo.com.cn/finalpage/2025-06-26/1223997253.PDF)相隔一天，可确认 0、1、2 条。两组引用及原入口一致，日内证据不足均报时间不确定，四份摘录始终标为部分覆盖。
+- 上述人工对照不证明平台接口、全市场覆盖、实际发布秒数、正文读取或跨渠道转载许可。未使用真实批量索引、F10 档案、撤回记录或账户。取得相应授权后，可按相同入口另行核对来源总数、页尾、逐版本时间与追溯关系，勿把第三方原件加入仓库。
