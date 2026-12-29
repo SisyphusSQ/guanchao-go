@@ -58,15 +58,15 @@ partial 看涨（买一 / 卖一 / 结算） | 行权价 | 看跌（买一 / 卖
 
 `errors.Is(err, model.ErrPartial)` 时读取 `Records` 和 `Failures`。缺少一侧合约是 `ErrOptionSide`，对应的 `Call` 或 `Put` 为空。已有合约但缺整张快照是 `ErrOptionQuote`，仍能读规格及已有日表。盘口缺价是 `ErrOptionDepth`，`DepthGap` 按买卖方向给出包含首尾的档号区间。要求结算但未披露时为 `ErrSettlementMissing`。对每个 `Failure.Err` 用 `errors.As` 取 `*derivative.OptionError`，可取得交易日、系列、行权价、方向及缺口。已有合约时还能取 `*derivative.ContractError` 核对具体键。
 
-## 合约条款与教学报价核对
+## 合约条款与权利金单位核对
 
-以下只引用公开条款、调整公告及教学假设中的单项事实。独立金额按一张或一手的报价单位和对应乘数计算。[单位对照](../derivative/option_quote_test.go)中的 `TestOptionPremiumUnits` 通过公开查询取到指定规格，再用十进制复算金额。教学假设只用于复算，不能作为交易所实际成交或合规档位的证据。
+以下合约规格取自交易所公开条款。三组权利金单价均为自编数据，仅用于核算最小变动价位的整数倍数和每张或每手金额。[单位对照用例](../derivative/option_quote_test.go)中的 `TestOptionPremiumUnits` 通过公开查询接口读取本地构造的合约规格，先做十进制精确除法，再按乘数复算金额。合约代码、行权价和日期均为测试设定，不能据此推断实际挂牌、到期日、报价或成交。
 
-| 类别 | 合约与精度依据 | 单价假设与独立核算 |
+| 类别 | 合约与精度依据 | 自编权利金单价与手算结果 |
 | --- | --- | --- |
-| 上交所 50ETF | [挂牌条款](https://www.sse.com.cn/lawandrules/sselawsrules2025/option/c/c_20250611_10781552.shtml)给出标准每张 10,000 份、最小报价 0.0001 元，欧式，通常实物交割，通常于到期月第四个星期三到期。实际日期以通知为准 | [上交所投教算例](https://edu.sse.com.cn/best/article/mcontent/c/4731136.shtml)假设每份权利金 0.03 元，标准一张为 0.03 × 10,000 = 300 元。调整后须使用有效的新乘数 |
-| 中金所沪深 300 股指期权 | [中国期货业协会托管的合约手册第 3 页](https://www.cfachina.org/servicesupport/sspz/jr/hs300gzqh/qq_5609/pzxx_5613/pzsc_5614/202012/P020201213519990840670.pdf#page=3)例示 `IO2001-C-4000`，2020 年 1 月看涨，行权价 4,000 点。每点 100 元，最小变动 0.2 点，欧式现金交割，通常第三个星期五到期 | 同页换算例为 87.9 × 100 = 8,790 元。87.9 不是 0.2 的整数倍，仅用于检查元与点的转换。程序示例另用自制价格 |
-| 上期所沪铜 | [初始手册第 8 页](https://www.shfe.com.cn/content/2018_copper_option/manual.pdf#page=8)为欧式，最小变动 1 元/吨。[修订合约与实施说明](https://www.shfe.com.cn/products/option/nonferrousmetal/cu_o/standard_cu_o/202401/t20240103_331328.html)载明 2020-09-02 起最小变动 2 元/吨，2021-11-16 新挂 `CU2211` 及以后月份适用美式。该版最后交易日通常是标的交割月前一月倒数第五个交易日 | [上期所教学案例第 24 页](https://www.shfe.com.cn/products/option/nonferrousmetal/cu_o/brochure/202010/P020240320688737087128.pdf#page=24)假设 500 元/吨，一手对应一手铜期货、5 吨，500 × 5 = 2,500 元。交易单位和行权后对应的具体期货按版本另记 |
+| 上交所 50ETF | [挂牌条款](https://www.sse.com.cn/lawandrules/sselawsrules2025/option/c/c_20250611_10781552.shtml)规定标准合约每张 10,000 份，欧式，通常实物交割，到期日通常为到期月第四个星期三。[交易规则第五十九条](https://www.sse.com.cn/lawandrules/sselawsrules2025/option/c/c_20250610_10781448.shtml)规定 ETF 期权最小变动为 0.0001 元/份 | 0.0473 元/份，0.0473 ÷ 0.0001 = 473，标准一张 0.0473 × 10,000 = 473 元。调整后按有效乘数重算 |
+| 中金所沪深 300 股指期权 | [中金所合约表（银河期货投资者教育基地存档，表内日期 2024-06-03）](https://edu.yhqh.com.cn/upload/cn/file/2024-07/col83/1720490008416.pdf#page=1)列明每点 100 元，最小变动 0.2 点，欧式，现金交割，到期日通常为到期月第三个星期五 | 64.8 点，64.8 ÷ 0.2 = 324，一手 64.8 × 100 = 6,480 元 |
+| 上期所沪铜 | [初始合约](https://www.shfe.com.cn/content/2018_copper_option/index.html)为欧式，最小变动 1 元/吨。[修订合约与实施说明](https://www.shfe.com.cn/products/option/nonferrousmetal/cu_o/standard_cu_o/202401/t20240103_331328.html)载明一手对应一手铜期货（5 吨），2020-09-02 起最小变动 2 元/吨，2021-11-16 新挂 `CU2211` 及以后月份适用美式。该版最后交易日通常是标的交割月前一月倒数第五个交易日 | 按修订合约取 726 元/吨，726 ÷ 2 = 363，一手 726 × 5 = 3,630 元。交易单位和行权后对应的具体期货按版本另记 |
 
 [上交所 2025-12-16 调整公告](https://www.sse.com.cn/assortment/options/disclo/update/c/c_20251216_10801845.shtml)涉及标的 `510050`。12 月 17 日原系列交易代码第 12 位由 M 改 A，其中一个行权价由 2.5 元改为 2.435 元，合约单位由 10,000 份变为 10,265 份，并另挂标准系列。调整行权价精度与盘口最小变动价位不可混用。[深交所 159919 提示公告](https://www.szse.cn/option/notice/notify/t20251121_617381.html)说明 2025-12-08 同时调整原合约并新挂标准合约，不能将沪市的数值、批次和代码位置直接套到深市。
 
