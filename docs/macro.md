@@ -8,6 +8,8 @@ CGO_ENABLED=0 go run ./examples/macro
 
 [合成示例](../examples/macro/main.go)以季度末为索引。8 月 10 日 16:59:59 只能取得一季度初值 15.20 亿元，17:00 可取得核实值 15.11 亿元和一条旧版。10 月 19 日查前三季，第一、三季度可见，6 月 30 日缺期，结果为 `partial`。
 
+社融、人民币贷款及 M2 可按发布表的行列直接映射，见[信贷和货币供应](credit.md)。
+
 ## 如何定位序列
 
 `macro.NewCatalog(source, []macro.Series{...})` 可直接接收结构化资料。每条序列只有一个 `Definition`，各期 `Release` 分别列出。`source` 是公开来源标识。查询不同来源时分别建库，不能用同名序列相互补缺。
