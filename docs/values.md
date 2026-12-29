@@ -21,6 +21,7 @@
 
 | 来源单位 | 目标单位 | 规则与示例 |
 | --- | --- | --- |
+| `UnitCent` 百分之一主单位 | `UnitCurrency` | 同币种除以 100。1230 分 = 12.30 元，不表示所有币种的最小流通单位 |
 | `UnitTenThousand` | `UnitCurrency` | 同币种乘 10000。1.2300 万元 = 12300 元 |
 | `UnitPercent` | `UnitRatio` | 除以 100。2.5% = 0.025 |
 | `UnitBasisPoint` | `UnitRatio` | 除以 10000。250 基点 = 0.025 |

@@ -27,6 +27,8 @@ type Unit string
 const (
 	// UnitCurrency 表示一个货币主单位，例如人民币元。
 	UnitCurrency Unit = "currency"
+	// UnitCent 表示货币主单位的百分之一，不表示该币种的最小流通单位。
+	UnitCent Unit = "cent"
 	// UnitTenThousand 表示一万个货币主单位，例如人民币万元。
 	UnitTenThousand Unit = "ten_thousand_currency"
 	// UnitRatio 表示小数比率，1 表示整体。
@@ -130,6 +132,8 @@ func (u Unit) definition() (Unit, int) {
 	switch u {
 	case UnitCurrency, UnitRatio:
 		return u, 0
+	case UnitCent:
+		return UnitCurrency, -2
 	case UnitTenThousand:
 		return UnitCurrency, 4
 	case UnitPercent:
