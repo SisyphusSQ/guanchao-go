@@ -30,6 +30,7 @@ func (o *Observations[T]) expect(p FlowPoint, known map[FlowPoint]bool, reason e
 // audit 不将场间休息计入分钟缺口，不按接收到的交易日推测来源完整性。
 func (r *SecurityFlowReport) audit(ctx context.Context, q SecurityFlowQuery) error {
 	known := r.knownPoints(func(v SecurityFlow) FlowPoint { return v.Raw.Point })
+	dailyPublished := make(map[model.Date]time.Time)
 	for i, record := range r.Result.Records {
 		row := record.Value
 		p := row.Raw.Point
@@ -44,6 +45,9 @@ func (r *SecurityFlowReport) audit(ctx context.Context, q SecurityFlowQuery) err
 		}
 		if i > 0 && (def != first.Value.Raw.Definition || row.Raw.Evidence.Publisher != first.Value.Raw.Evidence.Publisher || record.Meta.Source != first.Meta.Source) {
 			r.gap(p, ErrFlowMethod)
+		}
+		if at := row.Raw.Evidence.Published.At; q.Frequency == Daily && at != nil {
+			dailyPublished[p.Date] = at.Time()
 		}
 		if q.Frequency == Snapshot && q.Calendar != nil {
 			d, err := q.Calendar.Lookup(p.Date, q.AsOf)
@@ -79,7 +83,12 @@ func (r *SecurityFlowReport) audit(ctx context.Context, q SecurityFlowQuery) err
 			unknown[date] = true
 		case day.Status != calendar.Open:
 		case q.Frequency == Daily:
-			add(FlowPoint{Date: date})
+			p := FlowPoint{Date: date}
+			add(p)
+			// 仅核对已选中的日值版本。提前发布的记录可查，不能作为完整日值汇总。
+			if at, ok := dailyPublished[date]; ok && len(day.Sessions) > 0 && at.Before(day.Sessions[len(day.Sessions)-1].Period.End) {
+				r.gap(p, model.ErrInvalidTime)
+			}
 		case len(day.Sessions) == 0:
 			r.gap(FlowPoint{Date: date}, calendar.ErrSessions)
 			unknown[date] = true
