@@ -33,6 +33,7 @@
 - 游标来源从空字符串开始，在 `Page.Next` 中给出下一游标。游标过期时应返回 `model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)`，不能静默退回第一页。
 - 页码来源在 `FetchPage` 内用 `guanchao.PageNumber(cursor)` 读取从 1 开始的页号，填入来源确认的 `Page.Info.Number` 和 `More`，不同时填写 `Next`。空中间页和短页可以有后续。跳转页码与请求不一致时停止。
 - 每页 `Complete` 只说明该页可用。只有来源能确认没有下一页时才留空 `Next` 且令 `More` 为假。末页没有证明、触及来源上限、服务端明确截断时，填写 `Info.Truncated` 或主动返回携带失败范围的 `Partial`。不能从条数、最后一行日期或空页猜测终点。
+- 若同一页已是 `Partial`，且明确标记 `Info.Truncated` 或游标来源声明 `More` 却未给出 `Next`，客户端保留原失败和截断两项证据。可分别用 `errors.Is` 判断拒权等原始原因和 `ErrTruncated`。已有截断错误时不重复添加。`QueryPage` 与 `Query` 保留可用记录，`Stream` 与 `QueryBatch` 把该页留在 `Pending`，续点停在上次确认的位置。
 - 如果来源提供一个查询窗口内**唯一业务键**总数，填写 `Info.Total`。零要用指向零的指针，未知留空，不能把总页数或未去重行数当作总数。`Stream` 和 `QueryBatch` 记住已知总数，在窗口终点核对。原始 `Query` 能发现行数不足，不能检查重复掩盖的缺口。
 - 若有稳定快照标识，在每页 `Info.Snapshot` 中填写相同标识，跨窗口也要保持。SDK 不携带该标识替适配器锁定供应商快照。若来源没有快照保证，翻页时并发新增、删除、改序仍可能造成漏读。需要稳定回放时，使用固定版本输入或来源明确提供的一致性查询。
 

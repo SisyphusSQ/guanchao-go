@@ -278,6 +278,104 @@ func TestStreamStopsBeforeUnconfirmedPage(t *testing.T) {
 	}
 }
 
+func TestPartialPageTruncation(t *testing.T) {
+	q := sampleRequest()
+	for _, tc := range []struct {
+		name               string
+		info               guanchao.PageInfo
+		next               string
+		already, truncated bool
+	}{
+		{"explicit", guanchao.PageInfo{Truncated: true}, "unused", false, true},
+		{"missing cursor", guanchao.PageInfo{More: true}, "", false, true},
+		{"numbered", guanchao.PageInfo{Number: 1, More: true}, "", false, false},
+		{"cursor supplied", guanchao.PageInfo{More: true}, "next", false, false},
+		{"reported twice", guanchao.PageInfo{Truncated: true}, "", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := eventResult(q, event{q.Dates.End, "A", 1, "a"})
+			p.Info, p.Next = tc.info, tc.next
+			p.Result.Completeness = model.Partial
+			coverage := p.Result.Meta.Coverage
+			backing := []model.Failure{
+				{Coverage: coverage, Object: "restricted", Err: model.NewError(model.ErrUnauthorized, nil)},
+				{Coverage: coverage, Object: "separate", Err: model.NewError(model.ErrQuota, nil)},
+			}
+			p.Result.Failures = backing[:1]
+			if tc.already {
+				p.Result.Failures = append(slices.Clone(p.Result.Failures), model.Failure{Coverage: coverage, Err: model.NewError(model.ErrNotCovered, guanchao.ErrTruncated)})
+			}
+			c := eventClient(t, func(context.Context, dailyRequest, string) (eventPage, error) {
+				return p, model.ErrTransport
+			})
+			got, err := guanchao.QueryPage(context.Background(), c, events, eventSource, q, "")
+			if !errors.Is(err, model.ErrUnauthorized) || !errors.Is(err, model.ErrTransport) || errors.Is(err, guanchao.ErrTruncated) != tc.truncated {
+				t.Fatal(err)
+			}
+			if tc.truncated && (got.Next != "" || len(got.Result.Failures) != 2) || len(got.Result.Records) != 1 {
+				t.Fatal(got)
+			}
+			if backing[1].Object != "separate" {
+				t.Fatal("追加失败改写了来源持有的另一条记录")
+			}
+		})
+	}
+}
+
+func TestPartialTruncationRecovery(t *testing.T) {
+	ctx := context.Background()
+	q := sampleRequest()
+	plan := eventPlan{Key: eventKey}
+	recovered := false
+	c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		if cursor == "" {
+			p := eventResult(q, event{q.Dates.Start, "A", 1, "a"})
+			p.Next = "second"
+			return p, nil
+		}
+		if cursor != "second" {
+			t.Fatal("不能跳过未确认页")
+		}
+		p := eventResult(q, event{q.Dates.End, "B", 1, "b"})
+		if !recovered {
+			p.Result.Completeness, p.Info.Truncated = model.Partial, true
+			p.Result.Failures = []model.Failure{{Coverage: p.Result.Meta.Coverage, Object: "restricted", Err: model.NewError(model.ErrUnauthorized, nil)}}
+		}
+		return p, nil
+	})
+	check := func(err error) {
+		t.Helper()
+		if !errors.Is(err, model.ErrPartial) || !errors.Is(err, model.ErrUnauthorized) || !errors.Is(err, guanchao.ErrTruncated) {
+			t.Fatal(err)
+		}
+	}
+	raw, err := guanchao.Query(ctx, c, events, eventSource, q)
+	check(err)
+	check(raw.Err())
+	if len(raw.Records) != 2 {
+		t.Fatal(raw)
+	}
+	items, err := guanchao.QueryBatch(ctx, c, events, eventSource, []dailyRequest{q}, plan)
+	check(err)
+	item := items[0]
+	check(item.Result.Err())
+	if len(item.Result.Records) != 1 || item.Pending == nil || len(item.Pending.Records) != 1 || item.Checkpoint.Progress().Pages != 1 {
+		t.Fatal(item)
+	}
+	check(item.Pending.Err())
+	recovered = true
+	var delivered []string
+	done, err := guanchao.Stream(ctx, c, events, eventSource, q, plan, item.Checkpoint, func(r model.Result[event], _ guanchao.Checkpoint) error {
+		for _, row := range r.Records {
+			delivered = append(delivered, row.Value.ID)
+		}
+		return nil
+	})
+	if err != nil || !done.Checkpoint.Progress().Done || !slices.Equal(delivered, []string{"B"}) {
+		t.Fatal(done, delivered, err)
+	}
+}
+
 func TestBatchPreservesSeparateRequestsAndFailures(t *testing.T) {
 	q := sampleRequest()
 	denied, broken := q, q
