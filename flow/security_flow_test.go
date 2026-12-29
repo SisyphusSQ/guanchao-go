@@ -213,3 +213,42 @@ func TestSecurityFlowSourcesAndTruncatedPages(t *testing.T) {
 		t.Fatal("非法日期")
 	}
 }
+
+func TestFlowOriginalRowsAcrossStocks(t *testing.T) {
+	ctx := context.Background()
+	row := orderDay(t, "2024-02-29")
+	q := flow.SecurityFlowRequest{ID: row.ID, Dates: model.DateRange{Start: row.Point.Date, End: row.Point.Date}, Frequency: flow.Daily, Band: row.Definition.Band}
+	other, differentBand, changed := row, row, row
+	other.ID.Code = "OTHER"
+	differentBand.Definition.Band = "小单"
+	changed.Evidence = publicDay("2024-03-01")
+	changed.Evidence.Version, changed.Evidence.Replaces = "revision", "v1"
+	changed.Amounts.Sell = changed.Amounts.Buy
+	src, err := flow.NewSecurityFlowSource(flowSelection.Source, 1, other, row, differentBand, other, changed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := src.FetchPage(ctx, q, "")
+	if err != nil || page.Next != "5" || len(page.Result.Records) != 1 || page.Result.Records[0].Value.Evidence.Version != "v1" {
+		t.Fatal(page, err)
+	}
+	next, err := src.FetchPage(ctx, q, page.Next)
+	if err != nil || next.Next != "" || len(next.Result.Records) != 1 || next.Result.Records[0].Value.Evidence.Version != "revision" {
+		t.Fatal(next, err)
+	}
+	c := guanchao.NewClient()
+	if err := src.Register(c); err != nil {
+		t.Fatal(err)
+	}
+	query := flow.SecurityFlowQuery{SecurityFlowRequest: q, AsOf: time.Date(2024, 3, 3, 1, 0, 0, 0, time.UTC),
+		Calendar: flowCalendar(t, row.ID.Venue, []calendar.Day{{Date: row.Point.Date, Status: calendar.Open}})}
+	report, err := flow.QuerySecurityFlows(ctx, c, flowSelection, query)
+	if err != nil || report.Window == nil || report.Window.Net.Sign() != 0 {
+		t.Fatal(report, err)
+	}
+	query.ID.Code = "UNKNOWN"
+	report, err = flow.QuerySecurityFlows(ctx, c, flowSelection, query)
+	if !errors.Is(err, model.ErrNotCovered) || len(report.Gaps) != 1 || report.Gaps[0].Point.Date != row.Point.Date || report.Expected != 1 {
+		t.Fatal(report, err)
+	}
+}
