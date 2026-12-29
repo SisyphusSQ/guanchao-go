@@ -60,7 +60,7 @@ func (p provider[Q, T]) FetchPage(ctx context.Context, q Q, cursor string) (guan
 		return guanchao.Page[T]{}, guanchao.ErrCursor
 	}
 	r, err := p(ctx, q)
-	if r.Completeness != "" {
+	if r.Completeness != "" && r.Completeness != model.NotCovered {
 		err = nil
 	}
 	return guanchao.Page[T]{Result: r}, err

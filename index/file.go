@@ -23,6 +23,8 @@ type entry struct {
 	statistics string
 	daily      history[Bar]
 	values     map[Basis]history[Ratios]
+	members    []MemberFile
+	weights    []WeightFile
 }
 
 type history[T observation] struct {
@@ -96,6 +98,10 @@ func (s Series) build() (entry, error) {
 		}
 		e.values[v.Basis] = h
 	}
+	if !s.validComposition() {
+		return entry{}, ErrInvalidSeries
+	}
+	e.members, e.weights = s.Members, s.Weights
 	return e, nil
 }
 
