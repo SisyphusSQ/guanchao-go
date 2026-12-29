@@ -120,7 +120,19 @@ func (d *ContinuousDay) link(prev Specification, rows map[Key]FutureDaily) error
 	return nil
 }
 
-func (b *Futures) closePrice(ctx context.Context, d *ContinuousDay, end time.Time) error {
+func (b *Futures) closePrice(ctx context.Context, d *ContinuousDay, cal *calendar.Calendar) error {
+	// 开市后公布的场次修订只影响收盘确认，不改变开市前选定的合约和换月依据。
+	day, err := cal.Lookup(d.Date, d.PriceAsOf)
+	if err != nil {
+		return errors.Join(ErrCloseMissing, err)
+	}
+	if day.Status != calendar.Open {
+		return errors.Join(ErrCloseMissing, calendar.ErrOutsideSession)
+	}
+	if len(day.Sessions) == 0 {
+		return errors.Join(ErrCloseMissing, calendar.ErrSessions)
+	}
+	end := sessionEnd(day)
 	if d.PriceAsOf.Before(end) {
 		return ErrCloseMissing
 	}
@@ -132,7 +144,7 @@ func (b *Futures) closePrice(ctx context.Context, d *ContinuousDay, end time.Tim
 	}
 	raw := result.Records[0].Value
 	if raw.Published.At != nil && raw.Published.At.Time().Before(end) {
-		return model.ErrInvalidTime
+		return errors.Join(ErrCloseMissing, model.ErrInvalidTime)
 	}
 	d.Daily = &raw
 	if raw.Close == nil {
@@ -238,7 +250,7 @@ func (b *Futures) Continuous(ctx context.Context, q ContinuousQuery) (model.Resu
 		if i+1 < len(days) && days[i+1].err == nil {
 			v.PriceAsOf = days[i+1].Sessions[0].Period.Start.Add(-time.Nanosecond)
 		}
-		if err := b.closePrice(ctx, &v, sessionEnd(d.Day)); err != nil {
+		if err := b.closePrice(ctx, &v, s.cal); err != nil {
 			problem("future.close", err)
 		}
 		prev, offset = &v.MainSelection, v.Offset
