@@ -78,6 +78,18 @@ func (d Disclosure) clone() Disclosure {
 	return d
 }
 
+func (d Disclosure) disclosure() Disclosure { return d }
+
+func (d Disclosure) validate() error {
+	if err := validateID(d.ID); err != nil {
+		return err
+	}
+	if strings.TrimSpace(d.PlanID) == "" || strings.TrimSpace(d.Version) == "" || strings.TrimSpace(d.Reference) == "" {
+		return model.ErrInvalidRequest
+	}
+	return nil
+}
+
 func (p Plan) clone() Plan {
 	p.Disclosure = p.Disclosure.clone()
 	p.Actions = slices.Clone(p.Actions)
@@ -88,11 +100,8 @@ func (p Plan) clone() Plan {
 }
 
 func (p Plan) validate() error {
-	if err := validateID(p.ID); err != nil {
+	if err := p.Disclosure.validate(); err != nil {
 		return err
-	}
-	if strings.TrimSpace(p.PlanID) == "" || strings.TrimSpace(p.Version) == "" || strings.TrimSpace(p.Reference) == "" {
-		return model.ErrInvalidRequest
 	}
 	switch p.Stage {
 	case Proposed, Revised, Approved, Postponed, Cancelled:
@@ -128,7 +137,7 @@ func NewBook(source string, plans []Plan) (*Book, error) {
 		return nil, model.ErrInvalidRequest
 	}
 	b := &Book{source: source, plans: make(map[model.InstrumentID]map[string][]Plan)}
-	if err := b.meta(plans[0].ID, nil).Validate(); err != nil {
+	if err := provenance(source, plans[0].ID, nil).Validate(); err != nil {
 		return nil, model.NewError(model.ErrInvalidRequest, err)
 	}
 	for _, p := range plans {
@@ -149,10 +158,11 @@ func NewBook(source string, plans []Plan) (*Book, error) {
 
 // 只比较当时已知的版本。先找唯一的链尾，再沿完整的替代关系回溯，
 // 不按版本号字典序、提交顺序、登记日或旧方案拟定的执行日排序。
-func known(plans []Plan, asOf time.Time) ([]Plan, error) {
-	versions := make(map[string]Plan)
+func known[T interface{ disclosure() Disclosure }](plans []T, asOf time.Time) ([]T, error) {
+	versions := make(map[string]T)
 	replaced := make(map[string]bool)
-	for _, p := range plans {
+	for _, row := range plans {
+		p := row.disclosure()
 		ok, err := p.Published.VisibleAt(asOf)
 		if err != nil {
 			return nil, err
@@ -161,45 +171,46 @@ func known(plans []Plan, asOf time.Time) ([]Plan, error) {
 			continue
 		}
 		if prev, ok := versions[p.Version]; ok {
-			if !reflect.DeepEqual(prev, p) {
+			if !reflect.DeepEqual(prev, row) {
 				return nil, ErrPlanConflict
 			}
 			continue
 		}
-		versions[p.Version] = p
+		versions[p.Version] = row
 		replaced[p.Replaces] = true
 	}
 	if len(versions) == 0 {
 		return nil, nil
 	}
-	var head Plan
-	for v, p := range versions {
+	var head string
+	for v := range versions {
 		if !replaced[v] {
-			if head.Version != "" {
+			if head != "" {
 				return nil, ErrPlanConflict
 			}
-			head = p
+			head = v
 		}
 	}
-	history := make([]Plan, 0, len(versions))
-	for head.Version != "" {
-		history = append(history, head)
-		delete(versions, head.Version)
-		if head.Replaces == "" {
+	history := make([]T, 0, len(versions))
+	for head != "" {
+		p := versions[head].disclosure()
+		history = append(history, versions[head])
+		delete(versions, head)
+		if p.Replaces == "" {
 			break
 		}
-		prev, ok := versions[head.Replaces]
+		prev, ok := versions[p.Replaces]
 		if !ok {
 			return nil, ErrPlanConflict
 		}
-		best, err := model.LatestPublished([]model.VersionTimes{{Published: prev.Published}, {Published: head.Published}})
+		best, err := model.LatestPublished([]model.VersionTimes{{Published: prev.disclosure().Published}, {Published: p.Published}})
 		if err != nil {
 			return nil, err
 		}
 		if best != 1 {
 			return nil, ErrPlanConflict
 		}
-		head = prev
+		head = p.Replaces
 	}
 	if len(versions) != 0 {
 		return nil, ErrPlanConflict
@@ -208,14 +219,14 @@ func known(plans []Plan, asOf time.Time) ([]Plan, error) {
 	return history, nil
 }
 
-func (b *Book) meta(id model.InstrumentID, dates *model.DateRange) model.Provenance {
-	return model.Provenance{Source: b.source, Method: model.MethodCustom, Origin: model.OriginRaw, Precision: model.PrecisionDate,
+func provenance(source string, id model.InstrumentID, dates *model.DateRange) model.Provenance {
+	return model.Provenance{Source: source, Method: model.MethodCustom, Origin: model.OriginRaw, Precision: model.PrecisionDate,
 		Coverage: model.Coverage{Market: id.Market, Dates: dates}}
 }
 
 func fail[T any](out *model.Result[T], id model.InstrumentID, plan, version string, k Kind, err error) {
 	kind := model.ErrData
-	if errors.Is(err, model.ErrTimeUncertain) || errors.Is(err, ErrMissingDate) || errors.Is(err, ErrMissingBase) {
+	if errors.Is(err, model.ErrTimeUncertain) || errors.Is(err, ErrMissingDate) || errors.Is(err, ErrMissingBase) || errors.Is(err, model.ErrNotCovered) {
 		kind = model.ErrNotCovered
 	}
 	cause := &PlanError{PlanID: plan, Version: version, Kind: k, cause: err}
@@ -248,7 +259,7 @@ func (b *Book) Plans(ctx context.Context, q PlanQuery) (model.Result[Plan], erro
 	if _, err := q.describe(); err != nil {
 		return out, err
 	}
-	out.Meta = b.meta(q.ID, nil)
+	out.Meta = provenance(b.source, q.ID, nil)
 	byPlan := b.plans[q.ID]
 	if len(byPlan) == 0 || (q.PlanID != "" && byPlan[q.PlanID] == nil) {
 		out.Completeness = model.NotCovered
@@ -280,7 +291,7 @@ func (b *Book) Plans(ctx context.Context, q PlanQuery) (model.Result[Plan], erro
 	return finish(out)
 }
 
-func planNames(plans map[string][]Plan, want string) []string {
+func planNames[T any](plans map[string][]T, want string) []string {
 	if want != "" {
 		return []string{want}
 	}
