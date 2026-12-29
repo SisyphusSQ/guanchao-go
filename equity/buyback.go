@@ -43,15 +43,6 @@ func (b *BuybackProgress) compare(prev Buyback) error {
 	if change.Shares == nil && change.Amount == nil {
 		return nil
 	}
-	if prev.Cutoff == b.Cutoff {
-		// 同日重复累计没有可分割的期间，值不同也无法推断哪一份在先。
-		for _, v := range []*model.Value{change.Shares, change.Amount} {
-			if v != nil && v.Number.Sign() != 0 {
-				return ErrPlanConflict
-			}
-		}
-		return nil
-	}
 	n := prev.Notice
 	n.Disclosure = n.Disclosure.clone()
 	b.Base, b.Change = &n, change
@@ -115,19 +106,60 @@ func (b *OwnershipBook) Buybacks(ctx context.Context, q OwnershipQuery) (model.R
 }
 
 func uniqueReport(group []Buyback) (int, error) {
-	index := -1
+	// 同日逐字段核对。首份公告可能缺股数，或者金额与后续公告费用口径不同。
+	var shares *model.Value
+	amounts := make(map[string]*model.Value)
+	first, withShares, withAmount, both := -1, -1, -1, -1
 	for i, row := range group {
 		if row.Cumulative == nil {
 			continue
 		}
-		if index < 0 {
-			index = i
-			continue
+		if first < 0 {
+			first = i
 		}
-		next := BuybackProgress{Buyback: row}
-		if err := next.compare(group[index]); err != nil {
+		count, err := measure(row.Cumulative.Shares, model.UnitShare)
+		if err != nil {
 			return i, err
 		}
+		if count != nil {
+			if shares == nil {
+				shares, withShares = count, i
+			} else if shares.Number.Cmp(*count.Number) != 0 {
+				return i, ErrPlanConflict
+			}
+		}
+		if row.AmountBasis == "" {
+			continue
+		}
+		amount, err := measure(row.Cumulative.Amount, model.UnitCurrency)
+		if err != nil {
+			return i, err
+		}
+		if amount == nil {
+			continue
+		}
+		if prev := amounts[row.AmountBasis]; prev != nil {
+			if prev.Currency != amount.Currency {
+				return i, model.ErrInvalidCurrency
+			}
+			if prev.Number.Cmp(*amount.Number) != 0 {
+				return i, ErrPlanConflict
+			}
+		} else {
+			amounts[row.AmountBasis] = amount
+		}
+		if withAmount < 0 {
+			withAmount = i
+		}
+		if count != nil && both < 0 {
+			both = i
+		}
 	}
-	return index, nil
+	// 只取一份原公告作差。缺项互补时优先股数，不能合成没有出处的累计记录。
+	for _, i := range []int{both, withShares, withAmount} {
+		if i >= 0 {
+			return i, nil
+		}
+	}
+	return first, nil
 }

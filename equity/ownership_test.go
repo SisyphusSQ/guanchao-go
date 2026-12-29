@@ -285,3 +285,75 @@ func TestBuybackSameDateConflict(t *testing.T) {
 		}
 	}
 }
+
+// 同日首行缺失的字段不能掩盖后两份公告冲突。交换记录号及输入顺序都不能改变结论。
+func TestBuybackConflictingFields(t *testing.T) {
+	for _, field := range []string{"shares", "amount", "amount-basis"} {
+		t.Run(field, func(t *testing.T) {
+			a := progress(t, "a", "2024-06-09", 10, "100")
+			b := progress(t, "b", "2024-06-09", 10, "100")
+			c := progress(t, "c", "2024-06-09", 10, "100")
+			switch field {
+			case "shares":
+				a.Cumulative.Shares = nil
+				c.Cumulative.Shares = quantity(20)
+			case "amount":
+				missing := value(t, "", model.UnitCurrency, "CNY")
+				a.Cumulative.Amount = &missing
+				c.Cumulative.Amount = yuan(t, "200")
+			case "amount-basis":
+				a.AmountBasis = "含交易费用"
+				c.Cumulative.Amount = yuan(t, "200")
+			}
+			for _, keys := range [][3]string{{"a", "b", "c"}, {"c", "b", "a"}} {
+				a.RecordID, b.RecordID, c.RecordID = keys[0], keys[1], keys[2]
+				rows := []equity.Buyback{progress(t, "first", "2024-06-01", 5, "50"), c, b, a, progress(t, "last", "2024-06-16", 30, "300")}
+				if keys[0] == "c" {
+					rows[1], rows[3] = rows[3], rows[1]
+				}
+				got, err := own(t, equity.OwnershipData{Buybacks: rows}).Buybacks(context.Background(), ownershipQuery(t))
+				if !errors.Is(err, equity.ErrPlanConflict) || !errors.Is(err, model.ErrPartial) || len(got.Records) != 5 {
+					t.Fatalf("同日冲突被缺值掩盖 %v %v", got, err)
+				}
+				for _, r := range got.Records {
+					if r.Value.Change != nil || r.Value.Base != nil {
+						t.Fatal("冲突期参与差分", r)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestBuybackComplementaryReports(t *testing.T) {
+	amount := progress(t, "a", "2024-06-09", 10, "100")
+	amount.Cumulative.Shares = nil
+	shares := progress(t, "b", "2024-06-09", 10, "100")
+	shares.Cumulative.Amount = nil
+	rows := []equity.Buyback{progress(t, "open", "2024-06-01", 5, "50"), shares, amount, progress(t, "last", "2024-06-16", 12, "120")}
+	got, err := own(t, equity.OwnershipData{Buybacks: rows}).Buybacks(context.Background(), ownershipQuery(t))
+	if err != nil || len(got.Records) != 4 {
+		t.Fatal(got, err)
+	}
+	money, volume, last := got.Records[1].Value, got.Records[2].Value, got.Records[3].Value
+	if money.Cumulative.Shares != nil || money.Change != nil || volume.Cumulative.Amount != nil ||
+		volume.Change.Shares.Number.String() != "5" || volume.Change.Amount != nil ||
+		last.Base.RecordID != shares.RecordID || last.Change.Amount != nil || last.Change.Shares.Number.String() != "2" {
+		t.Fatal("互补公告被拼接或重复差分", got)
+	}
+	// 第三份同时明确两项时，仅在这份公告上差分，并保留真实的下期基准。
+	both := progress(t, "c", "2024-06-09", 10, "100")
+	lot := value(t, "0.001", model.UnitTenThousandShares, "")
+	both.Cumulative.Shares = &lot
+	rows = append(rows, both)
+	got, err = own(t, equity.OwnershipData{Buybacks: rows}).Buybacks(context.Background(), ownershipQuery(t))
+	if err != nil || len(got.Records) != 5 {
+		t.Fatal(got, err)
+	}
+	full, tail := got.Records[3].Value, got.Records[4].Value
+	if got.Records[1].Value.Change != nil || got.Records[2].Value.Change != nil ||
+		full.Change.Amount.Number.String() != "50" || full.Change.Shares.Number.String() != "5" ||
+		tail.Base.RecordID != "c" || tail.Change.Amount.Number.String() != "20" {
+		t.Fatal("同日完整公告未被正确使用", got)
+	}
+}
