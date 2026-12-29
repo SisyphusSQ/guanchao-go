@@ -10,6 +10,8 @@ CGO_ENABLED=0 go run ./examples/macro
 
 社融、人民币贷款及 M2 可按发布表的行列直接映射，见[信贷和货币供应](credit.md)。
 
+[经济事件日历](macro-calendar.md)可将预告、前值和预期关联到目录中的初值与修订，并按用户时区筛选。
+
 ## 如何定位序列
 
 `macro.NewCatalog(source, []macro.Series{...})` 可直接接收结构化资料。每条序列只有一个 `Definition`，各期 `Release` 分别列出。`source` 是公开来源标识。查询不同来源时分别建库，不能用同名序列相互补缺。

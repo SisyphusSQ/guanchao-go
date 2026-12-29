@@ -20,6 +20,27 @@ type Publication struct {
 	Zone string   `json:"zone,omitempty"`
 }
 
+// DatesIn 返回一次披露可能落入目标时区的日期闭区间。精确时刻只对应一天。
+// 只有发布地日期时转换整个当地自然日，不把当天零点当作公布时刻。
+func (p Publication) DatesIn(zone string) (DateRange, error) {
+	w, err := p.window()
+	if err != nil {
+		return DateRange{}, err
+	}
+	first, err := DateAt(w.start, zone)
+	if err != nil {
+		return DateRange{}, err
+	}
+	last := first
+	if w.end.After(w.start) {
+		last, err = DateAt(w.end.Add(-time.Nanosecond), zone)
+		if err != nil {
+			return DateRange{}, err
+		}
+	}
+	return DateRange{Start: first, End: last}, nil
+}
+
 // releaseWindow 的 start 和 end 只用于证明先后，不对外提供猜测的披露时刻。
 // 确切时刻对应一个点；仅有日期时为整个当地自然日，右端不含。
 type releaseWindow struct {
