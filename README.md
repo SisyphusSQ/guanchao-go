@@ -50,3 +50,5 @@ go vet ./...
 ```
 
 其中 [`TestExternalConsumer`](consumer_test.go) 也可单独用 `go test -count=1 -v -run '^TestExternalConsumer$' .` 执行。它在临时目录创建 `example.org/consumer` 模块，复制示例，使用 `go mod edit` 将测试占位版本 `v0.0.0` 替换为待测源码。替换只写入临时模块。测试记录工具链、`go list -m all` 的解析结果和示例输出，在空目录运行二进制并检查未留下文件。临时工程随测试清理。
+
+本机验证脚本、跨平台构建范围、并发检查及故障定位见[本地构建与验证](docs/local-verification.md)。
