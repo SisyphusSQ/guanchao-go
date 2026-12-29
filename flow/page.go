@@ -2,6 +2,7 @@ package flow
 
 import (
 	"context"
+	"slices"
 	"strconv"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -30,6 +31,11 @@ func validDisclosureDate(p model.Publication, d model.Date) bool {
 // readLocalPage 用下一条匹配记录的原始行号作游标，避免逐页重扫历史。
 // 仅复制本页匹配行，完整性与覆盖范围由资料提供方补充。
 func readLocalPage[T interface{ clone() T }](ctx context.Context, page *guanchao.Page[T], cursor string, size int, rows []T, match func(T) bool) error {
+	return readIndexedPage(ctx, page, cursor, size, rows, nil, match)
+}
+
+// positions 为按原始次序排列的候选下标。nil 表示未建索引，游标始终是原始行号。
+func readIndexedPage[T interface{ clone() T }](ctx context.Context, page *guanchao.Page[T], cursor string, size int, rows []T, positions []int, match func(T) bool) error {
 	start, err := guanchao.PageNumber(cursor)
 	if err != nil {
 		return err
@@ -38,9 +44,18 @@ func readLocalPage[T interface{ clone() T }](ctx context.Context, page *guanchao
 		return model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
 	}
 	page.Result.Completeness = model.Complete
-	for i := start - 1; i < len(rows); i++ {
+	first, end := start-1, len(rows)
+	if positions != nil {
+		first, _ = slices.BinarySearch(positions, first)
+		end = len(positions)
+	}
+	for pos := first; pos < end; pos++ {
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		i := pos
+		if positions != nil {
+			i = positions[pos]
 		}
 		row := rows[i]
 		if !match(row) {

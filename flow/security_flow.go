@@ -88,9 +88,24 @@ type SecurityFlowSource = observationSource[SecurityFlowRequest, OrderFlow]
 
 // NewSecurityFlowSource 复制调用方有权处理的个股和 ETF 资料。
 func NewSecurityFlowSource(name string, size int, rows ...OrderFlow) (*SecurityFlowSource, error) {
-	return newObservations(name, size, rows, SecurityFlowEndpoint(), func(v OrderFlow) SecurityFlowRequest {
+	s, err := newObservations(name, size, rows, SecurityFlowEndpoint(), func(v OrderFlow) SecurityFlowRequest {
 		return SecurityFlowRequest{ID: v.ID, Dates: dayRange(v.Point.Date), Frequency: v.Frequency, Band: v.Definition.Band}
 	})
+	if err != nil {
+		return nil, err
+	}
+	// 板块逐日回放会反复查询单只证券。只索引行号，保留含修订记录的原始顺序与分页边界。
+	byID := make(map[model.InstrumentID][]int)
+	for i, row := range s.rows {
+		byID[row.ID] = append(byID[row.ID], i)
+	}
+	s.positions = func(q SecurityFlowRequest) []int {
+		if positions := byID[q.ID]; positions != nil {
+			return positions
+		}
+		return []int{}
+	}
+	return s, nil
 }
 
 // SecurityFlowQuery 以统一时点重放来源。缺日历时只展示已知观察值。

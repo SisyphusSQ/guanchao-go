@@ -39,11 +39,12 @@ type flowRequest[T any] interface {
 }
 
 type observationSource[Q flowRequest[T], T interface{ clone() T }] struct {
-	name   string
-	size   int
-	rows   []T
-	scopes []guanchao.Scope
-	ep     *guanchao.Endpoint[Q, T]
+	name      string
+	size      int
+	rows      []T
+	positions func(Q) []int
+	scopes    []guanchao.Scope
+	ep        *guanchao.Endpoint[Q, T]
 }
 
 func newObservations[Q flowRequest[T], T interface{ clone() T }](name string, size int, rows []T, ep *guanchao.Endpoint[Q, T], request func(T) Q) (*observationSource[Q, T], error) {
@@ -104,7 +105,11 @@ func (s *observationSource[Q, T]) FetchPage(ctx context.Context, q Q, cursor str
 		return p, err
 	}
 	p.Result.Meta = s.meta(scope)
-	if err := readLocalPage(ctx, &p, cursor, s.size, s.rows, q.matches); err != nil {
+	var positions []int
+	if s.positions != nil {
+		positions = s.positions(q)
+	}
+	if err := readIndexedPage(ctx, &p, cursor, s.size, s.rows, positions, q.matches); err != nil {
 		return guanchao.Page[T]{}, err
 	}
 	return p, nil
