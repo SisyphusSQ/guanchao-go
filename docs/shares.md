@@ -33,6 +33,8 @@ actual 2024-06-10 10000
 
 ## 回溯与估值接口
 
+[估值复算](valuation.md)按指定报价、股份类别和流通范围读取本库，分别核对公司总量与单类股数。
+
 直接调用 `book.Shares(ctx, equity.ShareQuery{ID: id, Date: day, AsOf: cutoff, Class: equity.AShare, Scope: equity.Unrestricted})`，或 `book.RegisterShares(client)` 后通过 `guanchao.Query` 和 `equity.ShareEndpoint()` 查询。选择 `model.MethodCustom` 和注册时使用的来源。
 
 1. `Date` 是上海当地业务日，不得晚于 `AsOf` 所在的当地日。先按 `Published.VisibleAt(AsOf)` 选版，再判断生效日。只有公告日、没有精确时刻时，当地披露日内可能返回 `model.ErrTimeUncertain`。不把受理登记、上市、解限或流通日期相互替换。
