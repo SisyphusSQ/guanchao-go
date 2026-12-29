@@ -65,24 +65,42 @@ var (
 	assetLabel = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 )
 
+// ValidateMarketVenue 检查市场和场所标签及已知的归属关系。仅在业务需要场所时调用。
+func ValidateMarketVenue(market Market, venue Venue) error {
+	switch {
+	case !upperLabel.MatchString(string(market)):
+		return fmt.Errorf("%w: invalid market", ErrInvalidInstrumentID)
+	case !upperLabel.MatchString(string(venue)):
+		return fmt.Errorf("%w: invalid venue", ErrInvalidInstrumentID)
+	}
+	switch venue {
+	case VenueXSHG, VenueXSHE, VenueBJSE:
+		if market != MarketCN {
+			return fmt.Errorf("%w: venue requires CN market", ErrInvalidInstrumentID)
+		}
+	}
+	return nil
+}
+
+// Validate 检查资产标签格式，允许已知类别以外的业务扩展。
+func (a AssetClass) Validate() error {
+	if !assetLabel.MatchString(string(a)) {
+		return fmt.Errorf("%w: invalid asset class", ErrInvalidInstrumentID)
+	}
+	return nil
+}
+
 // Validate 检查标签大小写、已知场所与市场的归属关系及代码完整性。
 // 允许使用新的市场、场所和资产类别，不查询证券名录或推断交易场所。
 func (id InstrumentID) Validate() error {
-	switch {
-	case !upperLabel.MatchString(string(id.Market)):
-		return fmt.Errorf("%w: invalid market", ErrInvalidInstrumentID)
-	case !upperLabel.MatchString(string(id.Venue)):
-		return fmt.Errorf("%w: invalid venue", ErrInvalidInstrumentID)
-	case !assetLabel.MatchString(string(id.Asset)):
-		return fmt.Errorf("%w: invalid asset class", ErrInvalidInstrumentID)
-	case !validLocalCode(id.Code):
-		return fmt.Errorf("%w: invalid local code", ErrInvalidInstrumentID)
+	if err := ValidateMarketVenue(id.Market, id.Venue); err != nil {
+		return err
 	}
-	switch id.Venue {
-	case VenueXSHG, VenueXSHE, VenueBJSE:
-		if id.Market != MarketCN {
-			return fmt.Errorf("%w: venue requires CN market", ErrInvalidInstrumentID)
-		}
+	if err := id.Asset.Validate(); err != nil {
+		return err
+	}
+	if !validLocalCode(id.Code) {
+		return fmt.Errorf("%w: invalid local code", ErrInvalidInstrumentID)
 	}
 	return nil
 }
