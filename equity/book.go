@@ -48,12 +48,14 @@ type Book struct {
 // ErrPlanConflict 表示同一方案存在分支、冲突版本或同项出现不同值。
 var ErrPlanConflict = errors.New("conflicting corporate action disclosures")
 
-// PlanError 标明无法确定的方案或项目。通过 errors.As 提取，原始公告不进入错误文本。
+// PlanError 标明无法确定的方案或项目。RecordID 仅在一项方案下有独立披露记录时填写。
+// 通过 errors.As 提取，原始公告不进入错误文本。
 type PlanError struct {
-	PlanID  string
-	Version string
-	Kind    Kind
-	cause   error
+	PlanID   string
+	RecordID string
+	Version  string
+	Kind     Kind
+	cause    error
 }
 
 // Error 不打印原始方案标识、公告或金额。
@@ -225,14 +227,17 @@ func provenance(source string, id model.InstrumentID, dates *model.DateRange) mo
 }
 
 func fail[T any](out *model.Result[T], id model.InstrumentID, plan, version string, k Kind, err error) {
+	reportFailure(out, id, &PlanError{PlanID: plan, Version: version, Kind: k, cause: err})
+}
+
+func reportFailure[T any](out *model.Result[T], id model.InstrumentID, cause *PlanError) {
 	kind := model.ErrData
-	if errors.Is(err, model.ErrTimeUncertain) || errors.Is(err, ErrMissingDate) || errors.Is(err, ErrMissingBase) || errors.Is(err, model.ErrNotCovered) {
+	if errors.Is(cause, model.ErrTimeUncertain) || errors.Is(cause, ErrMissingDate) || errors.Is(cause, ErrMissingBase) || errors.Is(cause, model.ErrNotCovered) {
 		kind = model.ErrNotCovered
 	}
-	cause := &PlanError{PlanID: plan, Version: version, Kind: k, cause: err}
 	object := "plan"
-	if k != "" {
-		object = string(k)
+	if cause.Kind != "" {
+		object = string(cause.Kind)
 	}
 	out.Failures = append(out.Failures, model.Failure{Instrument: &id, Object: object, Coverage: out.Meta.Coverage, Err: model.NewError(kind, cause)})
 }
