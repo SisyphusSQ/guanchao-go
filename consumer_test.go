@@ -11,17 +11,38 @@ import (
 
 // TestExternalConsumer 在仓库外生成独立模块，防止 go.work 或仓库私有包掩盖接入问题。
 func TestExternalConsumer(t *testing.T) {
+	testConsumer(t, "consumer", false, []string{"CN XSHE stock 000001", "partial", "unauthorized", "not_covered", "canceled", "timeout"})
+}
+
+// TestExternalDailyProvider 在消费方模块运行公开契约测试及日线示例。
+func TestExternalDailyProvider(t *testing.T) {
+	testConsumer(t, "customdaily", true, []string{
+		"my-ledger 000007 2024-04-01 12.30 CNY",
+		"my-ledger 000007 2024-04-02 12.50 CNY",
+		"partial 2024-04-03 2024-04-03 data",
+		"empty true", "minute unsupported", "stop canceled",
+	})
+}
+
+func testConsumer(t *testing.T, name string, contract bool, expected []string) {
+	t.Helper()
 	sdk, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
 	}
-	source, err := os.ReadFile("examples/consumer/main.go")
-	if err != nil {
-		t.Fatal(err)
+	paths, err := filepath.Glob(filepath.Join("examples", name, "*.go"))
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("示例文件 %s: %v", name, err)
 	}
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "main.go"), source, 0o600); err != nil {
-		t.Fatal(err)
+	for _, path := range paths {
+		source, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, filepath.Base(path)), source, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	runGo := func(args ...string) {
@@ -42,10 +63,13 @@ func TestExternalConsumer(t *testing.T) {
 	}
 	const path = "github.com/SisyphusSQ/guanchao-go"
 	runGo("version")
-	runGo("mod", "init", "example.org/consumer")
+	runGo("mod", "init", "example.org/"+name)
 	runGo("mod", "edit", "-require="+path+"@v0.0.0", "-replace="+path+"="+sdk)
-	runGo("mod", "download")
+	runGo("mod", "download", "all")
 	runGo("list", "-m", "-f", "{{.Path}}{{if .Version}} {{.Version}}{{end}}{{if .Replace}} => [local]{{end}}", "all")
+	if contract {
+		runGo("test", "-mod=readonly", "-v", ".")
+	}
 	runGo("build", "-mod=readonly", "-o", "consumer", ".")
 
 	// 在空工作目录执行，避免继承个人账号、文件和其他运行环境配置。
@@ -56,7 +80,7 @@ func TestExternalConsumer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("consumer: %v\n%s", err, out)
 	}
-	for _, want := range []string{"CN XSHE stock 000001", "partial", "unauthorized", "not_covered", "canceled", "timeout"} {
+	for _, want := range expected {
 		if !bytes.Contains(out, []byte(want)) {
 			t.Fatalf("consumer missing %q in output:\n%s", want, out)
 		}
