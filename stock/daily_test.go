@@ -273,6 +273,26 @@ func TestCapOrInterrupted(t *testing.T) {
 	}
 }
 
+func TestFullNumberedPageWithMore(t *testing.T) {
+	c, sel := client(t, func(_ context.Context, q stock.DailyRequest, cursor string) (guanchao.Page[stock.DailyInput], error) {
+		n, err := guanchao.PageNumber(cursor)
+		if err != nil {
+			return guanchao.Page[stock.DailyInput]{}, err
+		}
+		day := q.Dates.Start
+		if n == 2 {
+			day = q.Dates.End
+		}
+		p := page(q, row(day))
+		p.Info = guanchao.PageInfo{Number: n, More: n == 1}
+		return stock.LimitDailyPage(p, 1, n == 2)
+	})
+	out, err := stock.QueryDaily(context.Background(), c, sel, request())
+	if err != nil || len(out.Result.Records) != 2 || out.Result.Completeness != model.Complete {
+		t.Fatalf("source limit hid the next numbered page: %v", err)
+	}
+}
+
 func TestRejectBadSource(t *testing.T) {
 	q := request()
 	for _, tc := range []struct {

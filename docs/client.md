@@ -21,6 +21,8 @@
 | `Check(client, endpoint, selection, q)` | 按实际请求校验声明与内置准入，成功也不表示账号已有权限 |
 | `QueryPage(ctx, client, endpoint, selection, q, cursor)` | 一页强类型结果和下一页游标 |
 | `Query(ctx, client, endpoint, selection, q)` | 从第一页开始的全量消费结果，发生中断时保留可用部分 |
+| `Stream(ctx, client, endpoint, selection, q, plan, from, consume)` | 按业务唯一键逐页交付，返回最后已确认续点和可能的未提交页 |
+| `QueryBatch(ctx, client, endpoint, selection, requests, plan)` | 按输入顺序返回每项的记录、错误和续点 |
 
 `Selection{Source: source, Method: method}` 明确指定来源及取得方式。对于内置路径，还需按[准入清单](sources/admission.md)提供真实用途 `Use`。可通过 `WithCatalog` 为客户端传入 `Catalog.Disable` 返回的收窄快照。没有登记、仍待核实、已暂停或已撤销的内置路径均不能调用。适配器自报的声明不能打开内置路径。内置标识由 SDK 保留，自定义实现应使用独立来源名并自行核对外部权限。
 
@@ -29,6 +31,8 @@
 用 `errors.Is` 判断 `model.ErrInvalidRequest`、`model.ErrUnsupported`、`model.ErrNotCovered` 和 `model.ErrUnauthorized`。内置路径还可以检查 `admission.ErrUnregistered`、`ErrPending`、`ErrSuspended`、`ErrRevoked` 或 `ErrConditions`。被拒的请求不会进入 `FetchPage`。
 
 ## 分页、出处和错误
+
+需要保存进度、核对声明总数或处理页码、重叠和日期窗口时，使用[分页、批量与增量续取](pagination.md)。其中包含应用自行提交记录和续点的完整示例。以下为直接读取原始页的接口。
 
 首个游标传空字符串。只有页读取成功且 `Next == ""` 才到达末页。单页的 `Complete` 或 `Empty()` 仅描述本页，空页也可能有下一页。游标是来源私有值，不能写入公共日志。格式化输出只显示页摘要，JSON 不包含 `Next`。需要逐页续取时，由调用方在本地保管游标，并配对相同来源、端点和查询条件。
 

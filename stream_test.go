@@ -1,0 +1,453 @@
+package guanchao_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/stock"
+)
+
+type event struct {
+	Day      model.Date
+	ID       string
+	Revision int
+	Value    string
+}
+
+func eventKey(e event) string { return fmt.Sprintf("%s/%s/%d", e.Day, e.ID, e.Revision) }
+
+type eventPage = guanchao.Page[event]
+type eventPlan = guanchao.Pagination[dailyRequest, event]
+type eventProvider func(context.Context, dailyRequest, string) (eventPage, error)
+
+func (p eventProvider) FetchPage(ctx context.Context, q dailyRequest, cursor string) (eventPage, error) {
+	return p(ctx, q, cursor)
+}
+
+var events = guanchao.NewEndpoint[dailyRequest, event]("fixture.events", dailyScope)
+var eventSource = guanchao.Selection{Source: "events", Method: model.MethodCustom}
+
+func eventClient(t *testing.T, p eventProvider) *guanchao.Client {
+	t.Helper()
+	c := guanchao.NewClient()
+	scope, err := dailyScope(sampleRequest())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := guanchao.Register(c, events, eventSource.Source, eventSource.Method, []guanchao.Scope{scope}, p); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func eventResult(q dailyRequest, rows ...event) eventPage {
+	page := eventPage{Result: model.Result[event]{
+		Meta: model.Provenance{Source: eventSource.Source, Method: eventSource.Method,
+			Coverage: model.Coverage{Market: q.ID.Market, Dates: &q.Dates}, Precision: model.PrecisionDate, Origin: model.OriginRaw},
+		Completeness: model.Complete,
+	}, Info: guanchao.PageInfo{Snapshot: secretMarker}}
+	for _, r := range rows {
+		page.Result.Records = append(page.Result.Records, model.Record[event]{Value: r})
+	}
+	return page
+}
+
+// 同日独立事件和修订各有身份。首尾页交叠，中间页为空，末页只有一条新记录。
+func fixturePage(q dailyRequest, cursor string) (eventPage, error) {
+	a := event{"2024-04-01", "A", 1, "a"}
+	b := event{"2024-04-01", "B", 1, "b"}
+	revision := event{"2024-04-01", "A", 2, "changed"}
+	c := event{"2024-04-03", "C", 1, "c"}
+	total := 4
+	var page eventPage
+	switch cursor {
+	case "":
+		page = eventResult(q, b, a, a)
+		page.Next = secretMarker
+	case secretMarker:
+		page = eventResult(q)
+		page.Next = "tail"
+	case "tail":
+		page = eventResult(q, revision, b)
+		page.Next = "last"
+	case "last":
+		page = eventResult(q, c)
+	default:
+		return eventPage{}, guanchao.ErrCursor
+	}
+	page.Info.Total = &total
+	return page, nil
+}
+
+func TestStreamResumeAtEveryBoundary(t *testing.T) {
+	ctx := context.Background()
+	plan := eventPlan{Key: eventKey, Version: "fixture-v1"}
+	q := sampleRequest()
+	full := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		return fixturePage(q, cursor)
+	})
+	batch, err := guanchao.QueryBatch(ctx, full, events, eventSource, []dailyRequest{q}, plan)
+	if err != nil || len(batch) != 1 || len(batch[0].Result.Records) != 4 || batch[0].Result.Validate() != nil {
+		t.Fatal("invalid full snapshot")
+	}
+	want := []string{"2024-04-01/A/1", "2024-04-01/A/2", "2024-04-01/B/1", "2024-04-03/C/1"}
+	for i, r := range batch[0].Result.Records {
+		if eventKey(r.Value) != want[i] {
+			t.Fatal("unexpected order or lost independent event")
+		}
+	}
+	for failAt := range 4 {
+		t.Run(fmt.Sprintf("page-%d", failAt+1), func(t *testing.T) {
+			calls := 0
+			c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+				calls++
+				if calls == failAt+1 {
+					return eventPage{}, model.ErrTimeout
+				}
+				return fixturePage(q, cursor)
+			})
+			var keys []string
+			var saved []byte
+			consume := func(page model.Result[event], next guanchao.Checkpoint) error {
+				data, err := next.MarshalBinary()
+				if err != nil {
+					return err
+				}
+				saved = data
+				for _, r := range page.Records {
+					keys = append(keys, eventKey(r.Value))
+				}
+				return nil
+			}
+			state, err := guanchao.Stream(ctx, c, events, eventSource, q, plan, guanchao.Checkpoint{}, consume)
+			p := state.Checkpoint.Progress()
+			if !errors.Is(err, model.ErrTimeout) || errors.Is(err, model.ErrPartial) != (failAt > 0) || p.Pages != failAt ||
+				p.Done || p.Remaining == nil || *p.Remaining.Dates != q.Dates || p.Confirmed != nil || p.Records != len(keys) {
+				t.Fatalf("incomplete boundary: %v %v", p, err)
+			}
+			assertRedacted(t, state.Checkpoint)
+			var restored guanchao.Checkpoint
+			if saved != nil {
+				if err := restored.UnmarshalBinary(saved); err != nil {
+					t.Fatal(err)
+				}
+			}
+			state, err = guanchao.Stream(ctx, c, events, eventSource, q, plan, restored, consume)
+			p = state.Checkpoint.Progress()
+			slices.Sort(keys)
+			if err != nil || !p.Done || p.Pages != 4 || p.Records != 4 || p.Remaining != nil || p.Confirmed == nil ||
+				*p.Confirmed.Dates != q.Dates || calls != 5 || !slices.Equal(keys, want) {
+				t.Fatalf("resume: %v err=%v calls=%d keys=%v", p, err, calls, keys)
+			}
+			if err := restored.UnmarshalBinary(saved); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := guanchao.Stream(ctx, c, events, eventSource, q, plan, restored, consume); err != nil || calls != 5 {
+				t.Fatal("resuming a completed snapshot issued a read")
+			}
+		})
+	}
+}
+
+func TestStreamConsumerCommitAndBinding(t *testing.T) {
+	ctx := context.Background()
+	q := sampleRequest()
+	plan := eventPlan{Key: eventKey}
+	calls := 0
+	provider := eventProvider(func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		calls++
+		return fixturePage(q, cursor)
+	})
+	c := eventClient(t, provider)
+	other := guanchao.Selection{Source: "different", Method: model.MethodCustom}
+	scope, _ := dailyScope(q)
+	if err := guanchao.Register(c, events, other.Source, other.Method, []guanchao.Scope{scope}, provider); err != nil {
+		t.Fatal(err)
+	}
+	refused := errors.New("consumer failed")
+	var committed guanchao.Checkpoint
+	state, err := guanchao.Stream(ctx, c, events, eventSource, q, plan, guanchao.Checkpoint{}, func(_ model.Result[event], next guanchao.Checkpoint) error {
+		if next.Progress().Pages == 2 {
+			return refused
+		}
+		committed = next
+		return nil
+	})
+	if !errors.Is(err, refused) || !errors.Is(err, model.ErrPartial) || state.Checkpoint.Progress().Pages != 1 {
+		t.Fatalf("lost commit: %v", err)
+	}
+	if _, err := committed.MarshalBinary(); err != nil {
+		t.Fatal(err)
+	}
+	edited, _ := committed.MarshalBinary()
+	edited[len(edited)-1] ^= 1
+	if err := committed.UnmarshalBinary(edited); !errors.Is(err, guanchao.ErrCursor) {
+		t.Fatal("accepted damaged checkpoint")
+	}
+	changed := q
+	changed.ID.Code = "000002"
+	for _, tc := range []struct {
+		selection guanchao.Selection
+		q         dailyRequest
+		plan      eventPlan
+	}{
+		{other, q, plan}, {eventSource, changed, plan}, {eventSource, q, eventPlan{Key: eventKey, Version: "different"}},
+	} {
+		_, err := guanchao.Stream(ctx, c, events, tc.selection, tc.q, tc.plan, committed, func(model.Result[event], guanchao.Checkpoint) error { return nil })
+		if !errors.Is(err, guanchao.ErrCursor) || calls != 2 {
+			t.Fatal("mismatched continuation reached provider")
+		}
+	}
+	rest, err := guanchao.Stream(ctx, c, events, eventSource, q, plan, committed, func(model.Result[event], guanchao.Checkpoint) error { return nil })
+	if err != nil || !rest.Checkpoint.Progress().Done || calls != 5 || committed.Progress().Pages != 1 {
+		t.Fatal("checkpoint did not retain original boundary")
+	}
+	data, err := json.Marshal(committed)
+	if err != nil || strings.Contains(string(data), secretMarker) {
+		t.Fatal("ordinary JSON leaked cursor")
+	}
+}
+
+func TestStreamStopsBeforeUnconfirmedPage(t *testing.T) {
+	q := sampleRequest()
+	for _, tc := range []struct {
+		name string
+		want error
+	}{
+		{"expired", guanchao.ErrCursor},
+		{"loop", guanchao.ErrCursor},
+		{"rotated", guanchao.ErrRepeatedPage},
+		{"conflict", guanchao.ErrKeyConflict},
+		{"short", guanchao.ErrTruncated},
+		{"missing next", guanchao.ErrTruncated},
+		{"explicit truncation", guanchao.ErrTruncated},
+		{"snapshot", guanchao.ErrSnapshotChanged},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+				calls++
+				if calls > 2 {
+					t.Fatal("continued after unconfirmed page")
+				}
+				if cursor == "" {
+					return fixturePage(q, cursor)
+				}
+				p := eventResult(q, event{q.Dates.End, "C", 1, "c"})
+				switch tc.name {
+				case "expired":
+					return eventPage{}, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
+				case "loop":
+					p.Next = cursor
+				case "rotated":
+					p, _ = fixturePage(q, "")
+					slices.Reverse(p.Result.Records)
+					p.Next = "rotated"
+				case "conflict":
+					p = eventResult(q, event{q.Dates.Start, "A", 1, "different"})
+				case "short": // 不返回下一页，唯一记录数仍小于供应商在第一页承诺的总数。
+				case "missing next":
+					p.Info.More = true
+				case "explicit truncation":
+					p.Info.Truncated = true
+				case "snapshot":
+					p.Info.Snapshot = "other"
+				}
+				return p, nil
+			})
+			consumed := 0
+			state, err := guanchao.Stream(context.Background(), c, events, eventSource, q, eventPlan{Key: eventKey}, guanchao.Checkpoint{},
+				func(model.Result[event], guanchao.Checkpoint) error { consumed++; return nil })
+			progress := state.Checkpoint.Progress()
+			if !errors.Is(err, tc.want) || !errors.Is(err, model.ErrPartial) || consumed != 1 || calls != 2 || progress.Done ||
+				progress.Pages != 1 || progress.Records != 2 || progress.Remaining == nil || *progress.Remaining.Dates != q.Dates {
+				t.Fatalf("unexpected boundary: %v, %v, calls=%d", progress, err, calls)
+			}
+			if tc.want == guanchao.ErrTruncated && (state.Pending == nil || state.Pending.Completeness != model.Partial ||
+				len(state.Pending.Records) != 1 || !errors.Is(state.Pending.Err(), model.ErrNotCovered)) {
+				t.Fatal("truncated page lost its records or failure")
+			}
+		})
+	}
+}
+
+func TestBatchPreservesSeparateRequestsAndFailures(t *testing.T) {
+	q := sampleRequest()
+	denied, broken := q, q
+	denied.ID.Code, broken.ID.Code = "000002", "000003"
+	c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		if q.ID == denied.ID {
+			return eventPage{}, model.ErrUnauthorized
+		}
+		if q.ID == broken.ID && cursor != "" {
+			return eventPage{}, model.ErrTransport
+		}
+		return fixturePage(q, cursor)
+	})
+	items, err := guanchao.QueryBatch(context.Background(), c, events, eventSource, []dailyRequest{broken, denied, q}, eventPlan{Key: eventKey})
+	if !errors.Is(err, model.ErrPartial) || !errors.Is(err, model.ErrUnauthorized) || !errors.Is(err, model.ErrTransport) || len(items) != 3 {
+		t.Fatal("missing per-item failures")
+	}
+	for i, item := range items {
+		if err := item.Result.Validate(); err != nil {
+			t.Fatalf("invalid item %d: %v", i, err)
+		}
+	}
+	if items[0].Request != broken || items[0].Result.Completeness != model.Partial || len(items[0].Result.Records) != 2 ||
+		!errors.Is(items[0].Err, model.ErrTransport) || *items[0].Result.Failures[0].Coverage.Dates != q.Dates ||
+		items[1].Request != denied || items[1].Result.Completeness != model.Failed || !errors.Is(items[1].Result.Err(), model.ErrUnauthorized) ||
+		items[2].Request != q || items[2].Err != nil || !items[2].Checkpoint.Progress().Done || len(items[2].Result.Records) != 4 {
+		t.Fatal("batch merged requests or omitted an affected range")
+	}
+}
+
+func TestNumberedDateWindowsResume(t *testing.T) {
+	q := sampleRequest()
+	plan := eventPlan{Key: eventKey, Days: 2, Window: func(q dailyRequest, d model.DateRange) dailyRequest { q.Dates = d; return q }}
+	var observed []model.DateRange
+	c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		n, err := guanchao.PageNumber(cursor)
+		if err != nil {
+			return eventPage{}, err
+		}
+		observed = append(observed, q.Dates)
+		if len(observed) == 3 {
+			return eventPage{}, model.ErrTimeout
+		}
+		p := eventResult(q, event{q.Dates.Start, fmt.Sprint(n), 1, "x"})
+		p.Info.Number = n
+		p.Info.More = n == 1
+		return p, nil
+	})
+	consume := func(model.Result[event], guanchao.Checkpoint) error { return nil }
+	first, err := guanchao.Stream(context.Background(), c, events, eventSource, q, plan, guanchao.Checkpoint{}, consume)
+	a := model.DateRange{Start: q.Dates.Start, End: "2024-04-02"}
+	b := model.DateRange{Start: q.Dates.End, End: q.Dates.End}
+	p := first.Checkpoint.Progress()
+	if !errors.Is(err, model.ErrTimeout) || !errors.Is(err, model.ErrPartial) || p.Pages != 2 || p.Confirmed == nil || p.Remaining == nil ||
+		*p.Confirmed.Dates != a || *p.Remaining.Dates != b {
+		t.Fatal("wrong confirmed windows")
+	}
+	p.Remaining.Dates.Start = "2024-04-01"
+	data, err := first.Checkpoint.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored guanchao.Checkpoint
+	if err := restored.UnmarshalBinary(data); err != nil {
+		t.Fatal(err)
+	}
+	last, err := guanchao.Stream(context.Background(), c, events, eventSource, q, plan, restored, consume)
+	p = last.Checkpoint.Progress()
+	if err != nil || !p.Done || p.Records != 4 || p.Pages != 4 || !slices.Equal(observed, []model.DateRange{a, a, b, b, b}) {
+		t.Fatalf("resume windows: %v, %v, %v", err, p, observed)
+	}
+}
+
+func TestStockDailyEndpointWindowConsumption(t *testing.T) {
+	q := stock.DailyRequest{ID: sampleRequest().ID, Dates: sampleRequest().Dates}
+	value := func(n int64, unit model.Unit, currency model.Currency) model.Value {
+		d := model.DecimalFromInt(n)
+		return model.Value{Number: &d, Unit: unit, Currency: currency}
+	}
+	price := value(10, model.UnitCurrency, model.CurrencyCNY)
+	row := stock.DailyInput{ID: q.ID, Date: q.Dates.End, Basis: stock.Unadjusted, Status: stock.Final,
+		Open: price, High: price, Low: price, Close: price, Volume: value(10, model.UnitShare, ""), Amount: value(100, model.UnitCurrency, model.CurrencyCNY)}
+	source, err := stock.NewDailySource("fixture", stock.DailySeries{ID: q.ID, Dates: q.Dates, Rows: []stock.DailyInput{row}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := guanchao.NewClient()
+	if err := source.Register(client); err != nil {
+		t.Fatal(err)
+	}
+	selection := guanchao.Selection{Source: "fixture", Method: model.MethodCustom}
+	plan := guanchao.Pagination[stock.DailyRequest, stock.DailyInput]{
+		Key:  func(row stock.DailyInput) string { return string(row.Date) },
+		Days: 2, Window: func(q stock.DailyRequest, d model.DateRange) stock.DailyRequest { q.Dates = d; return q },
+	}
+	items, err := guanchao.QueryBatch(context.Background(), client, stock.DailyEndpoint(), selection, []stock.DailyRequest{q}, plan)
+	if err != nil || items[0].Checkpoint.Progress().Pages != 2 || len(items[0].Result.Records) != 1 || items[0].Result.Validate() != nil {
+		t.Fatalf("daily windows: %v, %v", items, err)
+	}
+	rowMeta := items[0].Result.Records[0].Meta
+	if rowMeta == nil || rowMeta.Coverage.Dates.Start != q.Dates.End || *items[0].Result.Meta.Coverage.Dates != q.Dates {
+		t.Fatal("batch or record coverage lost")
+	}
+}
+
+func TestBatchPendingRecordsAreSeparateFromConfirmed(t *testing.T) {
+	q := sampleRequest()
+	plan := eventPlan{Key: eventKey}
+	fail := true
+	c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		p, err := fixturePage(q, cursor)
+		if cursor == "tail" && fail {
+			fail = false
+			p.Info.Truncated = true
+		}
+		return p, err
+	})
+	items, err := guanchao.QueryBatch(context.Background(), c, events, eventSource, []dailyRequest{q}, plan)
+	item := items[0]
+	if !errors.Is(err, guanchao.ErrTruncated) || !errors.Is(item.Result.Err(), model.ErrPartial) ||
+		len(item.Result.Records) != 2 || item.Pending == nil || len(item.Pending.Records) != 1 || item.Checkpoint.Progress().Pages != 2 {
+		t.Fatalf("uncommitted records mixed with confirmed pages: %v %v", item, err)
+	}
+	records := slices.Clone(item.Result.Records)
+	final, err := guanchao.Stream(context.Background(), c, events, eventSource, q, plan, item.Checkpoint, func(page model.Result[event], _ guanchao.Checkpoint) error {
+		records = append(records, page.Records...)
+		return nil
+	})
+	if err != nil || !final.Checkpoint.Progress().Done || len(records) != 4 {
+		t.Fatal("resuming a truncated page lost or repeated data")
+	}
+}
+
+func TestWindowCursorBindsActualSubrequest(t *testing.T) {
+	q := sampleRequest()
+	calls := 0
+	c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		calls++
+		if calls == 2 {
+			return eventPage{}, model.ErrTransport
+		}
+		return fixturePage(q, cursor)
+	})
+	plan := eventPlan{Key: eventKey, Days: 2, Window: func(q dailyRequest, d model.DateRange) dailyRequest { q.Dates = d; return q }}
+	consume := func(model.Result[event], guanchao.Checkpoint) error { return nil }
+	state, err := guanchao.Stream(context.Background(), c, events, eventSource, q, plan, guanchao.Checkpoint{}, consume)
+	if !errors.Is(err, model.ErrTransport) {
+		t.Fatal("missing test interruption")
+	}
+	plan.Window = func(q dailyRequest, d model.DateRange) dailyRequest { q.ID.Code = "000002"; q.Dates = d; return q }
+	if _, err := guanchao.Stream(context.Background(), c, events, eventSource, q, plan, state.Checkpoint, consume); !errors.Is(err, guanchao.ErrCursor) || calls != 2 {
+		t.Fatal("reused cursor after the actual window query changed")
+	}
+}
+
+func TestQueryHandlesNumberingAndDeclaredShortfall(t *testing.T) {
+	c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		n, err := guanchao.PageNumber(cursor)
+		if err != nil {
+			return eventPage{}, err
+		}
+		p := eventResult(q, event{q.Dates.Start, fmt.Sprint(n), 1, "a"})
+		total := 3
+		p.Info.Number = n
+		p.Info.More = n == 1
+		p.Info.Total = &total
+		return p, nil
+	})
+	result, err := guanchao.Query(context.Background(), c, events, eventSource, sampleRequest())
+	if !errors.Is(err, guanchao.ErrTruncated) || !errors.Is(err, model.ErrPartial) || len(result.Records) != 2 {
+		t.Fatal("raw query accepted a missing final page")
+	}
+}

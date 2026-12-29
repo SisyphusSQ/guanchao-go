@@ -13,7 +13,8 @@ import (
 // Next 是来源私有游标，应与同一来源和查询配对使用，不能写入公开诊断。
 type Page[T any] struct {
 	Result model.Result[T]
-	Next   string `json:"-"`
+	Next   string   `json:"-"`
+	Info   PageInfo `json:"-"`
 }
 
 // String 只给出页摘要，不展开可能带有签名的游标或业务载荷。
@@ -48,12 +49,19 @@ func Query[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selecti
 		return model.Result[T]{}, err
 	}
 	page, err := fetch(ctx, c, p, selection, scope, q, "")
-	if err != nil || page.Next == "" {
+	if err != nil {
 		return page.Result, err
 	}
 
 	out := page.Result
-	out.Records = slices.Clone(out.Records)
+	snapshot := page.Info.Snapshot
+	total := -1
+	if page.Info.Total != nil {
+		total = *page.Info.Total
+	}
+	if page.Next != "" {
+		out.Records = slices.Clone(out.Records)
+	}
 	seen := make(map[string]bool)
 	for page.Next != "" {
 		cursor := page.Next
@@ -64,7 +72,13 @@ func Query[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selecti
 		}
 		if err == nil && seen[page.Next] {
 			// 游标没有向前推进，不能把可能重放的当前页合入已有记录。
-			return interrupted(out, scope, model.ErrProtocol)
+			return interrupted(out, scope, model.NewError(model.ErrProtocol, ErrCursor))
+		}
+		if page.Info.Snapshot != snapshot || (page.Info.Total != nil && total >= 0 && *page.Info.Total != total) {
+			return interrupted(out, scope, errors.Join(model.NewError(model.ErrProtocol, ErrSnapshotChanged), err))
+		}
+		if page.Info.Total != nil {
+			total = *page.Info.Total
 		}
 		// 后续页的采集时刻、延迟等证据可能变化，不能误继承第一页出处。
 		meta := page.Result.Meta
@@ -79,6 +93,11 @@ func Query[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selecti
 			out.Failures = page.Result.Failures
 			return out, errors.Join(model.ErrPartial, err)
 		}
+	}
+	// 原始查询不推断业务身份。总行数小于唯一记录总数时一定未取完。
+	if len(out.Records) < total {
+		markTruncated(&out)
+		return out, out.Err()
 	}
 	return out, nil
 }
@@ -111,7 +130,7 @@ func fetch[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection
 		if err != nil {
 			return Page[T]{}, model.NewError(model.ErrProtocol, err)
 		}
-		return page, nil
+		return pageBoundary(page, cursor)
 	}
 	if err != nil {
 		return page, errors.Join(r.Err(), queryError(err))
