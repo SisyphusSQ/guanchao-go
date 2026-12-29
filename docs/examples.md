@@ -48,6 +48,12 @@
 | [`go run ./examples/etf`](../examples/etf/main.go) | [ETF 行情与折溢价](etf.md)区分盘中参考值与已公布的正式净值。 |
 | [`go run ./examples/margin`](../examples/margin/main.go) | [融资融券](flow-margin.md)按场所和统计口径核对明细与汇总。 |
 | [`go run ./examples/events`](../examples/events/main.go) | [经济日历](macro-calendar.md)按时区重放延期和实际公布。 |
+| [`go run ./examples/disclosure`](../examples/disclosure/main.go) | [公告与 F10 提示](disclosure.md)按身份核对跨源条目、更正和资料提示。 |
+| [`go run ./examples/holders`](../examples/holders/main.go) | [股东与机构持仓](flow-holders.md)对照报告修订前后及上季范围。 |
+| [`go run ./examples/futures`](../examples/futures/main.go) | [期货日行情和会员排名](futures.md)核对收盘、结算和缺榜。 |
+| [`go run ./examples/rates`](../examples/rates/main.go) | [人民币年化报价](rates.md)把已发布的回购定盘换算成基点，单列未覆盖期限。 |
+| [`go run ./examples/interaction`](../examples/interaction/main.go) | [问答和机构调研](interaction.md)区分可见答复、原报机构合计和明细。 |
+| [`go run ./examples/fx`](../examples/fx/main.go) | [外汇报价](fx.md)交换基准币，核对反向买卖两侧。 |
 
 ## 文件和正式来源的准备条件
 

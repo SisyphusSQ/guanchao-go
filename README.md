@@ -33,12 +33,15 @@ go run ./examples/customdaily
 | 财报、预告和快报 | 先核[公开版本](docs/filings.md)，再用[三表](docs/financial-statements.md)复算[单季和滚动十二个月](docs/periods.md)。[业绩时间线与指标](docs/earnings.md)并列展示公司披露和本地计算。 |
 | 历史市值与估值 | 查[输入和公式](docs/valuation.md)，再按[回放对照表](docs/historical-replay.md)核实各时点可用的股本、原价和报告版本。 |
 | 回购、持股与质押 | 沿[公司披露](docs/ownership.md)核对计划、实际变动和未解除余额。 |
+| 股东披露与机构持仓 | 用[股东户数和持仓](docs/flow-holders.md)比较口径一致的相邻季末，区分未列示和已确认的净减少。 |
+| 公司公告、问答与调研 | 从[公告和 F10 提示](docs/disclosure.md)查原版、补充、更正与撤回。[问答和调研](docs/interaction.md)分别按提问和接待日期查当时已公开的版本。 |
 | 龙虎榜、大宗交易与两融 | 按[上榜事件和席位](docs/flow-seats.md)核多原因记录。保留[同日同价的多笔成交](docs/flow-blocks.md)，按场所核对[融资融券](docs/flow-margin.md)的发生额和存量。 |
 | 指数、行业和概念 | 用[自备目录、日线和估值](docs/index-series.md)区分编制方与价格类型。再按生效日期查[指数成分和权重](docs/index-members.md)或[分类归属](docs/sectors.md)。 |
 | 基金目录与定期报告 | 按[产品和份额](docs/funds.md)定位基金，再查[历史持仓](docs/fund-holdings.md)。前十大与完整组合分开。[ETF 申赎清单](docs/pcf.md)另按文件版本和替代规则解析。 |
 | 基金收益和 ETF 行情 | 用[净值与同类排行](docs/fund-nav.md)比较不同分红口径。[ETF 折溢价](docs/etf.md)分清收盘对正式净值和盘中对参考净值。 |
 | 经济指标、社融和发布日程 | 按[宏观序列](docs/macro.md)的公布时点选版。核对[贷款和货币供应](docs/credit.md)的统计范围，按当地日期查看[经济日历](docs/macro-calendar.md)。 |
-| 合约规格与夜盘 | 用[合约目录和场次](docs/contracts.md)确认乘数、最小价位和跨午夜交易日。 |
+| 利率与外汇 | 按日期和期限查[人民币利率](docs/rates.md)，识别假期和缺报。[外汇报价](docs/fx.md)分开中间价和买卖价，注明每份报价对应的币种和数量。 |
+| 合约、夜盘与期货日行情 | 用[合约目录和场次](docs/contracts.md)确认乘数、最小价位和跨午夜交易日。读[期货日表和会员榜](docs/futures.md)时分别核对收盘、结算及各榜的披露范围。 |
 | 自己的存储或适配器 | [客户端](docs/client.md)要求显式指定来源和方式。只注册实现的端点，按[公共契约](docs/provider-contract.md)核对错误、结构变化和分页中断。 |
 | 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[在线日线前提](docs/longbridge.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[本地稳定性测试](docs/stability.md)、[显式切换和多源核对](docs/fallback.md)。 |
 
