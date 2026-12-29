@@ -43,6 +43,40 @@ func TestNotice(t *testing.T) {
 	}
 }
 
+func TestNoticeShortWeekdaysAcrossMonths(t *testing.T) {
+	// 自编通知。两个自然月共用同一份年度安排，只取各月明示的日期。
+	const notice = `<html><body>
+<h2>关于2000年部分节假日休市安排的通知</h2><div>时间：1999-12-20</div>
+<p>各市场参与人：</p><p>一、休市安排</p>
+<p>（一）元旦：1月3日（周一）休市，1月4日（周二）起照常开市。</p>
+<p>（二）春节：1月31日（周一）至2月2日（周三）休市，2月3日（周四）起照常开市。
+另外，1月30日（周日）、2月5日（周六）为周末休市。</p>
+<p>二、清算交收</p><p>深圳证券交易所</p><p>1999年12月20日</p></body></html>`
+	jan, feb := source("2000-01", notice), source("2000-02", notice)
+	jan.Format, feb.Format = szse.HolidayHTML, szse.HolidayHTML
+	r, err := szse.Read(context.Background(), admission.PersonalCalendar, jan, feb)
+	if !errors.Is(err, model.ErrPartial) || !errors.Is(err, calendar.ErrGap) || len(r.Rows) != 8 {
+		t.Fatalf("应保留八个明示日期和其他日期的缺口，得到 %d 条，%v", len(r.Rows), err)
+	}
+	c := r.Calendar()
+	for date, want := range map[model.Date]calendar.Status{
+		"2000-01-03": calendar.Holiday, "2000-01-04": calendar.Open,
+		"2000-01-30": calendar.Weekend, "2000-01-31": calendar.Holiday,
+		"2000-02-01": calendar.Holiday, "2000-02-02": calendar.Holiday,
+		"2000-02-03": calendar.Open, "2000-02-05": calendar.Weekend,
+	} {
+		if day, err := c.Lookup(date, asOf); err != nil || day.Status != want {
+			t.Errorf("%s 应为 %s，得到 %s，%v", date, want, day.Status, err)
+		}
+	}
+	if d, err := c.Next("2000-01-30", false, asOf); err != nil || d.Date != "2000-02-03" {
+		t.Fatal("跨月复市日错误", d.Date, err)
+	}
+	if _, err := c.Lookup("2000-02-04", asOf); !errors.Is(err, calendar.ErrGap) {
+		t.Fatal("复市和周末补记之间仍然缺少依据", err)
+	}
+}
+
 func TestNoticeMismatch(t *testing.T) {
 	for _, tt := range []struct {
 		old, new string
@@ -53,6 +87,8 @@ func TestNoticeMismatch(t *testing.T) {
 		{"时间：1999-12-20", "时间：1999-12-19", model.ErrInvalidTime},
 		{"深圳证券交易所", "其他单位", szse.ErrFormat},
 		{"1月2日（星期日）", "1月2日（星期五）", model.ErrInvalidTime},
+		{"1月2日（星期日）", "1月2日（周五）", model.ErrInvalidTime},
+		{"1月2日（星期日）", "1月2日（日）", szse.ErrFormat},
 		{"周末休市", "未知调整", szse.ErrFormat},
 	} {
 		f := source("2000-01", strings.Replace(synthetic, tt.old, tt.new, 1))

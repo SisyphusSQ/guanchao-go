@@ -30,7 +30,9 @@ GOWORK=off GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none CGO_ENABLED=0 go run ./e
 | 格式 | 可读子集 | 依据及边界 |
 | --- | --- | --- |
 | `month-json` | 顶层有 `data` 数组，行含 `jyrq` 日期 YYYY-MM-DD 和 `jybz`。持有人须另行核实 1 表示开市、0 表示休市，可为 JSON 整数或相应字符串。可选 `zrxh` 等辅助列原样保留。 | [深交所交易日历入口](https://www.szse.cn/aboutus/calendar/)与[英文节假日安排](https://www.szse.cn/English/services/trading/calendar/)可用于核来源。字段来自[第三方格式观察](https://gist.github.com/stamilo/9b3689916e68238c7b3123a978dc57e7)和[参考项目](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/SKILL.md#L6260-L6278)，未查到正式接口契约。文件本身不自证场所或版本。重复键或其他封装均须先核对，不能删改原件使其通过。 |
-| `holiday-html` | 适配[年度部分节假日通知](https://www.szse.cn/disclosure/notice/t20251222_618087.html)和[中秋、国庆专项通知](https://www.szse.cn/www/disclosure/notice/general/t20260917_622911.html)可见文字的结构子集。要求静态正文含标题、页面日期、致送对象、休市部分、清算交收分节和所方日期落款。 | 用标准库读取可分离正文的 UTF-8 HTML，不执行脚本。核对标题年份、页面日期与落款。只接受列有星期的明示休市区间或单日、复市日、另列的周末休市日。星期只用于交叉检查。没有说明的日期保持缺口。动态加载、不同文案、临时变更或其他公告需另核。 |
+| `holiday-html` | 适配[2026 年度通知](https://www.szse.cn/disclosure/notice/t20251222_618087.html)、[中秋、国庆专项通知](https://www.szse.cn/www/disclosure/notice/general/t20260917_622911.html)和[2027 年度通知](https://www.szse.cn/disclosure/notice/general/t20261223_624535.html)可见文字的结构子集。要求静态正文含标题、页面日期、致送对象、休市部分、清算交收分节和所方日期落款。 | 用标准库读取可分离正文的 UTF-8 HTML，不执行脚本。核对标题年份、页面日期与落款。只接受列有星期的明示休市区间或单日、复市日、另列的周末休市日。没有说明的日期保持缺口。动态加载、不同文案、临时变更或其他公告需另核。 |
+
+2026 年度通知写作“星期五”，2026 年 12 月 23 日发布的 2027 年度通知采用“周五”等简称。两种写法都逐一核对星期与公历日期，不能据星期推算开休市。自编通知已覆盖简称、单日休市、跨月休市和复市、另列的周末休市及错误星期。仅核对过公开文案，尚未用原始 HTML 文件验收。
 
 每份输入不超过 1 MiB，允许 UTF-8 BOM。逐日表最多 128 行，休市安排部分最多 32 个句子。未知版本、跨年简写、交易日列表缺少闭日证据、港股通与结算安排均不能自动补成完整月份。`jybz=0` 对应 `calendar.Closed`，不猜具体原因。通知中明示的节假日和周末分别对应 `Holiday`、`Weekend`。复市只记明示当天。
 

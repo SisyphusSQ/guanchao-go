@@ -58,7 +58,7 @@ func bodyText(b []byte) (string, error) {
 var (
 	heading = regexp.MustCompile(`关于([0-9]{4})年(部分节假日|中秋节、国庆节)休市安排的通知时间：([0-9]{4}-[0-9]{2}-[0-9]{2})`)
 	holiday = regexp.MustCompile(`^（[一二三四五六七]）(元旦|春节|清明节|劳动节|端午节|中秋节|国庆节)：`)
-	civil   = regexp.MustCompile(`([0-9]{1,2})月([0-9]{1,2})日（星期([日一二三四五六])）`)
+	civil   = regexp.MustCompile(`([0-9]{1,2})月([0-9]{1,2})日（(?:星期|周)([日一二三四五六])）`)
 )
 
 func (r *Result) notice(index int, b []byte, dates model.DateRange, published model.Date) error {
