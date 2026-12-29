@@ -57,6 +57,8 @@ const (
 	UnitTenThousandShares Unit = "ten_thousand_shares"
 	// UnitFundShare 表示基金份额。
 	UnitFundShare Unit = "fund_share"
+	// UnitTenThousandFundShares 表示一万份基金份额，与万股分开。
+	UnitTenThousandFundShares Unit = "ten_thousand_fund_shares"
 	// UnitPiece 表示按张计数的证券，例如债券。
 	UnitPiece Unit = "piece"
 	// UnitContract 表示合约张数，对应的标的数量由合约乘数给出。
@@ -168,11 +170,13 @@ func (u Unit) definition() (Unit, int) {
 		return UnitRatio, -2
 	case UnitBasisPoint:
 		return UnitRatio, -4
-	case UnitShare:
-		return UnitShare, 0
+	case UnitShare, UnitFundShare:
+		return u, 0
+	case UnitTenThousandFundShares:
+		return UnitFundShare, 4
 	case UnitTenThousandShares:
 		return UnitShare, 4
-	case UnitLot, UnitFundShare, UnitPiece, UnitContract:
+	case UnitLot, UnitPiece, UnitContract:
 		return UnitLot, 0
 	default:
 		return "", 0
@@ -218,7 +222,7 @@ type Conversion struct {
 }
 
 // Convert 在同一币种、同一比例体系或明确的数量规格内精确换算。
-// 金额、比例、人数和股数的十进制换算无需 spec。手和合约需要正乘数。无限循环小数返回 ErrInexact。
+// 金额、比例、人数、股数和基金份额的十进制换算无需 spec。手和合约需要正乘数。无限循环小数返回 ErrInexact。
 func (v Value) Convert(to Unit, spec *QuantitySpec) (Conversion, error) {
 	if err := v.Validate(); err != nil {
 		return Conversion{}, err
@@ -228,8 +232,9 @@ func (v Value) Convert(to Unit, spec *QuantitySpec) (Conversion, error) {
 	if toGroup == "" {
 		return Conversion{}, ErrInvalidUnit
 	}
-	// 每手股数或合约乘数以股为单位。万股须先独立换成股。
-	if v.Unit == UnitShare && toGroup == UnitLot || to == UnitShare && group == UnitLot {
+	// 每手或合约对应实际股数或份数。万股和万份要先换到基本单位。
+	if (v.Unit == UnitShare || v.Unit == UnitFundShare) && toGroup == UnitLot ||
+		(to == UnitShare || to == UnitFundShare) && group == UnitLot {
 		group, toGroup = UnitLot, UnitLot
 	}
 	if group != toGroup {

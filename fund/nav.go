@@ -153,3 +153,9 @@ func (r NAVRecord) clone() NAVRecord {
 func (n *NAV) meta(m model.Market, start, end model.Date) model.Provenance {
 	return model.Provenance{Source: n.source, Method: model.MethodCustom, Origin: model.OriginRaw, Precision: model.PrecisionDate, Coverage: model.Coverage{Market: m, Dates: &model.DateRange{Start: start, End: end}}}
 }
+
+// UsesDirectory 判断是否使用同一份额目录实例，便于跨域核对 ShareKey 的命名空间。
+// 独立构建的相同内容目录不具备同一实例身份。
+func (n *NAV) UsesDirectory(d *Directory) bool {
+	return n != nil && d != nil && n.directory == d
+}

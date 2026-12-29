@@ -178,3 +178,25 @@ func TestSameUnitConversionPreservesSource(t *testing.T) {
 		t.Fatal("editing the normalized number changed the source or input")
 	}
 }
+
+func TestFundSharesDistinctFromStock(t *testing.T) {
+	v, err := model.ParseValue("1.234567", model.UnitTenThousandFundShares, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, err := v.Convert(model.UnitFundShare, nil)
+	if err != nil || x.Normalized.Number.String() != "12345.67" {
+		t.Fatal(err)
+	}
+	again, err := x.Normalized.Convert(model.UnitTenThousandFundShares, nil)
+	if err != nil || again.Normalized.Number.String() != "1.234567" {
+		t.Fatal(err)
+	}
+	for _, raw := range []model.Value{v, x.Normalized} {
+		for _, unit := range []model.Unit{model.UnitShare, model.UnitTenThousandShares} {
+			if _, err = raw.Convert(unit, nil); !errors.Is(err, model.ErrUnitMismatch) {
+				t.Fatal("份与股混用", err)
+			}
+		}
+	}
+}

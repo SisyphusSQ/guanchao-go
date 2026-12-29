@@ -1,0 +1,174 @@
+package etf
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/SisyphusSQ/guanchao-go/fund"
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+// Book 保存用户自备的一个行情和份额资料集。构造后只读，查询不联网。
+type Book struct {
+	source     string
+	directory  *fund.Directory
+	prices     map[Kind]series[Quote]
+	shares     series[Shares]
+	references series[IOPV]
+}
+
+type series[T interface{ stamp() Stamp }] map[Listing]*stream[T]
+
+type stream[T any] struct {
+	source     string
+	latestOnly bool
+	days       map[model.Date][]T
+}
+
+func (s series[T]) add(row T) error {
+	st := row.stamp()
+	h := s[st.Listing]
+	if h == nil {
+		h = &stream[T]{source: st.Source, latestOnly: st.LatestOnly, days: map[model.Date][]T{}}
+		s[st.Listing] = h
+	}
+	rows := h.days[st.Day]
+	if h.source != st.Source || h.latestOnly != st.LatestOnly || h.latestOnly && len(h.days) > 0 && len(rows) == 0 {
+		return model.ErrVersionConflict
+	}
+	if h.latestOnly && len(rows) > 0 && st.At != nil && !rows[0].stamp().At.Time().Equal(st.At.Time()) {
+		return model.ErrVersionConflict
+	}
+	if !slices.ContainsFunc(rows, func(old T) bool { return reflect.DeepEqual(old, row) }) {
+		h.days[st.Day] = append(rows, row)
+	}
+	return nil
+}
+
+// 同一时点按公开时间选整行修订。盘中只在可知的报价中按实际观察时刻取最新值，
+// 晚到的旧报价不覆盖新报价。
+func (s series[T]) get(l Listing, day model.Date, asOf time.Time) (T, error) {
+	var zero T
+	h := s[l]
+	if h == nil {
+		return zero, model.ErrNotCovered
+	}
+	rows := h.days[day]
+	if len(rows) == 0 {
+		if h.latestOnly {
+			return zero, OnlyLatest
+		}
+		return zero, model.ErrNotCovered
+	}
+	var latest time.Time
+	var indices []int
+	var times []model.VersionTimes
+	for i, row := range rows {
+		st := row.stamp()
+		if st.At != nil {
+			at := st.At.Time()
+			if st.Published.At.Time().After(asOf) || at.Before(latest) {
+				continue
+			}
+			if at.After(latest) {
+				indices = indices[:0]
+				times = times[:0]
+				latest = at
+			}
+		}
+		indices = append(indices, i)
+		times = append(times, model.VersionTimes{Published: st.Published})
+	}
+	i, err := model.LatestKnown(times, asOf)
+	if err != nil {
+		return zero, err
+	}
+	if i < 0 {
+		return zero, Unpublished
+	}
+	return rows[indices[i]], nil
+}
+
+// New 接收沪深 ETF 资料。每个标的的日线、盘中快照、IOPV、份额四组序列分别独立，
+// 每组使用一个来源。只有最新值时不得在同组中混入其他日期。
+func New(source string, directory *fund.Directory, data Data) (*Book, error) {
+	b := &Book{source: source, directory: directory, prices: map[Kind]series[Quote]{Daily: {}, Snapshot: {}}, shares: series[Shares]{}, references: series[IOPV]{}}
+	if directory == nil || len(data.Quotes)+len(data.Shares) == 0 || b.meta(nil).Validate() != nil {
+		return nil, model.ErrInvalidRequest
+	}
+	bad := func(section string, i int, cause error) error {
+		return model.NewError(model.ErrData, fmt.Errorf("etf %s row %d: %w", section, i+1, cause))
+	}
+	for i, row := range data.Quotes {
+		q, err := normalize(row)
+		if err != nil {
+			return nil, bad("quote", i, err)
+		}
+		if err := b.prices[q.Kind].add(q); err != nil {
+			return nil, bad("quote", i, err)
+		}
+	}
+	for i, row := range data.Shares {
+		if !row.Stamp.valid(false) || strings.TrimSpace(row.Frequency) == "" {
+			return nil, bad("shares", i, model.ErrInvalidValue)
+		}
+		if row.Quantity.Unit != model.UnitFundShare && row.Quantity.Unit != model.UnitTenThousandFundShares {
+			return nil, bad("shares", i, model.ErrUnitMismatch)
+		}
+		v, err := convert(row.Quantity, model.UnitFundShare, nil)
+		if err != nil {
+			return nil, bad("shares", i, err)
+		}
+		if err := b.shares.add(Shares{Stamp: row.Stamp.clone(), Quantity: v, Frequency: row.Frequency}); err != nil {
+			return nil, bad("shares", i, err)
+		}
+	}
+	for i, row := range data.References {
+		if !row.Stamp.valid(true) {
+			return nil, bad("iopv", i, model.ErrInvalidTime)
+		}
+		v, err := convert(row.Value, model.UnitCurrency, nil)
+		if err != nil {
+			return nil, bad("iopv", i, err)
+		}
+		if err := b.references.add(IOPV{Stamp: row.Stamp.clone(), Value: v}); err != nil {
+			return nil, bad("iopv", i, err)
+		}
+	}
+	return b, nil
+}
+
+func (b *Book) meta(dates *model.DateRange) model.Provenance {
+	return model.Provenance{Source: b.source, Origin: model.OriginRaw, Method: model.MethodCustom, Precision: model.PrecisionDate, Coverage: model.Coverage{Market: model.MarketCN, Dates: dates}}
+}
+
+func (b *Book) currency(ctx context.Context, l Listing, day model.Date, at time.Time) (model.Currency, error) {
+	c, err := b.directory.Resolve(ctx, fund.Query{Market: l.Key.Market, Product: l.Key.Product, Share: l.Key.Share, Day: day, AsOf: at})
+	if err != nil {
+		return "", errors.Join(WrongListing, err)
+	}
+	id, err := c.Instrument(l.Instrument.Venue)
+	if err != nil || id != l.Instrument {
+		return "", WrongListing
+	}
+	// 以场所代码反查一次，拒绝同日同工具映射到多个本地份额键。
+	other, err := b.directory.Resolve(ctx, fund.Query{Market: id.Market, Venue: id.Venue, TradingCode: id.Code, Day: day, AsOf: at})
+	if err != nil {
+		return "", errors.Join(WrongListing, err)
+	}
+	key, err := other.Key()
+	if err != nil || key != l.Key {
+		return "", WrongListing
+	}
+	for _, life := range []fund.Lifecycle{c.Product.Life, c.Share.Life} {
+		if life.Established > day || life.Terminated != "" && day > life.Terminated {
+			return "", WrongListing
+		}
+	}
+	return c.Share.Currency, nil
+}
