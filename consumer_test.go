@@ -31,8 +31,10 @@ func TestExternalConsumer(t *testing.T) {
 		cmd.Env = append(os.Environ(), "GOWORK=off", "CGO_ENABLED=0", "GOTOOLCHAIN=local",
 			"GOPROXY=off", "GONOPROXY=none")
 		out, err := cmd.CombinedOutput()
+		out = bytes.ReplaceAll(out, []byte(sdk), []byte("[local]"))
+		out = bytes.ReplaceAll(out, []byte(dir), []byte("[consumer]"))
 		if err != nil {
-			t.Fatalf("go %v: %v\n%s", args, err, out)
+			t.Fatalf("go %s failed\n%s", args[0], out)
 		}
 		if len(out) > 0 {
 			t.Logf("%s", out)
@@ -43,7 +45,7 @@ func TestExternalConsumer(t *testing.T) {
 	runGo("mod", "init", "example.org/consumer")
 	runGo("mod", "edit", "-require="+path+"@v0.0.0", "-replace="+path+"="+sdk)
 	runGo("mod", "download")
-	runGo("list", "-m", "all")
+	runGo("list", "-m", "-f", "{{.Path}}{{if .Version}} {{.Version}}{{end}}{{if .Replace}} => [local]{{end}}", "all")
 	runGo("build", "-mod=readonly", "-o", "consumer", ".")
 
 	// 在空工作目录执行，避免继承个人账号、文件和其他运行环境配置。
@@ -51,8 +53,13 @@ func TestExternalConsumer(t *testing.T) {
 	cmd.Dir = t.TempDir()
 	cmd.Env = []string{"HOME=" + cmd.Dir}
 	out, err := cmd.CombinedOutput()
-	if err != nil || !bytes.Contains(out, []byte("000001")) {
+	if err != nil {
 		t.Fatalf("consumer: %v\n%s", err, out)
+	}
+	for _, want := range []string{"CN XSHE stock 000001", "partial", "unauthorized", "not_covered", "canceled", "timeout"} {
+		if !bytes.Contains(out, []byte(want)) {
+			t.Fatalf("consumer missing %q in output:\n%s", want, out)
+		}
 	}
 	t.Logf("consumer: %s", out)
 	files, err := os.ReadDir(cmd.Dir)
