@@ -49,13 +49,20 @@ func (c *periodCalculation) input(f fiscalQuarter, column Column) (PeriodAmount,
 		gap := ColumnGap{Filing: s.Filing.clone(), Item: item}
 		return PeriodAmount{Gaps: []ColumnGap{gap}}, &InputError{Report: k, Account: a, Column: column, Absence: item.Source.Absence, cause: ErrMissingAmount}
 	}
+	term := inputTerm(s.Filing, item, 1)
+	return PeriodAmount{Period: item.Period, Currency: k.Currency, Number: *term.Item.Amount.Normalized.Number, Formula: string(column),
+		Inputs: []Term{term}}, nil
+}
+
+func inputTerm(f Filing, item Item, sign int) Term {
 	// 多个指标会引用同一行，输出的原值与归一值不得共享可改指针。
-	conversion := *item.Amount
-	raw, n := *conversion.Source.Number, *conversion.Normalized.Number
-	conversion.Source.Number, conversion.Normalized.Number = &raw, &n
-	item.Amount = &conversion
-	return PeriodAmount{Period: item.Period, Currency: k.Currency, Number: n, Formula: string(column),
-		Inputs: []Term{{Filing: s.Filing.clone(), Item: item, Sign: 1}}}, nil
+	if item.Amount != nil {
+		c := *item.Amount
+		raw, n := *c.Source.Number, *c.Normalized.Number
+		c.Source.Number, c.Normalized.Number = &raw, &n
+		item.Amount = &c
+	}
+	return Term{Filing: f.clone(), Item: item, Sign: sign}
 }
 
 func combine(period model.DateRange, formula string, left, right PeriodAmount, subtract bool) (PeriodAmount, error) {

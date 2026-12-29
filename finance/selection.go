@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -13,52 +14,13 @@ import (
 var ErrFilingConflict = errors.New("conflicting financial disclosures")
 
 func selectEdition(q FilingQuery, rows []Filing) (*Filing, error) {
-	var visible []Filing
-	var times []model.VersionTimes
-	byVersion := make(map[string]int)
-	covered := false
-	for _, row := range rows {
-		if q.Version != "" && row.Version != q.Version {
-			continue
-		}
-		if row.Replaces == "" && q.Version == "" {
-			covered = true
-		}
-		v := model.VersionTimes{Published: row.Published}
-		if !q.Latest {
-			ok, err := v.VisibleAt(q.AsOf)
-			if err != nil {
-				return nil, err
-			}
-			if !ok {
-				continue
-			}
-		}
-		if _, exists := byVersion[row.Version]; exists {
-			return nil, ErrFilingConflict
-		}
-		byVersion[row.Version] = len(visible)
-		visible = append(visible, row)
-		times = append(times, v)
-	}
-	if len(visible) == 0 {
-		// 只有更正版时，较早的空白不能被当作尚无披露。
-		// 指名尚未披露的版本与指名未收录版本一律返回未覆盖。
-		if !covered {
-			return nil, model.ErrNotCovered
-		}
-		return nil, nil
-	}
-	best, err := model.LatestPublished(times)
-	if err != nil {
+	order, err := disclosureOrder(rows, q.AsOf, q.Version, func(f Filing) (string, string, model.Publication) {
+		return f.Version, f.Replaces, f.Published
+	})
+	if err != nil || len(order) == 0 {
 		return nil, err
 	}
-	if q.Version == "" {
-		if err := checkChain(visible, times, byVersion, best); err != nil {
-			return nil, err
-		}
-	}
-	selected := visible[best].clone()
+	selected := rows[order[len(order)-1]].clone()
 	if !q.Latest {
 		// 采集时间不限制已披露事实的可见性，但也不暴露截止点之后的采集活动。
 		selected.Collected = slices.DeleteFunc(selected.Collected, func(t model.Instant) bool { return t.Time().After(q.AsOf) })
@@ -69,27 +31,70 @@ func selectEdition(q FilingQuery, rows []Filing) (*Filing, error) {
 	return &selected, nil
 }
 
-// 最新版必须沿 Replaces 解释全部可见版本。允许只留有连续的后几版。
-// 不依赖输入顺序，也不把两份未注明更正关系的独立材料直接按时间覆盖。
-func checkChain(rows []Filing, times []model.VersionTimes, byVersion map[string]int, current int) error {
-	for count := 1; count <= len(rows); count++ {
-		previous, ok := byVersion[rows[current].Replaces]
-		if !ok {
-			if count != len(rows) {
-				return ErrFilingConflict
-			}
-			return nil
+// disclosureOrder 仅排序截至查询时已经公开的版本。只有显式要求最新时才传零时刻。
+// 所有可见版本都必须属于同一条更正链，不能按输入顺序覆盖。
+func disclosureOrder[T any](rows []T, asOf time.Time, only string, info func(T) (string, string, model.Publication)) ([]int, error) {
+	var indices []int
+	var times []model.VersionTimes
+	byVersion := make(map[string]int)
+	covered := false
+	for i, row := range rows {
+		version, replaces, pub := info(row)
+		if only != "" && version != only {
+			continue
 		}
-		winner, err := model.LatestPublished([]model.VersionTimes{times[previous], times[current]})
+		if only == "" && replaces == "" {
+			covered = true
+		}
+		if !asOf.IsZero() {
+			ok, err := pub.VisibleAt(asOf)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				continue
+			}
+		}
+		if _, exists := byVersion[version]; exists {
+			return nil, ErrFilingConflict
+		}
+		byVersion[version] = len(indices)
+		indices = append(indices, i)
+		times = append(times, model.VersionTimes{Published: pub})
+	}
+	if len(indices) == 0 {
+		// 指名未收录版本与尚未披露的版本不作区别。仅有更正版不能证明更早覆盖。
+		if !covered {
+			return nil, model.ErrNotCovered
+		}
+		return nil, nil
+	}
+	best, err := model.LatestPublished(times)
+	if err != nil {
+		return nil, err
+	}
+	order := make([]int, 0, len(indices))
+	for len(order) < len(indices) {
+		order = append(order, indices[best])
+		_, replaces, _ := info(rows[indices[best]])
+		previous, ok := byVersion[replaces]
+		if !ok {
+			if len(order) != len(indices) {
+				return nil, ErrFilingConflict
+			}
+			slices.Reverse(order)
+			return order, nil
+		}
+		winner, err := model.LatestPublished([]model.VersionTimes{times[previous], times[best]})
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if winner != 1 {
-			return ErrFilingConflict
+			return nil, ErrFilingConflict
 		}
-		current = previous
+		best = previous
 	}
-	return ErrFilingConflict
+	return nil, ErrFilingConflict
 }
 
 var versions = guanchao.NewEndpoint[FilingQuery, Filing]("finance.versions", FilingQuery.describe)
