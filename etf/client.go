@@ -1,0 +1,99 @@
+package etf
+
+import (
+	"context"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+func scope(venue model.Venue, kind Kind, dates *model.DateRange) guanchao.Scope {
+	return guanchao.Scope{Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Granularity: string(kind), Dates: dates}
+}
+
+var quoteEndpoint = guanchao.NewEndpoint[QuoteQuery, Quote]("etf.quote", func(q QuoteQuery) (guanchao.Scope, error) {
+	if !q.valid() {
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	return scope(q.Instrument.Venue, q.Kind, &model.DateRange{Start: q.Days[0], End: q.Days[len(q.Days)-1]}), nil
+})
+var sharesEndpoint = guanchao.NewEndpoint[Query, Shares]("etf.shares", func(q Query) (guanchao.Scope, error) {
+	if !q.valid() {
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	return scope(q.Instrument.Venue, Daily, &model.DateRange{Start: q.Days[0], End: q.Days[len(q.Days)-1]}), nil
+})
+var premiumEndpoint = guanchao.NewEndpoint[PremiumQuery, Premium]("etf.premium", func(q PremiumQuery) (guanchao.Scope, error) {
+	if !q.valid() {
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	kind := Daily
+	if q.Basis == PriceToIOPV {
+		kind = Snapshot
+	}
+	return scope(q.Instrument.Venue, kind, &model.DateRange{Start: min(q.PriceDay, q.ReferenceDay), End: max(q.PriceDay, q.ReferenceDay)}), nil
+})
+
+// QuoteEndpoint 返回行情查询端点。
+func QuoteEndpoint() *guanchao.Endpoint[QuoteQuery, Quote] { ep := *quoteEndpoint; return &ep }
+
+// SharesEndpoint 返回披露份额端点。
+func SharesEndpoint() *guanchao.Endpoint[Query, Shares] { ep := *sharesEndpoint; return &ep }
+
+// PremiumEndpoint 返回折溢价计算端点。
+func PremiumEndpoint() *guanchao.Endpoint[PremiumQuery, Premium] { ep := *premiumEndpoint; return &ep }
+
+type provider[Q, T any] func(context.Context, Q) (model.Result[T], error)
+
+func (p provider[Q, T]) FetchPage(ctx context.Context, q Q, cursor string) (guanchao.Page[T], error) {
+	if cursor != "" {
+		return guanchao.Page[T]{}, guanchao.ErrCursor
+	}
+	r, err := p(ctx, q)
+	if r.Completeness != "" && r.Completeness != model.NotCovered {
+		err = nil
+	}
+	return guanchao.Page[T]{Result: r}, err
+}
+
+func (s series[T]) scopes(kind Kind) []guanchao.Scope {
+	var out []guanchao.Scope
+	seen := map[model.Venue]bool{}
+	for l := range s {
+		if venue := l.Instrument.Venue; !seen[venue] {
+			out = append(out, scope(venue, kind, nil))
+			seen[venue] = true
+		}
+	}
+	return out
+}
+func (b *Book) priceScopes() []guanchao.Scope {
+	return append(b.prices[Daily].scopes(Daily), b.prices[Snapshot].scopes(Snapshot)...)
+}
+
+// RegisterQuote 注册自备日线及盘中行情。
+func (b *Book) RegisterQuote(c *guanchao.Client) error {
+	s := b.priceScopes()
+	if len(s) == 0 {
+		return model.ErrUnsupported
+	}
+	return guanchao.Register(c, quoteEndpoint, b.source, model.MethodCustom, s, provider[QuoteQuery, Quote](b.Quote))
+}
+
+// RegisterShares 注册自备份额披露。
+func (b *Book) RegisterShares(c *guanchao.Client) error {
+	s := b.shares.scopes(Daily)
+	if len(s) == 0 {
+		return model.ErrUnsupported
+	}
+	return guanchao.Register(c, sharesEndpoint, b.source, model.MethodCustom, s, provider[Query, Shares](b.Shares))
+}
+
+// RegisterPremium 注册本地折溢价计算。缺少净值时仍可返回已知行情。
+func (b *Book) RegisterPremium(c *guanchao.Client) error {
+	s := b.priceScopes()
+	if len(s) == 0 {
+		return model.ErrUnsupported
+	}
+	return guanchao.Register(c, premiumEndpoint, b.source, model.MethodCompute, s, provider[PremiumQuery, Premium](b.Premium))
+}
