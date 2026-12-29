@@ -29,6 +29,13 @@
 | [`go run ./examples/earnings`](../examples/earnings/main.go) | [业绩披露](earnings.md)展示单侧预告、修订、快报和正式值，再用正式利润表复算净利率。 |
 | [`go run ./examples/funds`](../examples/funds/main.go) | [基金目录](funds.md)从近似名称定位具体份额，核对场内外两个不同代码。 |
 | [`go run ./examples/holdings`](../examples/holdings/main.go) | [跨市场持仓](fund-holdings.md)在报告期末、披露日和次日分别返回未覆盖、时点不确定、部分可用。 |
+| [`go run ./examples/bars`](../examples/bars/main.go) | [周、月与分钟线](stock-bars.md)在午休两侧分别聚合，按四条输入复核日成交量 400 股、成交额 4850 元。 |
+| [`go run ./examples/quotes`](../examples/quotes/main.go) | [自有行情截面](stock-quotes.md)同时保留延迟、过期、未报价、未覆盖市场和缺失跌停价。 |
+| [`go run ./examples/intraday`](../examples/intraday/main.go) | [盘口与成交](stock-intraday.md)处理单侧五档、同秒两笔和未知方向，核对合成日线量额。 |
+| [`go run ./examples/shares`](../examples/shares/main.go) | [股本与解禁](shares.md)分开初始、变更后及实际流通日期，区分解禁量与流通股数净变化。 |
+| [`go run ./examples/adjust`](../examples/adjust/main.go) | [复权](adjustments.md)保留原价 100 与 60。前复权首日为 57.4286，后复权次日为 104.4776。 |
+| [`go run ./examples/valuation`](../examples/valuation/main.go) | [市值与估值](valuation.md)按原始收盘价复算总市值 120 万元、流通市值 72 万元、市盈率 12 倍等七项。另见[历史时点回放](historical-replay.md)。 |
+| [`go run ./examples/index`](../examples/index/main.go) | [指数目录、日线和估值](index-series.md)区分全收益指数、缺日线、估值快照不覆盖与缺市净率。 |
 
 ## 文件和正式来源的准备条件
 
@@ -38,6 +45,7 @@
 | [`go run ./examples/longbridge`](../examples/longbridge/main.go) | [在线日线](longbridge.md)仅预检，显示待准入，不取凭据或行情。 |
 | [`go run ./examples/tdx -id CN:XSHE:stock:000008`](../examples/tdx/main.go) | [盘后文件](tdx.md)当前预期非零退出，提示未打开文件。标识仅用于准入检查。 |
 | [`go run ./examples/reconcile`](../examples/reconcile/) | [日线对账](reconciliation.md)默认只用合成输入，五项相等，一项成交额可由存储精度解释。加 `-live` 后当前预期非零退出，正式对账未执行。 |
+| [`go run ./examples/pcf`](../examples/pcf/main.go) | [ETF 申购赎回清单](pcf.md)按交易日区分预估现金和前日现金差额，第二份异常输入报告第 15 行替代标记未知。未带入基金公司原件。 |
 
 ## 在已有消费模块使用
 

@@ -13,6 +13,9 @@
 - [深市交易日历导入](../szse.md)的文件用途有条件获准，实际原件尚未核验。`file.calendar` 的 `verification=blocked` 与 `supported=no` 均保留。
 - [通达信文件](../tdx.md)和 [Longbridge 日线](../longbridge.md)均在准入时停止。[逐字段对账示例](../reconciliation.md)的合成通过只覆盖算法。
 - [公司行为](../actions.md)、[财报与指标](../earnings.md)和[基金组合](../fund-holdings.md)要求调用方提供可用的结构化资料。部分披露、不确定时点和计算失败的处理随各份证据列明。
+- [原生周月线和分钟线](../stock-bars.md)待核成对真实样本。本地聚合按调用方给定的交易日历独立验证。[盘口、逐笔和分笔](../stock-intraday.md)仍缺获权双侧盘口、来源序号与匹配日线。
+- [股本与解禁](../shares.md)、[复权](../adjustments.md)与[估值](../valuation.md)保留不同的日期。参见[历史回放](../historical-replay.md)中可核对的单项与时点缺口。
+- [指数目录](../index-series.md)支持自有结构化输入。不能从个别收盘点位推断其余量价字段和股本口径。[ETF 清单](../pcf.md)尚缺获权的实际申赎文件。
 
 ## 从问题找到主责卡
 
