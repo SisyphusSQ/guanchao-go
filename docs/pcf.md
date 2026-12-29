@@ -41,7 +41,7 @@ fmt.Println(basket.Day, basket.EstimatedCash, basket.Previous.Day, basket.Previo
 - [第 2.3.4.4 节表 9，正文第 31 页](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=36)列出未启用的头部字段 `AllCashFlag`、`AllCashAmount`、`AllCashPremiumRate`、`AllCashDiscountRate`、`RTGSFlag` 和成分字段 `BuyorSelltoOpen`，填零也不能出现。
 - [第 2.3.3.2 节表 5，正文第 20–21 页](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=25)说明表 9 对应的成分字段条件。标志 `0`、`2` 省略 `CreationPremiumRate` 和 `RedemptionDiscountRate`。标志 `0` 或模式 `1` 下标志 `1` 且市场 `101` 的成分，省略 `SubstitutionCashAmount`。
 
-以上约束仅适用于 `pcf.SSEXML`。违反时 `errors.Is(err, model.ErrData)` 为真，`*pcf.Error` 给出字段、起始行和成分序号，头部的序号为 0。没有可用的部分篮子。
+以上约束仅适用于 `pcf.SSEXML`。违反时 `errors.Is(err, model.ErrData)` 为真，`*pcf.Error` 给出字段、起始行和成分序号，头部的序号为 0。空标签属于已知字段时，`Field` 保留原别名。未知扩展的空标签统一返回 `Field=field`，保留起始行和成分序号，避免在错误文本和 JSON 中披露私有标签名。没有可用的部分篮子。
 
 ## 对照原字段
 

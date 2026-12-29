@@ -124,14 +124,25 @@ func (r row) scalar(decoder *xml.Decoder, start xml.StartElement, line int, form
 // IS118 §2.3.2.4（2）规定沪市 XML 空字段须省略标签。表 9 另列未启用字段，
 // 即使填了零也不能视作普通扩展。申赎模式和替代标志的条件约束在整行读完后判断。
 func (r row) checkSSEField(name string) error {
-	if r.get(name) == "" {
-		return r.invalid(name, "空字段须省略 XML 标签")
-	}
 	switch name {
 	case "AllCashFlag", "AllCashAmount", "AllCashPremiumRate", "AllCashDiscountRate", "RTGSFlag", "BuyorSelltoOpen":
 		return r.invalid(name, "沪市公告未启用该字段")
 	}
-	return nil
+	if r.get(name) != "" {
+		return nil
+	}
+	// 先用原名定位起始行。扩展字段的标签可能包含私有信息，诊断只保留已知别名。
+	err := r.invalid(name, "空字段须省略 XML 标签")
+	n := SSEXML.fields()
+	switch name {
+	case n.etf, n.count, n.estimate, n.previous, "Version", "CreationRedemptionMechanism",
+		"TradingDay", "PreTradingDay", "CreationRedemptionUnit", "MaxCashRatio", "NAVperCU", "NAV":
+		return err
+	case n.code, n.name, n.market, n.quantity, n.flag, n.premium, n.discount, "SubstitutionCashAmount":
+		return err
+	}
+	err.Field = "field"
+	return err
 }
 
 // 按展开后的名称识别结构属性。仅容许声明，不访问其指向的 schema。
