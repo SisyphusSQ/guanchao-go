@@ -85,6 +85,8 @@ go run ./examples/customdaily
 
 目前尚未发布版本。在源码根目录运行 `GOWORK=off CGO_ENABLED=0 go run ./examples/consumer`，或按照下方开发验证步骤从独立工程引用当前源码。
 
+核对公开 API、独立解析指定提交和后续升级方法见[版本说明](docs/release.md)与[变更记录](CHANGELOG.md)。上游变动、资料更正和暂停单个来源见[维护手册](docs/maintenance.md)。
+
 正式发布后，在自己的 Go 工程中用已发布的实际版本号替换 `vX.Y.Z`，执行 `go get github.com/SisyphusSQ/guanchao-go@vX.Y.Z`。安装后可直接使用[完整示例](examples/consumer/main.go)。
 
 ```go
