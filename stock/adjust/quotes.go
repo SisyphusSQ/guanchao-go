@@ -3,9 +3,11 @@ package adjust
 import (
 	"cmp"
 	"context"
+	"errors"
 	"math/big"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
@@ -38,6 +40,34 @@ func checkedBar(b stock.DailyBar) (stock.DailyBar, error) {
 	return bar, nil
 }
 
+// 发布时间已确认可见后，还要证明它没有早于报价所属交易日。
+func quoteDate(day model.Date, pub model.Publication) error {
+	zone, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		return err
+	}
+	start, err := time.ParseInLocation(time.DateOnly, string(day), zone)
+	if err != nil {
+		return err
+	}
+	if pub.At != nil {
+		if pub.At.Time().Before(start) {
+			return model.ErrInvalidTime
+		}
+		return nil
+	}
+	// 日期区间若在零点已经结束，整天都太早。若包含零点，需区分恰从
+	// 零点开始和跨越零点。只有前者能证明该版在交易日开始后才公开。
+	ended, err := pub.VisibleAt(start)
+	if ended {
+		return model.ErrInvalidTime
+	}
+	if errors.Is(err, model.ErrTimeUncertain) {
+		_, err = pub.VisibleAt(start.Add(-time.Nanosecond))
+	}
+	return err
+}
+
 func (q Query) quote(b stock.DailyBar, p model.Provenance) (Price, error) {
 	if b.ID != q.ID || p.Origin != model.OriginRaw || p.Coverage.Market != q.ID.Market ||
 		p.Coverage.Dates == nil || !p.Coverage.Dates.Contains(b.Date) {
@@ -53,6 +83,11 @@ func (q Query) quote(b stock.DailyBar, p model.Provenance) (Price, error) {
 	}
 	if !known {
 		return Price{}, ErrQuote
+	}
+	if ok {
+		if err := quoteDate(b.Date, pub); err != nil {
+			return Price{}, err
+		}
 	}
 	bar, err := checkedBar(b)
 	if err != nil {

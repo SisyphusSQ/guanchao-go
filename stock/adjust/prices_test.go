@@ -412,3 +412,49 @@ func TestMissingMiddleQuoteKeepsKnownEndpoints(t *testing.T) {
 		}
 	}
 }
+
+func TestQuoteTradingDayBoundary(t *testing.T) {
+	stamp := func(s string) model.Publication {
+		t.Helper()
+		v, err := model.ParseInstant(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return model.Publication{At: &v}
+	}
+	q := query(adjust.Forward)
+	q.Base = dates.End
+	daily := quotes(t)
+	input := adjust.Input{ExDates: []adjust.ExDate{}}
+	intraday := time.Date(2024, 7, 5, 2, 0, 0, 0, time.UTC)
+	later := cutoff.AddDate(0, 0, 1)
+	for _, tc := range []struct {
+		name string
+		at   time.Time
+		pub  model.Publication
+		want error
+	}{
+		{"盘中误挂昨日日期", intraday, day("2024-07-04"), model.ErrInvalidTime},
+		{"上海日界之前一纳秒", intraday, stamp("2024-07-04T15:59:59.999999999Z"), model.ErrInvalidTime},
+		{"东京同名日期横跨上海零点", later, model.Publication{Day: dates.End, Zone: "Asia/Tokyo"}, model.ErrTimeUncertain},
+		{"上海当日整天结束", later, day(dates.End), nil},
+		{"原文日期早一天但换算后已是当日", later, stamp("2024-07-04T23:30:00-10:00"), nil},
+		{"次日更正仍未公开", cutoff, stamp("2024-07-06T10:00:00+08:00"), adjust.ErrQuote},
+		{"次日更正已可见", later, stamp("2024-07-06T10:00:00+08:00"), nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			q.AsOf = tc.at
+			q.QuoteTimes = map[model.Date]model.Publication{dates.End: tc.pub}
+			out, err := adjust.Prices(context.Background(), daily, q, input)
+			if tc.want != nil {
+				if !errors.Is(err, tc.want) || !errors.Is(err, adjust.ErrAnchor) || out.Anchor != "" || len(out.Result.Records) != 4 {
+					t.Fatalf("不可用报价入选 %s %v", out.Anchor, err)
+				}
+				return
+			}
+			if err != nil || out.Anchor != dates.End || len(out.Result.Records) != 5 || !reflect.DeepEqual(out.Result.Records[4].Value.Published, tc.pub) {
+				t.Fatalf("合法报价未入选 %s %v", out.Anchor, err)
+			}
+		})
+	}
+}
