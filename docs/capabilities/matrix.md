@@ -1,0 +1,70 @@
+# 观潮金融数据能力矩阵
+
+先查 [用户任务表](tasks.csv) 的 `goal` 和 `scope`，再按 `id` 查 [参考入口表](references.csv) 的 `task` 和 `related`。反向查找时从入口的 `task` 找到唯一主责卡和验收条件。两个 CSV 都是 UTF-8，首行为列名，多值字段用 `|` 分隔。
+
+**截至 2026-12-29，参考核对完成，金融数据任务尚未验证。** 当前 `supported=yes` 只覆盖 [本地源码的独立 Go 模块引用](https://github.com/SisyphusSQ/guanchao-go/blob/e079809af5ffbe9cf8b558612d7f9c5234d3d220/README.md#开发验证)。证券标识已有基础构造，完整跨市场契约待验。项目未据此开放任何数据请求。
+
+[首个在线日线方案](../sources/daily.md) 选用 Longbridge OpenAPI，仅适用于用户获权的沪深 A 股。未获得可实测账号和配对文件，`provider.daily` 及 `stock.reconcile` 均未执行真实验收。`stock.daily` 的公共契约保留沪深北目标。
+
+## 从问题找到主责卡
+
+| 查询目标 | 原表行与来源 | 主责与独立核对方法 |
+| --- | --- | --- |
+| 多源未复权日线 | 第 2、8、107 行对应 `s01`、`s35`、`s14`，都指向 `stock.daily`。第 3 行 `s23` 由 `file.tdx` 解析。 | [TOO-847](https://linear.app/sisyphus-sq/issue/TOO-847) 管查询契约，[TOO-849](https://linear.app/sisyphus-sq/issue/TOO-849) 管自备文件。[TOO-831](https://linear.app/sisyphus-sq/issue/TOO-831) 单独选正式渠道，新候选不占原表编号。由 [TOO-853](https://linear.app/sisyphus-sq/issue/TOO-853) 核同日同证券的原价、成交量和成交额。 |
+| 个股和行业研报 | 第 10、11 行共用 `s06`，第 15 行 `s10` 也归 `research.search`。 | [TOO-887](https://linear.app/sisyphus-sq/issue/TOO-887) 对照筛选条件和研报标识。第 14 行自然语言查询需单独选择。第 12 行附件由 [TOO-890](https://linear.app/sisyphus-sq/issue/TOO-890) 单独核权，索引命中不能触发下载。 |
+| 异动事件与统计 | 第 55 行 `x-moves` 对应入口 53 和 54，分别归 `signal.moves` 和 `signal.count`。 | [TOO-907](https://linear.app/sisyphus-sq/issue/TOO-907) 对照事件身份、规则和触发时间，从含重复项的明细独立分组计数。本地规则命中另列 `signal.rules`。 |
+| 停用行情 | 第 9 行 `s02` 记录上游行情失效。[原行说明](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/README.md#L170) | [TOO-829](https://linear.app/sisyphus-sq/issue/TOO-829) 保留 `legacy.mootdx` 处置记录。文件与其他行情路径逐项核对。第 39、40 行的财务与资料提示分别审查。 |
+
+## 计数与来源
+
+对照 [a-stock-data v3.11.3 能力清单](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/README.md#L149-L372) 和 [来源表](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/README.md#L489-L529)，固定提交 `2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f`。README 原始文件的 SHA-256 为 `351ab95d195f863078feea34067e932c9bba3e2a51cdc498feefb7536ac8f0c4`。只保留检索所需的入口名和定位，来源许可与验收独立核定。
+
+1. 按上游各表数据行连续编 `row`，排除表头和说明。共 107 行。第 11 行复用第 10 行，北向历史第 18 行仅本地留存，两者 `entry` 留空。第 55 行拆出 `list` 和 `count`，故 CSV 有 108 条记录。
+2. 对有 `entry` 的记录计数，107 − 1 − 1 + 1 = **106**。原表前 95 行折算为 94 个主入口，末 12 行均为备用。保留停用入口的历史编号。备用及同源市场路由不增加用户任务数。
+3. 106 个入口按主责 `task` 去重得到 85 个条目，其中 83 个用户任务、1 个文件支撑项、1 个停用归档。合并协作项并补入历史还原、跨市场模型和离线计算等独立需求后，[任务表](tasks.csv) 共 124 个用户任务、19 个支撑项及 1 个归档。统计用户任务只数 `kind=task` 的唯一 `id`。统计已验证支持范围时再限定 `supported=yes`。
+4. `s01` 到 `s37` 与上游来源序号逐一对应。按编号查 [TOO-830](https://linear.app/sisyphus-sq/issue/TOO-830) 的 `docs/sources/access.md` 同名锚点，例如 `#s23` 查通达信盘后文件。`local` 表示本地资料或计算，不占来源编号。原表的主备关系仅作追踪，不决定观潮的准入和切换顺序。
+
+东财部分产品无法仅凭 37 个名称定位，按固定版本公开说明中的产品标识另记。下列扩展编号不增加基线来源数量，审查时不得沿用同一主体其他产品的许可。
+
+| 审查编号 | 产品范围 | 上游定位 |
+| --- | --- | --- |
+| `x-search` | 个股新闻搜索 | [L4143](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/SKILL.md#L4143) |
+| `x-news` | 全球资讯列表 | [L4241](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/SKILL.md#L4241) |
+| `x-pools` | 涨跌停等池 | [L5025](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/SKILL.md#L5025) |
+| `x-watch` | 重点监控 | [L5177](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/SKILL.md#L5177) |
+| `x-moves` | 异动明细及统计 | [L5227](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/SKILL.md#L5227) |
+| `x-heat` | 人气与概念 | [L5485–5517](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/SKILL.md#L5485-L5517) |
+| `x-notice` | 沪市公告备选 | [L8836](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/SKILL.md#L8836) |
+
+## 字段与更新
+
+### 参考入口表
+
+| 字段 | 读写约定 |
+| --- | --- |
+| `row`、`line`、`entry`、`name` | 原表行序、固定 README 物理行号、按上述规则编的入口序号和检索名。 |
+| `role`、`sources` | `primary` 主用、`backup` 备用、`alias` 共用、`local` 本地历史。来源可多选，表示参考归属，不能据此推定已有授权。 |
+| `task`、`related` | 主责条目必须唯一，沿该 ID 查任务表的领域与执行卡。协作项可为空或多项，只用于查找相关工作。 |
+| `decision`、`rationale` | `review` 路径待审、`metadata` 仅核元数据、`file` 限自备材料、`calculate` 本地复算、`disabled` 停用。处置原因记录关键限制与替代条件。 |
+
+### 用户任务表
+
+| 字段 | 读写约定 |
+| --- | --- |
+| `id`、`kind`、`goal`、`scope` | 稳定 ID、类别、用户要完成的事与目标范围。`task` 代表用户任务，`support` 代表工程或接入支撑，`archive` 只保留历史。实际支持范围按验收结果单列。 |
+| `master`、`execution` | 所属领域及唯一执行卡。按 `https://linear.app/sisyphus-sq/issue/` 加卡号查原始验收标准。新增独立任务可不挂参考入口。 |
+| `plan` | `sdk` SDK 基础能力、`file` 自备文件、`online` 直连、`index` 元数据、`compute` 本地计算、`data` 待选获准渠道或合法文件、`disabled` 停用。 |
+| `review` | `pending` 待核、`approved` 仅适用证据覆盖的路径、`disabled` 禁用、`local` 纯计算或工程能力。后者不授予输入数据权限。 |
+| `implementation`、`verification` | 实现分 `planned`、`partial`、`implemented`。验收分 `unrun`、`blocked`、`failed`、`verified`。归档两列均为 `excluded`。 |
+| `api`、`version`、`evidence`、`acceptance` | 公开入口、提交或版本、可复核的脱敏证据链接、独立验收办法。尚无实现时可留空前三项，已有选型依据也可提前引用，失败或阻塞仍要附记录。 |
+| `supported` | 默认 `no`。仅在范围内所有路径已有准入依据或属于纯本地能力，且完整实现并实测通过时写 `yes`。这是对外声明，不控制运行时开关。 |
+
+1. 新增用户任务时先查相同目标，已有任务复用 ID。新增渠道走 [TOO-830](https://linear.app/sisyphus-sq/issue/TOO-830) 审查和 [TOO-832](https://linear.app/sisyphus-sq/issue/TOO-832) 准入声明。冻结的上游表不追加观潮自选渠道。
+2. 实施卡更新对应任务的 API、版本和证据。证据逐路径列明来源、市场、时间区间、授权前提、样本依据、预期、实测、差异和限制。在线用获准账号，文件用合法自备样本，计算用可独立复算的输入。缺账号、缺样本及待确认的结果单列，部分成功不提升整项声明。版本或依据变化时撤回受影响的声明并重新验收。
+3. [TOO-913](https://linear.app/sisyphus-sq/issue/TOO-913) 按候选提交回读每项证据并与公开说明核对。升级对照版本时单独复核原行和主责，再同批更新来源索引、本文计数及 [离线校验](catalog_test.go)。
+
+在仓库根目录执行以下命令，检查编号、引用、主责、基线分布和支持声明的必要条件。测试只读本地 CSV，不能判断凭据权限、链接内证据的真伪或数据质量。
+
+```sh
+GOWORK=off CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none go test -mod=readonly -v ./docs/capabilities
+```
