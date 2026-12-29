@@ -141,14 +141,7 @@ func (o *LeaderReport) reconcile(req BoardRequest, q LeaderRequest, raw model.Re
 			v.fail(nil, req.Dates, model.ErrProtocol)
 			continue
 		}
-		// 原榜的披露不能早于统计截止日。异地日期无法确定先后时不伪造精确时刻。
-		if b.Published.At != nil {
-			day, err := model.DateAt(b.Published.At.Time(), "Asia/Shanghai")
-			if err != nil || day < k.Period.End {
-				v.fail(nil, req.Dates, model.ErrInvalidTime)
-				continue
-			}
-		} else if b.Published.Zone == "Asia/Shanghai" && b.Published.Day < k.Period.End {
+		if !validDisclosureDate(b.Published, k.Period.End) {
 			v.fail(nil, req.Dates, model.ErrInvalidTime)
 			continue
 		}

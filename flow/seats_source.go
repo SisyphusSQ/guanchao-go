@@ -4,7 +4,6 @@ import (
 	"context"
 	"maps"
 	"slices"
-	"strconv"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -21,11 +20,7 @@ type BoardRequest struct {
 func (q BoardRequest) single() bool { return q.ID != (model.InstrumentID{}) }
 
 func (q BoardRequest) scope() (guanchao.Scope, error) {
-	if !validVenue(q.Venue) || q.Dates.Validate() != nil ||
-		q.single() && (q.ID.Validate() != nil || q.ID.Asset != model.AssetStock || q.ID.Venue != q.Venue) {
-		return guanchao.Scope{}, model.ErrInvalidRequest
-	}
-	return guanchao.Scope{Market: model.MarketCN, Venue: q.Venue, Asset: model.AssetStock, Granularity: "day", Dates: &q.Dates}, nil
+	return stockScope(q.Venue, q.Dates, q.ID)
 }
 
 func (q BoardRequest) matches(k BoardKey) bool {
@@ -168,10 +163,6 @@ func (s *LeaderSource) FetchPage(ctx context.Context, q BoardRequest, cursor str
 	if _, err := q.scope(); err != nil {
 		return page, err
 	}
-	start, err := guanchao.PageNumber(cursor)
-	if err != nil {
-		return page, err
-	}
 	page.Result.Meta = s.meta
 	page.Result.Meta.Coverage.Dates = &q.Dates
 	part, ok := s.series[q.Venue]
@@ -179,26 +170,12 @@ func (s *LeaderSource) FetchPage(ctx context.Context, q BoardRequest, cursor str
 		page.Result.Completeness = model.NotCovered
 		return page, nil
 	}
-	if start > 1 && start > len(part.Rows) {
-		return page, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
+	if err := readLocalPage(ctx, &page, cursor, s.pageSize, part.Rows, func(row BoardInput) bool {
+		return q.matches(row.Key)
+	}); err != nil {
+		return guanchao.Page[BoardInput]{}, err
 	}
-	page.Result.Completeness = model.Complete
-	// 游标指向下一条匹配记录的原始行号，避免逐页重扫全部历史。
-	for i := start - 1; i < len(part.Rows); i++ {
-		if err := ctx.Err(); err != nil {
-			return guanchao.Page[BoardInput]{}, err
-		}
-		row := part.Rows[i]
-		if !q.matches(row.Key) {
-			continue
-		}
-		if len(page.Result.Records) == s.pageSize {
-			page.Next = strconv.Itoa(i + 1)
-			return page, nil
-		}
-		page.Result.Records = append(page.Result.Records, model.Record[BoardInput]{Value: row.clone()})
-	}
-	if !part.Complete {
+	if page.Next == "" && !part.Complete {
 		page.Result.Completeness = model.Partial
 		page.Result.Failures = []model.Failure{{Coverage: page.Result.Meta.Coverage, Object: string(q.Venue), Err: model.NewError(model.ErrNotCovered, ErrBoardCoverage)}}
 	}
