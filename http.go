@@ -156,6 +156,11 @@ func WithHTTP(config HTTPConfig) Option {
 
 type httpAccessKey struct{}
 
+type httpAccess struct {
+	target    *httpTarget
+	callerErr func() error
+}
+
 // 上下文只带本次取页的授权引用，不携带客户端或其他来源。取页退出时清空引用，
 // 即使适配器保留了去除取消信号的上下文，也无法再凭它取用凭据。
 func (c *Client) httpContext(ctx context.Context, selection Selection) (context.Context, func()) {
@@ -167,8 +172,10 @@ func (c *Client) httpContext(ctx context.Context, selection Selection) (context.
 		return ctx, func() {}
 	}
 	// 嵌套查询也要遮蔽上层授权，尤其是未配置传输或只读文件的来源。
-	access := new(atomic.Pointer[httpTarget])
-	access.Store(target)
+	access := new(atomic.Pointer[httpAccess])
+	if target != nil {
+		access.Store(&httpAccess{target: target, callerErr: ctx.Err})
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	return context.WithValue(ctx, httpAccessKey{}, access), func() {
 		access.Store(nil)
@@ -176,21 +183,35 @@ func (c *Client) httpContext(ctx context.Context, selection Selection) (context.
 	}
 }
 
-func currentTarget(ctx context.Context) *httpTarget {
-	access, _ := ctx.Value(httpAccessKey{}).(*atomic.Pointer[httpTarget])
+func currentAccess(ctx context.Context) *httpAccess {
+	access, _ := ctx.Value(httpAccessKey{}).(*atomic.Pointer[httpAccess])
 	if access == nil {
 		return nil
 	}
 	return access.Load()
 }
 
+// 父任务取消时逐个通知子任务。其他请求可能先归还并发名额，此时排队请求的
+// ctx.Err 仍为空。直接检查分派前调用方的状态，取页结束时和目标一起撤销。
+func (t *httpTarget) checkAccess(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	access := currentAccess(ctx)
+	if access == nil || access.target != t {
+		return context.Canceled
+	}
+	return access.callerErr()
+}
+
 // DoHTTP 仅供已通过分派的在线适配器在 FetchPage 中调用。拒绝重定向，不读取全局传输。
 // 非 2xx 同时返回状态和可分类错误，错误链中仅保留安全摘要与标准上下文原因。
 func DoHTTP(ctx context.Context, request HTTPRequest) (HTTPResponse, error) {
-	target := currentTarget(ctx)
-	if target == nil {
+	access := currentAccess(ctx)
+	if access == nil {
 		return HTTPResponse{}, model.ErrUnsupported
 	}
+	target := access.target
 	response, event, cause := target.execute(ctx, request)
 	if target.Diagnose != nil {
 		target.Diagnose(event)
