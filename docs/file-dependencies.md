@@ -1,0 +1,40 @@
+# 文件读取依赖与格式依据
+
+本页覆盖 [table](../table) 新增的模块、测试材料和格式依据，供[公开材料审查](public-materials.md)按发行候选复核。检查基于 [go.mod](../go.mod)、[go.sum](../go.sum) 及本机实际模块内容。Go 最低声明为 1.23.0，本次开发使用 Go 1.23.6、Darwin/arm64、`CGO_ENABLED=0`。
+
+## 模块及声明
+
+| 模块 | 引入范围 | 版本出处与许可 |
+| --- | --- | --- |
+| `github.com/richardlehane/mscfb` v1.0.10 | 直接依赖，只读 CFB 目录和工作簿流。模块声明 Go 1.18。 | [版本](https://github.com/richardlehane/mscfb/tree/v1.0.10) · [LICENSE.txt](https://github.com/richardlehane/mscfb/blob/v1.0.10/LICENSE.txt) · Apache-2.0，Richard Lehane，2013。 |
+| `github.com/richardlehane/msoleps` v1.0.3 | 由 mscfb 引入，实际编译只用 `types`。 | [版本](https://github.com/richardlehane/msoleps/tree/v1.0.3) · [LICENSE.txt](https://github.com/richardlehane/msoleps/blob/v1.0.3/LICENSE.txt) · Apache-2.0，Richard Lehane，2014、2015。 |
+| `golang.org/x/text` v0.28.0 | 直接依赖，通过 `encoding/simplifiedchinese` 读取 GBK 和 GB18030。模块声明 Go 1.23.0。 | [版本](https://github.com/golang/text/tree/v0.28.0) · [LICENSE](https://github.com/golang/text/blob/v0.28.0/LICENSE) · BSD-3-Clause，The Go Authors，2009。另有 [PATENTS](https://github.com/golang/text/blob/v0.28.0/PATENTS)。 |
+
+主模块完整依赖图还包括 `x/text` 的[模块声明](https://github.com/golang/text/blob/v0.28.0/go.mod)列出的 [x/tools v0.35.0](https://github.com/golang/tools/blob/v0.35.0/LICENSE)、[x/mod v0.26.0](https://github.com/golang/mod/blob/v0.26.0/LICENSE) 和 [x/sync v0.16.0](https://github.com/golang/sync/blob/v0.16.0/LICENSE)。三者都未进入本次文件读取编译清单。实查三者均有 `PATENTS`，且 `LICENSE` 与上述 `x/text` 的 BSD-3-Clause 文本逐字节相同。
+
+六个模块均未发现独立 `NOTICE` 文件。没有复制或修改其源文件，没有 `vendor`、`replace` 或随仓工具二进制。CSV、ZIP、XML、UTF-16 及基础数值处理另使用 Go 标准库。
+
+- 发布含第三方代码的源码、二进制或附件前，按实际组件复核。[Apache-2.0 第 4 条](https://www.apache.org/licenses/LICENSE-2.0)要求随附许可，保留适用的版权和归属信息。改动上游文件须标明改动，若后续版本另有通知则按该版本处理。仓库[根许可](../LICENSE)同为 Apache-2.0。
+- 若分发包含 `x/text` 的二进制，在配套文档或材料中附上该版本完整的版权、许可条件和免责声明。再分发其源码时保留这些声明，未经许可不以权利人或贡献者名义背书。对照上游的附加专利声明及工具链的[Go 许可](https://go.dev/LICENSE)。仅链接本文不能代替发行材料所需的许可文本。
+- `x/text` 自带的[生成表](https://github.com/golang/text/blob/v0.28.0/encoding/simplifiedchinese/tables.go)注明了 [WHATWG 编码索引](https://encoding.spec.whatwg.org/#indexes)出处。本仓库未单独下载或生成该映射表。未引入其他 XLS/XLSX SDK、商业组件、第三方测试语料或数据服务。
+
+## 格式依据和样本
+
+- [MS-CFB](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/53989ce4-7b05-4f8d-829b-d08d6148375b) 用于理解复合流与扇区边界。容器由上述依赖解析，调用方的资源限制见[文件读取](files.md)。
+- 依据 [MS-XLS](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/) 自行实现 BIFF8 表格记录子集，重点参考[工作表位置](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/b9ec509a-235d-424e-871d-f8e721106501)、[共享字符串续段](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/173d9f51-e5d3-43da-8de2-be7f22e119b9)、[RK 数值](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/04fa5340-122f-49db-93ea-00cc75501efc)和[日期系统](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/4a5e900a-0eb0-4355-8fc1-81aab8f46e8b)。
+- XLSX 参考 [SpreadsheetML 工作表](https://learn.microsoft.com/en-us/office/open-xml/spreadsheet/working-with-sheets)、[单元格坐标](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/2fd4e47f-0965-4c60-95bd-cff980b6c325)和[行号](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/5cf07e31-6868-4d0c-b0e8-6de69c57569f)。测试里的 XML 名称空间和关系类型是格式标识，不是下载地址。
+- [构造器](../table/fixtures_test.go)和[测试](../table/table_test.go)自行生成 CSV、CFB、BIFF8、OOXML 和 ZIP 内容，包含刻意截断与错误字段。示例中的编号、日期和金额均用于检验格式。没有真实账户、行情回包、交易所原件或受限表格。代码许可不决定用户文件的使用或再分发权。
+
+## 本地复核
+
+依赖已在本地缓存时，可在开发验证阶段按下面的方式复核所选模块与实际编译包。`go mod verify` 核对缓存内容，不能证明数据权利或替代许可审查。
+
+```sh
+export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOPROXY=off GONOPROXY=none
+go mod verify
+go list -mod=readonly -m all
+go mod graph
+go list -mod=readonly -deps -test -f '{{if and .Module (not .Module.Main)}}{{.ImportPath}} {{.Module.Version}} {{.CgoFiles}}{{end}}' ./table
+```
+
+主仓 `go list -m all` 列出直接模块 2 个，间接模块 4 个。实际编译来自 2 个直接模块和 1 个间接模块，外部包为 `mscfb`、`msoleps/types`，以及 `x/text` 的 `encoding`、`encoding/internal`、`encoding/internal/identifier`、`encoding/simplifiedchinese` 和 `transform`。这些包在本次构建未含 CGO 文件。最终发行物和其他模块的核查另行记录。
