@@ -6,16 +6,18 @@
 
 从参考入口的来源编号查[审查记录](../sources/access.md)，再按来源、市场、场所、资产、能力、粒度和接入方式核对[内置准入](../sources/admission.md)。例如深市普通日历文件在规定用途下可通过准入，同源直连仍待核，历史行情命令已暂停。文件的准入、能否正确解析该版本和覆盖区间是否足够要分别确认。
 
-[首个在线日线方案](../sources/daily.md) 选用 Longbridge OpenAPI，仅适用于用户获权的沪深 A 股。未获得可实测账号和配对文件，`provider.daily` 及 `stock.reconcile` 均未执行真实验收。`stock.daily` 的公共契约保留沪深北目标。
+[首个在线日线方案](../sources/daily.md) 选用 Longbridge OpenAPI，仅适用于用户获权的沪深 A 股。未获得可实测账号和配对文件，`provider.daily` 及 `stock.reconcile` 均未执行真实验收。[`stock.daily`](../stock-daily.md) 已核对调用方自备的未复权记录。此处的支持范围不包含获取行情。
+
+对 `file.read`、`security.directory`、`calendar.sessions` 和 `stock.daily`，表内 `approved` 只指调用方有权处置的自有输入与公开的本地方法。验证使用自建样本或获准的单项核对，详见各行证据。SDK 不含完整名录、行情或交易日表。该状态不批准任何供应商接口，也不打开内置准入清单中的待核路径。
 
 ## 从问题找到主责卡
 
 | 查询目标 | 原表行与来源 | 主责与独立核对方法 |
 | --- | --- | --- |
-| 多源未复权日线 | 第 2、8、107 行对应 `s01`、`s35`、`s14`，都指向 `stock.daily`。第 3 行 `s23` 由 `file.tdx` 解析。 | [TOO-847](https://linear.app/sisyphus-sq/issue/TOO-847) 管查询契约，[TOO-849](https://linear.app/sisyphus-sq/issue/TOO-849) 管自备文件。[TOO-831](https://linear.app/sisyphus-sq/issue/TOO-831) 单独选正式渠道，新候选不占原表编号。由 [TOO-853](https://linear.app/sisyphus-sq/issue/TOO-853) 核同日同证券的原价、成交量和成交额。 |
-| 个股和行业研报 | 第 10、11 行共用 `s06`，第 15 行 `s10` 也归 `research.search`。 | [TOO-887](https://linear.app/sisyphus-sq/issue/TOO-887) 对照筛选条件和研报标识。第 14 行自然语言查询需单独选择。第 12 行附件由 [TOO-890](https://linear.app/sisyphus-sq/issue/TOO-890) 单独核权，索引命中不能触发下载。 |
-| 异动事件与统计 | 第 55 行 `x-moves` 对应入口 53 和 54，分别归 `signal.moves` 和 `signal.count`。 | [TOO-907](https://linear.app/sisyphus-sq/issue/TOO-907) 对照事件身份、规则和触发时间，从含重复项的明细独立分组计数。本地规则命中另列 `signal.rules`。 |
-| 停用行情 | 第 9 行 `s02` 记录上游行情失效。[原行说明](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/README.md#L170) | [TOO-829](https://linear.app/sisyphus-sq/issue/TOO-829) 保留 `legacy.mootdx` 处置记录。文件与其他行情路径逐项核对。第 39、40 行的财务与资料提示分别审查。 |
+| 多源未复权日线 | 第 2、8、107 行对应 `s01`、`s35`、`s14`，都指向 `stock.daily`。第 3 行 `s23` 由 `file.tdx` 解析。 | `TOO-847` 管查询契约，`TOO-849` 管自备文件。`TOO-831` 单独选正式渠道，新候选不占原表编号。由 `TOO-853` 核同日同证券的原价、成交量和成交额。 |
+| 个股和行业研报 | 第 10、11 行共用 `s06`，第 15 行 `s10` 也归 `research.search`。 | `TOO-887` 对照筛选条件和研报标识。第 14 行自然语言查询需单独选择。第 12 行附件由 `TOO-890` 单独核权，索引命中不能触发下载。 |
+| 异动事件与统计 | 第 55 行 `x-moves` 对应入口 53 和 54，分别归 `signal.moves` 和 `signal.count`。 | `TOO-907` 对照事件身份、规则和触发时间，从含重复项的明细独立分组计数。本地规则命中另列 `signal.rules`。 |
+| 停用行情 | 第 9 行 `s02` 记录上游行情失效。[原行说明](https://github.com/simonlin1212/a-stock-data/blob/2e7f3cb9fca45304b4d28dd75767f6bbeb6fac6f/README.md#L170) | `TOO-829` 保留 `legacy.mootdx` 处置记录。文件与其他行情路径逐项核对。第 39、40 行的财务与资料提示分别审查。 |
 
 ## 计数与来源
 
@@ -54,16 +56,16 @@
 | 字段 | 读写约定 |
 | --- | --- |
 | `id`、`kind`、`goal`、`scope` | 稳定 ID、类别、用户要完成的事与目标范围。`task` 代表用户任务，`support` 代表工程或接入支撑，`archive` 只保留历史。实际支持范围按验收结果单列。 |
-| `master`、`execution` | 所属领域及唯一执行卡。按 `https://linear.app/sisyphus-sq/issue/` 加卡号查原始验收标准。新增独立任务可不挂参考入口。 |
+| `master`、`execution` | 所属领域及唯一执行卡。以本表的范围、证据和验收方法为公开说明。新增独立任务可不挂参考入口。 |
 | `plan` | `sdk` SDK 基础能力、`file` 自备文件、`online` 直连、`index` 元数据、`compute` 本地计算、`data` 待选获准渠道或合法文件、`disabled` 停用。 |
 | `review` | `pending` 待核、`approved` 仅适用证据覆盖的路径、`disabled` 禁用、`local` 纯计算或工程能力。后者不授予输入数据权限。 |
 | `implementation`、`verification` | 实现分 `planned`、`partial`、`implemented`。验收分 `unrun`、`blocked`、`failed`、`verified`。归档两列均为 `excluded`。 |
 | `api`、`version`、`evidence`、`acceptance` | 公开入口、提交或版本、可复核的脱敏证据链接、独立验收办法。尚无实现时可留空前三项，已有选型依据也可提前引用，失败或阻塞仍要附记录。 |
 | `supported` | 默认 `no`。仅在范围内所有路径已有准入依据或属于纯本地能力，且完整实现并实测通过时写 `yes`。这是对外声明，不控制运行时开关。 |
 
-1. 新增用户任务时先查相同目标，已有任务复用 ID。新增渠道走 [TOO-830](https://linear.app/sisyphus-sq/issue/TOO-830) 审查和 [TOO-832](https://linear.app/sisyphus-sq/issue/TOO-832) 准入声明。冻结的上游表不追加观潮自选渠道。
+1. 新增用户任务时先查相同目标，已有任务复用 ID。新增渠道走 `TOO-830` 审查和 `TOO-832` 准入声明。冻结的上游表不追加观潮自选渠道。
 2. 实施卡更新对应任务的 API、版本和证据。证据逐路径列明来源、市场、时间区间、授权前提、样本依据、预期、实测、差异和限制。在线用获准账号，文件用合法自备样本，计算用可独立复算的输入。缺账号、缺样本及待确认的结果单列，部分成功不提升整项声明。版本或依据变化时撤回受影响的声明并重新验收。
-3. [TOO-913](https://linear.app/sisyphus-sq/issue/TOO-913) 按候选提交回读每项证据并与公开说明核对。升级对照版本时单独复核原行和主责，再同批更新来源索引、本文计数及 [离线校验](catalog_test.go)。
+3. `TOO-913` 按候选提交回读每项证据并与公开说明核对。升级对照版本时单独复核原行和主责，再同批更新来源索引、本文计数及 [离线校验](catalog_test.go)。
 
 在仓库根目录执行以下命令，检查编号、引用、主责、基线分布和支持声明的必要条件。测试只读本地 CSV，不能判断凭据权限、链接内证据的真伪或数据质量。
 
