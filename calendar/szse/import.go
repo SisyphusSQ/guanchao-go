@@ -52,7 +52,8 @@ type File struct {
 }
 
 // Row 保留一个来源状态与对应的自然日。一段明确的休市区间可以对应多条 Row。
-// File 和 Number 从 1 开始。Raw 为原 JSON 对象或通知中的状态语句，不随 JSON 输出。
+// File 和原件 Number 从 1 开始。Raw 为原 JSON 对象或通知中的状态语句，不随 JSON 输出。
+// ReadConfirmed 的派生日期没有原件行号或原始标志，Number 为 0，Flag 与 Raw 留空。
 // 校验失败的记录可能缺少 Date 或 Status，应结合 Result.Issues 判断。
 type Row struct {
 	File, Number int
@@ -102,7 +103,7 @@ func (e *Location) Unwrap() error { return e.cause }
 type Result struct {
 	Rows   []Row
 	Issues []*Location
-	// Headers 按文件序号保存 data 外的原始 JSON 字段，索引从零开始。
+	// Headers 按文件序号保存 data 外的原始 JSON 字段或整月核对依据，索引从零开始。
 	Headers  []map[string]string `json:"-"`
 	snapshot *calendar.Calendar
 }
@@ -164,6 +165,10 @@ func Check(use admission.Use) error {
 // Read 顺序导入一个或多个相邻自然月，每月仅接受一份文件。准入在读流前完成。
 // 完整月必须逐日有据。Partial 时可查询已确认日期，前后交易日查询不会跳过缺口。
 func Read(ctx context.Context, use admission.Use, files ...File) (Result, error) {
+	return read(ctx, use, files, nil)
+}
+
+func read(ctx context.Context, use admission.Use, files []File, checks []ConfirmedMonth) (Result, error) {
 	if err := Check(use); err != nil {
 		return Result{}, err
 	}
@@ -174,6 +179,9 @@ func Read(ctx context.Context, use admission.Use, files ...File) (Result, error)
 	ranges := make([]model.DateRange, len(files))
 	for i, f := range files {
 		dates, err := f.validate()
+		if err == nil && checks != nil {
+			err = checks[i].validate(dates)
+		}
 		if err == nil && i > 0 {
 			next, _ := ranges[i-1].End.AddDays(1)
 			if dates.Start != next {
@@ -203,6 +211,12 @@ func Read(ctx context.Context, use admission.Use, files ...File) (Result, error)
 			}
 			result.Issues = append(result.Issues, loc)
 			return result, model.NewError(model.ErrParse, loc)
+		}
+		if checks != nil {
+			if err := result.confirm(i+1, first, ranges[i], checks[i]); err != nil {
+				result.Issues = append(result.Issues, err)
+				return result, model.NewError(model.ErrData, err)
+			}
 		}
 		days = append(days, result.collect(i+1, first, ranges[i])...)
 	}

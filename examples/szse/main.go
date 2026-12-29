@@ -35,12 +35,17 @@ func run() error {
 	publication := flag.String("published", "", "发布日期 YYYY-MM-DD")
 	version := flag.String("version", "", "公开文件版本")
 	note := flag.String("note-field", "", "已核对的逐日说明字段名，可省略")
+	count := flag.Int("trading-days", 0, "独立核实的全市场当月交易日数，仅与通知合用")
+	countMonth := flag.String("count-month", "", "日数对应月份 YYYY-MM")
+	countVersion := flag.String("count-version", "", "全市场月交易日数的依据版本")
+	confirmed := flag.String("confirmed", "", "两份依据核齐的日期 YYYY-MM-DD")
 	target := flag.String("day", "", "抽验日 YYYY-MM-DD")
 	cutoff := flag.String("as-of", "", "查询截止时刻 RFC3339")
 	flag.Parse()
 	if flag.NFlag() == 0 && flag.NArg() == 0 {
 		fmt.Println("合成样本，仅演示本地导入")
-		return inspect(synthetic(), admission.PersonalCalendar, "2000-02-10", time.Date(2000, 3, 1, 0, 0, 0, 0, time.UTC))
+		r, err := szse.Read(context.Background(), admission.PersonalCalendar, synthetic())
+		return inspect(r, err, "2000-02-10", time.Date(2000, 3, 1, 0, 0, 0, 0, time.UTC))
 	}
 	purpose := admission.Use(*use)
 	if err := szse.Check(purpose); err != nil {
@@ -59,15 +64,22 @@ func run() error {
 		return model.NewError(model.ErrParse, err)
 	}
 	defer f.Close()
-	return inspect(szse.File{
+	file := szse.File{
 		Reader: f, Market: model.MarketCN, Venue: model.VenueXSHE, Format: szse.Format(*format),
 		Month: *month, Published: model.Date(*publication), Version: *version, NoteField: *note,
-	}, purpose, date, asOf)
+	}
+	ctx := context.Background()
+	var result szse.Result
+	if *count != 0 || *countMonth != "" || *countVersion != "" || *confirmed != "" {
+		result, err = szse.ReadConfirmed(ctx, purpose, szse.ConfirmedMonth{Notice: file, Month: *countMonth, TradingDays: *count, CountVersion: *countVersion, Confirmed: model.Date(*confirmed)})
+	} else {
+		result, err = szse.Read(ctx, purpose, file)
+	}
+	return inspect(result, err, date, asOf)
 }
 
-func inspect(file szse.File, use admission.Use, day model.Date, asOf time.Time) error {
+func inspect(result szse.Result, importErr error, day model.Date, asOf time.Time) error {
 	ctx := context.Background()
-	result, importErr := szse.Read(ctx, use, file)
 	c := result.Calendar()
 	if c == nil {
 		return importErr

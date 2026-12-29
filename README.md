@@ -126,7 +126,7 @@ func main() {
 
 按[能力矩阵](docs/capabilities/matrix.md)查具体市场、访问方式、公开接口、版本和证据。[来源审查](docs/sources/access.md)记录各产品的依据和适用范围。[准入清单](docs/sources/admission.md)按路径核对所需用途，调用方须自行确认文件和输入的使用条件。可以用 `admission.Builtin().Entries()` 离线查看，不会触发请求。
 
-所有内置联网路径当前均关闭。[在线和文件日线对账](docs/reconciliation.md)仍需获权账号、量额规格和同区间的[通达信原件](docs/tdx.md)。[深市日历文件](docs/szse.md)支持合成样本复现，官方实档核验尚未完成。代码的 Apache-2.0 许可不授予第三方数据访问或再分发权限。准备分发前还须核对[公开材料与依赖审查](docs/public-materials.md)的具体提交和待查项。
+所有内置联网路径当前均关闭。[在线和文件日线对账](docs/reconciliation.md)仍需获权账号、量额规格和同区间的[通达信原件](docs/tdx.md)。[深市日历文件](docs/szse.md)已用正式休市通知及独立月交易日数核对历史区间，网页 JSON 仍待核。代码的 Apache-2.0 许可不授予第三方数据访问或再分发权限。准备分发前还须核对[公开材料与依赖审查](docs/public-materials.md)的具体提交和待查项。
 
 ## 开发验证
 

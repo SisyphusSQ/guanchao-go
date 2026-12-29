@@ -1,6 +1,6 @@
 # 内置来源的准入与暂停
 
-`admission` 负责联网或读文件之前的离线判断。清单版本 `2026-12-29.1` 对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
+`admission` 负责联网或读文件之前的离线判断。清单版本 `2026-12-29.2` 对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
 
 ## 当前范围
 
@@ -9,7 +9,7 @@
 | 来源与场所 | 能力及粒度 | 准入条件 | 限制 |
 | --- | --- | --- | --- |
 | [s14 上交所](access.md#s14) · XSHG | `calendar.sessions` · day | File，PersonalCalendar | 本人依法手动取得的普通休市通知，非商业自用，无额外限制。不能推定已覆盖整月。 |
-| [s15 深交所](access.md#s15) · XSHE | `calendar.sessions` · day | File，PersonalCalendar | 同样条件下的普通交易日历或休市安排。不能自动下载、扩展到行情或分发原件。 |
+| [s15 深交所](access.md#s15) · XSHE | `calendar.sessions` · day | File，PersonalCalendar | 同样条件下的普通交易日历、休市安排，或用[正式通知和独立日数](../szse.md)复核已结束月份的交易日。不能自动下载、提取行情或分发原件。 |
 | [s19 统计局](access.md#s19) · CN | `macro.pmi` · month | File，PublishedStatistics | 按栏目规则取得本局发布文件，在本地分析并保留来源与指标解释。第三方序列和数据库调用单独审查。 |
 | [local](#local) · XSHG、XSHE、BJSE | `indicator.trend`、`indicator.cyq` · day | Compute，OwnInputs | 只使用自有且有权计算的股票日线输入。 |
 

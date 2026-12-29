@@ -3,7 +3,7 @@ package admission
 import "github.com/SisyphusSQ/guanchao-go/model"
 
 const (
-	initialRevision = "2026-12-29.1"
+	initialRevision = "2026-12-29.2"
 	reviewedOn      = "2026-12-29"
 	accessPage      = "docs/sources/access.md#"
 )
@@ -39,7 +39,7 @@ func declarations() []Declaration {
 		material string
 	}{
 		{"s14", model.VenueXSHG, "沪市原发普通休市通知"},
-		{"s15", model.VenueXSHE, "深市原发普通交易日历和休市安排"},
+		{"s15", model.VenueXSHE, "深市原发普通交易日历、休市安排或独立核清的全市场月交易日数，限日历核对"},
 	} {
 		path := Path{Source: c.source, Market: model.MarketCN, Venue: c.venue, Capability: "calendar.sessions", Granularity: "day", Mode: File}
 		add(Declaration{Path: path, Role: Primary, Status: Approved, RequiredUse: PersonalCalendar,
