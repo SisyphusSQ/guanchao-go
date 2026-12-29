@@ -3,8 +3,10 @@ package derivative
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/admission"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -52,17 +54,27 @@ func ContractEndpoint() *guanchao.Endpoint[ContractQuery, Specification] {
 // SessionEndpoint 返回按原始时刻确定交易日的端点。
 func SessionEndpoint() *guanchao.Endpoint[SessionQuery, Session] { ep := *sessionEndpoint; return &ep }
 
-type contracts struct{ c *Catalog }
-
-func (p contracts) FetchPage(ctx context.Context, q ContractQuery, cursor string) (guanchao.Page[Specification], error) {
-	if cursor != "" {
-		return guanchao.Page[Specification]{}, guanchao.ErrCursor
+// 自有数据不能占用内置来源标识，直接调用和客户端使用相同的边界。
+func checkLocalSource(source string) error {
+	for _, entry := range admission.Builtin().Entries() {
+		if strings.EqualFold(source, entry.Source) {
+			return model.ErrUnsupported
+		}
 	}
-	result, err := p.c.Contracts(ctx, q)
-	if result.Completeness != "" {
+	return nil
+}
+
+type localReader[Q, T any] func(context.Context, Q) (model.Result[T], error)
+
+func (read localReader[Q, T]) FetchPage(ctx context.Context, q Q, cursor string) (guanchao.Page[T], error) {
+	if cursor != "" {
+		return guanchao.Page[T]{}, guanchao.ErrCursor
+	}
+	r, err := read(ctx, q)
+	if r.Completeness != "" {
 		err = nil
 	}
-	return guanchao.Page[Specification]{Result: result}, err
+	return guanchao.Page[T]{Result: r}, err
 }
 
 type sessions struct{ c *Catalog }
@@ -108,7 +120,7 @@ func (c *Catalog) RegisterContracts(client *guanchao.Client) error {
 	for m := range c.byMarket {
 		scopes = append(scopes, m.scope("day"))
 	}
-	return guanchao.Register(client, ContractEndpoint(), c.source, model.MethodCustom, scopes, contracts{c})
+	return guanchao.Register(client, ContractEndpoint(), c.source, model.MethodCustom, scopes, localReader[ContractQuery, Specification](c.Contracts))
 }
 
 // RegisterSessions 仅为已提供品种日历的市场、交易所和资产类别注册时刻查询。

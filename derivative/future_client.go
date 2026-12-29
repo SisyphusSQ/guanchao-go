@@ -1,7 +1,6 @@
 package derivative
 
 import (
-	"context"
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -55,19 +54,6 @@ func FutureMembersEndpoint() *guanchao.Endpoint[MembersQuery, MemberRanking] {
 	return &ep
 }
 
-type futureReader[Q, T any] func(context.Context, Q) (model.Result[T], error)
-
-func (read futureReader[Q, T]) FetchPage(ctx context.Context, q Q, cursor string) (guanchao.Page[T], error) {
-	if cursor != "" {
-		return guanchao.Page[T]{}, guanchao.ErrCursor
-	}
-	r, err := read(ctx, q)
-	if r.Completeness != "" {
-		err = nil
-	}
-	return guanchao.Page[T]{Result: r}, err
-}
-
 func (b *Futures) scopes(rankings bool) []guanchao.Scope {
 	var scopes []guanchao.Scope
 	seen := make(map[model.Venue]bool)
@@ -82,10 +68,10 @@ func (b *Futures) scopes(rankings bool) []guanchao.Scope {
 
 // RegisterDaily 注册已提供日表的场所，具体范围以查询返回的覆盖为准。
 func (b *Futures) RegisterDaily(client *guanchao.Client) error {
-	return guanchao.Register(client, FutureDailyEndpoint(), b.source, model.MethodFile, b.scopes(false), futureReader[DailyQuery, FutureDaily](b.Daily))
+	return guanchao.Register(client, FutureDailyEndpoint(), b.source, model.MethodFile, b.scopes(false), localReader[DailyQuery, FutureDaily](b.Daily))
 }
 
 // RegisterMembers 注册已提供会员排名文件的场所，不启用交易所直连。
 func (b *Futures) RegisterMembers(client *guanchao.Client) error {
-	return guanchao.Register(client, FutureMembersEndpoint(), b.source, model.MethodFile, b.scopes(true), futureReader[MembersQuery, MemberRanking](b.Members))
+	return guanchao.Register(client, FutureMembersEndpoint(), b.source, model.MethodFile, b.scopes(true), localReader[MembersQuery, MemberRanking](b.Members))
 }

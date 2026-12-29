@@ -111,7 +111,7 @@ func NewFutureSnapshots(source string, catalog *Catalog, ticks []FutureTick) (*F
 	if catalog == nil || len(ticks) == 0 || meta.Validate() != nil {
 		return nil, model.ErrInvalidRequest
 	}
-	if err := checkFutureSource(source); err != nil {
+	if err := checkLocalSource(source); err != nil {
 		return nil, err
 	}
 	b := &FutureSnapshots{source: source, catalog: catalog, ticks: make(map[Key][]FutureTick)}
@@ -223,5 +223,5 @@ func (b *FutureSnapshots) RegisterSnapshots(client *guanchao.Client) error {
 		}
 	}
 	return guanchao.Register(client, FutureSnapshotEndpoint(), b.source, model.MethodCustom, scopes,
-		futureReader[SnapshotQuery, FutureSnapshot](b.Snapshot))
+		localReader[SnapshotQuery, FutureSnapshot](b.Snapshot))
 }
