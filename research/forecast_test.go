@@ -156,6 +156,53 @@ func TestMeanEPSAtCutoff(t *testing.T) {
 	}
 }
 
+func TestMeanEPSAcrossFiscalYears(t *testing.T) {
+	ctx := context.Background()
+	first := report("连续修订")
+	middle, last := first, first
+	middle.Origin.ID.Version, middle.Previous = "2", first.Origin.ID
+	last.Origin.ID.Version, last.Previous = "3", middle.Origin.ID
+	newBook := func(middle research.Report) *research.Forecasts {
+		t.Helper()
+		second := prediction(t, middle, "2")
+		second.Stock = middle.Stocks[0]
+		second.Estimates[0].FiscalYear = fy26
+		book, err := research.NewForecasts("own", open(t, archive(last, first, middle)),
+			[]research.Forecast{prediction(t, last, "3"), prediction(t, first, "1"), second})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return book
+	}
+
+	// 截至当日结束，第三版经第二版替换首版，但没有撤回第二版的次年预测。
+	book := newBook(middle)
+	q := meanQuery()
+	q.AsOf = time.Date(2025, 6, 1, 16, 0, 0, 0, time.UTC)
+	current, err := book.MeanEPS(ctx, q)
+	if err != nil || current.Count != 1 || current.Selected[0].Report.ID != last.Origin.ID || current.EPS.Number.String() != "3.00" {
+		t.Fatal(current, err)
+	}
+	next := q
+	next.FiscalYear = fy26
+	following, err := book.MeanEPS(ctx, next)
+	if err != nil || following.Count != 1 || following.Selected[0].Report.ID != middle.Origin.ID || following.EPS.Number.String() != "2.00" {
+		t.Fatal(following, err)
+	}
+
+	// 改动中间版的证据后，两份同日的当年预测不再能通过它确认先后。
+	uncertain, foreign, unrelated := middle, middle, middle
+	uncertain.Origin.Published.Zone = "UTC"
+	foreign.Institution.ID = "另一家"
+	unrelated.Stocks = []model.InstrumentID{stock}
+	unrelated.Stocks[0].Code = "未覆盖"
+	for _, r := range []research.Report{uncertain, foreign, unrelated} {
+		if m, err := newBook(r).MeanEPS(ctx, q); !errors.Is(err, model.ErrTimeUncertain) || m.EPS != nil {
+			t.Fatal(r, m, err)
+		}
+	}
+}
+
 func TestForecastConflictsAndMissingEvidence(t *testing.T) {
 	ctx := context.Background()
 	a, b := report("a"), report("b")

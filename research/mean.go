@@ -69,9 +69,9 @@ func (f *Forecasts) MeanEPS(ctx context.Context, q MeanQuery) (LocalMean, error)
 		if err := ctx.Err(); err != nil {
 			return LocalMean{}, err
 		}
-		item, err := latestForecast(firms[id])
+		item, err := f.index.latestForecast(ctx, q, firms[id])
 		if err != nil {
-			return LocalMean{}, model.NewError(model.ErrData, err)
+			return LocalMean{}, err
 		}
 		out.Selected = append(out.Selected, item)
 		if n := item.Estimates[0].EPS.Number; n != nil {
@@ -90,11 +90,27 @@ func (f *Forecasts) MeanEPS(ctx context.Context, q MeanQuery) (LocalMean, error)
 	return out, nil
 }
 
-// 明示的上版关系能消除同日修订的歧义。独立报告只按可证的公开先后取舍。
-func latestForecast(rows []ForecastItem) (ForecastItem, error) {
+// 从同口径候选向前追溯。中间版可以只涉及其他财年，仅用它证明版本关系。
+func (idx *Index) latestForecast(ctx context.Context, q MeanQuery, rows []ForecastItem) (ForecastItem, error) {
+	if len(rows) == 1 {
+		return rows[0], nil
+	}
 	replaced := make(map[content.ID]bool)
 	for _, row := range rows {
-		replaced[row.Metadata.Previous] = true
+		ref := row.Report
+		ref.ID = row.Metadata.Previous
+		for ref.ID != (content.ID{}) && !replaced[ref.ID] {
+			// 未公开的报告取不到身份。其他股票缺映射时仍可采信本证券的明确关联。
+			prev, _ := idx.Resolve(ctx, ref, q.AsOf)
+			if err := ctx.Err(); err != nil {
+				return ForecastItem{}, err
+			}
+			if prev.Institution.ID != row.Metadata.Institution.ID || !q.Dates.Contains(prev.Day) || !slices.Contains(prev.Securities, q.Security) {
+				break
+			}
+			replaced[ref.ID] = true
+			ref.ID = prev.Previous
+		}
 	}
 	var times []model.VersionTimes
 	var indices []int
@@ -106,7 +122,7 @@ func latestForecast(rows []ForecastItem) (ForecastItem, error) {
 	}
 	best, err := model.LatestPublished(times)
 	if err != nil {
-		return ForecastItem{}, err
+		return ForecastItem{}, model.NewError(model.ErrData, err)
 	}
 	return rows[indices[best]], nil
 }
