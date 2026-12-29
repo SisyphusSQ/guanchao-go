@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -97,27 +98,16 @@ var (
 
 // 仅核对声明是否落在支持的代码段。证券身份、上市期和历史别名仍需另证。
 func prefix(id model.InstrumentID) string {
-	if id.Market != model.MarketCN || id.Asset != model.AssetStock || !digits.MatchString(id.Code) {
+	if id.Market == model.MarketCN && id.Venue == model.VenueBJSE && id.Asset == model.AssetStock && digits.MatchString(id.Code) && strings.HasPrefix(id.Code, "920") {
+		return "bj"
+	}
+	if !ashare.InSHSZRange(id) {
 		return ""
 	}
-	c := id.Code
-	switch id.Venue {
-	case model.VenueXSHG:
-		switch c[:3] {
-		case "600", "601", "603", "605", "688":
-			return "sh"
-		}
-	case model.VenueXSHE:
-		if ("000001" <= c && c <= "000999") || ("001200" <= c && c <= "004999") ||
-			(c >= "300001" && c <= "301999") {
-			return "sz"
-		}
-	case model.VenueBJSE:
-		if strings.HasPrefix(c, "920") {
-			return "bj"
-		}
+	if id.Venue == model.VenueXSHG {
+		return "sh"
 	}
-	return ""
+	return "sz"
 }
 
 func (in Input) validate() error {
