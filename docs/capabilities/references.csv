@@ -1,0 +1,109 @@
+row,line,entry,role,name,sources,task,related,decision,rationale
+1,162,1,primary,腾讯财经,s01,stock.quote,index.daily|etf.quote,review,单票时点与涨跌停价需核权，指数与基金另按资产核对
+2,163,2,primary,腾讯 K 线,s01,stock.daily,stock.bars|stock.adjust,review,仅沪深候选，必须确认原价与复权口径，其他周期分开验
+3,164,3,primary,通达信盘后包,s23,file.tdx,stock.daily,file,仅解析自备盘后包，按实际交易日核有无北交所记录，不随包自动下载
+4,165,4,primary,腾讯逐笔成交,s01,stock.trades,,review,限沪深候选，定时分笔不能当作逐笔成交
+5,166,5,primary,百度K线,s09,indicator.trend,stock.daily,calculate,改从用户提供的同口径日线复算均线，原行情源另审
+6,167,6,primary,新浪复权因子,s10,stock.factor,stock.adjust,review,先确认因子定义与基准，本地转换单验
+7,168,7,primary,腾讯全市场快照,s01,stock.snapshot,stock.quote,review,滚动分页可能跨时刻，须与当日证券池核缺口
+8,169,8,primary,同花顺 K 线,s35,stock.daily,stock.bars|index.daily|etf.quote|convertible.quote,review,含北交所候选，周期与资产各自核权，不与沪深记录静默拼接
+9,170,9,primary,mootdx 行情（留档）,s02,legacy.mootdx,stock.daily|stock.book|stock.trades,disabled,上游记录行情命令返回空，保留历史去向，以自备日线或另审的行情渠道替代
+10,178,10,primary,东财 reportapi,s06,research.search,research.forecast,metadata,研报索引与预测字段分审，查询不拉取附件
+11,179,,alias,东财 行业研报,s06,research.search,,metadata,与原行 10 共用入口，行业筛选不增加入口
+12,180,11,primary,东财 PDF 下载,s06,content.pdf,,file,正文权限独立，仅规划读取合法自备材料，直取需另审
+13,181,12,primary,同花顺一致预期,s11,research.consensus,,review,核发布者与样本范围，不能从单一机构预测推定
+14,182,13,primary,iwencai NL 搜索,s05,research.nl,research.search,review,需独立授权和用户显式选择，普通检索不外发
+15,183,14,primary,新浪研报列表,s10,research.search,,metadata,可作第二索引候选，不以缺失评级填充主路径
+16,192,15,primary,同花顺热点,s07,signal.theme,,metadata,人工归因需保留发布者和发布时间，限制标签使用范围
+17,193,16,primary,同花顺北向（实时）,s08,flow.connect,,review,分通道核实际披露频率，不能用估算替代停止披露的字段
+18,194,,local,同花顺北向（历史）,local,flow.connect,,file,只读用户自有带日期记录，不推定有远端历史接口
+19,195,17,primary,东财板块归属,s04,sector.members,,review,行业与概念可多重归属，当前快照不能推断历史变迁
+20,196,18,primary,东财资金流向,s04,flow.security,,review,分钟口径须核分档算法，日级备选无法替代
+21,197,19,primary,龙虎榜席位,s03,flow.seats,,review,按榜单周期核席位明细，机构汇总需避免重复
+22,198,20,primary,全市场龙虎榜,s03,flow.leaders,flow.seats,review,全市场多原因上榜按同一事实去重
+23,199,21,primary,限售解禁日历,s03,equity.unlock,,review,区分解禁计划与执行，历史查询截去未来披露
+24,200,22,primary,行业板块排名,s04,sector.rank,,review,需确认行业体系及停牌成员统计口径
+25,201,23,primary,板块资金流向,s04,sector.flow,,review,按成员集和资金窗口对齐，保留缺失样本
+26,209,24,primary,融资融券明细,s03,margin.detail,margin.total,review,明细按币种与股份单位拆分，市场合计另核
+27,210,25,primary,大宗交易,s03,block.trades,block.premium,review,同日多笔保留独立标识，折溢价要求可比基准
+28,211,26,primary,股东户数变化,s03,holder.count,,review,按同口径披露期比较，户数不能反推出主要股东
+29,212,27,primary,分红送转历史,s03,equity.distribution,,review,预案不能提前记入已发放事件
+30,213,28,primary,个股资金流120日,s04,flow.security,,review,待验 120 个交易日的真实覆盖，缺日不按零处理
+31,214,29,primary,筹码分布 CYQ,local,indicator.cyq,,calculate,仅对自有价格与换手输入估算，保留分位与衰减假设
+32,215,30,primary,ETF 份额,s14|s15,etf.shares,,file,优先自备披露文件，沪深分别判断历史与快照覆盖
+33,216,31,primary,ETF 申赎清单,s14|s15,etf.basket,,file,仅按市场及文件版本解析，未知替代规则保留原码
+34,222,32,primary,个股新闻,x-search,news.stock,,metadata,个股新闻索引单独审查，不继承其他东财产品权限
+35,223,33,primary,财联社电报,s12,news.flash,,metadata,仅核快讯索引，内容使用需另证
+36,224,34,primary,全球资讯,x-news,news.flash,,metadata,独立快讯产品，跨源不能只凭标题合并
+37,225,35,primary,华尔街见闻快讯,s24,news.flash,,metadata,按频道核游标与补发，保留来源身份
+38,226,36,primary,新闻联播,s25,news.program,content.transcript,metadata,节目目录与文字稿分别核权，播出和上线日期分开
+39,235,37,primary,季报快照,s02,finance.snapshot,,review,仅核财务命令与字段时点，不沿用行情命令结论
+40,236,38,primary,F10 文本,s02,disclosure.hint,,metadata,参考仅余最新提示，不能还原全部历史公告
+41,237,39,primary,东财个股信息,s04,security.directory,equity.capital,review,基础资料时点待核，当前股本不代替历史
+42,238,40,primary,新浪财报三表,s10,finance.statements,finance.versions,review,按披露版本和合并范围取三表，原字段与币种需核
+43,239,41,primary,巨潮公告,s13,disclosure.notice,content.pdf,metadata,公告索引和附件分开审，修订关联原公告
+44,240,42,primary,估值历史,s16,finance.valuation,,review,参考仅沪深，供应商估值用于对照，另做时点复算
+45,241,43,primary,上市/退市日,s16,security.listing,,review,上市与退市需完整有效区间，现存名单不足
+46,242,44,primary,申万行业变迁史,s17,sector.history,,file,自备变更记录按版本核代码，缺名称不推造
+47,243,45,primary,ST 名单,s04|s16,security.risk,,review,备选仅沪深且缺价格，两路当前名单都不能充当历史
+48,244,46,primary,停复牌,s03,security.halt,,review,正式停复牌事件与行情缺报分开判断
+49,252,47,primary,东财涨停池,x-pools,limit.up,,calculate,源池待核，计划用当日生效的价格限制和行情复算
+50,253,48,primary,东财炸板池,x-pools,limit.break,,calculate,源池待核，须有盘中路径才能计算开板
+51,254,49,primary,东财跌停池,x-pools,limit.down,,calculate,源池待核，按真实下限与价格步长复算
+52,255,50,primary,东财昨日涨停池,x-pools,limit.next,,calculate,源池待核，本地按下一交易日与可比样本统计
+53,256,51,primary,同花顺涨停揭秘,s07,signal.theme,limit.up,metadata,保留编辑归因，不用本地规则编造原因
+54,257,52,primary,东财重点监控池,x-watch,signal.watch,,review,仅接受有公布与生效依据的名单，本地命中不能替代
+55,258,53,primary,东财日内异动池 list,x-moves,signal.moves,,review,源侧明细保留身份与触发时间，和本地规则分列
+55,258,54,primary,东财日内异动池 count,x-moves,signal.count,signal.moves,calculate,源侧聚合另审，本地按事件键去重复算
+56,264,55,primary,期权合约清单,s10,option.chain,,review,ETF 合约按调整标志和到期月配对
+57,265,56,primary,T型报价,s10,option.quotes,option.chain,review,核盘口深度与时点，缺单边报价保留缺口
+58,266,57,primary,希腊字母 + IV,s10,option.greeks,option.model,review,源侧指标和本地模型须分列，不从现有报价推定模型假设
+59,275,58,primary,互动易问答,s13,interaction.qa,,metadata,限定深市候选，问题与答复分别记录时间和内容权限
+60,276,59,primary,上证e互动,s26,interaction.qa,,metadata,沪市与深市互补，不能跨市场替补
+61,277,60,primary,同花顺热榜,s07,signal.heat,,review,同一榜单和时间范围内比较变化
+62,278,61,primary,东财人气榜,x-heat|s04,signal.heat,,review,人气名单与补充报价分审，不拼接排名方法
+63,279,62,primary,东财个股概念命中,x-heat,signal.concepts,,review,概念热度与正式行业分类分开
+64,290,63,primary,人民银行社融,s18,macro.credit,,file,自备月度资料核增量存量与分项口径
+65,291,64,primary,国家统计局 PMI,s19,macro.pmi,,file,按行业和规模分组核原始指标与修订
+66,292,65,primary,中债收益率曲线,s27,bond.curve,,review,核发布曲线种类和许可，期限与评级分别标明
+67,293,66,primary,回购定盘利率,s28,rate.repo,,review,FR 与 FDR 不能互补缺档，分别核期限覆盖
+68,294,67,primary,LPR,s03,rate.lpr,,review,记录机制变更与实际频率，转发来源另审
+69,295,68,primary,全球宏观日历,s24,macro.calendar,,metadata,按当地时区区分计划与实际公布，数值需核授权
+70,296,69,primary,统计局数据库,s19,macro.series,macro.money,file,优先自备统计表，保留指标代码与历史版本
+71,297,70,primary,人民币中间价,s28,fx.fixing,,review,核每单位基准与方向，不能直接作交易买卖价
+72,298,71,primary,Shibor,s28,rate.shibor,,review,各期限起止覆盖独立核对
+73,306,72,primary,指数成分,s20|s21,index.members,index.history,file,只按自备成分公布时点使用，最新快照不能回填
+74,307,73,primary,指数权重,s20|s21,index.weights,index.history,file,权重日期可能不同于成分日，保留原百分数口径
+75,308,74,primary,指数估值,s20,index.valuation,,file,自备资料按股本口径比对，缺 PB 和历史不补零
+76,309,75,primary,官方交易日历,s15,calendar.sessions,file.calendar,file,首选自备深市月历，缺日不能直接判休市
+77,310,76,primary,指数官方日线,s20|s21,index.daily,index.valuation,file,两家文件按各自代码体系核对，附带指标单列
+78,319,77,primary,期货日行情,s29|s30|s31|s32|s33,future.daily,,file,逐场所核自备收盘与结算文件，大商所缺口另列
+79,320,78,primary,期权日行情,s29|s30|s31|s32|s33,option.daily,option.greeks,file,按系列或合约区分披露层级，缺失敏感度不补造
+80,321,79,primary,会员持仓排名,s29|s30|s31|s32,future.members,,file,仅四个场所的候选排名，会员与品种汇总不可混用
+81,322,80,primary,实时期货,s10,future.quote,,review,快照时效与各场所字段需分核，不能替代结算
+82,323,81,primary,期货日 K,s10,future.history,future.daily|future.roll,review,区分具体合约与供应商连续序列，不能据此补结算价
+83,324,82,primary,A50 期指,s10,future.quote,future.roll,review,A50 单列境外市场与连续标识，不能按境内合约处理
+84,325,83,primary,上海金现货,s34,metal.daily,,review,现货与延期分开判断，先核成色和重量单位
+85,335,84,primary,业绩预告,s03,finance.guidance,,review,区间预告保留修订与上下界，不当作正式值
+86,336,85,primary,机构调研,s03,interaction.survey,,metadata,按场次核已披露的机构范围，不推断完整名单
+87,337,86,primary,股东增减持,s03,equity.insiders,,review,多次变动按股东和日期追溯，保留交易前后数量
+88,338,87,primary,股票回购,s03,equity.buyback,,review,按方案保留进度，累计回购不能重复累加
+89,339,88,primary,股权质押,s03,equity.pledge,,review,仅沪深候选，保留周度披露和比例分母
+90,340,89,primary,新股申购日历,s03,security.ipo,,review,计划与实际日程按发布时点选择，首日表现不得前视
+91,346,90,primary,可转债,s03,convertible.terms,convertible.quote|convertible.premium,review,按转股条款生效日取值，行情与派生估值独立核对
+92,352,91,primary,基金代码表,s36,fund.directory,,review,份额代码与产品分层，清盘历史另核
+93,353,92,primary,历史净值,s36,fund.nav,,review,普通基金净值与货币基金收益分开核对
+94,354,93,primary,季度重仓股,s36,fund.holdings,,review,限已披露范围，前十大不能当全仓，跨市场标识单核
+95,355,94,primary,业绩排行,s36,fund.rank,,review,按类型与共同截止日比较，缺历史窗口不入样本
+96,361,95,backup,官方龙虎榜备胎,s14|s15,flow.seats,flow.leaders,file,自备沪深席位表与原行 21 至 22 按榜单周期比较
+97,362,96,backup,资金流备胎,s10,flow.security,,review,只可与原行 30 在日级同口径时对比，不替代分钟数据
+98,363,97,backup,公告备胎,s15|x-notice,disclosure.notice,content.pdf,metadata,对应原行 43，深市与沪市分审，链接不代表附件可取
+99,364,98,backup,官方两融备胎,s14|s15,margin.detail,margin.total,file,与原行 26 按市场和单位比对，未披露金额留空
+100,365,99,backup,北交所行情备胎,s22,stock.quote,stock.snapshot|stock.book,review,只对应原行 1 和 7 的北交所快照，时延待核，不补历史
+101,366,100,backup,腾讯资金流备胎,s01,flow.security,,review,仅与原行 30 在重叠日期对照，短窗口不能补足 120 日
+102,367,101,backup,腾讯板块备胎,s01,sector.rank,sector.flow,review,对应原行 24 至 25，分类体系不同时禁止直接拼接
+103,368,102,backup,腾讯所属板块备胎,s01,sector.members,,review,对应原行 19，同名分类需先核版本与层级
+104,369,103,backup,财联社涨停池备胎,s12,limit.up,limit.break|limit.down|signal.theme,review,仅最近交易日可比，不能回填原行 49 至 53 的历史
+105,370,104,backup,通达信大宗备胎,s37,block.trades,block.premium,review,与原行 27 按成交身份和折溢价基准对照
+106,371,105,backup,通达信龙虎榜备胎,s37,flow.seats,,review,对照原行 21，单日榜与多日榜分别比
+107,372,106,backup,上交所日 K 备胎,s14,stock.daily,,review,与原行 2 和 8 对照未复权沪深日线，不替代分钟或北交所

@@ -1,0 +1,145 @@
+id,kind,master,execution,goal,scope,plan,review,implementation,verification,supported,api,version,evidence,acceptance
+legacy.mootdx,archive,TOO-812,TOO-829,追溯历史行情路径的停用原因,沪深北,disabled,disabled,excluded,excluded,no,,,,确认旧行情未注册且不影响财务与 F10 的独立审查
+sdk.install,support,TOO-813,TOO-833,在独立模块中导入根包,Darwin/arm64 Go 1.23.6 与 1.27.2 本地源码,sdk,local,implemented,verified,yes,guanchao.NewInstrumentID,e079809,https://github.com/SisyphusSQ/guanchao-go/blob/e079809af5ffbe9cf8b558612d7f9c5234d3d220/README.md#开发验证,关闭 CGO 后以外部消费者核对模块路径与初始化
+identity.asset,support,TOO-813,TOO-834,构造市场场所资产与代码组成的身份,跨市场,sdk,local,partial,unrun,no,model.InstrumentID,e079809,https://github.com/SisyphusSQ/guanchao-go/blob/e079809af5ffbe9cf8b558612d7f9c5234d3d220/model/instrument.go,使同码异市且带前导零的标识独立往返
+time.business,support,TOO-813,TOO-835,区分当地交易日与跨日瞬时,跨市场,sdk,local,planned,unrun,no,,,,以跨午夜记录核时区和区间边界
+time.known,support,TOO-813,TOO-835,区分生效时间与首次可知及修订时间,跨市场,sdk,local,planned,unrun,no,,,,将盘后修订加入后确认盘中视图不变
+sdk.platform,support,TOO-813,TOO-836,核对纯 Go 平台支持范围,跨平台,sdk,local,planned,unrun,no,,,,分列 Darwin 与 Linux 编译和原生执行证据
+units.value,support,TOO-813,TOO-837,表达币种精度与缺失的金融数值,跨市场,sdk,local,planned,unrun,no,,,,对比真实零值与空字段并复核百分数和基点换算
+units.quantity,support,TOO-813,TOO-837,换算手股份张与合约乘数,跨市场,sdk,local,planned,unrun,no,,,,以不同合约规格复核并确认缺规格时不换算
+result.coverage,support,TOO-813,TOO-838,核查出处完整性和可判定错误,跨市场,sdk,local,planned,unrun,no,,,,保留部分成功区间且能分别识别拒权与数据缺失
+client.select,support,TOO-814,TOO-839,按市场方式与粒度选择来源,跨市场,sdk,local,planned,unrun,no,,,,对照两种能力声明验证不支持范围不会发请求
+client.auth,support,TOO-814,TOO-840,按实例隔离凭据与诊断,跨市场,sdk,local,planned,unrun,no,,,,用虚拟凭据检查重定向与错误输出不泄漏
+client.cancel,support,TOO-814,TOO-841,控制查询取消超时与重试,跨市场,sdk,local,planned,unrun,no,,,,在限速和读取阶段分别取消并检查实际请求数
+client.pages,support,TOO-814,TOO-842,分页批量取数与恢复断点,跨市场,sdk,local,planned,unrun,no,,,,注入重叠页与循环游标核最后确认边界
+client.compare,support,TOO-814,TOO-843,显式选择备选并报告多源差异,跨市场,sdk,local,planned,unrun,no,,,,拒权不切换且差异保留双方原值和单位
+client.contract,support,TOO-814,TOO-844,检验自定义适配器的声明,跨市场,sdk,local,planned,unrun,no,,,,用合成适配器覆盖空结果与中途失败
+file.read,support,TOO-815,TOO-846,从 CSV 或 XLS 或 XLSX 与 ZIP 成员读表,跨市场,file,pending,planned,unrun,no,,,,逐格式核日期编码与损坏单元位置，检查展开边界
+file.tdx,support,TOO-815,TOO-849,从自备通达信盘后包读取日线,沪深北,file,pending,planned,unrun,no,,,,以合法样本手读记录位置和量额缩放并核对坏成员
+provider.daily,support,TOO-815,TOO-850,用 Longbridge OpenAPI 直连未复权日线,用户获权的沪深 A 股,online,pending,planned,unrun,no,,,https://github.com/SisyphusSQ/guanchao-go/blob/826f485f88412dd9d0ea75c0b87ded0fd7b889e3/docs/sources/daily.md#真实验收步骤与恢复条件,按 TOO-831 核定的渠道实测许可区间和配额边界
+file.calendar,support,TOO-815,TOO-851,读取自备官方日历文件,深市优先,file,pending,planned,unrun,no,,,,用整月样本核休市与缺日并标出未知状态
+provider.custom,support,TOO-815,TOO-852,注册用户自有日线提供方,跨市场,sdk,local,planned,unrun,no,,,,从独立模块用自有记录验证取消与部分缺失
+security.directory,task,TOO-816,TOO-845,查找证券资料并转换代码,沪深北,data,pending,planned,unrun,no,,,,用同名和历史别名核消歧结果及原始标识
+calendar.sessions,task,TOO-816,TOO-848,查询场次及相邻交易日,沪深北,data,pending,planned,unrun,no,,,,抽节前后与临时休市，未发布月份返回未知
+security.listing,task,TOO-816,TOO-854,按时点还原上市退市与更名,沪深北,data,pending,planned,unrun,no,,,,在更名前后和退市日核对同一证券身份
+security.risk,task,TOO-816,TOO-854,还原历史风险警示状态,沪深北,data,pending,planned,unrun,no,,,,对照警示生效与撤销日及当时已公开的更正
+security.halt,task,TOO-816,TOO-856,区分停复牌与行情缺报,沪深北,data,pending,planned,unrun,no,,,,以整日停牌盘中复牌和无报告三例核状态
+security.universe,task,TOO-816,TOO-857,构建历史已上市与可交易股票池,沪深北,compute,local,planned,unrun,no,,,,手工列出含已退市样本的历史成员与排除理由
+security.ipo,task,TOO-816,TOO-857,按时点查询发行与申购日程,沪深北,data,pending,planned,unrun,no,,,,对延期计划核申购缴款上市的可知日
+stock.daily,task,TOO-817,TOO-847,按证券与日期区间查询未复权日线,沪深北,data,pending,planned,unrun,no,,,,对照原始 OHLC 及量额，缺行冲突与已复权价格须可辨
+stock.reconcile,task,TOO-817,TOO-853,将已结束交易日的在线和本地日线对账,沪深获权与自备文件的重叠区间,data,pending,planned,unrun,no,,,https://github.com/SisyphusSQ/guanchao-go/blob/826f485f88412dd9d0ea75c0b87ded0fd7b889e3/docs/sources/daily.md#真实验收步骤与恢复条件,同日同证券逐字段比对合法实取结果与独立文件，列出有效精度
+stock.bars,task,TOO-817,TOO-855,查询周月与多周期分钟行情,沪深北,data,pending,planned,unrun,no,,,,抽跨午休窗口核时间标签与不完整末段
+stock.aggregate,task,TOO-817,TOO-855,从细周期合成行情,沪深北,compute,local,planned,unrun,no,,,,用分段输入手算首开末收量额和缺档
+stock.quote,task,TOO-817,TOO-858,查询单票报价与涨跌停价格,沪深北,data,pending,planned,unrun,no,,,,对照实际报价时点与采集时点并核价格上下限
+stock.snapshot,task,TOO-817,TOO-858,核对全市场时点快照,沪深北,data,pending,planned,unrun,no,,,,按历史股票池检查重叠页和未覆盖市场
+stock.book,task,TOO-817,TOO-859,读取盘口深度与五档买卖价量,沪深北,data,pending,planned,unrun,no,,,,按档核交易时刻和不足五档的缺口
+stock.trades,task,TOO-817,TOO-859,查询分笔成交,沪深北,data,pending,planned,unrun,no,,,,比对同秒多笔及收盘后量额，保留聚合间隔
+stock.ticks,task,TOO-817,TOO-859,查询真实逐笔成交,沪深北,data,pending,planned,unrun,no,,,,只认有逐笔依据的记录顺序，分笔不能替代
+equity.distribution,task,TOO-818,TOO-860,还原分红与送转方案,沪深北,data,pending,planned,unrun,no,,,,分别核登记除息和到账日，预案不作执行
+equity.issuance,task,TOO-818,TOO-860,追踪配股增发及方案变更,沪深北,data,pending,planned,unrun,no,,,,以撤销和实际上市两例核新增股数
+equity.capital,task,TOO-818,TOO-862,按生效日查询股本与流通股,沪深北,data,pending,planned,unrun,no,,,,手核同日快照和变动事件没有重复累计
+equity.unlock,task,TOO-818,TOO-862,查询限售解禁计划与历史执行,沪深北,data,pending,planned,unrun,no,,,,将延期批次与未来公告加入后复查旧时点
+stock.factor,task,TOO-818,TOO-863,查询来源复权因子,沪深北,data,pending,planned,unrun,no,,,,按相同基准日和口径复核原始因子
+stock.adjust,task,TOO-818,TOO-863,按锚点推导因子及前后复权价,沪深北,compute,local,planned,unrun,no,,,,独立计算同日送配与现金分红，测试停牌锚点
+equity.insiders,task,TOO-818,TOO-864,追踪股东增减持,沪深北,data,pending,planned,unrun,no,,,,对照同一股东多笔变动及披露更正
+equity.buyback,task,TOO-818,TOO-864,追踪回购进度,沪深北,data,pending,planned,unrun,no,,,,按方案复查累计进度与单次变化
+equity.pledge,task,TOO-818,TOO-864,查询质押和解除情况,沪深北,data,pending,planned,unrun,no,,,,核对部分解除与比例基数及发布频率
+finance.versions,task,TOO-819,TOO-861,按可知时点选取财报版本,沪深北,data,pending,planned,unrun,no,,,,对照原报与更正公布前后及母公司合并边界
+finance.snapshot,task,TOO-819,TOO-865,读取同一披露范围内的季报摘要,沪深北,data,pending,planned,unrun,no,,,,同版原报逐字段核币种和未披露值
+finance.statements,task,TOO-819,TOO-865,查询资产负债利润及现金流三表,沪深北,data,pending,planned,unrun,no,,,,核主要科目符号与期初期末及比较期
+finance.periods,task,TOO-819,TOO-866,计算单季累计同比环比与滚动十二月,沪深北,compute,local,planned,unrun,no,,,,手算跨年度流量并检查期末余额和季度缺失
+finance.ratios,task,TOO-819,TOO-867,复算每股盈利与盈利偿债现金流指标,沪深北,compute,local,planned,unrun,no,,,,对照分子分母及期间并区别披露值
+finance.guidance,task,TOO-819,TOO-867,检索业绩预告与修订,沪深北,data,pending,planned,unrun,no,,,,核上下界变动方向及上期可比值
+finance.flash,task,TOO-819,TOO-867,查询业绩快报,沪深北,data,pending,planned,unrun,no,,,,在正式报告公布前后分别核快报版本
+finance.valuation,task,TOO-819,TOO-868,查询来源披露的历史估值,沪深北,data,pending,planned,unrun,no,,,,核原始估值定义和各市场覆盖
+finance.reprice,task,TOO-819,TOO-868,复算历史估值市值与股息率,沪深北,compute,local,planned,unrun,no,,,,以有效股本原价和已知财务版本手算并核亏损及零分母
+finance.replay,task,TOO-819,TOO-869,回放历史股票池与估值,沪深北,compute,local,planned,unrun,no,,,,向样本追加盘后修订和除权记录再查早期结果
+flow.seats,task,TOO-820,TOO-870,查询龙虎榜席位与机构买卖,沪深北,data,pending,planned,unrun,no,,,,逐席位核买卖净额并区分当日榜与三日榜
+flow.leaders,task,TOO-820,TOO-870,检索全市场上榜事件,沪深北,data,pending,planned,unrun,no,,,,按事件去重多原因上榜并与席位汇总对照
+block.trades,task,TOO-820,TOO-871,查询大宗交易及营业部,沪深北,data,pending,planned,unrun,no,,,,核同日多笔与重叠页的真实成交数
+block.premium,task,TOO-820,TOO-871,计算大宗交易折溢价,沪深北,compute,local,planned,unrun,no,,,,以可比成交价与指定基准价手算，错日单列
+margin.detail,task,TOO-820,TOO-872,查询融资融券明细,沪深北,data,pending,planned,unrun,no,,,,分开核融资金额融券数量与未披露余额
+margin.total,task,TOO-820,TOO-872,对照两融市场汇总,沪深北,data,pending,planned,unrun,no,,,,同范围同单位重算并解释未纳入的品种
+holder.count,task,TOO-820,TOO-873,比较股东户数与户均持股,沪深北,data,pending,planned,unrun,no,,,,手算可比报告期间变动与实际披露时点
+holder.positions,task,TOO-820,TOO-873,还原主要股东与机构持仓,沪深北,data,pending,planned,unrun,no,,,,将未列示和确认减持分开核并保留流通口径
+flow.security,task,TOO-820,TOO-875,查询个股及 ETF 的分档资金流,沪深北及 ETF,data,pending,planned,unrun,no,,,,逐日核 120 日覆盖和不同来源分档方法
+flow.connect,task,TOO-820,TOO-875,查询按渠道实际披露的互联互通资料,沪深港通,data,pending,planned,unrun,no,,,,分通道核原始频率与自有历史记录的日期和空档
+index.directory,task,TOO-821,TOO-876,查找指数及其编制口径,中证及国证,data,pending,planned,unrun,no,,,,用字母代码核编制方与全收益标记
+index.daily,task,TOO-821,TOO-876,查询指数日线,中证及国证,data,pending,planned,unrun,no,,,,两来源各取一交易日复核价格与成交量额
+index.valuation,task,TOO-821,TOO-876,查询指数估值与股息率,中证及国证,data,pending,planned,unrun,no,,,,逐股本口径比对有效字段和不覆盖日期
+sector.members,task,TOO-821,TOO-878,查询行业概念及地域归属,沪深北,data,pending,planned,unrun,no,,,,对照同股多概念和不同层级行业
+sector.history,task,TOO-821,TOO-878,追溯分类版本及成员变迁,沪深北,data,pending,planned,unrun,no,,,,以行业调入调出和同名新版本核历史时点
+index.members,task,TOO-821,TOO-879,查询指数成分名单,中证及国证,data,pending,planned,unrun,no,,,,核文件是全量还是变更并逐项消歧
+index.weights,task,TOO-821,TOO-879,查询指数权重快照,中证及国证,data,pending,planned,unrun,no,,,,核百分数与成分日差异，不补齐缺失权重
+index.history,task,TOO-821,TOO-879,回放历史成分和权重,中证及国证,compute,local,planned,unrun,no,,,,对调整公布与生效之间的查询手算成员，只有快照时列缺口
+sector.rank,task,TOO-821,TOO-881,查询板块行情与排名,沪深北,data,pending,planned,unrun,no,,,,对照并列规则和有效成员及停牌数量
+sector.flow,task,TOO-821,TOO-881,查询板块资金流,沪深北,data,pending,planned,unrun,no,,,,同来源同窗口重算占比并列出缺报成员
+fund.directory,task,TOO-822,TOO-874,按产品和份额查询基金目录,中国公募,data,pending,planned,unrun,no,,,,核转型合并清盘与同名份额身份
+fund.nav,task,TOO-822,TOO-877,查询基金净值和收益,中国公募,data,pending,planned,unrun,no,,,,分开核货币基金万份收益与普通基金累计净值
+fund.rank,task,TOO-822,TOO-877,按同一历史截止日对比业绩排行,中国公募,data,pending,planned,unrun,no,,,,固定类别和分红处理复算名次及样本范围
+fund.holdings,task,TOO-822,TOO-880,按披露版本查询重仓股,中国公募及境外持仓,data,pending,planned,unrun,no,,,,跨 A 港美市场核持仓身份及份额去重
+etf.quote,task,TOO-822,TOO-882,查询场内行情,沪深 ETF,data,pending,planned,unrun,no,,,,核同一份额的日线与带时间戳快照
+etf.shares,task,TOO-822,TOO-882,查询已披露份额变化,沪深 ETF,data,pending,planned,unrun,no,,,,分场所核份额单位与历史覆盖
+etf.premium,task,TOO-822,TOO-882,复算场内折溢价,沪深 ETF,compute,local,planned,unrun,no,,,,手算正式净值和盘中参考净值两个基准并标出错时
+etf.basket,task,TOO-822,TOO-884,解析申赎清单与现金替代,沪深 ETF,file,pending,planned,unrun,no,,,,按文件版核数量现金差额及未知替代码
+disclosure.notice,task,TOO-823,TOO-883,按公告版本检索发布修订与撤回,沪深北,index,pending,planned,unrun,no,,,,对照同标题不同公告及同一事项的补充披露
+disclosure.hint,task,TOO-823,TOO-883,查询 F10 资料提示,沪深北,index,pending,planned,unrun,no,,,,按提示时间与出处核条目，缺历史单列
+interaction.qa,task,TOO-823,TOO-885,查询投资者提问与公司答复,沪深,index,pending,planned,unrun,no,,,,分别核未答与多次回复的可见时间
+interaction.survey,task,TOO-823,TOO-885,按场次查看机构调研,沪深北,index,pending,planned,unrun,no,,,,对照接待日期和公布日并区分机构数与明细数
+news.stock,task,TOO-823,TOO-886,检索关联证券新闻,沪深北,index,pending,planned,unrun,no,,,,核证券身份及补发撤回后的可见条目
+news.flash,task,TOO-823,TOO-886,按频道检索快讯,全球资讯,index,pending,planned,unrun,no,,,,逐页核重叠游标及无更新与失败的区别
+news.program,task,TOO-823,TOO-886,获取节目目录,中国电视节目,index,pending,planned,unrun,no,,,,对照播出日与上线日，确认索引不附文字稿
+research.search,task,TOO-823,TOO-887,按证券或行业检索研报,证券与行业,index,pending,planned,unrun,no,,,,抽一个股和一个行业比对机构日期与来源筛选条件
+research.nl,task,TOO-823,TOO-887,显式启用自然语言研报检索,证券与行业,online,pending,planned,unrun,no,,,,核可用账号与专用授权，普通检索不向此服务发送请求
+research.forecast,task,TOO-823,TOO-888,查机构评级与盈利预测,证券研究,data,pending,planned,unrun,no,,,,逐机构核目标年度调整方向与版本
+research.consensus,task,TOO-823,TOO-888,查询一致预期,证券研究,data,pending,planned,unrun,no,,,,核供应商样本范围与发布日期，不混用单家预测
+content.pdf,task,TOO-823,TOO-890,读取用户自有 PDF,公告及研报,file,pending,planned,unrun,no,,,,核材料来源和内容类型，损坏或截断时返回明确错误
+content.remote,task,TOO-823,TOO-890,显式读取获准附件,公告及研报,online,pending,planned,unrun,no,,,,用获准样本核取消和重定向，索引命中时不自动下载
+content.transcript,task,TOO-823,TOO-890,读取获准文字稿,节目,file,pending,planned,unrun,no,,,,核正文使用范围与材料版本，目录权限不可代替
+macro.series,task,TOO-824,TOO-889,按指标代码与维度查历史序列,中国宏观,data,pending,planned,unrun,no,,,,核 GDP 及价格工业消费投资就业进出口的频率单位基期
+macro.pmi,task,TOO-824,TOO-889,查询采购经理指数,中国宏观,data,pending,planned,unrun,no,,,,分制造业非制造业和规模对照同月数据
+macro.revisions,task,TOO-824,TOO-889,还原修订前可见的宏观统计,中国宏观,compute,local,planned,unrun,no,,,,按公布时间手选旧版再与最新版对照
+macro.credit,task,TOO-824,TOO-891,查询社融与信贷分项,中国宏观,data,pending,planned,unrun,no,,,,对照口径变更前后和可加分项合计
+macro.money,task,TOO-824,TOO-891,查询货币供应,中国宏观,data,pending,planned,unrun,no,,,,分开核 M2 存量增量和同比
+macro.calendar,task,TOO-824,TOO-892,按当地日期查宏观事件,跨时区,data,pending,planned,unrun,no,,,,跨夏令时核延迟公布与尚未发布的实际值
+rate.repo,task,TOO-824,TOO-893,查询 FR 与 FDR 定盘序列,中国银行间,data,pending,planned,unrun,no,,,,分品种核同期限基点换算与断档
+rate.lpr,task,TOO-824,TOO-893,查询贷款市场报价利率,中国利率,data,pending,planned,unrun,no,,,,核机制变更两侧的期限与实际发布频率
+rate.shibor,task,TOO-824,TOO-893,查询拆借利率期限截面,中国银行间,data,pending,planned,unrun,no,,,,同日核各期限年化口径与未公布状态
+fx.fixing,task,TOO-824,TOO-894,查询人民币中间价,人民币外汇,data,pending,planned,unrun,no,,,,核基准币与每单位数量并手算反向报价
+fx.quote,task,TOO-824,TOO-894,查询双边外汇报价,外汇,data,pending,planned,unrun,no,,,,交换方向后手算买卖两侧并检查单边缺失
+bond.terms,task,TOO-825,TOO-895,查询债券条款与付息兑付日历,境内债券,data,pending,planned,unrun,no,,,,以变更条款核面值计息期和实际兑付
+bond.curve,task,TOO-825,TOO-898,查询国债及信用债曲线,境内债券,data,pending,planned,unrun,no,,,,核同日评级期限和报价口径及固定期限跨日序列
+bond.spread,task,TOO-825,TOO-898,计算可比收益率利差,境内债券,compute,local,planned,unrun,no,,,,用同计息基础手算方向和基点，排除错日
+convertible.terms,task,TOO-825,TOO-897,查询转股价与条款事件,境内转债,data,pending,planned,unrun,no,,,,按公告和生效时间核下修回售赎回及取消
+convertible.quote,task,TOO-825,TOO-899,查询转债原始行情,境内转债,data,pending,planned,unrun,no,,,,逐项核面值和报价基数并标出缺日
+convertible.premium,task,TOO-825,TOO-899,复算转股价值与转股溢价率,境内转债,compute,local,planned,unrun,no,,,,同日正股原价和已生效转股价独立手算并核舍入
+derivative.contract,task,TOO-827,TOO-896,查交易规格与合约身份,期货及期权,data,pending,planned,unrun,no,,,,对照合约月乘数与最小价位的有效区间
+derivative.session,task,TOO-827,TOO-896,按品种确定夜盘所属交易日,期货及期权,data,pending,planned,unrun,no,,,,抽节假日前后跨午夜成交核时段及临时停市
+future.daily,task,TOO-827,TOO-900,查询期货日行情与结算,境内期货,data,pending,planned,unrun,no,,,,按交易场所逐一核前结算今结算与持仓单位
+future.members,task,TOO-827,TOO-900,查询会员成交与持仓排名,境内期货,data,pending,planned,unrun,no,,,,分合约品种核持买持卖及合计行
+metal.daily,task,TOO-827,TOO-901,查询贵金属现货和延期行情,上金所,data,pending,planned,unrun,no,,,,核成色和重量单位并区分场次与结算
+option.chain,task,TOO-827,TOO-903,按合约月份与行权价构建期权链,ETF 及股指商品期权,data,pending,planned,unrun,no,,,,核调整合约与同一行权价的认购认沽配对
+option.quotes,task,TOO-827,TOO-903,查询期权 T 型报价,ETF 及股指商品期权,data,pending,planned,unrun,no,,,,按合约核盘口深度与缺边及持仓
+option.daily,task,TOO-827,TOO-903,查询期权日行情与结算,商品及股指期权,data,pending,planned,unrun,no,,,,按合约和系列分别核结算价及成交持仓
+future.quote,task,TOO-827,TOO-904,查询期货快照,境内期货及 A50 候选,data,pending,planned,unrun,no,,,,核具体合约与跨市场连续标识，区分前收和结算
+future.history,task,TOO-827,TOO-904,查询供应商期货历史日线,境内期货,data,pending,planned,unrun,no,,,,分开核具体合约与供应商连续标识的覆盖
+future.roll,task,TOO-827,TOO-904,构造主力连续并回放换月,境内期货,compute,local,planned,unrun,no,,,,逐日手选主力，检查并列与后续数据不改变旧结果
+option.greeks,task,TOO-827,TOO-905,查询已公布的 IV 与 Greeks,期权,data,pending,planned,unrun,no,,,,按来源核百分数与敏感度单位，缺值不补
+option.model,task,TOO-827,TOO-905,计算理论价与敏感度并求隐含波动率,期权,compute,local,planned,unrun,no,,,,用独立算例和有限差分对照，另验不收敛输入
+indicator.trend,task,TOO-826,TOO-902,计算 MA 与 EMA 和 MACD,同口径行情,compute,local,planned,unrun,no,,,,用固定序列手算初值预热和输出对齐
+indicator.momentum,task,TOO-826,TOO-902,计算 RSI 与 KDJ,同口径行情,compute,local,planned,unrun,no,,,,独立复算窗口平滑并检查零分母
+indicator.volume,task,TOO-826,TOO-902,计算量比,同口径行情,compute,local,planned,unrun,no,,,,以可比日内时间对照历史量并处理无成交
+indicator.volatility,task,TOO-826,TOO-902,计算 BOLL 与 ATR 和历史波动率,同口径行情,compute,local,planned,unrun,no,,,,手算收益率方差真实波幅及年化参数
+indicator.cyq,task,TOO-826,TOO-906,估算筹码分布与持仓成本,股票,compute,local,planned,unrun,no,,,,用可手算的换手序列核衰减分位和获利比例
+signal.moves,task,TOO-826,TOO-907,查异常波动事件明细,沪深北,data,pending,planned,unrun,no,,,,按事件身份核触发时间与实际规则版本
+signal.rules,task,TOO-826,TOO-907,按生效规则复算异常波动,沪深北,compute,local,planned,unrun,no,,,,手算临界窗口并与源侧分类分别保存
+signal.count,task,TOO-826,TOO-907,按证券统计异动次数,沪深北,compute,local,planned,unrun,no,,,,从含重复事件的明细独立分组计数并对照源侧汇总
+signal.watch,task,TOO-826,TOO-907,查重点监控与风险名单,沪深北,data,pending,planned,unrun,no,,,,核正式公布生效解除时间，本地命中不列入名单
+limit.up,task,TOO-826,TOO-908,识别涨停,沪深北,compute,local,planned,unrun,no,,,,按当日规则和价格步长手算并排除无涨幅限制样本
+limit.break,task,TOO-826,TOO-908,识别炸板与开板次数,沪深北,compute,local,planned,unrun,no,,,,逐笔回放封板与开板变化，无盘中路径不输出次数
+limit.down,task,TOO-826,TOO-908,识别跌停,沪深北,compute,local,planned,unrun,no,,,,按不同板块和风险类别手算价格下限
+limit.streak,task,TOO-826,TOO-908,统计连板,沪深北,compute,local,planned,unrun,no,,,,按交易日和停牌处理规则复核连续次数
+limit.next,task,TOO-826,TOO-908,追踪涨停后次日表现,沪深北,compute,local,planned,unrun,no,,,,手核次日样本与晋级率分母，缺报不作零收益
+signal.heat,task,TOO-826,TOO-909,查询热度与榜单变动,沪深北,data,pending,planned,unrun,no,,,,同来源快照对照新入榜出榜和并列名次
+signal.concepts,task,TOO-826,TOO-909,查看个股的市场概念标签,沪深北,data,pending,planned,unrun,no,,,,同标的对照正式行业与当期概念记录
+signal.theme,task,TOO-826,TOO-909,查看题材与涨停原因,沪深北,index,pending,planned,unrun,no,,,,追溯人工标签及发布时间，不把相关性当作成交事实
