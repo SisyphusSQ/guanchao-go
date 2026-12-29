@@ -23,6 +23,8 @@
 
 没有足够的时间依据时检查 `model.ErrTimeUncertain`，不要改用取得时间或报告期末。可见版本若出现同版不同出处、分叉或前后次序冲突，检查 `finance.ErrFilingConflict`。同一精确时刻多版无法分先后时检查 `model.ErrVersionConflict`。失败按证券、表种和期间定位。只保留较新的连续版本时，查询结果保留 `Replaces`，不能由此认定更早原件也在索引中。指定旧版可追溯原始依据，不能自动消除整条链上的冲突。
 
+字段已取得时，可按[三表字段与季报快照](financial-statements.md)登记原始单位、比较列和缺数依据。
+
 ## 复核
 
 [合成示例](../examples/filings/main.go)可在独立模块运行，也可从源码根目录执行 `GOWORK=off CGO_ENABLED=0 go run ./examples/filings`。15 点返回 `v1`，17 点到达更正披露时刻返回 `v2`。测试另覆盖重复下载、母公司隔离、仅有采集时间、未来版号、缺口和矛盾更正。
