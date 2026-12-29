@@ -359,3 +359,99 @@ func TestRealizedDates(t *testing.T) {
 	s.Daily.Rows[0].Evidence = evidence("local", "2025-06-06T00:00:00+09:00")
 	read(t, s)
 }
+
+func TestRepeatedCapture(t *testing.T) {
+	ctx := context.Background()
+	// 第一对是同一瞬间的两种原文。第三个时刻在绝对时间上更晚，日期文本却更小。
+	a := instant("2025-06-07T00:01:00+08:00")
+	b := instant("2025-06-06T16:01:00.00Z")
+	c := instant("2025-06-06T09:02:00-07:00")
+	for _, order := range [][]model.Instant{{a, b, c}, {c, b, a}} {
+		s := sample()
+		bar := s.Daily.Rows[0]
+		ratio := s.Valuations[0].Rows[0]
+		ratio.Evidence.Published = model.Publication{Day: first, Zone: "Asia/Shanghai"}
+		s.Daily.Rows = nil
+		s.Valuations[0].Rows = nil
+		for _, capture := range order {
+			bar.Evidence.Collected, ratio.Evidence.Collected = capture, capture
+			s.Daily.Rows = append(s.Daily.Rows, bar)
+			s.Valuations[0].Rows = append(s.Valuations[0].Rows, ratio)
+		}
+		d := read(t, s)
+		q := index.Request{Key: s.Info.Key, Days: []model.Date{first}, AsOf: asOf}
+		bars, err := d.Daily(ctx, q)
+		if err != nil || len(bars.Records) != 1 {
+			t.Fatal(err, bars)
+		}
+		row := bars.Records[0]
+		if row.Value.Evidence.Collected.String() != b.String() || row.Meta.Collected.String() != b.String() || row.Value.Close.String() != "1200.50" {
+			t.Fatal("日线采集时刻或原始精度丢失", row)
+		}
+		vq := index.ValuationRequest{Request: q, Basis: s.Valuations[0].Basis, Fields: []index.Indicator{index.PETTM}}
+		values, err := d.Valuations(ctx, vq)
+		if err != nil || len(values.Records) != 1 {
+			t.Fatal(err, values)
+		}
+		v := values.Records[0]
+		if v.Value.Evidence.Collected.String() != b.String() || v.Meta.Collected.String() != b.String() || v.Value.PETTM.String() != "14.20" {
+			t.Fatal("估值采集时刻或原始精度丢失", v)
+		}
+		vq.AsOf = instant("2025-06-06T18:00:00+08:00").Time()
+		if _, err := d.Valuations(ctx, vq); !errors.Is(err, model.ErrTimeUncertain) {
+			t.Fatal("重复采集不能补足披露精度", err)
+		}
+	}
+}
+
+func TestRepeatedCaptureKeepsDistinctReleases(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name string
+		edit func(*index.Bar, *index.Ratios)
+	}{
+		{"precision", func(b *index.Bar, r *index.Ratios) { b.Close = point("1200.5"); r.PETTM = point("14.2") }},
+		{"version", func(b *index.Bar, r *index.Ratios) { b.Evidence.Version = "other"; r.Evidence.Version = "other" }},
+		{"fields", func(b *index.Bar, r *index.Ratios) {
+			b.Volume = number("150", model.UnitShare, "")
+			r.PB = point("1.1")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := sample()
+			bar, ratio := s.Daily.Rows[0], s.Valuations[0].Rows[0]
+			bar.Evidence.Collected = instant("2025-06-06T17:00:00+08:00")
+			ratio.Evidence.Collected = bar.Evidence.Collected
+			tc.edit(&bar, &ratio)
+			s.Daily.Rows = append(s.Daily.Rows, bar)
+			s.Valuations[0].Rows = append(s.Valuations[0].Rows, ratio)
+			d := read(t, s)
+			q := index.Request{Key: s.Info.Key, Days: []model.Date{first}, AsOf: asOf}
+			if _, err := d.Daily(ctx, q); !errors.Is(err, model.ErrVersionConflict) {
+				t.Fatal("合并了冲突日线", err)
+			}
+			if _, err := d.Valuations(ctx, index.ValuationRequest{Request: q, Basis: s.Valuations[0].Basis}); !errors.Is(err, model.ErrVersionConflict) {
+				t.Fatal("合并了冲突估值", err)
+			}
+		})
+	}
+}
+
+func TestIdenticalFiguresPublishedLater(t *testing.T) {
+	s := sample()
+	reissued := s.Valuations[0].Rows[0]
+	at := instant("2025-06-09T16:00:00+08:00")
+	reissued.Evidence.Published.At = &at
+	reissued.Evidence.Collected = instant("2025-06-09T16:30:00+08:00")
+	s.Valuations[0].Rows = append(s.Valuations[0].Rows, reissued)
+	d := read(t, s)
+	q := index.ValuationRequest{Request: index.Request{Key: s.Info.Key, Days: []model.Date{first}},
+		Basis: s.Valuations[0].Basis, Fields: []index.Indicator{index.PETTM}}
+	for _, expected := range s.Valuations[0].Rows {
+		q.AsOf = expected.Evidence.Published.At.Time()
+		r, err := d.Valuations(context.Background(), q)
+		if err != nil || len(r.Records) != 1 || r.Records[0].Value.Evidence.Published.At.String() != expected.Evidence.Published.At.String() {
+			t.Fatal("同值再次发布仍应按披露时间选版", err, r)
+		}
+	}
+}

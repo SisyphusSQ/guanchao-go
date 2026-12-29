@@ -107,6 +107,7 @@ func (s Series) build() (entry, error) {
 
 type observation interface {
 	stamp() (model.Date, Evidence)
+	release() observation
 	valid() bool
 }
 
@@ -129,9 +130,19 @@ func buildHistory[T observation](w Window, rows []T, i Info) (history[T], error)
 		if day.Validate() != nil || !w.Dates.Contains(day) || !evidence.valid() || !v.valid() || !evidence.onOrAfter(day, zone) {
 			return history[T]{}, ErrInvalidSeries
 		}
-		// 同一版完全重复的输入不构成发布冲突，值不同的版本留到截止时刻判定。
-		if !slices.ContainsFunc(h.rows[day], func(prev T) bool { return reflect.DeepEqual(prev, v) }) {
+		// 只排除采集时刻。原值精度、单位、缺失状态、文件版本或披露依据不同均独立保留。
+		prior := slices.IndexFunc(h.rows[day], func(prev T) bool {
+			return reflect.DeepEqual(prev.release(), v.release())
+		})
+		if prior < 0 {
 			h.rows[day] = append(h.rows[day], v)
+			continue
+		}
+		_, prev := h.rows[day][prior].stamp()
+		// 同一瞬间有不同偏移或小数精度时，按原文字典序选取，避免依赖输入顺序。
+		a, b := evidence.Collected, prev.Collected
+		if cmp := a.Time().Compare(b.Time()); cmp < 0 || cmp == 0 && a.String() < b.String() {
+			h.rows[day][prior] = v
 		}
 	}
 	return h, nil
@@ -139,6 +150,16 @@ func buildHistory[T observation](w Window, rows []T, i Info) (history[T], error)
 
 func (b Bar) stamp() (model.Date, Evidence)    { return b.Day, b.Evidence }
 func (v Ratios) stamp() (model.Date, Evidence) { return v.Day, v.Evidence }
+
+func (b Bar) release() observation {
+	b.Evidence.Collected = model.Instant{}
+	return b
+}
+
+func (v Ratios) release() observation {
+	v.Evidence.Collected = model.Instant{}
+	return v
+}
 
 func (b Bar) valid() bool {
 	for _, p := range []*model.Decimal{b.Open, b.High, b.Low, b.Close} {
