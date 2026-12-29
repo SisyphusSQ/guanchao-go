@@ -145,6 +145,16 @@ func (f FutureFile) columns() ([]table.Column, error) {
 	return dailyColumns(f.Venue, f.ReferenceOnly)
 }
 
+// 自有数据不能占用内置来源标识，直接调用和客户端使用相同的边界。
+func checkFutureSource(source string) error {
+	for _, entry := range admission.Builtin().Entries() {
+		if strings.EqualFold(source, entry.Source) {
+			return model.ErrUnsupported
+		}
+	}
+	return nil
+}
+
 // ReadFutures 从传入的各表单独读取一个版本。无法定位来源或分组时拒绝装入。
 // 格式、输入流和数值错误随对应版本的 Daily 或 Members 返回，不影响其他表。
 // 查询时按 AsOf 选整版，不将晚披露的更正拼进早期版本。
@@ -152,11 +162,8 @@ func ReadFutures(ctx context.Context, source string, catalog *Catalog, files ...
 	if catalog == nil || len(files) == 0 || files[0].meta(source).Validate() != nil {
 		return nil, model.ErrInvalidRequest
 	}
-	// 自备格式不代表内置交易所文件已经准入。直接读取也不能占用其来源标识。
-	for _, entry := range admission.Builtin().Entries() {
-		if strings.EqualFold(source, entry.Source) {
-			return nil, model.ErrUnsupported
-		}
+	if err := checkFutureSource(source); err != nil {
+		return nil, err
 	}
 	book := &Futures{source: source, catalog: catalog, files: make(map[reportKey][]futureSheet)}
 	for _, file := range files {

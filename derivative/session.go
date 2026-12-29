@@ -67,6 +67,7 @@ var ErrSuspended = fmt.Errorf("session suspended: %w", calendar.ErrOutsideSessio
 type schedule struct {
 	cal     *calendar.Calendar
 	windows []window
+	first   map[model.Date][]time.Time
 }
 
 // 前缀最晚结束时刻用于反查有交叠的修订版本，无需猜测距离交易日的天数。
@@ -86,7 +87,7 @@ func newSchedule(source string, v Schedule) (*schedule, error) {
 	}
 	seen := make(map[revision]SessionDay)
 	var days []calendar.Day
-	s := new(schedule)
+	s := &schedule{first: make(map[model.Date][]time.Time)}
 	for _, d := range v.Days {
 		if d.Status != calendar.Unpublished && strings.TrimSpace(d.Version) == "" {
 			return nil, model.ErrInvalidRequest
@@ -111,6 +112,12 @@ func newSchedule(source string, v Schedule) (*schedule, error) {
 			spans = append(spans, window{date: d.Date, version: d.Version, session: calendar.Session{Period: pause.Period}, suspension: pause.Reason})
 		}
 		slices.SortFunc(spans, compareWindow)
+		for _, w := range spans {
+			if w.suspension == "" {
+				s.first[d.Date] = append(s.first[d.Date], w.session.Period.Start)
+				break
+			}
+		}
 		for i := 1; i < len(spans); i++ {
 			if spans[i].session.Period.Start.Before(spans[i-1].session.Period.End) {
 				return nil, &calendar.DayError{Date: d.Date, Err: calendar.ErrConflict}
@@ -123,6 +130,10 @@ func newSchedule(source string, v Schedule) (*schedule, error) {
 		return nil, err
 	}
 	s.cal = cal
+	for day, times := range s.first {
+		slices.SortFunc(times, time.Time.Compare)
+		s.first[day] = slices.CompactFunc(times, time.Time.Equal)
+	}
 	slices.SortFunc(s.windows, compareWindow)
 	var latest time.Time
 	for i, w := range s.windows {
