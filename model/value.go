@@ -109,13 +109,21 @@ func ParseValue(raw string, unit Unit, currency Currency, placeholders ...string
 
 var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
 
+// Validate 检查币种代码是否为三个大写字母。代码格式不能证明某一币种正在流通。
+func (c Currency) Validate() error {
+	if !currencyCode.MatchString(string(c)) {
+		return ErrInvalidCurrency
+	}
+	return nil
+}
+
 // Validate 检查单位与币种是否匹配，以及数字和缺失原因是否互斥。
 func (v Value) Validate() error {
 	group, _ := v.Unit.definition()
 	switch {
 	case group == "":
 		return ErrInvalidUnit
-	case group == UnitCurrency && !currencyCode.MatchString(string(v.Currency)):
+	case group == UnitCurrency && v.Currency.Validate() != nil:
 		return ErrInvalidCurrency
 	case group != UnitCurrency && v.Currency != "":
 		return ErrInvalidCurrency

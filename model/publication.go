@@ -119,6 +119,16 @@ func LatestKnown(versions []VersionTimes, asOf time.Time) (int, error) {
 	if asOf.IsZero() {
 		return -1, fmt.Errorf("%w: missing information cutoff", ErrInvalidTime)
 	}
+	return latestVersion(versions, &asOf)
+}
+
+// LatestPublished 返回输入中披露时间最晚的版本下标，不以当前系统时间截断。
+// 仅可传入有实际披露依据的版本。历史重放应使用 LatestKnown。
+func LatestPublished(versions []VersionTimes) (int, error) {
+	return latestVersion(versions, nil)
+}
+
+func latestVersion(versions []VersionTimes, asOf *time.Time) (int, error) {
 	best := -1
 	windows := make([]releaseWindow, len(versions))
 	for i, version := range versions {
@@ -126,9 +136,12 @@ func LatestKnown(versions []VersionTimes, asOf time.Time) (int, error) {
 		if err != nil {
 			return -1, fmt.Errorf("version %d: %w", i, err)
 		}
-		visible, err := w.visible(asOf)
-		if err != nil {
-			return -1, fmt.Errorf("version %d: %w", i, err)
+		visible := true
+		if asOf != nil {
+			visible, err = w.visible(*asOf)
+			if err != nil {
+				return -1, fmt.Errorf("version %d: %w", i, err)
+			}
 		}
 		windows[i] = w
 		if visible && (best < 0 || w.start.After(windows[best].start)) {
@@ -141,7 +154,7 @@ func LatestKnown(versions []VersionTimes, asOf time.Time) (int, error) {
 	// 较早开始的日期级披露可能覆盖多个精确时刻。只比较相邻两个版本会漏掉这种重叠。
 	last := windows[best]
 	for i, w := range windows {
-		if i == best || w.start.After(asOf) {
+		if i == best || asOf != nil && w.start.After(*asOf) {
 			continue
 		}
 		if last.start.Before(w.end) || (last.start.Equal(w.start) && last.start.Before(last.end)) {
