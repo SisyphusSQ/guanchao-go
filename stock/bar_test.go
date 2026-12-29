@@ -261,6 +261,41 @@ func TestWeeklyMonthlyAndLongClosure(t *testing.T) {
 			}
 		}
 	}
+	t.Run("month_start_on_holiday", func(t *testing.T) {
+		// 自编的月键为 1 日，但本月首个交易日为 28 日。原生量额刻意与两个日值之和不同。
+		month := q
+		month.Period = stock.Month
+		month.Dates = model.DateRange{Start: span.Start, End: dates[1]}
+		v := stock.BarInput{DailyInput: row(span.Start), Period: stock.Month, Label: stock.StartLabel}
+		v.Volume = num(16, model.UnitLot, "")
+		v.Amount = num(4, model.UnitTenThousand, model.CurrencyCNY)
+		v.Turnover = nil
+		cl, sel := native(t, month, stock.Month, v)
+		if _, e := stock.QueryBars(ctx, cl, sel, month); !errors.Is(e, stock.ErrBarAlignment) {
+			t.Fatalf("休市月初不能用作交易日标签，得到 %v", e)
+		}
+		// 适配器按来源定义映射标签，不能按四价一致推测量额也一致。
+		v.Date = dates[0]
+		month.Dates.Start = dates[0]
+		cl, sel = native(t, month, stock.Month, v)
+		direct, err := stock.QueryBars(ctx, cl, sel, month)
+		if err != nil || len(direct.Result.Records) != 1 {
+			t.Fatal("首个交易日标签", err)
+		}
+		merged, err := stock.Aggregate(ctx, c, fine, month, stock.Day)
+		if err != nil || len(merged.Result.Records) != 1 {
+			t.Fatal("两日合成月线", err)
+		}
+		a, b := direct.Result.Records[0].Value, merged.Result.Records[0].Value
+		if a.Window.Dates != b.Window.Dates || a.Date != dates[0] || b.Date != dates[1] ||
+			a.Count != 1 || b.Count != 2 || direct.Result.Meta.Origin != model.OriginRaw || merged.Result.Meta.Origin != model.OriginDerived {
+			t.Fatal("应按同一自然月核对，保留各自标签、出处及条数")
+		}
+		x, y := prices(a), prices(b)
+		if !slices.Equal(x[:4], y[:4]) || x[4] != "3200" || x[5] != "40000" || y[4] != "1600" || y[5] != "20000" {
+			t.Fatal("量额差异应保留", x, y)
+		}
+	})
 	q.Period = stock.Week
 	q.Dates = model.DateRange{Start: dates[2], End: dates[2]}
 	clipped, err := stock.Aggregate(ctx, c, fine, q, stock.Day)
