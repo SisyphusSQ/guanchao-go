@@ -1,6 +1,6 @@
 # 公开示例和升级核对
 
-下列路径以模块根目录为起点。使用[快速开始](../README.md#快速开始)中的工具链和环境变量。下面的命令只用合成数据或执行准入检查，无须真实账户。传输示例会启动临时 TLS 回环服务，分页示例会在临时目录保存进度并清理。自备输入须先确认适用的使用条件。
+下列路径以模块根目录为起点。使用[快速开始](../README.md#快速开始)中的工具链和环境变量。下面的命令只用合成数据或执行准入检查，无须真实账户。传输和附件示例会启动临时 TLS 回环服务，分页示例会在临时目录保存进度并清理。自备输入须先确认适用的使用条件。
 
 | 命令 | 预期与边界 |
 | --- | --- |
@@ -19,41 +19,93 @@
 
 ## 历史资料与本地计算
 
+### 交易日、行情和证券状态
+
 | 命令 | 预期与边界 |
 | --- | --- |
 | [`go run ./examples/halts`](../examples/halts/main.go) | [停复牌](halts.md)逐日回放。第五天缺少正式状态，保留未知和缺报。 |
 | [`go run ./examples/universe`](../examples/universe/main.go) | [发行日历与股票池](universe.md)区分上市日期变更、实际上市和可交易条件。 |
+| [`go run ./examples/bars`](../examples/bars/main.go) | [周、月与分钟线](stock-bars.md)在午休两侧分别聚合，按四条输入复核日成交量 400 股、成交额 4850 元。 |
+| [`go run ./examples/quotes`](../examples/quotes/main.go) | [自有行情截面](stock-quotes.md)同时保留延迟、过期、未报价、未覆盖市场和缺失跌停价。 |
+| [`go run ./examples/intraday`](../examples/intraday/main.go) | [盘口与成交](stock-intraday.md)处理单侧五档、同秒两笔和未知方向，核对合成日线量额。 |
+
+### 财务报表、股本和估值
+
+| 命令 | 预期与边界 |
+| --- | --- |
 | [`go run ./examples/filings`](../examples/filings/main.go) | [财报版本](filings.md)在 15 时选中初版，17 时选中更正版。 |
 | [`go run ./examples/statements`](../examples/statements/main.go) | [三表摘要](financial-statements.md)保留万元与元、现金净流出的符号及出处。 |
 | [`go run ./examples/periods`](../examples/periods/main.go) | [单季与滚动指标](periods.md)从六份累计表核对跨年计算。 |
 | [`go run ./examples/earnings`](../examples/earnings/main.go) | [业绩披露](earnings.md)展示单侧预告、修订、快报和正式值，再用正式利润表复算净利率。 |
-| [`go run ./examples/funds`](../examples/funds/main.go) | [基金目录](funds.md)从近似名称定位具体份额，核对场内外两个不同代码。 |
-| [`go run ./examples/holdings`](../examples/holdings/main.go) | [跨市场持仓](fund-holdings.md)在报告期末、披露日和次日分别返回未覆盖、时点不确定、部分可用。 |
-| [`go run ./examples/bars`](../examples/bars/main.go) | [周、月与分钟线](stock-bars.md)在午休两侧分别聚合，按四条输入复核日成交量 400 股、成交额 4850 元。 |
-| [`go run ./examples/quotes`](../examples/quotes/main.go) | [自有行情截面](stock-quotes.md)同时保留延迟、过期、未报价、未覆盖市场和缺失跌停价。 |
-| [`go run ./examples/intraday`](../examples/intraday/main.go) | [盘口与成交](stock-intraday.md)处理单侧五档、同秒两笔和未知方向，核对合成日线量额。 |
 | [`go run ./examples/shares`](../examples/shares/main.go) | [股本与解禁](shares.md)分开初始、变更后及实际流通日期，区分解禁量与流通股数净变化。 |
 | [`go run ./examples/adjust`](../examples/adjust/main.go) | [复权](adjustments.md)保留原价 100 与 60。前复权首日为 57.4286，后复权次日为 104.4776。 |
 | [`go run ./examples/valuation`](../examples/valuation/main.go) | [市值与估值](valuation.md)按原始收盘价复算总市值 120 万元、流通市值 72 万元、市盈率 12 倍等七项。另见[历史时点回放](historical-replay.md)。 |
+| [`go run ./examples/ownership`](../examples/ownership/main.go) | [回购、股东变动与质押](ownership.md)核对方案进度和合同余额。 |
+
+### 公告、新闻和研究资料
+
+| 命令 | 预期与边界 |
+| --- | --- |
+| [`go run ./examples/disclosure`](../examples/disclosure/main.go) | [公告与 F10 提示](disclosure.md)按身份核对跨源条目、更正和资料提示。 |
+| [`go run ./examples/interaction`](../examples/interaction/main.go) | [问答和机构调研](interaction.md)区分可见答复、原报机构合计和明细。 |
+| [`go run ./examples/news`](../examples/news/main.go) | [新闻、快讯与节目](news.md)按发布时间回放更正和增量。 |
+| [`go run ./examples/research`](../examples/research/main.go) | [研报索引](research.md)按机构和股票筛选可见版本。普通查询不转交提示。 |
+| [`go run ./examples/forecasts`](../examples/forecasts/main.go) | [评级、预测与一致预期](forecasts.md)用同一财年核对机构修订和均值。 |
+| [`go run ./examples/content`](../examples/content/main.go) | [链接与附件](content.md)分别读取链接、自有文件及回环测试资源。 |
+
+### 指数、行业和基金
+
+| 命令 | 预期与边界 |
+| --- | --- |
 | [`go run ./examples/index`](../examples/index/main.go) | [指数目录、日线和估值](index-series.md)区分全收益指数、缺日线、估值快照不覆盖与缺市净率。 |
 | [`go run ./examples/indexmembers`](../examples/indexmembers/main.go) | [指数调样与权重](index-members.md)对照公告日、调样生效日与独立权重日。 |
-| [`go run ./examples/ownership`](../examples/ownership/main.go) | [回购、股东变动与质押](ownership.md)核对方案进度和合同余额。 |
 | [`go run ./examples/sectors`](../examples/sectors/main.go) | [行业、概念与地域](sectors.md)按分类版本和有效时间查成员。 |
-| [`go run ./examples/seats`](../examples/seats/main.go) | [龙虎榜](flow-seats.md)按上榜事件与席位核对多原因披露。 |
-| [`go run ./examples/macro`](../examples/macro/main.go) | [宏观序列](macro.md)按截止时点查初值、修订及缺期。 |
+| [`go run ./examples/rankings`](../examples/rankings/main.go) | [板块行情和资金排名](sector-rankings.md)用当日成分区分汇总和来源原值。 |
+| [`go run ./examples/funds`](../examples/funds/main.go) | [基金目录](funds.md)从近似名称定位具体份额，核对场内外两个不同代码。 |
+| [`go run ./examples/holdings`](../examples/holdings/main.go) | [跨市场持仓](fund-holdings.md)在报告期末、披露日和次日分别返回未覆盖、时点不确定、部分可用。 |
 | [`go run ./examples/fundnav`](../examples/fundnav/main.go) | [份额净值和排行](fund-nav.md)比较含分红收益、并列名次及申赎限制。 |
-| [`go run ./examples/contracts`](../examples/contracts/main.go) | [合约与夜盘](contracts.md)定位周末跨午夜的场次和适用规则。 |
-| [`go run ./examples/blocks`](../examples/blocks/main.go) | [大宗交易](flow-blocks.md)保留同价的多笔成交并核对折溢价。 |
-| [`go run ./examples/credit`](../examples/credit/main.go) | [社融与货币供应](credit.md)查两次发布，拒绝对不完整分项求和。 |
 | [`go run ./examples/etf`](../examples/etf/main.go) | [ETF 行情与折溢价](etf.md)区分盘中参考值与已公布的正式净值。 |
+
+### 交易披露与资金流
+
+| 命令 | 预期与边界 |
+| --- | --- |
+| [`go run ./examples/seats`](../examples/seats/main.go) | [龙虎榜](flow-seats.md)按上榜事件与席位核对多原因披露。 |
+| [`go run ./examples/blocks`](../examples/blocks/main.go) | [大宗交易](flow-blocks.md)保留同价的多笔成交并核对折溢价。 |
 | [`go run ./examples/margin`](../examples/margin/main.go) | [融资融券](flow-margin.md)按场所和统计口径核对明细与汇总。 |
-| [`go run ./examples/events`](../examples/events/main.go) | [经济日历](macro-calendar.md)按时区重放延期和实际公布。 |
-| [`go run ./examples/disclosure`](../examples/disclosure/main.go) | [公告与 F10 提示](disclosure.md)按身份核对跨源条目、更正和资料提示。 |
 | [`go run ./examples/holders`](../examples/holders/main.go) | [股东与机构持仓](flow-holders.md)对照报告修订前后及上季范围。 |
-| [`go run ./examples/futures`](../examples/futures/main.go) | [期货日行情和会员排名](futures.md)核对收盘、结算和缺榜。 |
+| [`go run ./examples/flow`](../examples/flow/main.go) | [分档资金流与互联互通](flow-connect.md)核对实际披露频率和缺项。 |
+
+### 宏观、利率与债券
+
+| 命令 | 预期与边界 |
+| --- | --- |
+| [`go run ./examples/macro`](../examples/macro/main.go) | [宏观序列](macro.md)按截止时点查初值、修订及缺期。 |
+| [`go run ./examples/credit`](../examples/credit/main.go) | [社融与货币供应](credit.md)查两次发布，拒绝对不完整分项求和。 |
+| [`go run ./examples/events`](../examples/events/main.go) | [经济日历](macro-calendar.md)按时区重放延期和实际公布。 |
 | [`go run ./examples/rates`](../examples/rates/main.go) | [人民币年化报价](rates.md)把已发布的回购定盘换算成基点，单列未覆盖期限。 |
-| [`go run ./examples/interaction`](../examples/interaction/main.go) | [问答和机构调研](interaction.md)区分可见答复、原报机构合计和明细。 |
 | [`go run ./examples/fx`](../examples/fx/main.go) | [外汇报价](fx.md)交换基准币，核对反向买卖两侧。 |
+| [`go run ./examples/bonds`](../examples/bonds/main.go) | [债券和支付安排](bonds.md)按发行身份查询计息、付款和净价口径。 |
+| [`go run ./examples/curves`](../examples/curves/main.go) | [国债与信用曲线](curves.md)核对同日利差和次日过期节点。 |
+| [`go run ./examples/convertibles`](../examples/convertibles/main.go) | [转债历史](convertibles.md)在调价两侧重算[每张转股价值与溢价率](conversion-value.md)。 |
+
+### 期货、期权和贵金属
+
+| 命令 | 预期与边界 |
+| --- | --- |
+| [`go run ./examples/contracts`](../examples/contracts/main.go) | [合约与夜盘](contracts.md)定位周末跨午夜的场次和适用规则。 |
+| [`go run ./examples/futures`](../examples/futures/main.go) | [期货日行情和会员排名](futures.md)核对收盘、结算和缺榜。 |
+| [`go run ./examples/continuous`](../examples/continuous/main.go) | [期货快照与连续价格](continuous.md)按开市前可知信息选择合约并保留换月价差。 |
+| [`go run ./examples/metals`](../examples/metals/main.go) | [贵金属](metals.md)区分现货与延期，核对成交重量与计价单位。 |
+| [`go run ./examples/options`](../examples/options/main.go) | [期权链与两侧报价](options.md)按调整系列和精确行权价配对，查看缺少的一侧。 |
+| [`go run ./examples/optionpricing`](../examples/optionpricing/main.go) | [期权定价](option-pricing.md)从日结算反解波动率，与来源披露的 IV 分开呈现。 |
+
+### 技术指标与成本估算
+
+| 命令 | 预期与边界 |
+| --- | --- |
+| [`go run ./examples/indicators`](../examples/indicators/main.go) | [九项技术指标](indicators.md)按窗口预热并在相同交易进度比较成交量。 |
+| [`go run ./examples/cyq`](../examples/cyq/main.go) | [估算筹码分布](cyq.md)改变衰减参数核对均价和成本区间。 |
 
 ## 文件和正式来源的准备条件
 

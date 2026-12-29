@@ -20,6 +20,8 @@ go run ./examples/customdaily
 
 ## 选择数据路径
 
+### 文件、证券和行情
+
 | 你手头的资料 | 从哪里开始 |
 | --- | --- |
 | CSV、XLS、XLSX 或 ZIP 成员 | [读取表格](docs/files.md)使用 `table.Read` 并核对行列位置。[跨市场示例](examples/markets/main.go)在同一个 CSV 中处理各场所的当地日期、时区、同码证券和不同币种。 |
@@ -28,6 +30,11 @@ go run ./examples/customdaily
 | 分钟与周月行情 | [周期与聚合](docs/stock-bars.md)分开处理来源原生 K 线和本地合成结果。用交易日历检查午休、缺档和未结束区间。 |
 | 分时快照、盘口和成交 | [报价截面](docs/stock-quotes.md)区分报价时间、采集时间和延迟。[盘口与成交](docs/stock-intraday.md)说明如何用自有档位和成交流水核对日线。 |
 | 停复牌与上市公告 | 结合[停复牌资料](docs/halts.md)、[新股日历与股票池](docs/universe.md)区分整日停牌、临时停牌、休市和行情缺失。 |
+
+### 公司、财报和资讯
+
+| 你手头的资料 | 从哪里开始 |
+| --- | --- |
 | 分红、送转和发行资料 | 先按披露时间选方案，再按不同业务日查[公司行为](docs/actions.md)。已公布的计划不代表股票已上市或现金已到账。 |
 | 登记、解禁与除权 | [股本和解禁](docs/shares.md)按实际有效日和可知时点查询。[价格复权](docs/adjustments.md)同时保留原价和基准日期。 |
 | 财报、预告和快报 | 先核[公开版本](docs/filings.md)，再用[三表](docs/financial-statements.md)复算[单季和滚动十二个月](docs/periods.md)。[业绩时间线与指标](docs/earnings.md)并列展示公司披露和本地计算。 |
@@ -35,13 +42,36 @@ go run ./examples/customdaily
 | 回购、持股与质押 | 沿[公司披露](docs/ownership.md)核对计划、实际变动和未解除余额。 |
 | 股东披露与机构持仓 | 用[股东户数和持仓](docs/flow-holders.md)比较口径一致的相邻季末，区分未列示和已确认的净减少。 |
 | 公司公告、问答与调研 | 从[公告和 F10 提示](docs/disclosure.md)查原版、补充、更正与撤回。[问答和调研](docs/interaction.md)分别按提问和接待日期查当时已公开的版本。 |
+| 新闻、快讯和节目 | 在[频道目录](docs/news.md)检查补发、更正和撤回。登录页或损坏的附件按[内容访问](docs/content.md)规则分别处理。 |
+| 研报与盈利预测 | 用[研报目录](docs/research.md)筛选个股、行业和作者。[机构预测](docs/forecasts.md)按财年和评级体系复算均值，原报一致预期另查。 |
+
+### 资金、指数和基金
+
+| 你手头的资料 | 从哪里开始 |
+| --- | --- |
 | 龙虎榜、大宗交易与两融 | 按[上榜事件和席位](docs/flow-seats.md)核多原因记录。保留[同日同价的多笔成交](docs/flow-blocks.md)，按场所核对[融资融券](docs/flow-margin.md)的发生额和存量。 |
+| 个股、ETF 和跨境资金 | [分档资金与互联互通](docs/flow-connect.md)按披露制度确认各项数据何时可查。[板块排行](docs/sector-rankings.md)按当时的成分和比较范围计算。 |
 | 指数、行业和概念 | 用[自备目录、日线和估值](docs/index-series.md)区分编制方与价格类型。再按生效日期查[指数成分和权重](docs/index-members.md)或[分类归属](docs/sectors.md)。 |
 | 基金目录与定期报告 | 按[产品和份额](docs/funds.md)定位基金，再查[历史持仓](docs/fund-holdings.md)。前十大与完整组合分开。[ETF 申赎清单](docs/pcf.md)另按文件版本和替代规则解析。 |
 | 基金收益和 ETF 行情 | 用[净值与同类排行](docs/fund-nav.md)比较不同分红口径。[ETF 折溢价](docs/etf.md)分清收盘对正式净值和盘中对参考净值。 |
+
+### 宏观、固收和衍生品
+
+| 你手头的资料 | 从哪里开始 |
+| --- | --- |
 | 经济指标、社融和发布日程 | 按[宏观序列](docs/macro.md)的公布时点选版。核对[贷款和货币供应](docs/credit.md)的统计范围，按当地日期查看[经济日历](docs/macro-calendar.md)。 |
 | 利率与外汇 | 按日期和期限查[人民币利率](docs/rates.md)，识别假期和缺报。[外汇报价](docs/fx.md)分开中间价和买卖价，注明每份报价对应的币种和数量。 |
+| 债券与曲线 | 从[条款和兑付日历](docs/bonds.md)区分净价、全价与应计利息。对[国债与信用债曲线](docs/curves.md)检查观测日，再算利差。 |
+| 可转债 | 查[转股价和条款事件](docs/convertibles.md)，用同日正股原价和债券全价[复算转股价值及溢价率](docs/conversion-value.md)。 |
 | 合约、夜盘与期货日行情 | 用[合约目录和场次](docs/contracts.md)确认乘数、最小价位和跨午夜交易日。读[期货日表和会员榜](docs/futures.md)时分别核对收盘、结算及各榜的披露范围。 |
+| 期货与贵金属 | [快照与换月](docs/continuous.md)按开市前已知的合约资料选择主力。用[贵金属日表](docs/metals.md)区分现货、延期和重量单位。 |
+| 期权行情与定价 | 在[期权链](docs/options.md)定位缺侧和缺档。按适用的欧式模型[计算理论价、隐波和敏感度](docs/option-pricing.md)，保留供应商原值。 |
+
+### 离线计算和数据接入
+
+| 你手头的资料 | 从哪里开始 |
+| --- | --- |
+| 价格指标和持仓成本 | 对[九项指标](docs/indicators.md)先检查预热窗口和交易进度。用历史股本和后复权价格[估算筹码分布](docs/cyq.md)，保留换手与衰减假设。 |
 | 自己的存储或适配器 | [客户端](docs/client.md)要求显式指定来源和方式。只注册实现的端点，按[公共契约](docs/provider-contract.md)核对错误、结构变化和分页中断。 |
 | 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[在线日线前提](docs/longbridge.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[本地稳定性测试](docs/stability.md)、[显式切换和多源核对](docs/fallback.md)。 |
 
