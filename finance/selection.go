@@ -7,11 +7,16 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/revision"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
 // ErrFilingConflict 表示同版不同依据、分支更正或版本关系与实际披露次序矛盾。
 var ErrFilingConflict = errors.New("conflicting financial disclosures")
+
+func disclosureOrder[T any](rows []T, asOf time.Time, only string, info func(T) (string, string, model.Publication)) ([]int, error) {
+	return revision.Order(rows, asOf, only, ErrFilingConflict, info)
+}
 
 func selectEdition(q FilingQuery, rows []Filing) (*Filing, error) {
 	order, err := disclosureOrder(rows, q.AsOf, q.Version, func(f Filing) (string, string, model.Publication) {
@@ -29,72 +34,6 @@ func selectEdition(q FilingQuery, rows []Filing) (*Filing, error) {
 		}
 	}
 	return &selected, nil
-}
-
-// disclosureOrder 仅排序截至查询时已经公开的版本。只有显式要求最新时才传零时刻。
-// 所有可见版本都必须属于同一条更正链，不能按输入顺序覆盖。
-func disclosureOrder[T any](rows []T, asOf time.Time, only string, info func(T) (string, string, model.Publication)) ([]int, error) {
-	var indices []int
-	var times []model.VersionTimes
-	byVersion := make(map[string]int)
-	covered := false
-	for i, row := range rows {
-		version, replaces, pub := info(row)
-		if only != "" && version != only {
-			continue
-		}
-		if only == "" && replaces == "" {
-			covered = true
-		}
-		if !asOf.IsZero() {
-			ok, err := pub.VisibleAt(asOf)
-			if err != nil {
-				return nil, err
-			}
-			if !ok {
-				continue
-			}
-		}
-		if _, exists := byVersion[version]; exists {
-			return nil, ErrFilingConflict
-		}
-		byVersion[version] = len(indices)
-		indices = append(indices, i)
-		times = append(times, model.VersionTimes{Published: pub})
-	}
-	if len(indices) == 0 {
-		// 指名未收录版本与尚未披露的版本不作区别。仅有更正版不能证明更早覆盖。
-		if !covered {
-			return nil, model.ErrNotCovered
-		}
-		return nil, nil
-	}
-	best, err := model.LatestPublished(times)
-	if err != nil {
-		return nil, err
-	}
-	order := make([]int, 0, len(indices))
-	for len(order) < len(indices) {
-		order = append(order, indices[best])
-		_, replaces, _ := info(rows[indices[best]])
-		previous, ok := byVersion[replaces]
-		if !ok {
-			if len(order) != len(indices) {
-				return nil, ErrFilingConflict
-			}
-			slices.Reverse(order)
-			return order, nil
-		}
-		winner, err := model.LatestPublished([]model.VersionTimes{times[previous], times[best]})
-		if err != nil {
-			return nil, err
-		}
-		if winner != 1 {
-			return nil, ErrFilingConflict
-		}
-		best = previous
-	}
-	return nil, ErrFilingConflict
 }
 
 var versions = guanchao.NewEndpoint[FilingQuery, Filing]("finance.versions", FilingQuery.describe)
