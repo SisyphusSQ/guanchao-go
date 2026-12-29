@@ -19,13 +19,19 @@ func stockScope(venue model.Venue, dates model.DateRange, id model.InstrumentID)
 
 func dayRange(d model.Date) model.DateRange { return model.DateRange{Start: d, End: d} }
 
-// 仅核实有依据的本地日边界。异地日级发布不补造时刻。
-func validDisclosureDate(p model.Publication, d model.Date) bool {
-	if p.At == nil {
-		return p.Zone != "Asia/Shanghai" || p.Day >= d
+// 仅核对已可见的披露。发布地的完整自然日可能跨越境内业务日的起点。
+func checkDisclosureDate(p model.Publication, d model.Date) error {
+	dates, err := p.DatesIn("Asia/Shanghai")
+	if err != nil {
+		return err
 	}
-	day, err := model.DateAt(p.At.Time(), "Asia/Shanghai")
-	return err == nil && day >= d
+	if dates.End < d {
+		return model.ErrInvalidTime
+	}
+	if dates.Start < d {
+		return model.ErrTimeUncertain
+	}
+	return nil
 }
 
 // readLocalPage 用下一条匹配记录的原始行号作游标，避免逐页重扫历史。

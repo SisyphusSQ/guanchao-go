@@ -13,6 +13,8 @@ go run ./examples/blocks
 - `BlockInput.Published` 取材料实际公开的时刻或日期及时区。仅可见的成交进入结果和诊断。只有发布日期时，当地日内报 `model.ErrTimeUncertain`，次日才可确认已公开。`AsOf` 同时约束交易和独立参照。成交日期、收盘时间、发现材料的时间均不能代替实际披露时点。
 - 底层复用 `guanchao.Query`。对分页来源设置请求截止时间与 `guanchao.WithPageLimit`。检查返回错误、`Result.Completeness` 和 `Failures`，遇到 `model.ErrPartial` 仍可检查成功部分。`ErrBlockCoverage` 表示资料摘录，不得用局部汇总推断全市场或全年无其他成交。
 
+成交和参照报价分别先核对可见性，再按各自业务日核对上海日期范围。若发布地整天都早于成交日，`QueryBlocks` 报 `model.ErrInvalidTime`。若换算后的范围同时覆盖成交日及其前一天，则报 `model.ErrTimeUncertain`。两者均不计入成交汇总。独立调用 `CalculatePremium` 时分别返回 `PremiumInvalid`、`TradeUnavailable`。若仅参照报价有这两种问题，分别返回 `BenchmarkWrongDate`、`BenchmarkTimeUnknown`，保留有效原成交。
+
 ## 哪些行能合计
 
 同一来源、完整证券标识和交易日内，优先用实际 `TradeID`。`Evidence` 可填有固定版本的原始清单行号、报道中明确区分的第一笔与第二笔等可复核位置。不要填当前响应页码、临时行号、地址、凭据或猜测的参与人。营业部按披露原样写入 `Buyer` 和 `Seller`，缺失时留空。

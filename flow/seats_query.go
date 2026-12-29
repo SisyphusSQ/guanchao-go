@@ -141,8 +141,8 @@ func (o *LeaderReport) reconcile(req BoardRequest, q LeaderRequest, raw model.Re
 			v.fail(nil, req.Dates, model.ErrProtocol)
 			continue
 		}
-		if !validDisclosureDate(b.Published, k.Period.End) {
-			v.fail(nil, req.Dates, model.ErrInvalidTime)
+		if err := checkDisclosureDate(b.Published, k.Period.End); err != nil {
+			v.fail(nil, req.Dates, err)
 			continue
 		}
 		part := groups[k]

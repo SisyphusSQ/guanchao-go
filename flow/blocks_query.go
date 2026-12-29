@@ -124,7 +124,12 @@ func QueryBlocks(ctx context.Context, c *guanchao.Client, sel guanchao.Selection
 			out.fail(nil, q.Dates, model.ErrProtocol)
 			continue
 		}
-		if !validDisclosureDate(b.Published, b.Date) || strings.TrimSpace(b.TradeID) != b.TradeID || strings.TrimSpace(b.Evidence) != b.Evidence {
+		if err := checkDisclosureDate(b.Published, b.Date); err != nil {
+			out.Invalid = append(out.Invalid, r)
+			out.fail(&b.ID, dayRange(b.Date), err)
+			continue
+		}
+		if strings.TrimSpace(b.TradeID) != b.TradeID || strings.TrimSpace(b.Evidence) != b.Evidence {
 			out.Invalid = append(out.Invalid, r)
 			out.fail(&b.ID, dayRange(b.Date), model.ErrInvalidValue)
 			continue

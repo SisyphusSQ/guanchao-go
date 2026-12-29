@@ -32,6 +32,8 @@ go run ./examples/margin
 
 ## 披露、回补与比较
 
+明细和总表均先判断版本是否已可见，再将首次披露换算到上海日期。只有发布地日期时保留整个自然日的可能范围。最晚一天仍早于交易日报 `model.ErrInvalidTime`，范围跨过交易日零点且包含前一日报 `model.ErrTimeUncertain`。有问题的证券不参与合计，其余已知数据仍可单独查看。
+
 1. `MarginInput.Published` 填首次公开时刻或日期及时区，`Revised` 填更正公开依据。修订应提供完整版本，不从旧版沿用缺列。`Version` 是公开标识，`Backfill` 标明来源回补。有权使用的原始来源、媒体摘录及不同版本资料要保留各自的依据。不同来源不混用同一个来源名。
 2. 同一场所同日内，按 `MarginScope.Code`、币种和证券身份选择截止时点已公开的最新版本。总表 `ID` 留空。完全重放见 `Duplicates`，旧版本见 `Previous`。同一时刻存在不同版本、或日期级披露无法判定先后时保留冲突，不按取页顺序决断。仅知发布日期时，当天报 `model.ErrTimeUncertain`，次日才确认可见。未来记录不提前返回，只有部分证券已公开时不能声称整表完整。
 3. `MarginMembership` 明示历史明细归属。`MarginActive` 纳入当前标的。`MarginRemoved` 为已调出，`MarginExcluded` 为范围外，未知留空。`Audits` 分别列出 `Active`、`Removed`、`Excluded`、`Unknown` 与 `Backfilled`。总表还可用 `OmittedAssets` 标记未覆盖的其他品种，例如债券。该实现只解析股票、ETF 和基金的明细，其他计量体系须单列缺口。

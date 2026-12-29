@@ -16,6 +16,8 @@ go run ./examples/seats
 
 `Published.At` 填披露的确切时刻，含该时刻起可见。只有发布日期时用 `Published.Day` 和 `Zone`，例如 `Asia/Shanghai`。同一当地日内返回 `model.ErrTimeUncertain`，次日才确认可见。未来披露不进入结果、冲突或重复明细。不得将采集时刻、收盘或文章提到的成交日当作披露时刻。
 
+榜单以统计期末日为界，多日榜也看最后一天。对已可见的记录，用 `Published.DatesIn("Asia/Shanghai")` 换算披露可能落入的上海日期范围。整个范围早于期末时报 `model.ErrInvalidTime`，跨过期末日零点且包含前一日时报 `model.ErrTimeUncertain`，两者均不参与汇总。范围从期末当日或更晚开始时通过日期核对。
+
 ## 事件、席位与榜位
 
 | 层次 | 键和操作 |
