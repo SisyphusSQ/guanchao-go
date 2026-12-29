@@ -260,3 +260,35 @@ func TestPassedCoverage(t *testing.T) {
 		t.Fatal(r, err)
 	}
 }
+
+func TestQuestionOverlappingCoverage(t *testing.T) {
+	ctx := context.Background()
+	shared, extra := question("shared"), question("extra")
+	extra.Day, extra.Ask = dates.End, message("extra", "03T08:30")
+	full := questions(shared)
+	full.Dates.End = dates.Start
+	short := questions(shared, extra)
+	total := 3
+	short.Total = &total
+	stale := questions(shared)
+	stale.Dates = full.Dates
+	stale.Through = query.AsOf.Add(-time.Second)
+	for _, archives := range [][]interaction.Archive{{full, short, stale}, {stale, short, full}} {
+		idx := open(t, archives...)
+		out, err := guanchao.Query(ctx, client(t, idx), interaction.QAEndpoint(), selection, query)
+		if !errors.Is(err, guanchao.ErrTruncated) || !errors.Is(err, model.ErrPartial) || len(out.Failures) != 2 || len(out.Records) != 2 {
+			t.Fatal(out, err)
+		}
+		states := map[string]interaction.AnswerState{}
+		for _, row := range out.Records {
+			states[row.Value.Ask.Versions[0].Origin.ID.Value] = row.Value.State
+		}
+		if states["shared"] != interaction.Unanswered || states["extra"] != interaction.Unknown {
+			t.Fatal(states)
+		}
+	}
+	short.Questions[0].Company = "乙"
+	if _, err := open(t, full, short).Questions(ctx, query); !errors.Is(err, guanchao.ErrKeyConflict) {
+		t.Fatal("重叠窗口的同一问题存在真实差异", err)
+	}
+}

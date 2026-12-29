@@ -37,6 +37,8 @@
 | `truncated` | 已知截断，返回 `guanchao.ErrTruncated` 和 `model.ErrNotCovered` |
 | `partial` | 只有摘录或其他未证实的覆盖，返回 `model.ErrNotCovered` |
 
+读取中断且本窗口取得的唯一版本数少于 `Total` 时，`Failures` 分别保留中断和缺页。用 `errors.Is` 可同时识别 `model.ErrTransport` 和 `guanchao.ErrTruncated`。相邻窗口共同收录的版本在各窗口核对总数时各计一次，查询结果只返回一次。
+
 **固定快照分页**。用文件标识和 `model.MethodFile` 选择客户端来源。`PageSize` 为零取整批，正数指定单页上限。用 `guanchao.Query` 自动取完，或按 `guanchao.QueryPage` 返回的 `Page.Next` 继续同一请求。非末页的完整性只描述本页，整批缺口随末页报告。中断后恢复同一快照也可用 [Stream](pagination.md) 和 `news.Item.Key`。
 
 **跨快照增量**。从零值 `news.Checkpoint` 开始，用 [idx.Changes](../news/changes.go) 每次取一页新增版本。调用方成功消费后才将数据变更与 `page.Checkpoint` 一起提交。可用 `MarshalBinary`、`news.ParseCheckpoint` 保存和恢复私有续点。校验和只识别意外损坏，续点不含标题或链接，仍应保存在可信位置。
