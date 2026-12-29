@@ -304,3 +304,58 @@ func TestZeroAndMissing(t *testing.T) {
 		t.Fatal("未知股本口径跨日合并", err)
 	}
 }
+
+func TestDuplicateJSONMembers(t *testing.T) {
+	raw, err := json.Marshal([]index.Series{sample()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ name, field, replacement string }{
+		{"同名收盘", `"Close":`, `"Close":"1201.00","Close":`},
+		{"大小写碰撞", `"Close":`, `"close":"1201.00","Close":`},
+		{"嵌套金额", `"Amount":{"number":`, `"Amount":{"number":"99.0","number":`},
+		{"转义字段", `"Amount":{"number":`, `"Amount":{"Numb\u0065r":"99.0","number":`},
+		{"披露时间", `"at":`, `"At":"2025-04-01T13:00:00Z","at":`},
+		{"目录代码", `"Code":`, `"Code":"Other","code":`},
+		{"重复对象", `"Daily":`, `"DAILY":{},"Daily":`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := bytes.Replace(raw, []byte(tc.field), []byte(tc.replacement), 1)
+			d, err := index.Read("own-index", bytes.NewReader(changed))
+			if d != nil || !errors.Is(err, model.ErrParse) || !errors.Is(err, index.ErrDuplicateMember) {
+				t.Fatal("不得覆盖已读字段", err)
+			}
+		})
+	}
+}
+
+func TestRealizedDates(t *testing.T) {
+	previousDay := model.Publication{Day: "2025-06-05", Zone: "Asia/Shanghai"}
+	for _, change := range []func(s *index.Series){
+		func(s *index.Series) { s.Daily.Rows[0].Evidence = evidence("d", "2025-06-05T15:59:59Z") },
+		func(s *index.Series) { s.Daily.Rows[0].Evidence.Published = previousDay },
+		func(s *index.Series) { s.Valuations[0].Rows[0].Evidence.Published = previousDay },
+		func(s *index.Series) { s.Valuations[0].Rows[0].Evidence = evidence("v", "2025-06-06T01:59:59+10:00") },
+		func(s *index.Series) { s.Daily.Rows[0].Evidence.Collected = instant("2025-06-05T23:59:59+08:00") },
+	} {
+		s := sample()
+		change(&s)
+		if _, err := decode(t, s); !errors.Is(err, index.ErrInvalidSeries) {
+			t.Fatal("接受了业务日前已知的境内数据", err)
+		}
+	}
+	s := sample()
+	// 精确时刻在上海恰好是 6 日零时，目录允许提前发布。
+	s.Daily.Rows[0].Evidence = evidence("midnight", "2025-06-05T16:00:00Z")
+	s.Valuations[0].Rows[0].Evidence.Published = model.Publication{Day: first, Zone: "Asia/Shanghai"}
+	d := read(t, s)
+	req := index.Request{Key: s.Info.Key, Days: []model.Date{first}, AsOf: instant("2025-06-05T16:00:00Z").Time()}
+	if _, err := d.Daily(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	// 6 日东京零点在上海仍是 5 日，其他市场不能借用上海规则。
+	s.Info.Key.Market = "JP"
+	s.Info.Aliases = nil
+	s.Daily.Rows[0].Evidence = evidence("local", "2025-06-06T00:00:00+09:00")
+	read(t, s)
+}

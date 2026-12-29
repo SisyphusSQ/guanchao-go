@@ -6,6 +6,7 @@ import (
 	"io"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -36,8 +37,7 @@ func Read(source string, input io.Reader) (*Directory, error) {
 		return nil, model.ErrInvalidRequest
 	}
 	decoder := json.NewDecoder(input)
-	decoder.DisallowUnknownFields()
-	var items []Series
+	var items []fileSeries
 	if err := decoder.Decode(&items); err != nil {
 		return nil, model.NewError(model.ErrParse, err)
 	}
@@ -80,7 +80,7 @@ func (s Series) build() (entry, error) {
 		if !given(q.Statistics) {
 			return entry{}, ErrInvalidSeries
 		}
-		h, err := buildHistory(q.Window, q.Rows, i.Effective)
+		h, err := buildHistory(q.Window, q.Rows, i)
 		if err != nil {
 			return entry{}, err
 		}
@@ -90,7 +90,7 @@ func (s Series) build() (entry, error) {
 		if _, duplicate := e.values[v.Basis]; duplicate || !v.Basis.valid() {
 			return entry{}, ErrInvalidSeries
 		}
-		h, err := buildHistory(v.Window, v.Rows, i.Effective)
+		h, err := buildHistory(v.Window, v.Rows, i)
 		if err != nil {
 			return entry{}, err
 		}
@@ -104,15 +104,23 @@ type observation interface {
 	valid() bool
 }
 
-func buildHistory[T observation](w Window, rows []T, effective model.DateRange) (history[T], error) {
-	if w.Dates.Validate() != nil || !effective.Contains(w.Dates.Start) || !effective.Contains(w.Dates.End) ||
+func buildHistory[T observation](w Window, rows []T, i Info) (history[T], error) {
+	if w.Dates.Validate() != nil || !i.Effective.Contains(w.Dates.Start) || !i.Effective.Contains(w.Dates.End) ||
 		w.Snapshot && w.Dates.Start != w.Dates.End {
 		return history[T]{}, ErrInvalidSeries
+	}
+	var zone *time.Location
+	if i.Key.Market == model.MarketCN {
+		var err error
+		zone, err = time.LoadLocation("Asia/Shanghai")
+		if err != nil {
+			return history[T]{}, err
+		}
 	}
 	h := history[T]{window: w, rows: map[model.Date][]T{}}
 	for _, v := range rows {
 		day, evidence := v.stamp()
-		if day.Validate() != nil || !w.Dates.Contains(day) || !evidence.valid() || !v.valid() {
+		if day.Validate() != nil || !w.Dates.Contains(day) || !evidence.valid() || !v.valid() || !evidence.onOrAfter(day, zone) {
 			return history[T]{}, ErrInvalidSeries
 		}
 		// 同一版完全重复的输入不构成发布冲突，值不同的版本留到截止时刻判定。
@@ -148,4 +156,21 @@ func (b Bar) valid() bool {
 func (v Ratios) valid() bool {
 	y := v.DividendYield
 	return y == nil || y.Validate() == nil && (y.Unit == model.UnitPercent || y.Unit == model.UnitRatio || y.Unit == model.UnitBasisPoint)
+}
+
+// 只检查已实现的日线和估值，目录可以提前公告。不对其他市场套用境内时区。
+func (e Evidence) onOrAfter(day model.Date, zone *time.Location) bool {
+	if zone == nil {
+		return true
+	}
+	start, err := time.ParseInLocation(time.DateOnly, string(day), zone)
+	if err != nil || e.Collected.Time().Before(start) {
+		return false
+	}
+	if at := e.Published.At; at != nil {
+		return !at.Time().Before(start)
+	}
+	// 日期级披露以发布地为准。若在境内业务日开始时已确定可见，整段披露窗口都在此前。
+	alreadyVisible, err := e.Published.VisibleAt(start)
+	return !alreadyVisible && (err == nil || err == model.ErrTimeUncertain)
 }
