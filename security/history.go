@@ -131,8 +131,8 @@ func (h *History) add(t Timeline) error {
 		return model.NewError(model.ErrData, ErrHistoryConflict)
 	}
 	r := new(historyRows)
-	nonempty := func(name string) bool { return strings.TrimSpace(name) != "" }
-	if err := r.listings.add(t.Listings, func(v Listing) bool {
+	nonempty := func(name string, _ model.DateRange) bool { return strings.TrimSpace(name) != "" }
+	if err := r.listings.add(t.Listings, func(v Listing, _ model.DateRange) bool {
 		return v == BeforeListing || v == Listed || v == ListingSuspended || v == DelistingPeriod || v == TradingEnded || v == Delisted
 	}); err != nil {
 		return fmt.Errorf("listing: %w", err)
@@ -143,7 +143,7 @@ func (h *History) add(t Timeline) error {
 	if err := r.fullNames.add(t.FullNames, nonempty); err != nil {
 		return fmt.Errorf("full name: %w", err)
 	}
-	if err := r.risks.add(t.Risks, func(v Risk) bool {
+	if err := r.risks.add(t.Risks, func(v Risk, _ model.DateRange) bool {
 		return v == NoWarning || v == OtherWarning || v == DelistingWarning || v == BothWarnings
 	}); err != nil {
 		return fmt.Errorf("risk: %w", err)
@@ -155,10 +155,10 @@ func (h *History) add(t Timeline) error {
 // 一个维度内按事件键分组，保留不同事件的独立性。区间变动不影响修订链归属。
 type series[T comparable] [][]Period[T]
 
-func (s *series[T]) add(rows []Period[T], valid func(T) bool) error {
+func (s *series[T]) add(rows []Period[T], valid func(T, model.DateRange) bool) error {
 	index := make(map[string]int)
 	for i, p := range rows {
-		if strings.TrimSpace(p.Key) == "" || !valid(p.Value) || p.Dates.Validate() != nil || p.Planned != "" && p.Planned.Validate() != nil {
+		if strings.TrimSpace(p.Key) == "" || !valid(p.Value, p.Dates) || p.Dates.Validate() != nil || p.Planned != "" && p.Planned.Validate() != nil {
 			return fmt.Errorf("period %d: %w", i, model.ErrData)
 		}
 		n, ok := index[p.Key]
@@ -182,31 +182,12 @@ func (s series[T]) at(day model.Date, asOf time.Time) (*Period[T], error) {
 		if !slices.ContainsFunc(versions, func(p Period[T]) bool { return p.Dates.Contains(day) }) {
 			continue
 		}
-		times := make([]model.VersionTimes, len(versions))
-		for i, p := range versions {
-			times[i] = model.VersionTimes{Effective: p.Dates.Start, Published: p.Published, Revised: p.Revised}
-		}
-		n, err := model.LatestKnown(times, asOf)
-		if errors.Is(err, model.ErrVersionConflict) {
-			return nil, errors.Join(ErrHistoryConflict, err)
-		}
+		selected, err := latestPeriod(versions, asOf)
 		if err != nil {
 			return nil, err
 		}
-		if n < 0 {
+		if selected == nil {
 			continue
-		}
-		selected := versions[n]
-		for i, p := range versions {
-			if !reflect.DeepEqual(p.Published, selected.Published) {
-				visible, err := times[i].VisibleAt(asOf)
-				if err != nil {
-					return nil, err
-				}
-				if visible {
-					return nil, ErrHistoryConflict
-				}
-			}
 		}
 		// 修订可能移走原版的起止日，不能先丢弃不含该日的版本。
 		if !selected.Dates.Contains(day) {
@@ -215,11 +196,42 @@ func (s series[T]) at(day model.Date, asOf time.Time) (*Period[T], error) {
 		if hit != nil {
 			return nil, ErrHistoryConflict
 		}
-		p := selected.clone()
-		hit = &p
+		hit = selected
 	}
 	if hit == nil {
 		return nil, model.ErrNotCovered
 	}
 	return hit, nil
+}
+
+// latestPeriod 在一项事件的修订链中选版。不同首次公告不能靠重用键相互覆盖。
+func latestPeriod[T comparable](versions []Period[T], asOf time.Time) (*Period[T], error) {
+	times := make([]model.VersionTimes, len(versions))
+	for i, p := range versions {
+		times[i] = model.VersionTimes{Effective: p.Dates.Start, Published: p.Published, Revised: p.Revised}
+	}
+	n, err := model.LatestKnown(times, asOf)
+	if errors.Is(err, model.ErrVersionConflict) {
+		return nil, errors.Join(ErrHistoryConflict, err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if n < 0 {
+		return nil, nil
+	}
+	selected := versions[n]
+	for i, p := range versions {
+		if !reflect.DeepEqual(p.Published, selected.Published) {
+			visible, err := times[i].VisibleAt(asOf)
+			if err != nil {
+				return nil, err
+			}
+			if visible {
+				return nil, ErrHistoryConflict
+			}
+		}
+	}
+	p := selected.clone()
+	return &p, nil
 }
