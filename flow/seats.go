@@ -1,4 +1,4 @@
-// Package flow 查询公开披露的上榜事件和前列席位。只在有明确依据时合并同一事实。
+// Package flow 查询上榜席位、大宗交易、两融与股东披露。只在有明确依据时合并同一事实。
 package flow
 
 import (
