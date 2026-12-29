@@ -34,6 +34,15 @@ fmt.Println(basket.Day, basket.EstimatedCash, basket.Previous.Day, basket.Previo
 
 只核对下列业务字段及结构，不执行完整 XSD、固定宽度或产品交易规则校验。XML 只读 UTF-8、同一命名空间的平级标量字段和单张成分表。要求字段名大小写一致，拒绝重复字段、嵌套扩展和文档类型声明。XML 属性仅接受命名空间声明和 XML Schema 实例命名空间中的 `schemaLocation`、`noNamespaceSchemaLocation`，不会访问外部 schema。其他属性（如根上的版本声明、金额上的币种）返回 `Field=attribute`，定位到所属起始标签行及成分序号。上限为单文件 16 MiB，2.1 版单行使用 Go Scanner 默认上限（约 64 KiB），最多 999 条成分。XML 最多 9,999 条成分。定义文件、确认文件、IOPV、中国结算或其他交易所格式、网页展示表、压缩包和旧版深市市场码不在范围内。
 
+### 沪市 XML 字段何时出现
+
+[IS118 基金公司卷 2.4 第 2.3.2.4 节第（2）项，正文第 7 页](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=12)要求空字段省略标签。以可选的 `PreCashComponent` 为例，省略时 `Previous.Cash.Number` 为空，明示 `0.000` 时保留数值零及三位小数。自闭合、空文本或只有空白的标量标签均报错。
+
+- [第 2.3.4.4 节表 9，正文第 31 页](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=36)列出未启用的头部字段 `AllCashFlag`、`AllCashAmount`、`AllCashPremiumRate`、`AllCashDiscountRate`、`RTGSFlag` 和成分字段 `BuyorSelltoOpen`，填零也不能出现。
+- [第 2.3.3.2 节表 5，正文第 20–21 页](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=25)说明表 9 对应的成分字段条件。标志 `0`、`2` 省略 `CreationPremiumRate` 和 `RedemptionDiscountRate`。标志 `0` 或模式 `1` 下标志 `1` 且市场 `101` 的成分，省略 `SubstitutionCashAmount`。
+
+以上约束仅适用于 `pcf.SSEXML`。违反时 `errors.Is(err, model.ErrData)` 为真，`*pcf.Error` 给出字段、起始行和成分序号，头部的序号为 0。没有可用的部分篮子。
+
 ## 对照原字段
 
 `Header` 和每行 `Fields` 保留字段名、原文本和未知标量扩展。XML 文本已经过实体解码及换行规范化，文件核对仍需原件。2.1 版成分无列名，按顺序使用下表中的沪市 XML 成分别名，第九、十列用 `BuyorSelltoOpen`、`Reserved`，额外列从 `Extra11` 开始。即使尾列为空也要保留对应分隔符。

@@ -59,12 +59,12 @@ func (r row) component(f Format, mechanism string, n names) (Component, error) {
 		}
 	}
 	if f == SSEXML {
-		if rule != Refund && rule != Required && r.get("SubstitutionCashAmount") != "" {
+		if _, present := r.fields["SubstitutionCashAmount"]; present && rule != Refund && rule != Required {
 			return Component{}, r.invalid("SubstitutionCashAmount", "该规则不适用替代金额")
 		}
 		if rule == Forbidden || rule == Required {
 			for _, field := range []string{n.premium, n.discount} {
-				if r.get(field) != "" {
+				if _, present := r.fields[field]; present {
 					return Component{}, r.invalid(field, "该规则不适用溢折价比例")
 				}
 			}
