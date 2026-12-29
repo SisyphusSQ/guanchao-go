@@ -1,0 +1,53 @@
+# 内置来源的准入与暂停
+
+`admission` 负责联网或读文件之前的离线判断。清单版本 `2026-12-29.1` 对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
+
+## 当前范围
+
+[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 276 条，9 条有条件准入、151 条待核、116 条暂停。**所有内置联网路径均关闭。** 通过准入只说明所列用途可以进入下一步，实际解析、计算和真实验收进度见 [能力矩阵](../capabilities/matrix.md)。
+
+| 来源与场所 | 能力及粒度 | 准入条件 | 限制 |
+| --- | --- | --- | --- |
+| [s14 上交所](access.md#s14) · XSHG | `calendar.sessions` · day | File，PersonalCalendar | 本人依法手动取得的普通休市通知，非商业自用，无额外限制。不能推定已覆盖整月。 |
+| [s15 深交所](access.md#s15) · XSHE | `calendar.sessions` · day | File，PersonalCalendar | 同样条件下的普通交易日历或休市安排。不能自动下载、扩展到行情或分发原件。 |
+| [s19 统计局](access.md#s19) · CN | `macro.pmi` · month | File，PublishedStatistics | 按栏目规则取得本局发布文件，在本地分析并保留来源与指标解释。第三方序列和数据库调用单独审查。 |
+| [local](#local) · XSHG、XSHE、BJSE | `indicator.trend`、`indicator.cyq` · day | Compute，OwnInputs | 只使用自有且有权计算的股票日线输入。 |
+
+[Longbridge](access.md#longbridge) 为获权沪深 A 股未复权日线的开发候选。`stock.daily` 在线路径仍待核用户权益、量额单位和配对样本。持有令牌不改变该状态。[通达信盘后包](access.md#s23) 的 `file.tdx` 及相应日线文件路径待核外部读档权，自动取得路径暂停。[历史行情命令](access.md#s02) 保持暂停。其余限制按路径查 `Catalog.Entries()` 返回的 `Reason` 和 `Evidence`。未登记的组合一律拒绝。
+
+<a id="local"></a>
+### 本地计算依据
+
+[趋势指标与筹码估算](../capabilities/tasks.csv) 只涉及本地数值操作。用户自行提供并确认有权处理输入，计算不附带数据获取、保存或转发授权。北向历史记录涉及原始发布来源，仍需核对日期与使用依据，不能仅凭存放在本地就通过。
+
+## 调用约定
+
+`admission.Builtin()` 返回只读快照，零值 `Catalog` 全拒。按 `Path` 逐字段精确匹配。来源沿用审查锚点，能力沿用任务 ID，市场、交易场所与资产类别使用 [model](../../model/instrument.go)。场所级日历没有单一资产，宏观统计没有证券场所或资产，留空只匹配相同空值。粒度与方式分别指定，不能将月度换为日度或将文件换为直连。主用、备用、候选是清单角色，不触发自动选择。
+
+下例使用 `github.com/SisyphusSQ/guanchao-go/admission` 和 `github.com/SisyphusSQ/guanchao-go/model`。完整可执行示例见 [ExampleCatalog_Check](../../admission/admission_test.go)。
+
+```go
+policy := admission.Builtin()
+path := admission.Path{
+    Source: "s15", Market: model.MarketCN, Venue: model.VenueXSHE,
+    Capability: "calendar.sessions", Granularity: "day", Mode: admission.File,
+}
+// 仅在调用方确认文件来源和个人非商业用途后传入 PersonalCalendar。
+entry, err := policy.Check(path, admission.PersonalCalendar)
+if err != nil {
+    return err
+}
+// 此时仍须检查适配器是否支持具体文件格式和目标月份。
+fmt.Println(entry.Revision, entry.Evidence)
+```
+
+- `Use` 表达调用方已核对的用途。它不核验法律权属、账号权益或原始材料。不能直接把 `RequiredUse` 当成用户已确认的事实。
+- 以 `Check` 返回的 `err == nil` 判断通过。错误可以用 `errors.Is` 区分。未注册或范围不符返回 `ErrUnregistered`，待核或证据不足返回 `ErrPending`，暂停与撤销返回 `ErrSuspended` 和 `ErrRevoked`，未确认相应用途返回 `ErrConditions`。登记过的路径同时返回声明供定位原因。
+- 接入 Client 时，应从内置注册项和真实请求参数构造键，先核使用条件和适配器能力，再交给读取或传输层。每个新路径独立检查，拒权时不能改走备用源。用户自定义 Provider 的权限由调用者管理，须与内置注册项分开，不能靠同名注册、修改声明副本或自报支持提升内置权限。
+
+## 关闭与恢复
+
+1. 若现场需要暂停已准入路径，调用 `next, err := policy.Disable(path, "local-2", "文件条款变化待核")`。仅在成功时使用新快照。旧快照及已发出的请求不受影响。记录新版本、脱敏原因和原有依据。停用本地副本不会修改其他实例。
+2. 若依据到期、撤回或改变，维护者按 [复核规则](access.md#开关复核与公开材料) 在 [准入声明](../../admission/builtin.go) 与 [限制清单](../../admission/restrictions.go) 间调整对应路径。保留原结论和变更原因，逐路径填新版本、核对日期、证据及用途。将取消批准的路径设为 Revoked 或移除。移除后只能得到未登记错误。
+3. 恢复时先核对发布客户端和用户调用的独立依据，再核市场、文件版本或账号、使用范围和资料留存。获准后以新清单重新检查并沿用其他仍生效的本地暂停。更新 [来源表](access.md)、能力矩阵和本文，不提供任意开启内置访问的配置。
+4. 本地运行 `GOWORK=off CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none go test -v ./admission`。检查参考来源映射、证据定位、跨市场拒绝和合成请求计数。合成清单的暂停、移除、撤销与恢复仅验证这层逻辑。真实客户端、文件与联网验收由对应执行卡单独完成。

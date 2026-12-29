@@ -1,0 +1,67 @@
+package admission
+
+import "github.com/SisyphusSQ/guanchao-go/model"
+
+const (
+	initialRevision = "2026-12-29.1"
+	reviewedOn      = "2026-12-29"
+	accessPage      = "docs/sources/access.md#"
+)
+
+var builtin = Catalog{entries: buildEntries()}
+
+func buildEntries() map[Path]Declaration {
+	entries := make(map[Path]Declaration)
+	for _, d := range declarations() {
+		entries[d.Path] = d
+	}
+	return entries
+}
+
+// 仅在这里逐条纳入有依据的本地路径。交易日历是场所资料，没有资产类别。
+func declarations() []Declaration {
+	var entries []Declaration
+	add := func(d Declaration) {
+		if d.ReviewedOn == "" {
+			d.ReviewedOn = reviewedOn
+		}
+		if d.Revision == "" {
+			d.Revision = initialRevision
+		}
+		if d.Evidence == "" {
+			d.Evidence = accessPage + d.Source
+		}
+		entries = append(entries, d)
+	}
+	for _, c := range []struct {
+		source   string
+		venue    model.Venue
+		material string
+	}{
+		{"s14", model.VenueXSHG, "沪市原发普通休市通知"},
+		{"s15", model.VenueXSHE, "深市原发普通交易日历和休市安排"},
+	} {
+		path := Path{Source: c.source, Market: model.MarketCN, Venue: c.venue, Capability: "calendar.sessions", Granularity: "day", Mode: File}
+		add(Declaration{Path: path, Role: Primary, Status: Approved, RequiredUse: PersonalCalendar,
+			Conditions: "个人非商业自用，限合法手动取得、无额外限制的" + c.material})
+		path.Mode = Online
+		add(Declaration{Path: path, Role: Primary, Status: Pending, Reason: "未核得日历自动下载依据"})
+	}
+	add(Declaration{
+		Path: Path{Source: "s19", Market: model.MarketCN, Capability: "macro.pmi", Granularity: "month", Mode: File},
+		Role: Primary, Status: Approved, RequiredUse: PublishedStatistics,
+		Conditions: "仅限按栏目条件手动取得的国家统计局自行发布的 PMI 资料，本地分析并保留来源和指标解释",
+	})
+	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
+		for _, id := range []string{"indicator.trend", "indicator.cyq"} {
+			add(Declaration{
+				Path: Path{Source: "local", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: id, Granularity: "day", Mode: Compute},
+				Role: Primary, Status: Approved, RequiredUse: OwnInputs,
+				Conditions: "只对用户有权使用的日线输入做本地计算，不获取或分发原始数据",
+				Evidence:   "docs/sources/admission.md#local",
+			})
+		}
+	}
+	addRestrictions(add)
+	return entries
+}

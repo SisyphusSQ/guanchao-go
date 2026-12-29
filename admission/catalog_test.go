@@ -1,0 +1,162 @@
+package admission
+
+import (
+	"bytes"
+	"encoding/csv"
+	"errors"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+// 模拟 Client 先检查准入再进入只读传输。传输只计数，不访问网络。
+func TestBeforeRequest(t *testing.T) {
+	const entitled Use = "synthetic-entitlement"
+	p := Path{Source: "fixture", Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: Online}
+	other := p
+	other.Venue = model.VenueXSHE
+	active := Declaration{Path: p, Role: Primary, Status: Approved, RequiredUse: entitled,
+		Conditions: "合成账号仅限测试", Revision: "r1", Evidence: "合成审核记录", ReviewedOn: "2026-12-29"}
+	sibling := active
+	sibling.Path = other
+	policy := func(d Declaration) Catalog { return Catalog{entries: map[Path]Declaration{p: d, other: sibling}} }
+
+	requests := 0
+	read := func(c Catalog, path Path, use Use) error {
+		if _, err := c.Check(path, use); err != nil {
+			return err
+		}
+		requests++
+		return nil
+	}
+	initial := policy(active)
+	paused, err := initial.Disable(p, "r2", "暂停以复核")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, err := paused.Check(p, entitled); !errors.Is(err, ErrSuspended) || d.Revision != "r2" || d.Evidence != active.Evidence || d.Reason == "" {
+		t.Fatalf("暂停记录 %v %v", d, err)
+	}
+	revoked := active
+	revoked.Status, revoked.Reason = Revoked, "原授权撤销"
+	pending := active
+	pending.Status, pending.Reason = Pending, "等待新材料"
+	unproven := active
+	unproven.Evidence = ""
+	foreign := p
+	foreign.Market = "HK"
+	removed := Catalog{entries: map[Path]Declaration{other: sibling}}
+	for _, tc := range []struct {
+		catalog Catalog
+		path    Path
+		use     Use
+		want    error
+	}{
+		{paused, p, entitled, ErrSuspended},
+		{policy(revoked), p, entitled, ErrRevoked},
+		{policy(pending), p, entitled, ErrPending},
+		{policy(unproven), p, entitled, ErrPending},
+		{removed, p, entitled, ErrUnregistered},
+		{initial, foreign, entitled, ErrUnregistered},
+		{initial, p, "", ErrConditions},
+	} {
+		if err := read(tc.catalog, tc.path, tc.use); !errors.Is(err, tc.want) {
+			t.Errorf("预期 %v，得到 %v", tc.want, err)
+		}
+	}
+	if requests != 0 {
+		t.Fatalf("拒绝分支发出 %d 次请求", requests)
+	}
+
+	renewed := active
+	renewed.Revision, renewed.Evidence = "r3", "重审后的材料"
+	if err := read(initial, p, entitled); err != nil {
+		t.Fatal(err)
+	}
+	if err := read(paused, other, entitled); err != nil {
+		t.Fatal(err)
+	}
+	if err := read(policy(renewed), p, entitled); err != nil {
+		t.Fatal(err)
+	}
+	if requests != 3 {
+		t.Fatalf("通过分支合计 %d 次请求", requests)
+	}
+	t.Log("拒绝分支请求数 0，原快照、未停用路径和重审路径各 1")
+}
+
+// 对照原表检查登记范围，不从 CSV 推导准入结论。
+func TestDeclarations(t *testing.T) {
+	type route struct {
+		source, task string
+		role         Role
+	}
+	evidence := map[string][]byte{}
+	seen := map[Path]bool{}
+	registered := map[route]bool{}
+	counts := map[Status]int{}
+	for _, d := range declarations() {
+		if seen[d.Path] {
+			t.Errorf("重复声明 %v", d.Path)
+		}
+		seen[d.Path] = true
+		registered[route{d.Source, d.Capability, d.Role}] = true
+		counts[d.Status]++
+		if d.Source == "" || d.Market == "" || d.Capability == "" || d.Granularity == "" || d.Revision == "" || d.ReviewedOn == "" || d.Evidence == "" {
+			t.Errorf("缺少范围或审查记录 %v", d)
+		}
+		file, anchor, ok := strings.Cut(d.Evidence, "#")
+		if !ok || anchor != d.Source {
+			t.Errorf("来源与审查记录不符 %v", d)
+		}
+		if evidence[file] == nil {
+			page, err := os.ReadFile("../" + file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			evidence[file] = page
+		}
+		if !bytes.Contains(evidence[file], []byte(`id="`+anchor+`"`)) {
+			t.Errorf("失效的审查索引 %s", d.Evidence)
+		}
+		_, err := Builtin().Check(d.Path, d.RequiredUse)
+		if d.Status == Approved {
+			if err != nil || d.Mode == Online {
+				t.Errorf("不符合当前准入清单 %v %v", d, err)
+			}
+		} else if err == nil || d.Reason == "" {
+			t.Errorf("缺少拒绝依据 %v", d)
+		}
+	}
+	b, err := os.ReadFile("../docs/capabilities/references.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := csv.NewReader(bytes.NewReader(b)).ReadAll()
+	if err != nil || len(rows) < 2 {
+		t.Fatalf("参考矩阵读取失败 %v", err)
+	}
+	column := func(name string) int {
+		i := slices.Index(rows[0], name)
+		if i < 0 {
+			t.Fatalf("缺列 %s", name)
+		}
+		return i
+	}
+	src, task, role := column("sources"), column("task"), column("role")
+	for i, r := range rows[1:] {
+		want := Primary
+		if r[role] == "backup" {
+			want = Backup
+		}
+		for _, s := range strings.Split(r[src], "|") {
+			if !registered[route{s, r[task], want}] {
+				t.Errorf("references.csv:%d 未登记 %s %s %s", i+2, s, r[task], want)
+			}
+		}
+	}
+	t.Logf("逐项核对 %d 条参考记录，共 %d 条精确路径 %v", len(rows)-1, len(seen), counts)
+}
