@@ -54,5 +54,5 @@
 外部独立消费模块按以下单项事实手工构造两个局部索引，不保留原文。时区分别取伦敦与卢森堡作为回放假设。前晚、当日、次日可见数均为 0、0、1，始终报告部分覆盖。只核对日期、来源、栏目和入口，不证明具体发布时间、推送时延或批量索引许可。
 
 - 个股关联采用英国驻广州总领馆的 [2020-11-13 世界新闻入口](https://www.gov.uk/government/news/new-uk-ambassador-promotes-ambitious-climate-change-collaboration-in-guangdong)，按[比亚迪公开资料](https://www.bydglobal.com/cn/about)手工关联深市证券，名录为自编。仅使用政府发布元数据，排除第三方文字、图片和商标。Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
-- 财经快报采用 Eurostat [2025-07-01 Euro indicators 初值发布入口](https://ec.europa.eu/eurostat/en/web/products-euro-indicators/w/2-01072025-ap)及其[欧盟自有编辑内容的 CC BY 4.0 说明](https://ec.europa.eu/eurostat/help/copyright-notice)。仅手工映射索引字段，不转载指标数据或第三方内容。
+- 财经快报的来源为 Eurostat，[Euro area annual inflation up to 2.0%](https://ec.europa.eu/eurostat/en/web/products-euro-indicators/w/2-01072025-ap)，发布于 2025-07-01，访问于 2026-12-29。见[引用格式与欧盟自有编辑内容的 CC BY 4.0 说明](https://ec.europa.eu/eurostat/help/copyright-notice)。仅手工映射索引字段，不转载指标数据或第三方内容。
 - 节目仅对照 [NASA TV 官方直播说明](https://www.nasa.gov/blogs/spacestation/2023/02/23/nasa-tv-is-live-as-uncrewed-replacement-soyuz-prepares-to-launch/)中的频道与日期事实，未使用视频或文字稿，也未把该页作为中国节目输入。国内节目、国内新闻和快讯原渠道未获准实测。取得权限后可另用本地入口对照真实播出日、上线时间、补发版本与页尾。

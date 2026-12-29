@@ -1,6 +1,6 @@
 # 文件读取依赖与格式依据
 
-本页覆盖 [table](../table) 新增的模块、测试材料和格式依据，供[公开材料审查](public-materials.md)按发行候选复核。检查基于 [go.mod](../go.mod)、[go.sum](../go.sum) 及本机实际模块内容。Go 最低声明为 1.23.0，本次开发使用 Go 1.23.6、Darwin/arm64、`CGO_ENABLED=0`。
+本页覆盖 [table](../table)、[pcf](../pcf) 和 [fx](../fx) 所用模块、测试材料和格式依据，供[公开材料审查](public-materials.md)按发行候选复核。检查基于 [go.mod](../go.mod)、[go.sum](../go.sum) 及本机实际模块内容。Go 最低声明为 1.23.0，文件读取功能开发时使用 Go 1.23.6、Darwin/arm64、`CGO_ENABLED=0`。本次另按 Go 1.23.0 和 1.27.2 复核完整依赖清单。
 
 ## 模块及声明
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `github.com/richardlehane/mscfb` v1.0.10 | 直接依赖，只读 CFB 目录和工作簿流。模块声明 Go 1.18。 | [版本](https://github.com/richardlehane/mscfb/tree/v1.0.10) · [LICENSE.txt](https://github.com/richardlehane/mscfb/blob/v1.0.10/LICENSE.txt) · Apache-2.0，Richard Lehane，2013。 |
 | `github.com/richardlehane/msoleps` v1.0.3 | 由 mscfb 引入，实际编译只用 `types`。 | [版本](https://github.com/richardlehane/msoleps/tree/v1.0.3) · [LICENSE.txt](https://github.com/richardlehane/msoleps/blob/v1.0.3/LICENSE.txt) · Apache-2.0，Richard Lehane，2014、2015。 |
-| `golang.org/x/text` v0.28.0 | 直接依赖，通过 `encoding/simplifiedchinese` 读取 GBK 和 GB18030。模块声明 Go 1.23.0。 | [版本](https://github.com/golang/text/tree/v0.28.0) · [LICENSE](https://github.com/golang/text/blob/v0.28.0/LICENSE) · BSD-3-Clause，The Go Authors，2009。另有 [PATENTS](https://github.com/golang/text/blob/v0.28.0/PATENTS)。 |
+| `golang.org/x/text` v0.28.0 | 直接依赖，[表格](../table/csv.go)和[申赎清单](../pcf/text.go)用 `encoding/simplifiedchinese` 读取 GBK 和 GB18030。[汇率](../fx/book.go)用 `currency` 识别币种代码。模块声明 Go 1.23.0。 | [版本](https://github.com/golang/text/tree/v0.28.0) · [LICENSE](https://github.com/golang/text/blob/v0.28.0/LICENSE) · BSD-3-Clause，The Go Authors，2009。另有 [PATENTS](https://github.com/golang/text/blob/v0.28.0/PATENTS)。 |
 
 主模块完整依赖图还包括 `x/text` 的[模块声明](https://github.com/golang/text/blob/v0.28.0/go.mod)列出的 [x/tools v0.35.0](https://github.com/golang/tools/blob/v0.35.0/LICENSE)、[x/mod v0.26.0](https://github.com/golang/mod/blob/v0.26.0/LICENSE) 和 [x/sync v0.16.0](https://github.com/golang/sync/blob/v0.16.0/LICENSE)。三者都未进入本次文件读取编译清单。实查三者均有 `PATENTS`，且 `LICENSE` 与上述 `x/text` 的 BSD-3-Clause 文本逐字节相同。
 
@@ -17,6 +17,7 @@
 - 发布含第三方代码的源码、二进制或附件前，按实际组件复核。[Apache-2.0 第 4 条](https://www.apache.org/licenses/LICENSE-2.0)要求随附许可，保留适用的版权和归属信息。改动上游文件须标明改动，若后续版本另有通知则按该版本处理。仓库[根许可](../LICENSE)同为 Apache-2.0。
 - 若分发包含 `x/text` 的二进制，在配套文档或材料中附上该版本完整的版权、许可条件和免责声明。再分发其源码时保留这些声明，未经许可不以权利人或贡献者名义背书。对照上游的附加专利声明及工具链的[Go 许可](https://go.dev/LICENSE)。仅链接本文不能代替发行材料所需的许可文本。
 - `x/text` 自带的[生成表](https://github.com/golang/text/blob/v0.28.0/encoding/simplifiedchinese/tables.go)注明了 [WHATWG 编码索引](https://encoding.spec.whatwg.org/#indexes)出处。本仓库未单独下载或生成该映射表。未引入其他 XLS/XLSX SDK、商业组件、第三方测试语料或数据服务。
+- 该版本的[币种表](https://github.com/golang/text/blob/v0.28.0/currency/tables.go)和语言、数字格式表注明来自 [CLDR 32](https://cldr.unicode.org/downloads/cldr-32)。项目源码只导入 Go 包，未复制这些表。若将包含数据表的代码或编译产物另行分发，按实际纳入的文件复核[对应版 Unicode 声明](https://github.com/unicode-org/cldr/blob/release-32/unicode-license.txt)及[数据许可](https://www.unicode.org/license.txt)，保留适用的版权与许可通知，另行检查编码索引的条件。
 
 ## 格式依据和样本
 

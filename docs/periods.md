@@ -20,7 +20,7 @@
 | `QoQ` | 流量比较相邻两个单季，期末余额比较相邻两个季末。首季和上一财年末季可比较 |
 | `YTDYoY` | 本年累计流量和上财年相同进度的累计比较 |
 
-比较的定义可参阅国家统计局[同比与环比](https://www.stats.gov.cn/zs/tjws/tjbk/202301/t20230101_1912960.html)。滚动窗口采用连续四季，见[交易所公布的统计指标说明第 38 页](https://www.sse.com.cn/lawandrules/regulations/csrcannoun/c/10117495/files/18451ca208334c52838ae556b8ca9078.pdf#page=38)。此处给出按本 SDK 定义的未季调结果，不对应每家供应商的全部口径。
+比较定义的出处为国家统计局网站（[www.stats.gov.cn](https://www.stats.gov.cn/)）的[同比与环比](https://www.stats.gov.cn/zs/tjws/tjbk/202301/t20230101_1912960.html)。滚动窗口采用连续四季，见[交易所公布的统计指标说明第 38 页](https://www.sse.com.cn/lawandrules/regulations/csrcannoun/c/10117495/files/18451ca208334c52838ae556b8ca9078.pdf#page=38)。此处给出按本 SDK 定义的未季调结果，不对应每家供应商的全部口径。
 
 - 金额统一到报告币种主单位，精确加减。`Current` 和 `Base` 各自保留金额、期间、公式和原始 `Inputs`。按 `Sign` 对每项 `Item.Amount.Normalized.Number` 加减即可复算。`Filing` 保留所选版号、来源定位和公开时间。单季列与累计列共存时各按对应口径取用，不强制改写其中任何一个。
 - 差额 `Change = Current.Number - Base.Number`。基期为正时 `Rate = Change / Base.Number`，以小数比率输出，0.2 表示 20%。最后一步保留 8 位小数，恰好一半时取偶。基期为零报 `model.ErrDivisionByZero`，负基期报 `finance.ErrNegativeBase`，两者均保留差额且 `Rate == nil`。期初余额仅支持 `Reported`。余额不求和。
