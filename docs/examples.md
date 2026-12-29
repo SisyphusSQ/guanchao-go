@@ -8,6 +8,7 @@
 | [`go run ./examples/markets`](../examples/markets/main.go) | 内存 CSV 的 `001234` 有两个场所和币种。交易日来自资料，场所自然日另由时区换算。没有推断秒级报价权限或兑换汇率。 |
 | [`go run ./examples/directory`](../examples/directory/main.go) | 同码有多个候选，限定范围后按来源原码反查。 |
 | [`go run ./examples/history`](../examples/history/main.go) | 在已知交易日按历史信息查询上市阶段、名称与风险警示。 |
+| [`go run ./examples/actions`](../examples/actions/main.go) | [公司行为回放](actions.md)。核对按披露时点可见的方案、同日送股与派息，以及计划和已确认的到账日期。 |
 | [`go run ./examples/daily`](../examples/daily/main.go) | 两份日线逐日核对，保留重复项，检查分、元与手、股之间的换算依据。 |
 | [`go run ./examples/provider`](../examples/provider/main.go) | 注册一个自有端点，取得带来源和币种的收盘价。 |
 | [`go run ./examples/customdaily`](../examples/customdaily/) | 注册自定义日线，区分有效记录、缺值、完整空集、未支持和取消。 |
