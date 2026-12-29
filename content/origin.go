@@ -1,4 +1,4 @@
-// Package content 描述获准使用的内容身份、原始出处与公开时点，不读取链接。
+// Package content 描述内容身份、原始出处与公开时点。索引入口不触发请求，获权原件须按件显式读取。
 package content
 
 import (

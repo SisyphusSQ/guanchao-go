@@ -49,11 +49,16 @@ func (HTTPRequest) String() string { return "HTTPRequest" }
 // GoString 防止 %#v 展开请求。
 func (r HTTPRequest) GoString() string { return r.String() }
 
+// ErrHTTPResponseTooLarge 表示实际响应超过来源上限，同时匹配 model.ErrProtocol。
+var ErrHTTPResponseTooLarge = errors.New("HTTP response exceeds configured limit")
+
 // HTTPResponse 保存已关闭响应体后的状态码和有界原始字节。
 // 适配器可显式解析 4xx、5xx 的业务错误，不应记录或转交原文。
 type HTTPResponse struct {
-	StatusCode int    `json:"status_code"`
-	Body       []byte `json:"-"`
+	StatusCode int `json:"status_code"`
+	// ContentType 仅在响应有唯一 Content-Type 头时提供原值，禁止写入诊断。
+	ContentType string `json:"-"`
+	Body        []byte `json:"-"`
 }
 
 // String 仅显示响应状态码。
