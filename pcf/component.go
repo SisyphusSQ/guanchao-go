@@ -30,7 +30,7 @@ func (r row) component(f Format, mechanism string, n names) (Component, error) {
 		default:
 			return Component{}, r.invalid(n.market, "未知或缺少市场代码")
 		}
-		if f == SSEXML && mechanism == "1" && (c.MarketID == "9999" || c.MarketID == "105") {
+		if f.shanghaiXML() && mechanism == "1" && (c.MarketID == "9999" || c.MarketID == "105") {
 			return Component{}, r.invalid(n.market, "该市场与申赎模式不符")
 		}
 		c.Venue = venue(c.MarketID)
@@ -58,7 +58,7 @@ func (r row) component(f Format, mechanism string, n names) (Component, error) {
 			return Component{}, r.invalid(n.flag, "虚拟券须为必须现金替代")
 		}
 	}
-	if f == SSEXML {
+	if f.shanghaiXML() {
 		if _, present := r.fields["SubstitutionCashAmount"]; present && rule != Refund && rule != Required {
 			return Component{}, r.invalid("SubstitutionCashAmount", "该规则不适用替代金额")
 		}
@@ -132,18 +132,18 @@ func (r row) cash(field string, applicable, required bool) (model.Value, error) 
 func (r row) rule(f Format, mechanism string, c Component, n names) (Rule, error) {
 	switch c.Flag {
 	case "0":
-		if f == SSEXML && !(mechanism == "1" && c.MarketID == "101" || mechanism == "3" && c.MarketID == "105") {
+		if f.shanghaiXML() && !(mechanism == "1" && c.MarketID == "101" || mechanism == "3" && c.MarketID == "105") {
 			return "", r.invalid(n.flag, "禁止替代与市场或申赎模式不符")
 		}
 		return Forbidden, nil
 	case "1", "2":
-		if f == SSEXML && mechanism == "3" {
+		if f.shanghaiXML() && mechanism == "3" {
 			return "", r.invalid(n.flag, "银行间实物申赎不支持该替代标记")
 		}
 		if c.Flag == "2" {
 			return Required, nil
 		}
-		if f == SSEXML && (mechanism == "0" || c.MarketID != "101") {
+		if f.shanghaiXML() && (mechanism == "0" || c.MarketID != "101") {
 			return Refund, nil
 		}
 		return Allowed, nil

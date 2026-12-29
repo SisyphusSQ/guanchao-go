@@ -8,10 +8,13 @@ import (
 	"strings"
 )
 
-// 只接受公告/PCF 的单层标量字段和一张成分表，不解析外部实体、定义或确认文件。
+// 只接受指定格式的单层标量字段和一张成分表，不解析外部实体或确认文件。
 func (d *document) xml(ctx context.Context, raw []byte, q Query) error {
 	root, list := "SSEPortfolioCompositionFile", "ComponentList"
-	if q.Format == SZSE10 {
+	switch q.Format {
+	case SSEDefinitionXML:
+		root = "ETFDefinition"
+	case SZSE10:
 		root, list = q.SZRoot, "Components"
 	}
 	decoder := xml.NewDecoder(bytes.NewReader(bytes.TrimPrefix(raw, []byte("\uFEFF"))))
@@ -99,7 +102,13 @@ func (d *document) xml(ctx context.Context, raw []byte, q Query) error {
 }
 
 func (r row) scalar(decoder *xml.Decoder, start xml.StartElement, line int, format Format) error {
+	name := start.Name.Local
+	private := format == SSEDefinitionXML && r.index == 0 && (name == "InvestorAccountID" || name == "PBUID")
+	if format == SSEDefinitionXML && !private && !r.definitionField(name) {
+		return syntax(line, r.index, "field", "定义文件含未识别或层级不符的字段")
+	}
 	var value strings.Builder
+	var privateText bool
 	for {
 		token, err := decoder.Token()
 		if err != nil {
@@ -107,10 +116,24 @@ func (r row) scalar(decoder *xml.Decoder, start xml.StartElement, line int, form
 		}
 		switch t := token.(type) {
 		case xml.CharData:
-			value.Write(t)
+			if !private {
+				value.Write(t)
+			} else if len(bytes.TrimSpace(t)) > 0 {
+				privateText = true
+			}
 		case xml.EndElement:
-			name := start.Name.Local
-			if err := r.put(name, value.String(), line); err != nil || format != SSEXML {
+			if private {
+				// 仅记位置以检查重复，不复制账户或交易单元文本到业务字段。
+				if _, exists := r.lines[name]; exists {
+					return syntax(line, r.index, "field", "重复字段")
+				}
+				r.lines[name] = line
+				if !privateText {
+					return r.invalid(name, "空字段须省略 XML 标签")
+				}
+				return nil
+			}
+			if err := r.put(name, value.String(), line); err != nil || !format.shanghaiXML() {
 				return err
 			}
 			return r.checkSSEField(name)
@@ -121,7 +144,30 @@ func (r row) scalar(decoder *xml.Decoder, start xml.StartElement, line int, form
 	}
 }
 
-// IS118 §2.3.2.4（2）规定沪市 XML 空字段须省略标签。表 9 另列未启用字段，
+// IS118 表 5 定义文件只交付已识别的业务字段。未知扩展可能包含私有信息，
+// 拒绝整份输入，避免把新字段当作公开数据或静默丢弃。账户类限额不含账户身份。
+func (r row) definitionField(name string) bool {
+	if r.index == 0 {
+		switch name {
+		case "Version", "ISINCode", "FundInstrumentID", "FundName", "FundCompanyName", "UnderlyingIndex",
+			"UnderlyingIndexISINCode", "CreationRedemptionUnit", "TradingDay", "PreTradingDay", "NAVperCU",
+			"NAV", "PreCashComponent", "CashDividend", "EstimatedCashComponent", "MaxCashRatio",
+			"CreationLimit", "RedemptionLimit", "PublishIOPVFlag", "CreationRedemptionSwitch",
+			"CreationRedemptionMechanism", "RecordNumber", "NetCreationLimit", "NetRedemptionLimit",
+			"NetCreationLimitPerAcct", "NetRedemptionLimitPerAcct", "CreationLimitPerAcct", "RedemptionLimitPerAcct":
+			return true
+		}
+	} else {
+		switch name {
+		case "ISINCode", "InstrumentID", "InstrumentName", "Quantity", "SubstitutionFlag", "CreationPremiumRate",
+			"RedemptionDiscountRate", "SubstitutionCashAmount", "UnderlyingSecurityID":
+			return true
+		}
+	}
+	return false
+}
+
+// IS118 §2.3.2.4（2）规定沪市 XML 空字段须省略标签。表 5 和表 9 另列未启用字段，
 // 即使填了零也不能视作普通扩展。申赎模式和替代标志的条件约束在整行读完后判断。
 func (r row) checkSSEField(name string) error {
 	switch name {

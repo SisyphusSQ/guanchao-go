@@ -65,7 +65,7 @@ func (r row) value(field string, unit model.Unit, required bool) (model.Value, e
 func (d document) basket(ctx context.Context, q Query) (Basket, error) {
 	h, n := d.header, q.Format.fields()
 	b := Basket{ETF: q.ETF, Day: q.Day, Format: q.Format, Header: h.fields, XMLRoot: d.root}
-	if _, versioned := h.fields["Version"]; versioned && q.Format != SZSE10 {
+	if _, versioned := h.fields["Version"]; versioned && (q.Format == SSE21 || q.Format == SSEXML) {
 		return Basket{}, h.invalid("Version", "沪市公告规范未定义该版本字段")
 	}
 	if h.get(n.etf) != q.ETF.Code {
@@ -79,7 +79,14 @@ func (d document) basket(ctx context.Context, q Query) (Basket, error) {
 		if h.get("SecurityIDSource") != "102" {
 			return Basket{}, h.invalid("SecurityIDSource", "必须是深交所清单")
 		}
-	case SSEXML:
+	case SSEXML, SSEDefinitionXML:
+		if q.Format == SSEDefinitionXML {
+			// 表 5 的 Version 是同一交易日内递增的传递序号，不是接口规格版本。
+			raw := h.get("Version")
+			if seq, err := strconv.ParseUint(raw, 10, 32); err != nil || seq == 0 || len(raw) > 8 {
+				return Basket{}, h.invalid("Version", "定义文件的传递序号须为不超过 8 位的正整数")
+			}
+		}
 		b.Mechanism = h.get("CreationRedemptionMechanism")
 		switch b.Mechanism {
 		case "0", "1", "3":
@@ -119,11 +126,11 @@ func (d document) basket(ctx context.Context, q Query) (Basket, error) {
 	if err != nil {
 		return Basket{}, err
 	}
-	b.Previous.Cash, err = h.value(n.previous, model.UnitCurrency, q.Format != SSEXML)
+	b.Previous.Cash, err = h.value(n.previous, model.UnitCurrency, !q.Format.shanghaiXML())
 	if err != nil {
 		return Basket{}, err
 	}
-	b.Previous.NAVperCU, err = h.value("NAVperCU", model.UnitCurrency, q.Format != SSEXML)
+	b.Previous.NAVperCU, err = h.value("NAVperCU", model.UnitCurrency, !q.Format.shanghaiXML())
 	if err != nil {
 		return Basket{}, err
 	}
