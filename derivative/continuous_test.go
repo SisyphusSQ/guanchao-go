@@ -239,3 +239,82 @@ func TestContinuousGapAndCancellation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// 周五夜盘已选定周一的合约。周一日间公布的新场次只参与收盘确认。
+func TestContinuousPriceRevision(t *testing.T) {
+	for _, tc := range []struct {
+		name, end, published, cutoff string
+		status                       calendar.Status
+		want                         error
+	}{
+		{"延后收市仍在交易", "17:00", "16:00", "16:20", calendar.Open, derivative.ErrCloseMissing},
+		{"收市后仍拒绝早发日表", "17:00", "16:00", "18:00", calendar.Open, model.ErrInvalidTime},
+		{"提前收市时发布", "14:00", "14:00", "14:20", calendar.Open, nil},
+		{"场次待定", "", "16:00", "16:20", calendar.Open, calendar.ErrSessions},
+		{"改为临时休市", "", "16:00", "16:20", calendar.TemporaryClosure, calendar.ErrOutsideSession},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data, files, q := replayFixture(t)
+			s := &data.Schedules[0]
+			change := s.Days[2]
+			at := instant(t, "2024-06-17T10:30:00+08:00")
+			change.Revised, change.Version = &model.Publication{At: &at}, "revised"
+			change.Status, change.Reason = tc.status, "合成场次修订"
+			if tc.end == "" {
+				change.Sessions = nil
+			} else {
+				change.Sessions = append([]calendar.Session(nil), change.Sessions...)
+				change.Sessions[0].Period.End = instant(t, "2024-06-17T"+tc.end+":00+08:00").Time()
+			}
+			s.Days = append(s.Days, change)
+			published := instant(t, "2024-06-17T"+tc.published+":00+08:00")
+			files[2].Published = model.Publication{At: &published}
+			q.Dates.End, q.AsOf = "2024-06-17", instant(t, "2024-06-17T"+tc.cutoff+":00+08:00").Time()
+			got, err := book(t, data, files...).Continuous(context.Background(), q)
+			if !errors.Is(err, tc.want) || len(got.Records) != 2 {
+				t.Fatal(got, err)
+			}
+			d := got.Records[1].Value
+			if d.CalendarVersion != "regular" || d.Spec.ID.Code != "T2407" || d.Roll == nil ||
+				d.Roll.Gap.String() != "10" || d.Offset.String() != "-10" {
+				t.Fatal("收市安排改变了已生效的换月", d)
+			}
+			if tc.want == nil {
+				if d.Daily == nil || d.Daily.Close.String() != "116" || d.AdjustedClose.String() != "106" {
+					t.Fatal("提前收市的有效价格应参与调整", d)
+				}
+			} else if !errors.Is(err, derivative.ErrCloseMissing) || d.Daily != nil || d.AdjustedClose != nil ||
+				len(got.Failures) != 1 || got.Failures[0].Coverage.Dates.Start != d.Date {
+				t.Fatal("未确认的收盘只应留下当日价格缺口", got, err)
+			}
+		})
+	}
+}
+
+func TestContinuousPriceAtNextOpening(t *testing.T) {
+	data, files, q := replayFixture(t)
+	s := &data.Schedules[0]
+	early, late := s.Days[1], s.Days[1]
+	noon := instant(t, "2024-06-14T12:00:00+08:00")
+	early.Version, early.Revised = "short", &model.Publication{At: &noon}
+	early.Sessions = []calendar.Session{{Kind: calendar.Continuous, Period: span(t, "2024-06-14T09:00:00", "2024-06-14T14:00:00")}}
+	at := instant(t, "2024-06-14T14:05:00+08:00")
+	files[1].Published = model.Publication{At: &at}
+
+	// 周五晚竞价开始时又修订日历和日表。两份新材料均晚于取价、选月和换月的截止时刻。
+	opening := instant(t, "2024-06-14T20:55:00+08:00")
+	late.Version, late.Revised = "late", &model.Publication{At: &opening}
+	s.Days = append(s.Days, early, late)
+	revision := replayFile(t, "2024-06-14", "2024-06-14T20:55:00", "2406,,,,,98,100,9999,,9999,\n2407,,,,,114,112,1,,1,\n2409,,,,,124,122,2,,2,")
+	revision.Version = "late"
+	got, err := book(t, data, append(files, revision)...).Continuous(context.Background(), q)
+	if err != nil || len(got.Records) != 4 {
+		t.Fatal(got, err)
+	}
+	friday, monday := got.Records[0].Value, got.Records[1].Value
+	if !friday.PriceAsOf.Equal(instant(t, "2024-06-14T20:54:59.999999999+08:00").Time()) ||
+		friday.Daily.Close.String() != "100" || monday.Spec.ID.Code != "T2407" || monday.Roll == nil ||
+		monday.Roll.OldClose.String() != "100" || monday.Roll.NewClose.String() != "110" || monday.AdjustedClose.String() != "106" {
+		t.Fatal(friday, monday)
+	}
+}
