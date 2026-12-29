@@ -84,14 +84,16 @@ func LimitDailyPage(page guanchao.Page[DailyInput], maxRows int, confirmedEnd bo
 		return guanchao.Page[DailyInput]{}, model.ErrInvalidRequest
 	}
 	r := &page.Result
-	if len(r.Records) > maxRows || page.Next != "" && confirmedEnd {
+	// 页码来源在客户端接收返回值后才生成 Next，适配器此处已能确认 More。
+	hasNext := page.Next != "" || page.Info.More
+	if len(r.Records) > maxRows || hasNext && confirmedEnd {
 		return guanchao.Page[DailyInput]{}, model.ErrProtocol
 	}
 	r.Records = slices.Clone(r.Records)
 	for i := range r.Records {
 		r.Records[i].Value.pageLimit = maxRows
 	}
-	if r.Completeness == model.Complete && len(r.Failures) == 0 && len(r.Records) == maxRows && page.Next == "" && !confirmedEnd {
+	if r.Completeness == model.Complete && len(r.Failures) == 0 && len(r.Records) == maxRows && !hasNext && !confirmedEnd {
 		r.Completeness = model.Partial
 		r.Failures = []model.Failure{{Object: "source_limit", Coverage: r.Meta.Coverage, Err: model.NewError(model.ErrNotCovered, ErrSourceLimit)}}
 	}
