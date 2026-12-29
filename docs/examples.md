@@ -36,6 +36,18 @@
 | [`go run ./examples/adjust`](../examples/adjust/main.go) | [复权](adjustments.md)保留原价 100 与 60。前复权首日为 57.4286，后复权次日为 104.4776。 |
 | [`go run ./examples/valuation`](../examples/valuation/main.go) | [市值与估值](valuation.md)按原始收盘价复算总市值 120 万元、流通市值 72 万元、市盈率 12 倍等七项。另见[历史时点回放](historical-replay.md)。 |
 | [`go run ./examples/index`](../examples/index/main.go) | [指数目录、日线和估值](index-series.md)区分全收益指数、缺日线、估值快照不覆盖与缺市净率。 |
+| [`go run ./examples/indexmembers`](../examples/indexmembers/main.go) | [指数调样与权重](index-members.md)对照公告日、调样生效日与独立权重日。 |
+| [`go run ./examples/ownership`](../examples/ownership/main.go) | [回购、股东变动与质押](ownership.md)核对方案进度和合同余额。 |
+| [`go run ./examples/sectors`](../examples/sectors/main.go) | [行业、概念与地域](sectors.md)按分类版本和有效时间查成员。 |
+| [`go run ./examples/seats`](../examples/seats/main.go) | [龙虎榜](flow-seats.md)按上榜事件与席位核对多原因披露。 |
+| [`go run ./examples/macro`](../examples/macro/main.go) | [宏观序列](macro.md)按截止时点查初值、修订及缺期。 |
+| [`go run ./examples/fundnav`](../examples/fundnav/main.go) | [份额净值和排行](fund-nav.md)比较含分红收益、并列名次及申赎限制。 |
+| [`go run ./examples/contracts`](../examples/contracts/main.go) | [合约与夜盘](contracts.md)定位周末跨午夜的场次和适用规则。 |
+| [`go run ./examples/blocks`](../examples/blocks/main.go) | [大宗交易](flow-blocks.md)保留同价的多笔成交并核对折溢价。 |
+| [`go run ./examples/credit`](../examples/credit/main.go) | [社融与货币供应](credit.md)查两次发布，拒绝对不完整分项求和。 |
+| [`go run ./examples/etf`](../examples/etf/main.go) | [ETF 行情与折溢价](etf.md)区分盘中参考值与已公布的正式净值。 |
+| [`go run ./examples/margin`](../examples/margin/main.go) | [融资融券](flow-margin.md)按场所和统计口径核对明细与汇总。 |
+| [`go run ./examples/events`](../examples/events/main.go) | [经济日历](macro-calendar.md)按时区重放延期和实际公布。 |
 
 ## 文件和正式来源的准备条件
 
