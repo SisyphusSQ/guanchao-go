@@ -138,6 +138,9 @@ func (target *httpTarget) roundTrip(req *http.Request) (HTTPResponse, HTTPStage,
 		return out, HTTPStatus, model.ErrProtocol
 	}
 	out.StatusCode = resp.StatusCode
+	if values := resp.Header.Values("Content-Type"); len(values) == 1 {
+		out.ContentType = values[0]
+	}
 	if temporaryStatus(resp.StatusCode) {
 		target.observeLimit(resp.Header)
 	}
@@ -146,13 +149,17 @@ func (target *httpTarget) roundTrip(req *http.Request) (HTTPResponse, HTTPStage,
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, target.MaxResponseBytes+1))
 	if int64(len(body)) > target.MaxResponseBytes {
-		return out, HTTPStatus, model.ErrProtocol
+		return out, HTTPStatus, ErrHTTPResponseTooLarge
 	}
 	if err := ctx.Err(); err != nil {
 		return out, HTTPRead, err
 	}
 	if err != nil {
 		return out, HTTPRead, err
+	}
+	// 标准传输会识别短读，注入的单跳传输也必须交齐其声明的长度。
+	if resp.ContentLength > 0 && int64(len(body)) != resp.ContentLength {
+		return out, HTTPRead, io.ErrUnexpectedEOF
 	}
 	out.Body = body
 	if resp.StatusCode >= 400 {
@@ -161,7 +168,7 @@ func (target *httpTarget) roundTrip(req *http.Request) (HTTPResponse, HTTPStage,
 	return out, HTTPComplete, nil
 }
 
-// classifyHTTP 仅让标准上下文原因越过传输边界。即使显式 errors.As 也不能取回原始 URL、
+// classifyHTTP 仅让标准上下文原因和 SDK 超限标记越过传输边界。即使显式 errors.As 也不能取回原始 URL、
 // 认证回调错误或夹有响应内容的读取错误。HTTP 拒权和限流优先于错误体的解析问题。
 func classifyHTTP(ctx context.Context, stage HTTPStage, status int, err error) (model.ErrorKind, error) {
 	switch ctx.Err() {
@@ -188,6 +195,9 @@ func classifyHTTP(ctx context.Context, stage HTTPStage, status int, err error) (
 	case stage == HTTPMissingCredentials || stage == HTTPCredentials:
 		return model.ErrUnauthorized, nil
 	case stage == HTTPStatus:
+		if err == ErrHTTPResponseTooLarge {
+			return model.ErrProtocol, ErrHTTPResponseTooLarge
+		}
 		return model.ErrProtocol, nil
 	}
 	var timeout net.Error

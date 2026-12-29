@@ -48,6 +48,7 @@ response, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{
 1. 先验证来源和目标，再按需认证。只有 `RequireAuth` 为真才调用 `Credentials`。签名器接收请求副本，可读取方法、完整地址和正文字节。只返回本次必需的单值 `Authorization` 或 `X-*` 认证头。`Host`、`X-Forwarded-*`、`Cookie`、代理认证、正文控制头和含换行的值会被拒绝。SDK 不缓存认证结果，不代为登录或刷新令牌。应用负责密钥保管、有效期、轮换与撤销，回调须能并发执行。
 2. 请求权限限当前来源的本次取页，嵌套分派不会继承，取页退出即撤销。不要将上下文交给取页结束后才运行的任务。无传输配置、离线路径和脱离分派的 `DoHTTP` 返回 `ErrUnsupported`。`Repeatable` 只在来源明确允许安全重复读取时设置。默认只发送一次，[显式策略](#超时限速与重试)可允许有限重试。
 3. 响应体在返回前关闭。`MaxResponseBytes` 默认每次 8 MiB，可按来源配置正数上限。读取中断或超限不会返回截断载荷。收到完整的 4xx 或 5xx 时，适配器可在本地读取 `response.Body` 核对业务错误。始终先检查 `err`，不可用业务内容把拒权或限流解释为成功。2xx 仍须验证业务状态、字段和覆盖。
+4. 响应有唯一的 `Content-Type` 时，`HTTPResponse.ContentType` 提供原值，禁止写入日志。单跳传输声明正数长度时须交齐字节，否则视为读取中断。成功状态的响应超过上限时，同时匹配 `model.ErrProtocol` 和 `guanchao.ErrHTTPResponseTooLarge`。见[原件访问矩阵](content.md)。
 
 ## 超时、限速与重试
 
