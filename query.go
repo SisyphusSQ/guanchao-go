@@ -34,7 +34,7 @@ func QueryPage[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], sel
 	if err != nil {
 		return Page[T]{}, err
 	}
-	return fetch(ctx, p, selection, scope, q, cursor)
+	return fetch(ctx, c, p, selection, scope, q, cursor)
 }
 
 // Query 从第一页开始读取直到 Next 为空。续取中断时保留已经取得的记录并返回 ErrPartial。
@@ -47,7 +47,7 @@ func Query[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selecti
 	if err != nil {
 		return model.Result[T]{}, err
 	}
-	page, err := fetch(ctx, p, selection, scope, q, "")
+	page, err := fetch(ctx, c, p, selection, scope, q, "")
 	if err != nil || page.Next == "" {
 		return page.Result, err
 	}
@@ -58,7 +58,7 @@ func Query[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selecti
 	for page.Next != "" {
 		cursor := page.Next
 		seen[cursor] = true
-		page, err = fetch(ctx, p, selection, scope, q, cursor)
+		page, err = fetch(ctx, c, p, selection, scope, q, cursor)
 		if page.Result.Completeness == "" || page.Result.Completeness == model.NotCovered {
 			return interrupted(out, scope, err)
 		}
@@ -90,10 +90,12 @@ func interrupted[T any](out model.Result[T], scope Scope, cause error) (model.Re
 	return out, out.Err()
 }
 
-func fetch[Q, T any](ctx context.Context, p Provider[Q, T], selection Selection, scope Scope, q Q, cursor string) (Page[T], error) {
+func fetch[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection Selection, scope Scope, q Q, cursor string) (Page[T], error) {
 	if err := ctx.Err(); err != nil {
 		return Page[T]{}, queryError(err)
 	}
+	ctx, release := c.httpContext(ctx, selection)
+	defer release()
 	page, err := p.FetchPage(ctx, q, cursor)
 	r := page.Result
 	if err != nil && r.Completeness == "" {
