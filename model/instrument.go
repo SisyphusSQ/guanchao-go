@@ -37,6 +37,10 @@ const (
 	AssetStock AssetClass = "stock"
 	// AssetIndex 表示指数。
 	AssetIndex AssetClass = "index"
+	// AssetFund 表示基金目录及非 ETF 基金交易工具。
+	AssetFund AssetClass = "fund"
+	// AssetETF 表示已核实交易场所的 ETF 交易工具。
+	AssetETF AssetClass = "etf"
 )
 
 // InstrumentID 是可比较的证券标识。四个字段共同构成键，名称和供应商别名不参与比较。
