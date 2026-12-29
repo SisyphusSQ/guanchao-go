@@ -52,12 +52,14 @@ func (b *Book) Register(c *guanchao.Client) error {
 	return guanchao.Register(c, termsEndpoint, b.source, model.MethodCustom, scopes, provider[Query, Snapshot](b.Lookup))
 }
 
-var conversionEndpoint = guanchao.NewEndpoint[ConversionQuery, Conversion]("convertible.terms", func(q ConversionQuery) (guanchao.Scope, error) {
+func conversionScope(q ConversionQuery) (guanchao.Scope, error) {
 	if !q.valid() {
 		return guanchao.Scope{}, model.ErrInvalidRequest
 	}
 	return termsScope(q.ID.Market, q.ID.Venue, &model.DateRange{Start: q.Date, End: q.Date}), nil
-})
+}
+
+var conversionEndpoint = guanchao.NewEndpoint[ConversionQuery, Conversion]("convertible.terms", conversionScope)
 
 // ConversionEndpoint 返回单只转债的历史资料与公告日历端点。
 func ConversionEndpoint() *guanchao.Endpoint[ConversionQuery, Conversion] {
@@ -78,4 +80,43 @@ func (c *Convertibles) Register(client *guanchao.Client) error {
 		}
 	}
 	return guanchao.Register(client, conversionEndpoint, c.book.source, model.MethodCustom, scopes, provider[ConversionQuery, Conversion](c.Lookup))
+}
+
+var quoteEndpoint = guanchao.NewEndpoint[ConversionQuery, ConvertibleQuote]("convertible.quote", conversionScope)
+var premiumEndpoint = guanchao.NewEndpoint[ConversionQuery, Premium]("convertible.premium", conversionScope)
+
+// ConvertibleQuoteEndpoint 查询自有转债当日收盘记录。
+func ConvertibleQuoteEndpoint() *guanchao.Endpoint[ConversionQuery, ConvertibleQuote] {
+	e := *quoteEndpoint
+	return &e
+}
+
+// PremiumEndpoint 复算同日理论转股价值与转股溢价率。
+func PremiumEndpoint() *guanchao.Endpoint[ConversionQuery, Premium] { e := *premiumEndpoint; return &e }
+
+func (m *ConvertibleMarket) scopes() []guanchao.Scope {
+	var scopes []guanchao.Scope
+	for k := range m.bonds {
+		s := termsScope(k.Subject.ID.Market, k.Subject.ID.Venue, nil)
+		if !slices.Contains(scopes, s) {
+			scopes = append(scopes, s)
+		}
+	}
+	return scopes
+}
+
+// RegisterQuotes 注册转债原始行情，来源方式为 MethodCustom。
+func (m *ConvertibleMarket) RegisterQuotes(client *guanchao.Client) error {
+	if m == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.Register(client, quoteEndpoint, m.source, model.MethodCustom, m.scopes(), provider[ConversionQuery, ConvertibleQuote](m.Quote))
+}
+
+// RegisterPremium 注册本地转股计算，来源方式为 MethodCompute。
+func (m *ConvertibleMarket) RegisterPremium(client *guanchao.Client) error {
+	if m == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.Register(client, premiumEndpoint, m.source, model.MethodCompute, m.scopes(), provider[ConversionQuery, Premium](m.Premium))
 }

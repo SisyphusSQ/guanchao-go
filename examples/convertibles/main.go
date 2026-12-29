@@ -10,6 +10,7 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/bond"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/stock"
 )
 
 func publication(d model.Date) model.Publication {
@@ -58,5 +59,35 @@ func main() {
 		}
 		v := r.Records[0].Value
 		fmt.Println(d, v.Stock.Instrument.Code, "已知公告", len(v.Announcements), "生效价格", v.Price, v.PriceVersion)
+	}
+	showPremium(book, key)
+}
+
+func showPremium(book *bond.Convertibles, key bond.Key) {
+	// 同一组原始价格，调价生效后每张的理论价值改变。
+	var quotes []bond.ConvertibleQuote
+	var shares []bond.ShareQuote
+	for _, day := range []model.Date{"2024-06-05", "2024-06-06"} {
+		makeClose := func(value int64) bond.Closing {
+			n := model.DecimalFromInt(value)
+			return bond.Closing{Date: day, Zone: "Asia/Shanghai", State: bond.ReportedClose, Version: "final", Published: publication(day), Reference: "own-sample",
+				Price: &model.Value{Number: &n, Unit: model.UnitCurrency, Currency: "CNY"}}
+		}
+		quotes = append(quotes, bond.ConvertibleQuote{Key: key, Closing: makeClose(55), Kind: bond.Dirty, Face: model.DecimalFromInt(50)})
+		shares = append(shares, bond.ShareQuote{ID: model.InstrumentID{Market: "CN", Venue: model.VenueXSHE, Asset: model.AssetStock, Code: "SAMPLE"},
+			Closing: makeClose(12), Basis: stock.Unadjusted})
+	}
+	market, err := bond.NewConvertibleMarket("own-close", book, quotes, shares)
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, quote := range quotes {
+		q := bond.ConversionQuery{Key: key, Date: quote.Date, AsOf: time.Date(2024, 6, 7, 8, 0, 0, 0, time.UTC)}
+		r, err := market.Premium(context.Background(), q)
+		if err != nil {
+			log.Fatal(err)
+		}
+		v := r.Records[0].Value
+		fmt.Println(q.Date, "每张全价", v.BondPerFace, "转股价值", v.Value, "溢价率（小数）", v.Ratio, "合同状态", v.Terms.State)
 	}
 }
