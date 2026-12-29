@@ -34,9 +34,9 @@ func (p eventProvider) FetchPage(ctx context.Context, q dailyRequest, cursor str
 var events = guanchao.NewEndpoint[dailyRequest, event]("fixture.events", dailyScope)
 var eventSource = guanchao.Selection{Source: "events", Method: model.MethodCustom}
 
-func eventClient(t *testing.T, p eventProvider) *guanchao.Client {
+func eventClient(t testing.TB, p eventProvider, opts ...guanchao.Option) *guanchao.Client {
 	t.Helper()
-	c := guanchao.NewClient()
+	c := guanchao.NewClient(opts...)
 	scope, err := dailyScope(sampleRequest())
 	if err != nil {
 		t.Fatal(err)
@@ -449,5 +449,87 @@ func TestQueryHandlesNumberingAndDeclaredShortfall(t *testing.T) {
 	result, err := guanchao.Query(context.Background(), c, events, eventSource, sampleRequest())
 	if !errors.Is(err, guanchao.ErrTruncated) || !errors.Is(err, model.ErrPartial) || len(result.Records) != 2 {
 		t.Fatal("raw query accepted a missing final page")
+	}
+}
+
+func TestPageLimitAndResume(t *testing.T) {
+	ctx, q := context.Background(), sampleRequest()
+	calls := 0
+	c := eventClient(t, func(_ context.Context, q dailyRequest, cursor string) (eventPage, error) {
+		calls++
+		return fixturePage(q, cursor)
+	}, guanchao.WithPageLimit(2))
+	raw, err := guanchao.Query(ctx, c, events, eventSource, q)
+	if calls != 2 || !errors.Is(err, guanchao.ErrPageLimit) || !errors.Is(err, model.ErrPartial) ||
+		raw.Validate() != nil || len(raw.Records) != 3 || len(raw.Failures) != 1 || *raw.Failures[0].Coverage.Dates != q.Dates {
+		t.Fatal("未按取页预算保留原始页或待查范围", calls, err)
+	}
+	plan := eventPlan{Key: eventKey}
+	items, err := guanchao.QueryBatch(ctx, c, events, eventSource, []dailyRequest{q, q}, plan)
+	if calls != 6 || !errors.Is(err, guanchao.ErrPageLimit) || len(items) != 2 {
+		t.Fatal(calls, err)
+	}
+	for _, item := range items {
+		p := item.Checkpoint.Progress()
+		if !errors.Is(item.Err, model.ErrNotCovered) || !errors.Is(item.Err, model.ErrPartial) || item.Result.Validate() != nil ||
+			p.Pages != 2 || p.Done || p.Records != 2 || p.Remaining == nil || *p.Remaining.Dates != q.Dates {
+			t.Fatal("批量预算或确认边界有误", p, item.Err)
+		}
+	}
+	count := len(items[0].Result.Records)
+	state, err := guanchao.Stream(ctx, c, events, eventSource, q, plan, items[0].Checkpoint, func(page model.Result[event], _ guanchao.Checkpoint) error {
+		count += len(page.Records)
+		return nil
+	})
+	p := state.Checkpoint.Progress()
+	if err != nil || !p.Done || p.Pages != 4 || p.Records != 4 || calls != 8 || count != 4 {
+		t.Fatal(p, calls, count, err)
+	}
+	t.Logf("原始查询 2 页，批次两项各 2 页，首项续取后确认 %d 页 %d 条，合计 %d 次取页", p.Pages, p.Records, calls)
+}
+
+func TestPageLimitBoundsEmptyPages(t *testing.T) {
+	q := sampleRequest()
+	calls := 0
+	c := eventClient(t, func(_ context.Context, q dailyRequest, _ string) (eventPage, error) {
+		calls++
+		if calls > 32 {
+			t.Fatal("空页持续换游标仍在获取")
+		}
+		page := eventResult(q)
+		page.Next = fmt.Sprint(calls)
+		return page, nil
+	}, guanchao.WithPageLimit(32))
+	state, err := guanchao.Stream(context.Background(), c, events, eventSource, q, eventPlan{Key: eventKey}, guanchao.Checkpoint{},
+		func(model.Result[event], guanchao.Checkpoint) error { return nil })
+	p := state.Checkpoint.Progress()
+	if !errors.Is(err, guanchao.ErrPageLimit) || calls != 32 || p.Done || p.Pages != 32 || p.Records != 0 || p.Remaining == nil {
+		t.Fatal(p, calls, err)
+	}
+	data, err := state.Checkpoint.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("空页轮换游标，确认 %d 页 %d 条，续点 %d 字节，剩余 %s 至 %s", p.Pages, p.Records, len(data), p.Remaining.Dates.Start, p.Remaining.Dates.End)
+}
+
+func TestPageLimitSpansWindows(t *testing.T) {
+	ctx, q := context.Background(), sampleRequest()
+	calls := 0
+	c := eventClient(t, func(_ context.Context, q dailyRequest, _ string) (eventPage, error) {
+		calls++
+		return eventResult(q, event{Day: q.Dates.Start, ID: "asset"}), nil
+	}, guanchao.WithPageLimit(2))
+	plan := eventPlan{Key: eventKey, Days: 1, Window: func(q dailyRequest, d model.DateRange) dailyRequest { q.Dates = d; return q }}
+	consume := func(model.Result[event], guanchao.Checkpoint) error { return nil }
+	s, err := guanchao.Stream(ctx, c, events, eventSource, q, plan, guanchao.Checkpoint{}, consume)
+	p := s.Checkpoint.Progress()
+	if !errors.Is(err, guanchao.ErrPageLimit) || calls != 2 || p.Confirmed == nil || p.Confirmed.Dates.End != "2024-04-02" ||
+		p.Remaining == nil || p.Remaining.Dates.Start != q.Dates.End {
+		t.Fatal(p, calls, err)
+	}
+	s, err = guanchao.Stream(ctx, c, events, eventSource, q, plan, s.Checkpoint, consume)
+	if err != nil || !s.Checkpoint.Progress().Done || calls != 3 {
+		t.Fatal(s.Checkpoint, calls, err)
 	}
 }

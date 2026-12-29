@@ -13,6 +13,8 @@ var (
 	ErrCursor = errors.New("invalid pagination cursor")
 	// ErrRepeatedPage 表示同一查询的非空页在不同位置重复出现。
 	ErrRepeatedPage = errors.New("source repeated a page")
+	// ErrPageLimit 表示还有待确认范围，但本次调用的页数预算已用完。
+	ErrPageLimit = errors.New("pagination limit reached")
 	// ErrTruncated 表示来源未证明已覆盖整个请求。
 	ErrTruncated = errors.New("incomplete pagination")
 	// ErrSnapshotChanged 表示分页期间来源快照变更。
