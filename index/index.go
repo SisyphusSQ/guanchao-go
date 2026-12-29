@@ -117,6 +117,8 @@ type Series struct {
 	Info       Info
 	Daily      *Quotes
 	Valuations []Estimates
+	Members    []MemberFile
+	Weights    []WeightFile
 }
 
 // Daily 返回值带完整身份、原始行及统计范围。Window 只声明文件范围，不是逐日齐全的保证。

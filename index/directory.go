@@ -45,7 +45,7 @@ func (d *Directory) meta(market model.Market, first, last model.Date) model.Prov
 
 func fail[T any](r *model.Result[T], day model.Date, object string, cause error) {
 	kind := model.ErrNotCovered
-	if errors.Is(cause, model.ErrVersionConflict) {
+	if errors.Is(cause, model.ErrVersionConflict) || errors.Is(cause, DuplicateSecurity) || errors.Is(cause, InvalidWeight) {
 		kind = model.ErrData
 	}
 	r.Failures = append(r.Failures, model.Failure{Object: object,
