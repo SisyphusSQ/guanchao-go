@@ -82,7 +82,7 @@ func parseRow(raw []byte, s Specification, window model.DateRange) (stock.DailyI
 			return in, obs, "symbol", model.ErrProtocol
 		}
 	}
-	in = stock.DailyInput{ID: s.ID, Date: date, Basis: stock.Unadjusted, Status: stock.Final, Version: versionPrefix + s.Evidence}
+	in = stock.DailyInput{ID: s.ID, Date: date, Basis: stock.Unadjusted, Status: stock.Final, Version: s.Version()}
 	if s.VolumeUnit == model.UnitLot {
 		in.Lot = &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(s.SharesPerLot)}
 	}
