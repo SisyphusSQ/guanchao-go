@@ -137,6 +137,24 @@ func TestDuplicatePagesAndInterruption(t *testing.T) {
 	}
 }
 
+func TestInterruptedWindowCountsDistinctVersions(t *testing.T) {
+	ctx := context.Background()
+	x := article("x", "01T02:00:00")
+	first, interrupted := archive(x), archive(x, x)
+	interrupted.Status = news.Interrupted
+	for _, total := range []int{1, 2} {
+		interrupted.Total = &total
+		idx := read(t, nil, first, interrupted)
+		out, err := guanchao.Query(ctx, client(t, idx), news.FlashEndpoint(), selection, request(first))
+		if len(out.Records) != 1 || !errors.Is(err, model.ErrPartial) || !errors.Is(err, model.ErrTransport) {
+			t.Fatal(total, out, err)
+		}
+		if errors.Is(err, guanchao.ErrTruncated) != (total == 2) {
+			t.Fatal("中断窗口内仅有一个不同版本", total, err)
+		}
+	}
+}
+
 func TestUnknownFieldsAndHistory(t *testing.T) {
 	for _, raw := range []string{`[{"Rows":[{"Transcript":"private"}]}]`, `[{"Rows":[{"Body":"private"}]}]`, `[{"Rows":[{"Title":"private","title":"other"}]}]`} {
 		if _, err := news.Read("own", strings.NewReader(raw), nil); !errors.Is(err, model.ErrParse) || strings.Contains(err.Error(), "private") {

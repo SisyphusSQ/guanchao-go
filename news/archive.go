@@ -95,11 +95,17 @@ type Archive struct {
 	Rows    []Entry
 }
 
+// shortfall 按本窗口的唯一版本数判断，不能用跨窗口去重后的行数推算。
+type indexedArchive struct {
+	Archive
+	shortfall bool
+}
+
 // Index 是只读的内存索引。只有带证券关联的目录才需要证券目录。
 type Index struct {
 	source    string
 	directory *security.Directory
-	archives  []Archive
+	archives  []indexedArchive
 	snapshot  string
 }
 
@@ -143,11 +149,11 @@ func Read(source string, input io.Reader, directory *security.Directory) (*Index
 			return nil, err
 		}
 	}
-	slices.SortStableFunc(idx.archives, func(a, b Archive) int { return a.Times.Start.Compare(b.Times.Start) })
+	slices.SortStableFunc(idx.archives, func(a, b indexedArchive) int { return a.Times.Start.Compare(b.Times.Start) })
 	return idx, nil
 }
 
-func (a *Archive) prepare(seen map[content.ID]Entry, directory *security.Directory) error {
+func (a *indexedArchive) prepare(seen map[content.ID]Entry, directory *security.Directory) error {
 	if !a.Feed.valid() || a.Times.Validate() != nil || a.Times.Start.Equal(a.Times.End) || a.Total != nil && *a.Total < 0 {
 		return model.ErrData
 	}
@@ -174,7 +180,7 @@ func (a *Archive) prepare(seen map[content.ID]Entry, directory *security.Directo
 		if len(r.Links) > 0 && directory == nil {
 			return model.ErrInvalidRequest
 		}
-		if err := r.validate(a); err != nil {
+		if err := r.validate(&a.Archive); err != nil {
 			return fmt.Errorf("row %d: %w", i, err)
 		}
 		id := r.Origin.ID
@@ -199,9 +205,7 @@ func (a *Archive) prepare(seen map[content.ID]Entry, directory *security.Directo
 		if len(distinct) > *a.Total {
 			return model.ErrData
 		}
-		if len(distinct) < *a.Total && a.Status != Interrupted {
-			a.Status = Truncated
-		}
+		a.shortfall = len(distinct) < *a.Total
 	}
 	return nil
 }

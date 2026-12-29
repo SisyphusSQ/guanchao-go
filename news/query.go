@@ -132,7 +132,12 @@ func (idx *Index) Lookup(ctx context.Context, q Query) (model.Result[Item], erro
 		if next.Before(span.End) {
 			next = span.End
 		}
-		if err := a.Status.failure(); err != nil {
+		if a.shortfall {
+			fail(span, Truncated.failure())
+			if a.Status == Interrupted {
+				fail(span, Interrupted.failure())
+			}
+		} else if err := a.Status.failure(); err != nil {
 			fail(span, err)
 		} else if q.AsOf.After(a.Through) {
 			fail(span, model.NewError(model.ErrNotCovered, nil))

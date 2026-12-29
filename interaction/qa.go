@@ -163,7 +163,9 @@ func (idx *Index) Questions(ctx context.Context, q Query) (model.Result[Thread],
 		return model.Result[Thread]{}, err
 	}
 	var out result[Thread]
+	covered := make(map[string]bool)
 	for _, a := range v.archives {
+		complete := a.Status == Complete && !q.AsOf.After(a.Through)
 		for _, r := range a.Questions {
 			if err := ctx.Err(); err != nil {
 				return model.Result[Thread]{}, err
@@ -181,19 +183,29 @@ func (idx *Index) Questions(ctx context.Context, q Query) (model.Result[Thread],
 			if id == "" {
 				continue
 			}
-			row := v.thread(r, id, a.Status == Complete && !q.AsOf.After(a.Through))
+			row := v.thread(r, id)
 			if len(row.Ask.Versions) == 0 {
 				continue
 			}
 			if err := out.add(row); err != nil {
 				return model.Result[Thread]{}, err
 			}
+			if complete && row.State == Unanswered {
+				covered[row.Key()] = true
+			}
+		}
+	}
+	// 先按问题本身的可见内容去重，再检查是否有完整窗口实际收录了该问题。
+	// 其他窗口的缺页或过期仍由 selectView 单独报告。
+	for key, i := range out.seen {
+		if t := &out.rows[i].Value; t.State == Unanswered && !covered[key] {
+			t.State = Unknown
 		}
 	}
 	return out.finish(idx.source, v, func(t Thread) model.Date { return t.Day })
 }
 
-func (v *view) thread(q Question, id security.ID, covered bool) Thread {
+func (v *view) thread(q Question, id security.ID) Thread {
 	t := Thread{Question: q, Security: id, State: Unknown}
 	t.Replies = nil
 	ask, known := v.message(q.Day, q.Ask)
@@ -204,7 +216,7 @@ func (v *view) thread(q Question, id security.ID, covered bool) Thread {
 	if failure := q.ReplyStatus.failure(); failure != nil {
 		v.issue(q.Day, failure)
 	}
-	complete := covered && known && q.ReplyStatus == Complete
+	complete := known && q.ReplyStatus == Complete
 	for _, m := range q.Replies {
 		reply, certain := v.message(q.Day, m)
 		complete = complete && certain
