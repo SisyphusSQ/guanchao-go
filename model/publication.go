@@ -20,6 +20,27 @@ type Publication struct {
 	Zone string   `json:"zone,omitempty"`
 }
 
+// SameEvidence 判断两条记录能否确认具有相同的公开时间依据。
+// 精确时刻按绝对时间比较，日期级须日期和时区均相同。缺失、无效或粒度不同均返回 false。
+func (p Publication) SameEvidence(other Publication) bool {
+	if p.At == nil && other.At == nil {
+		if p.Day != other.Day || p.Zone != other.Zone {
+			return false
+		}
+		_, err := p.window()
+		return err == nil
+	}
+	if p.At == nil || other.At == nil {
+		return false
+	}
+	left, err := p.window()
+	if err != nil {
+		return false
+	}
+	right, err := other.window()
+	return err == nil && left.start.Equal(right.start)
+}
+
 // DatesIn 返回一次披露可能落入目标时区的日期闭区间。精确时刻只对应一天。
 // 只有发布地日期时转换整个当地自然日，不把当天零点当作公布时刻。
 func (p Publication) DatesIn(zone string) (DateRange, error) {

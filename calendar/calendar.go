@@ -239,7 +239,7 @@ func (c *Calendar) lookup(date model.Date, asOf time.Time) (Day, error) {
 		}
 		// 独立声明不能仅因发布日期较晚就撤销另一份安排。
 		// 修订链必须保留相同的首次公开时间。
-		if first != nil && !reflect.DeepEqual(*first, row.Published) {
+		if first != nil && !first.SameEvidence(row.Published) {
 			return Day{}, ErrConflict
 		}
 		first = &rows[i].Published

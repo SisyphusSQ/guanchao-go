@@ -164,6 +164,30 @@ func TestRankGapsPartialAndUnknown(t *testing.T) {
 	expect(t, m.ReportedNet.Normalized.Number, 2000)
 }
 
+func TestSeatFragmentsSameInstant(t *testing.T) {
+	q, board := boards(t)
+	buy, sell := board, board
+	buy.Seats, sell.Seats = board.Seats[:2], board.Seats[2:]
+	local, err := model.ParseInstant("2000-01-31T18:00:00+08:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	utc, err := model.ParseInstant("2000-01-31T10:00:00Z")
+	if err != nil {
+		t.Fatal(err)
+	}
+	buy.Published, sell.Published = model.Publication{At: &local}, model.Publication{At: &utc}
+	c := registered(t, series(buy, sell))
+	r, err := flow.QueryLeaders(context.Background(), c, demo, q)
+	if err != nil || len(r.Result.Records) != 1 {
+		t.Fatal(r, err)
+	}
+	leader := r.Result.Records[0].Value
+	if len(leader.Reasons) != 1 || len(leader.Seats) != 2 {
+		t.Fatal(leader)
+	}
+}
+
 func TestConflictingSeatAndLateDisclosure(t *testing.T) {
 	q, b := boards(t)
 	ctx := context.Background()
