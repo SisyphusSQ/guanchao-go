@@ -44,7 +44,8 @@ func TestBookDepthAndSides(t *testing.T) {
 	ctx := context.Background()
 	series := events(t)
 	five := stock.BookInput{Event: stamp(t, 1, "09:30"), Depth: 5, Lot: row(sampleDay).Lot}
-	one := stock.BookInput{Event: stamp(t, 2, "09:31"), Depth: 5, Lot: five.Lot}
+	// 不同帧可能有相同的报价时刻，翻页和去重必须以源序号区分。
+	one := stock.BookInput{Event: stamp(t, 2, "09:30"), Depth: 5, Lot: five.Lot}
 	for i := 5; i >= 1; i-- {
 		five.Bids = append(five.Bids, syntheticLevel(i, 1200-int64(i)))
 		five.Asks = append(five.Asks, syntheticLevel(i, 1200+int64(i)))
@@ -63,6 +64,9 @@ func TestBookDepthAndSides(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, b := out.Result.Records[0].Value, out.Result.Records[1].Value
+	if a.Sequence != 1 || b.Sequence != 2 || !a.At.Time().Equal(b.At.Time()) {
+		t.Fatal("同一报价时刻的两帧未按源序号保留")
+	}
 	if a.Bids.Available != 5 || a.Asks.Available != 5 || a.Bids.Levels[0].Price.Normalized.Number.String() != "11.99" ||
 		a.Asks.Levels[4].Quantity.Normalized.Number.String() != "200" || a.Asks.Levels[4].Quantity.Spec == nil ||
 		b.Bids.Available != 0 || b.Asks.Available != 5 || b.Bids.Levels[0].State != stock.LevelEmpty || b.Bids.Levels[0].Price != nil {
@@ -245,6 +249,23 @@ func TestTradeDayTotals(t *testing.T) {
 	if err != nil || same.Volume.Intraday.String() != "800" || same.Volume.Difference.Sign() != 0 || same.Amount.Difference.Sign() != 0 {
 		t.Fatal(err)
 	}
+	t.Run("preserve_reported_precision", func(t *testing.T) {
+		// 表格内保存的尾数可能小于公布的金额精度。对账保留原差，显示精度由调用方决定。
+		last := syntheticTrade(t, 2)
+		n, err := model.ParseDecimal("5000.0000000000001")
+		if err != nil {
+			t.Fatal(err)
+		}
+		last.Amount.Number = &n
+		precise, err := queryTrades(t, s, q, a, last)
+		if err != nil {
+			t.Fatal(err)
+		}
+		diff, err := stock.CompareTradeDay(precise, daily, terms)
+		if err != nil || diff.Amount == nil || diff.Amount.Difference.String() != "0.0000000000001" {
+			t.Fatal("成交金额尾差丢失", err)
+		}
+	})
 	sparse := q
 	sparse.Expected = nil
 	other := b
