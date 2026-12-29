@@ -140,7 +140,7 @@ func configure(c Config) (provider, guanchao.HTTPConfig, error) {
 	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: c.Transport, Policy: policy, Diagnose: c.Diagnose}
 	p := provider{url: origin + historyPath, days: c.PageDays, specs: make(map[model.InstrumentID]Specification), observe: c.Observe}
 	for _, s := range c.Specifications {
-		if _, dup := p.specs[s.ID]; dup || !s.valid() {
+		if _, dup := p.specs[s.ID]; dup || s.Validate() != nil {
 			return provider{}, guanchao.HTTPConfig{}, model.NewError(model.ErrInvalidRequest, ErrUnits)
 		}
 		p.specs[s.ID] = s
@@ -160,13 +160,20 @@ func configure(c Config) (provider, guanchao.HTTPConfig, error) {
 	return p, h, nil
 }
 
-func (s Specification) valid() bool {
+// Version 返回与日线记录一致的接口及规格版本标识。使用前应先校验规格。
+func (s Specification) Version() string { return versionPrefix + s.Evidence }
+
+// Validate 检查规格是否与适配器兼容，不验证账户、实际单位或权限。
+func (s Specification) Validate() error {
 	if symbol(s.ID) == "" || !evidence.MatchString(s.Evidence) || s.FinalDates.Validate() != nil || s.FinalDates.Start < "1999-11-01" ||
 		s.Currency != model.CurrencyCNY || (s.PriceUnit != model.UnitCurrency && s.PriceUnit != model.UnitCent) ||
 		(s.AmountUnit != model.UnitCurrency && s.AmountUnit != model.UnitTenThousand && s.AmountUnit != model.UnitCent) {
-		return false
+		return ErrUnits
 	}
-	return (s.VolumeUnit == model.UnitShare && s.SharesPerLot == 0) || (s.VolumeUnit == model.UnitLot && s.SharesPerLot > 0)
+	if (s.VolumeUnit == model.UnitShare && s.SharesPerLot == 0) || (s.VolumeUnit == model.UnitLot && s.SharesPerLot > 0) {
+		return nil
+	}
+	return ErrUnits
 }
 
 func symbol(id model.InstrumentID) string {

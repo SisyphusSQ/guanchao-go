@@ -32,6 +32,11 @@ func TestExternalClientWorkflow(t *testing.T) {
 	})
 }
 
+// TestExternalReconciliation 用仓库外模块核对合成字段，并单独确认正式路径的预检结果。
+func TestExternalReconciliation(t *testing.T) {
+	testConsumer(t, "reconcile", true, []string{"合成输入", "synthetic-decimal", "synthetic-binary", "equal=5", "binary32=1"})
+}
+
 func testConsumer(t *testing.T, name string, contract bool, expected []string) {
 	t.Helper()
 	sdk, err := os.Getwd()
