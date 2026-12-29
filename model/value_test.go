@@ -32,6 +32,8 @@ func TestUnitConversion(t *testing.T) {
 		{"2.5%", model.UnitPercent, model.UnitRatio, "", nil, "0.025"},
 		{"2.5%", model.UnitPercent, model.UnitBasisPoint, "", nil, "250"},
 		{"-25", model.UnitBasisPoint, model.UnitRatio, "", nil, "-0.0025"},
+		{"13020.9496", model.UnitTenThousandShares, model.UnitShare, "", nil, "130209496"},
+		{"-25", model.UnitShare, model.UnitTenThousandShares, "", nil, "-0.0025"},
 		{"2", model.UnitLot, model.UnitShare, "", lot(model.UnitShare, 100), "200"},
 		{"2", model.UnitLot, model.UnitShare, "", lot(model.UnitShare, 200), "400"},
 		{"1.25", model.UnitLot, model.UnitFundShare, "", lot(model.UnitFundShare, 1000), "1250"},
@@ -67,6 +69,19 @@ func TestUnitConversion(t *testing.T) {
 				t.Fatalf("conversion JSON: %s, %v", data, err)
 			}
 		})
+	}
+}
+
+func TestTenThousandSharesIsOnlyAShareScale(t *testing.T) {
+	shares, err := model.ParseValue("1", model.UnitTenThousandShares, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, unit := range []model.Unit{model.UnitTenThousand, model.UnitFundShare, model.UnitLot, model.UnitContract} {
+		spec := &model.QuantitySpec{Per: unit, Unit: shares.Unit, Multiplier: model.DecimalFromInt(2)}
+		if _, err := shares.Convert(unit, spec); !errors.Is(err, model.ErrUnitMismatch) {
+			t.Fatalf("万股误转 %s: %v", unit, err)
+		}
 	}
 }
 

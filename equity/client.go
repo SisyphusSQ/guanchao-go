@@ -2,6 +2,8 @@ package equity
 
 import (
 	"context"
+	"maps"
+	"slices"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -81,4 +83,60 @@ func (b *Book) RegisterPlans(c *guanchao.Client) error {
 // RegisterEvents 注册本地实施事件查询，不启用内置网络来源。
 func (b *Book) RegisterEvents(c *guanchao.Client) error {
 	return guanchao.Register(c, EventEndpoint(), b.source, model.MethodCustom, b.scopes(), provider[EventQuery, Event](b.Events))
+}
+
+func (q ShareQuery) describe() (guanchao.Scope, error) {
+	if q.AsOf.IsZero() || q.Date.Validate() != nil || !q.Class.valid() || !q.Scope.valid() {
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	through, err := model.DateAt(q.AsOf, "Asia/Shanghai")
+	if err != nil || q.Date > through {
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	s := scope(q.ID)
+	s.Dates = &model.DateRange{Start: q.Date, End: q.Date}
+	return s, validateID(q.ID)
+}
+
+func (q UnlockQuery) describe() (guanchao.Scope, error) {
+	if q.AsOf.IsZero() || q.Dates.Validate() != nil || !q.Class.valid() {
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	switch q.View {
+	case InitialSchedule, CurrentSchedule, ActualUnlocks, UnlockHistory:
+	default:
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	s := scope(q.ID)
+	s.Dates = &q.Dates
+	return s, validateID(q.ID)
+}
+
+var (
+	shareEndpoint  = guanchao.NewEndpoint[ShareQuery, Shares]("equity.capital", ShareQuery.describe)
+	unlockEndpoint = guanchao.NewEndpoint[UnlockQuery, UnlockDay]("equity.unlock", UnlockQuery.describe)
+)
+
+// ShareEndpoint 返回单日股本查询端点。
+func ShareEndpoint() *guanchao.Endpoint[ShareQuery, Shares] { ep := *shareEndpoint; return &ep }
+
+// UnlockEndpoint 返回解禁日历查询端点。
+func UnlockEndpoint() *guanchao.Endpoint[UnlockQuery, UnlockDay] { ep := *unlockEndpoint; return &ep }
+
+// RegisterShares 仅在具有股本资料的场所注册股本查询。
+func (b *CapitalBook) RegisterShares(c *guanchao.Client) error {
+	venues := make(map[model.Venue]guanchao.Scope)
+	for key := range b.changes {
+		venues[key.id.Venue] = scope(key.id)
+	}
+	return guanchao.Register(c, ShareEndpoint(), b.source, model.MethodCustom, slices.Collect(maps.Values(venues)), provider[ShareQuery, Shares](b.Shares))
+}
+
+// RegisterUnlocks 仅在具有解禁资料的场所注册解禁日历。
+func (b *CapitalBook) RegisterUnlocks(c *guanchao.Client) error {
+	venues := make(map[model.Venue]guanchao.Scope)
+	for key := range b.unlocks {
+		venues[key.id.Venue] = scope(key.id)
+	}
+	return guanchao.Register(c, UnlockEndpoint(), b.source, model.MethodCustom, slices.Collect(maps.Values(venues)), provider[UnlockQuery, UnlockDay](b.Unlocks))
 }

@@ -106,7 +106,7 @@ func (b *Book) Events(ctx context.Context, q EventQuery) (model.Result[Event], e
 	if q.By == "" {
 		q.By = EffectiveDate
 	}
-	out.Meta = b.meta(q.ID, &q.Dates)
+	out.Meta = provenance(b.source, q.ID, &q.Dates)
 	out.Meta.Origin = model.OriginDerived
 	byPlan := b.plans[q.ID]
 	if len(byPlan) == 0 {
