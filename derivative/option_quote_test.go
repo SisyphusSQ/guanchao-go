@@ -161,16 +161,16 @@ func TestOptionEvidence(t *testing.T) {
 	}
 }
 
-// 仅以投教假设单价独立核算一张或一手的金额。它们不进入模拟盘口或成交表。
+// 用自编权利金单价核对最小价位的整数倍数和每张或每手金额。单价不写入盘口或成交表。
 func TestOptionPremiumUnits(t *testing.T) {
 	for _, tc := range []struct {
 		venue                                      model.Venue
 		strike, priceUnit, multiplierUnit, premium string
-		yuan                                       int64
+		ticks, yuan                                int64
 	}{
-		{model.VenueXSHG, "1.500", "元/份", "份/张", "0.03", 300},
-		{model.VenueCFFEX, "4000", "指数点", "元/点", "87.9", 8790},
-		{model.VenueSHFE, "50000", "元/吨", "吨/手", "500", 2500},
+		{model.VenueXSHG, "2.600", "元/份", "份/张", "0.0473", 473, 473},
+		{model.VenueCFFEX, "3800", "指数点", "元/点", "64.8", 324, 6480},
+		{model.VenueSHFE, "67000", "元/吨", "吨/手", "726", 363, 3630},
 	} {
 		f := optionSample(t, tc.venue)
 		f.add(t, "demo", derivative.Call, tc.strike, derivative.StandardSeries, "2024-06-26")
@@ -179,7 +179,12 @@ func TestOptionPremiumUnits(t *testing.T) {
 			t.Fatal(err)
 		}
 		v := got.Records[0].Value
-		yuan, err := optionNumber(t, tc.premium).Mul(v.Spec.Rule.Multiplier)
+		premium := optionNumber(t, tc.premium)
+		ticks, err := premium.Quo(v.Spec.Rule.Tick, 0, model.RoundExact)
+		if err != nil || ticks.Cmp(model.DecimalFromInt(tc.ticks)) != 0 {
+			t.Fatal("权利金与最小变动价位之比不符", tc, ticks, err)
+		}
+		yuan, err := premium.Mul(v.Spec.Rule.Multiplier)
 		if err != nil || v.Quote.PriceUnit != tc.priceUnit || v.Spec.Rule.MultiplierUnit != tc.multiplierUnit || yuan.Cmp(model.DecimalFromInt(tc.yuan)) != 0 {
 			t.Fatal(tc, yuan, err)
 		}
