@@ -1,6 +1,6 @@
 # 稳定性与性能基线
 
-这些记录针对本次分页上限变更，基于 `1a10396` 的工作副本。使用本地脚本、假时钟、合成文件和回环 TLS 服务，不向第三方发起压力测试。按[本地构建与验证](local-verification.md)在 Darwin/arm64 上运行 Go 1.23.6、1.27.2 关闭 CGO 的测试和独立消费，另在 1.27.2 上运行竞态检测，均通过。Linux/amd64 只做了交叉编译。
+分页上限与性能基线使用 `1a10396` 上的工作副本，后续发现的并发取消问题单列记录。使用本地脚本、假时钟、合成文件和回环 TLS 服务，不向第三方发起压力测试。基线按[本地构建与验证](local-verification.md)在 Darwin/arm64 上运行 Go 1.23.6、1.27.2 关闭 CGO 的测试和独立消费，另在 1.27.2 上运行竞态检测，均通过。Linux/amd64 只做了交叉编译。
 
 ## 分页和资源回收
 
@@ -18,6 +18,25 @@
 | 测试进程 goroutine 起止数 | 2 → 2 |
 
 逐次检查取消错误、正文归还和诊断脱敏，检查汇总收发与回收计数。进程 goroutine 数受运行时和并行测试影响，只记录趋势。开发验证在 Darwin 限制出站 IP 连接、允许回环。断言覆盖假令牌、错误链和受控诊断，不能保证第三方适配器自己的日志会脱敏。
+
+## 父任务取消时的额外发送
+
+在 Go 1.27.2 运行全包竞态检测时，`TestRepeatedCancellation` 曾在第 8 轮累计发送 25 次，正文打开和关闭也各 25 次，预期均为 24 次。父任务取消后，部分取页请求先退出并归还名额，排队的另一个子任务此时可能还没收到取消通知。只看当前请求的 `ctx.Err()` 会放过这次发送。
+
+[取消回归](../http_cancel_test.go)用受控上下文推迟向子任务传播取消，另外用真实截止时间检查 `WithoutCancel`。Go 1.23.6 在 `51cf3c9` 的原实现上复现了四种错误。退避结束时取消仍会再签名并发送，公开请求也会重发。签名过程中取消、父任务超时后用脱离取消的上下文请求，两者也都各发送 1 次并返回成功。
+
+修复后，等待结束、签名和发送前还要核对分派时的父任务状态。取页退出会一并清除目标和查询父任务状态所需的引用。上述两种退避场景仅发送首次请求，后两种场景均为零发送。取消和截止分别保留 `context.Canceled` 和 `context.DeadlineExceeded`，见[传输约束](transport.md)。
+
+本次在 Darwin/arm64 上通过 Go 1.23.6、1.27.2 的 `pure` 和 1.27.2 的 `race` 全包验证，Linux/amd64 仅交叉编译。
+
+在 Darwin/arm64、Go 1.27.2 的回环沙箱运行以下命令。三档并发度各执行 20 次，原回环断言保持不变。共 720 轮取消、6480 项请求，取消轮内实际发送 2160 次。另有 60 次成功复用，合计 2220 份正文全部关闭。每次结束时活动连接和处理器均为 0，测试进程 goroutine 均为 2 → 2。这些计数只代表本机该组负载。
+
+```sh
+export GOWORK=off GONOPROXY=none GOPROXY=off GOTOOLCHAIN=local CGO_ENABLED=1
+profile='(version 1) (allow default) (deny network-outbound (remote ip "*:*")) (allow network-outbound (remote ip "localhost:*"))'
+/usr/bin/sandbox-exec -p "$profile" go test -mod=readonly -race -v -cpu=1,4,8 -count=20 \
+    -run '^Test(RepeatedCancellation|HTTPDispatchCancellation|HTTPDetachedDeadline)$' .
+```
 
 ## 故障定位
 

@@ -87,13 +87,10 @@ var errWaitBudget = errors.New("insufficient HTTP wait budget")
 // 不提前预订未来时隙。等待期间可取消，唤醒后须重新核对其他请求更新的来源限制。
 func (t *httpTarget) wait(ctx context.Context, end, earliest time.Time, send bool) error {
 	for {
-		if err := ctx.Err(); err != nil {
+		now := t.Clock.Now()
+		if err := t.checkAccess(ctx); err != nil {
 			return err
 		}
-		if currentTarget(ctx) != t {
-			return context.Canceled
-		}
-		now := t.Clock.Now()
 		if !now.Before(end) {
 			return context.DeadlineExceeded
 		}

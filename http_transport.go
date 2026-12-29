@@ -42,7 +42,7 @@ func validHeaderValue(s string) bool {
 }
 
 func (target *httpTarget) prepare(ctx context.Context, in HTTPRequest) (*http.Request, HTTPStage, error) {
-	if err := ctx.Err(); err != nil {
+	if err := target.checkAccess(ctx); err != nil {
 		return nil, HTTPPrepare, err
 	}
 	if target.MaxResponseBytes < 1 || target.MaxResponseBytes == math.MaxInt64 ||
@@ -100,9 +100,12 @@ func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest, end, earl
 	if in.RequireAuth {
 		// 每次尝试重新签名，回调不能通过修改副本影响实际发送的请求。
 		in.Body = bytes.Clone(in.Body)
+		if err := target.checkAccess(ctx); err != nil {
+			return out, HTTPCredentials, err
+		}
 		headers, err := target.Credentials(ctx, in)
-		if ctx.Err() != nil {
-			return out, HTTPCredentials, ctx.Err()
+		if stopped := target.checkAccess(ctx); stopped != nil {
+			return out, HTTPCredentials, stopped
 		}
 		if err != nil {
 			return out, HTTPCredentials, err
