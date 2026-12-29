@@ -145,3 +145,20 @@ func TestInvalidValueAndMissingConversionEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestSameUnitConversionPreservesSource(t *testing.T) {
+	input := model.DecimalFromInt(7)
+	v := model.Value{Number: &input, Unit: model.UnitShare}
+	c, err := v.Convert(model.UnitShare, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input = model.DecimalFromInt(8)
+	if c.Normalized.Number.String() != "7" {
+		t.Fatal("reusing the input changed the normalized number")
+	}
+	*c.Normalized.Number = model.DecimalFromInt(9)
+	if c.Source.Number.String() != "7" || input.String() != "8" {
+		t.Fatal("editing the normalized number changed the source or input")
+	}
+}

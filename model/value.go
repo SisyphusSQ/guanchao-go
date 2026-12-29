@@ -202,7 +202,11 @@ func (v Value) Convert(to Unit, spec *QuantitySpec) (Conversion, error) {
 		c.Source.Number = &source
 	}
 	if v.Unit == to {
-		c.Normalized = c.Source
+		// 即使单位相同，修改归一值也不能改变原始记录或调用方的输入。
+		if v.Number != nil {
+			normalized := *v.Number
+			c.Normalized.Number = &normalized
+		}
 		return c, nil
 	}
 	c.Normalized.Unit = to
