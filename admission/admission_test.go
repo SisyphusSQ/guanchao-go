@@ -1,0 +1,109 @@
+package admission_test
+
+import (
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+func ExampleCatalog_Check() {
+	policy := admission.Builtin()
+	p := admission.Path{
+		Source: "s15", Market: model.MarketCN, Venue: model.VenueXSHE,
+		Capability: "calendar.sessions", Granularity: "day", Mode: admission.File,
+	}
+	// 先确认文件是本人手动取得、没有额外限制的非商业自用日历。
+	d, err := policy.Check(p, admission.PersonalCalendar)
+	fmt.Println(err == nil, d.Evidence)
+	p.Mode = admission.Online
+	_, err = policy.Check(p, admission.PersonalCalendar)
+	fmt.Println(errors.Is(err, admission.ErrPending))
+	// Output:
+	// true docs/sources/access.md#s15
+	// true
+}
+
+func TestCalendarScope(t *testing.T) {
+	c := admission.Builtin()
+	file := admission.Path{Source: "s15", Market: model.MarketCN, Venue: model.VenueXSHE, Capability: "calendar.sessions", Granularity: "day", Mode: admission.File}
+	if d, err := c.Check(file, admission.PersonalCalendar); err != nil || d.Conditions == "" {
+		t.Fatalf("日历文件缺少依据 %v %v", d, err)
+	}
+	for _, use := range []admission.Use{"", admission.PublishedStatistics, admission.OwnInputs} {
+		if _, err := c.Check(file, use); !errors.Is(err, admission.ErrConditions) {
+			t.Errorf("未符合用途 %q: %v", use, err)
+		}
+	}
+	for key, change := range map[string]func(*admission.Path){
+		"来源": func(p *admission.Path) { p.Source = "custom" },
+		"市场": func(p *admission.Path) { p.Market = "HK" },
+		"场所": func(p *admission.Path) { p.Venue = model.VenueXSHG },
+		"资产": func(p *admission.Path) { p.Asset = model.AssetStock },
+		"能力": func(p *admission.Path) { p.Capability = "stock.book" },
+		"粒度": func(p *admission.Path) { p.Granularity = "minute" },
+		"方式": func(p *admission.Path) { p.Mode = admission.Compute },
+	} {
+		path := file
+		change(&path)
+		if _, err := c.Check(path, admission.PersonalCalendar); !errors.Is(err, admission.ErrUnregistered) {
+			t.Errorf("%s 越界: %v", key, err)
+		}
+	}
+	if _, err := (admission.Catalog{}).Check(file, admission.PersonalCalendar); !errors.Is(err, admission.ErrUnregistered) {
+		t.Errorf("零值清单: %v", err)
+	}
+}
+
+func TestLocalInputsDoNotAuthorizeExternalData(t *testing.T) {
+	c := admission.Builtin()
+	p := admission.Path{Source: "s19", Market: model.MarketCN, Capability: "macro.pmi", Granularity: "month", Mode: admission.File}
+	if _, err := c.Check(p, admission.PublishedStatistics); err != nil {
+		t.Fatal(err)
+	}
+	p.Capability = "macro.money"
+	if _, err := c.Check(p, admission.PublishedStatistics); !errors.Is(err, admission.ErrPending) {
+		t.Errorf("第三方指标: %v", err)
+	}
+	input := admission.Path{Source: "local", Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock, Capability: "indicator.trend", Granularity: "day", Mode: admission.Compute}
+	if _, err := c.Check(input, admission.OwnInputs); err != nil {
+		t.Fatal(err)
+	}
+	input.Source, input.Mode = "s09", admission.Online
+	if _, err := c.Check(input, admission.OwnInputs); !errors.Is(err, admission.ErrPending) {
+		t.Errorf("上游行情: %v", err)
+	}
+}
+
+func TestDailyCandidatesStayClosed(t *testing.T) {
+	c := admission.Builtin()
+	p := admission.Path{Source: "longbridge", Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: admission.Online}
+	d, err := c.Check(p, "authorized")
+	if !errors.Is(err, admission.ErrPending) || d.Role != admission.Candidate || d.Reason == "" {
+		t.Fatalf("候选日线 %v %v", d, err)
+	}
+	p.Venue = model.VenueBJSE
+	if _, err := c.Check(p, "authorized"); !errors.Is(err, admission.ErrUnregistered) {
+		t.Errorf("越市场 %v", err)
+	}
+	p.Source, p.Mode = "s23", admission.File
+	if _, err := c.Check(p, admission.OwnInputs); !errors.Is(err, admission.ErrPending) {
+		t.Errorf("文件条件 %v", err)
+	}
+	p.Mode = admission.Online
+	if _, err := c.Check(p, admission.OwnInputs); !errors.Is(err, admission.ErrSuspended) {
+		t.Errorf("自动下载 %v", err)
+	}
+
+	for _, d := range c.Entries() {
+		if d.Mode == admission.Online {
+			d.Status = admission.Approved
+			d.RequiredUse = "authorized"
+			if _, err := c.Check(d.Path, d.RequiredUse); err == nil {
+				t.Errorf("修改返回值后开通了 %v", d.Path)
+			}
+		}
+	}
+}
