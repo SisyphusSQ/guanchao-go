@@ -1,13 +1,13 @@
 id,kind,master,execution,goal,scope,plan,review,implementation,verification,supported,api,version,evidence,acceptance
 legacy.mootdx,archive,TOO-812,TOO-829,追溯历史行情路径的停用原因,沪深北,disabled,disabled,excluded,excluded,no,,,,确认旧行情未注册且不影响财务与 F10 的独立审查
 sdk.install,support,TOO-813,TOO-833,在独立模块中导入根包,Darwin/arm64 Go 1.23.6 与 1.27.2 本地源码,sdk,local,implemented,verified,yes,guanchao.NewInstrumentID,e079809,https://github.com/SisyphusSQ/guanchao-go/blob/e079809af5ffbe9cf8b558612d7f9c5234d3d220/README.md#开发验证,关闭 CGO 后以外部消费者核对模块路径与初始化
-identity.asset,support,TOO-813,TOO-834,构造市场场所资产与代码组成的身份,跨市场,sdk,local,partial,unrun,no,model.InstrumentID,e079809,https://github.com/SisyphusSQ/guanchao-go/blob/e079809af5ffbe9cf8b558612d7f9c5234d3d220/model/instrument.go,使同码异市且带前导零的标识独立往返
-time.business,support,TOO-813,TOO-835,区分当地交易日与跨日瞬时,跨市场,sdk,local,planned,unrun,no,,,,以跨午夜记录核时区和区间边界
-time.known,support,TOO-813,TOO-835,区分生效时间与首次可知及修订时间,跨市场,sdk,local,planned,unrun,no,,,,将盘后修订加入后确认盘中视图不变
-sdk.platform,support,TOO-813,TOO-836,核对纯 Go 平台支持范围,跨平台,sdk,local,planned,unrun,no,,,,分列 Darwin 与 Linux 编译和原生执行证据
-units.value,support,TOO-813,TOO-837,表达币种精度与缺失的金融数值,跨市场,sdk,local,planned,unrun,no,,,,对比真实零值与空字段并复核百分数和基点换算
-units.quantity,support,TOO-813,TOO-837,换算手股份张与合约乘数,跨市场,sdk,local,planned,unrun,no,,,,以不同合约规格复核并确认缺规格时不换算
-result.coverage,support,TOO-813,TOO-838,核查出处完整性和可判定错误,跨市场,sdk,local,planned,unrun,no,,,,保留部分成功区间且能分别识别拒权与数据缺失
+identity.asset,support,TOO-813,TOO-834,构造市场场所资产与代码组成的身份,跨市场,sdk,local,implemented,verified,yes,model.InstrumentID|model.ResolveCode,7d18fdf,https://github.com/SisyphusSQ/guanchao-go/blob/7d18fdfd141cf3ca1f4b934b931430a5fd368a88/model/instrument_test.go,使同码异市且带前导零的标识独立往返
+time.business,support,TOO-813,TOO-835,区分当地交易日与跨日瞬时,跨市场,sdk,local,implemented,verified,yes,model.TradingTime|model.DateRange|model.TimeRange,0accd8d,https://github.com/SisyphusSQ/guanchao-go/blob/0accd8d0e0ccdef193caacc2057c2990caf014cb/model/time_test.go,以跨午夜记录核时区和区间边界
+time.known,support,TOO-813,TOO-835,区分生效时间与首次可知及修订时间,跨市场,sdk,local,implemented,verified,yes,model.VersionTimes|model.LatestKnown,0accd8d,https://github.com/SisyphusSQ/guanchao-go/blob/0accd8d0e0ccdef193caacc2057c2990caf014cb/model/time_test.go,将盘后修订加入后确认盘中视图不变
+sdk.platform,support,TOO-813,TOO-836,核对纯 Go 平台支持范围,Go 1.23.6 与 1.27.2 在 Darwin/arm64 原生执行和 Linux/amd64 交叉编译,sdk,local,implemented,verified,yes,scripts/verify-local.sh,ee8d2e5,https://github.com/SisyphusSQ/guanchao-go/blob/ee8d2e599e6e39855505132acafb71beed77d5f6/docs/local-verification.md,分列 Darwin 与 Linux 编译和原生执行证据
+units.value,support,TOO-813,TOO-837,表达币种精度与缺失的金融数值,跨市场,sdk,local,implemented,verified,yes,model.Decimal|model.Value,d8ced83,https://github.com/SisyphusSQ/guanchao-go/blob/d8ced837152e7b0f7af26271e211a5dd62e4847f/model/value_test.go,对比真实零值与空字段并复核百分数和基点换算
+units.quantity,support,TOO-813,TOO-837,换算手股份张与合约乘数,跨市场,sdk,local,implemented,verified,yes,model.QuantitySpec|model.Value.Convert,d8ced83,https://github.com/SisyphusSQ/guanchao-go/blob/d8ced837152e7b0f7af26271e211a5dd62e4847f/model/value_test.go,以不同合约规格复核并确认缺规格时不换算
+result.coverage,support,TOO-813,TOO-838,核查出处完整性和可判定错误,跨市场,sdk,local,implemented,verified,yes,model.Result|model.Provenance|model.QueryError,65e2a40,https://github.com/SisyphusSQ/guanchao-go/blob/65e2a40275eedda0f91081ae8cfaaea97dfa8e9f/model/result_test.go,保留部分成功区间且能分别识别拒权与数据缺失
 client.select,support,TOO-814,TOO-839,按市场方式与粒度选择来源,跨市场,sdk,local,planned,unrun,no,,,,对照两种能力声明验证不支持范围不会发请求
 client.auth,support,TOO-814,TOO-840,按实例隔离凭据与诊断,跨市场,sdk,local,planned,unrun,no,,,,用虚拟凭据检查重定向与错误输出不泄漏
 client.cancel,support,TOO-814,TOO-841,控制查询取消超时与重试,跨市场,sdk,local,planned,unrun,no,,,,在限速和读取阶段分别取消并检查实际请求数

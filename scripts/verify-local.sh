@@ -66,7 +66,8 @@ cp examples/consumer/main.go "$tmp/"
   run_go mod edit -require=github.com/SisyphusSQ/guanchao-go@v0.0.0 \
     "-replace=github.com/SisyphusSQ/guanchao-go=$sdk"
   run_go mod download all
-  run_go list -m all
+  # 保留模块解析结果，避免在正常输出中打印本机绝对路径。
+  run_go list -m -f '{{.Path}}{{if .Version}} {{.Version}}{{end}}{{if .Replace}} => [local]{{end}}' all
 )
 for target in darwin/arm64 linux/amd64; do
   if [ "$target" = "$os/$arch" ]; then continue; fi
