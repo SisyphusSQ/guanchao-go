@@ -1,7 +1,7 @@
 # guanchao-go
 观潮（Guanchao）· A pure Go SDK for financial data across markets, starting with China A-shares.
 
-观潮是可直接引入 Go 工程的金融数据 SDK。可以在本地读取自有表格和日线、查找证券、核对交易日与历史版本，也可用统一客户端接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
+观潮是可直接引入 Go 工程的金融数据 SDK。可以用自有数据回放证券状态、公司行为和当时已知的财报，复算财务指标，或查询基金份额和持仓。统一客户端可接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
 
 **当前可以离线使用自有数据。** 内置在线行情尚未开放。SDK 不附带完整市场数据或凭据。可用范围和验证证据见[能力矩阵](docs/capabilities/matrix.md)。
 
@@ -25,8 +25,12 @@ go run ./examples/customdaily
 | CSV、XLS、XLSX 或 ZIP 成员 | [读取表格](docs/files.md)使用 `table.Read` 并核对行列位置。[跨市场示例](examples/markets/main.go)在同一个 CSV 中处理各场所的当地日期、时区、同码证券和不同币种。 |
 | 证券名录和交易日记录 | [历史状态](docs/history.md)分别选择上市阶段、名称和警示的可知版本。 [证券目录](docs/directory.md)保留换码前后身份和候选项。[交易日历](docs/calendar.md)按公布时点检查开休市、相邻交易日及场次。 |
 | 已有未复权价格 | [股票日线](docs/stock-daily.md)按证券和日期闭区间查询。用 [两份自有表](examples/daily/main.go) 核对来源单位、金额、重复与冲突。 |
+| 停复牌与上市公告 | 结合[停复牌资料](docs/halts.md)、[新股日历与股票池](docs/universe.md)区分整日停牌、临时停牌、休市和行情缺失。 |
+| 分红、送转和发行资料 | 先按披露时间选方案，再按不同业务日查[公司行为](docs/actions.md)。已公布的计划不代表股票已上市或现金已到账。 |
+| 财报、预告和快报 | 先核[公开版本](docs/filings.md)，再用[三表](docs/financial-statements.md)复算[单季和滚动十二个月](docs/periods.md)。[业绩时间线与指标](docs/earnings.md)并列展示公司披露和本地计算。 |
+| 基金目录与定期报告 | 按[产品和份额](docs/funds.md)定位基金，再查[历史持仓](docs/fund-holdings.md)。前十大与完整组合分开。 |
 | 自己的存储或适配器 | [客户端](docs/client.md)要求显式指定来源和方式。只注册实现的端点，按[公共契约](docs/provider-contract.md)核对错误、结构变化和分页中断。 |
-| 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[日线候选与验收条件](docs/sources/daily.md)。[单跳传输与凭据](docs/transport.md)演示隔离账号和诊断。程序示例只访问临时本机回环服务。 |
+| 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[在线日线前提](docs/longbridge.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[显式切换和多源核对](docs/fallback.md)。 |
 
 [示例索引与升级注意事项](docs/examples.md)列出独立模块的运行方法和各项边界。查字段含义、证据和错误处理见下方公共模型。
 
@@ -75,7 +79,7 @@ func main() {
 
 按[能力矩阵](docs/capabilities/matrix.md)查具体市场、访问方式、公开接口、版本和证据。[来源审查](docs/sources/access.md)记录各产品的依据和适用范围。[准入清单](docs/sources/admission.md)按路径核对所需用途，调用方须自行确认文件和输入的使用条件。可以用 `admission.Builtin().Entries()` 离线查看，不会触发请求。
 
-所有内置联网路径当前均关闭。[日线接入方案](docs/sources/daily.md)仍需获权账号与同区间的配对样本。代码的 Apache-2.0 许可不授予第三方数据访问或再分发权限。准备分发前还须核对[公开材料与依赖审查](docs/public-materials.md)的具体提交和待查项。
+所有内置联网路径当前均关闭。[在线和文件日线对账](docs/reconciliation.md)仍需获权账号、量额规格和同区间的[通达信原件](docs/tdx.md)。[深市日历文件](docs/szse.md)支持合成样本复现，官方实档核验尚未完成。代码的 Apache-2.0 许可不授予第三方数据访问或再分发权限。准备分发前还须核对[公开材料与依赖审查](docs/public-materials.md)的具体提交和待查项。
 
 ## 开发验证
 
