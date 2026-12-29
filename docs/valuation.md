@@ -9,7 +9,7 @@
 - **原始披露**。将有权使用的一组同源同口径数据交给 `finance.NewValuations(source, rows)`，用 `Lookup(ctx, q)` 查询，或调用 `Register(client)` 后用 `finance.ValuationEndpoint()` 和 `model.MethodCustom` 读取。`ReportedValuation` 保存原始 `Value`、计算范围和期间 `Definition`、公开依据 `Reference` 与 `Version`。更正用 `Replaces` 和本版 `Published`。市值按原币种和金额单位，倍数只用 `UnitRatio`，股息率可以是比率、百分数或基点。原始负数保留原意，明示的缺值保留原行和缺项错误。不同定义分别建库，不以复算值填补来源空列。
 - **本地复算**。`finance.Reprice(ctx, q, inputs)` 返回 `Repricing`。`Result.Meta` 说明本地推导，`Close` 保存换算前后值，`PriceVersion`、`Published`、`Reference` 和 `Trading` 说明用价。`Shares.Evidence` 列出股本快照和实际变动。`Estimate.Amount.Inputs` 记录所用报表版本、科目、期间、原始单位和加减符号。`Cash`、`Window` 和 `Events` 给出分红覆盖声明、观察期和实施依据。只有 `Estimate.Value` 非空才有可用数值。
 
-同一交易日可以分别询问当时已知的结果和事后更正的结果。固定交易日而延后 `AsOf` 时仍只用指定交易日的价格和当时有效的股数。区分信息截止和交易日期。只有公告日的材料在披露地当天返回 `model.ErrTimeUncertain`，详见[日期与时间](time.md)。
+同一交易日可以分别询问当时已知的结果和事后更正的结果。固定交易日而延后 `AsOf` 时仍只用指定交易日的价格和当时有效的股数。区分信息截止和交易日期。只有公告日的材料在披露地当天返回 `model.ErrTimeUncertain`，详见[日期与时间](time.md)。[历史回放对照表](historical-replay.md)给出加入未来资料前后的检查点、手工复算和证据缺口。
 
 ## 输入对齐
 
