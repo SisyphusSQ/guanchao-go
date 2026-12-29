@@ -252,3 +252,53 @@ func TestFlowOriginalRowsAcrossStocks(t *testing.T) {
 		t.Fatal(report, err)
 	}
 }
+
+func TestSecurityFlowDailyClose(t *testing.T) {
+	const d model.Date = "2025-03-18"
+	at := func(hm string) model.Instant {
+		t.Helper()
+		i, err := model.ParseInstant("2025-03-18T" + hm + ":00+08:00")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return i
+	}
+	session := func(start, end string) calendar.Session {
+		return calendar.Session{Kind: calendar.Continuous, Period: model.TimeRange{Start: at(start).Time(), End: at(end).Time()}}
+	}
+	before := calendar.Day{Date: d, Status: calendar.Open, Version: "regular",
+		Sessions: []calendar.Session{session("09:30", "11:30"), session("13:00", "15:00")}}
+	after := before
+	notice := at("14:00")
+	after.Version, after.Revised = "extended", &model.Publication{At: &notice}
+	after.Sessions = []calendar.Session{before.Sessions[0], session("13:00", "15:30")}
+
+	// 午休时的原报和原定收市时的更正均早于实际收市。最后一版恰好在延时收市时披露。
+	report := func(hm, version, replaces string) flow.OrderFlow {
+		row := orderDay(t, d)
+		row.ID.Asset = model.AssetETF
+		stamp := at(hm)
+		row.Evidence.Published = model.Publication{At: &stamp}
+		row.Evidence.Version, row.Evidence.Replaces = version, replaces
+		return row
+	}
+	lunch, regular, final := report("11:40", "v1", ""), report("15:00", "v2", "v1"), report("15:30", "v3", "v2")
+	final.Amounts.Sell = final.Amounts.Buy
+	client := flowClient(t, final, lunch, regular)
+	q := flow.SecurityFlowQuery{Calendar: flowCalendar(t, final.ID.Venue, []calendar.Day{before, after}),
+		SecurityFlowRequest: flow.SecurityFlowRequest{ID: final.ID, Dates: model.DateRange{Start: d, End: d}, Frequency: flow.Daily, Band: final.Definition.Band}}
+	for _, early := range []flow.OrderFlow{lunch, regular} {
+		q.AsOf = early.Evidence.Published.At.Time()
+		r, err := flow.QuerySecurityFlows(context.Background(), client, flowSelection, q)
+		if !errors.Is(err, model.ErrInvalidTime) || r.Window != nil || r.Result.Completeness != model.Partial ||
+			len(r.Gaps) != 1 || r.Gaps[0].Point.Date != d || len(r.Result.Records) != 1 ||
+			r.Result.Records[0].Value.Raw.Evidence.Version != early.Evidence.Version {
+			t.Fatal("收市前日值应保留原报和时间缺口", r, err)
+		}
+	}
+	q.AsOf = final.Evidence.Published.At.Time()
+	r, err := flow.QuerySecurityFlows(context.Background(), client, flowSelection, q)
+	if err != nil || r.Window == nil || r.Window.Net.Sign() != 0 {
+		t.Fatal("收市时更正的净零应进入窗口", r, err)
+	}
+}
