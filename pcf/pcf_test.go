@@ -8,11 +8,12 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/text/encoding/simplifiedchinese"
+
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/pcf"
 	"github.com/SisyphusSQ/guanchao-go/table"
-	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
 // 全部为合成输入。SyntheticFund 是测试私有的根元素名。
@@ -142,6 +143,44 @@ func TestShanghaiXML(t *testing.T) {
 	cash := strings.NewReplacer("Mechanism>1", "Mechanism>0", "<Quantity>200", "<SubstitutionCashAmount>10</SubstitutionCashAmount><Quantity>200").Replace(shXML)
 	if parse(t, query(pcf.SSEXML, cash)).Components[0].Rule != pcf.Refund {
 		t.Fatal("现金申赎模式误判")
+	}
+}
+
+func TestShanghaiXMLFieldPresence(t *testing.T) {
+	const rates = "<CreationPremiumRate>0.07</CreationPremiumRate><RedemptionDiscountRate>0.06</RedemptionDiscountRate>"
+	withoutRates := strings.Replace(shXML, rates, "", 1)
+	forbidden := strings.Replace(withoutRates, "<SubstitutionFlag>1", "<SubstitutionFlag>0", 1)
+	required := strings.Replace(withoutRates, "<SubstitutionFlag>1",
+		"<SubstitutionCashAmount>0.000</SubstitutionCashAmount><SubstitutionFlag>2", 1)
+	missing := parse(t, query(pcf.SSEXML, forbidden)).Components[0].Cash
+	zero := parse(t, query(pcf.SSEXML, required)).Components[0].Cash
+	if missing.Number != nil || missing.Missing != model.MissingEmpty || zero.Number == nil || zero.Number.String() != "0.000" {
+		t.Fatal("未提供的替代金额与明示为零的金额应有区别")
+	}
+
+	for _, tc := range []struct {
+		name, input, from, to, field string
+		component                    int
+	}{
+		{"可选头字段自闭合", shXML, "<PreCashComponent>0</PreCashComponent>", "<PreCashComponent/>", "PreCashComponent", 0},
+		{"可选头字段仅空白", shXML, "230000.00", " &#9; ", "NAVperCU", 0},
+		{"未启用头字段填零", shXML, "<ComponentList>", "<RTGSFlag>0</RTGSFlag><ComponentList>", "RTGSFlag", 0},
+		{"未启用成分字段", shXML, "<TestOnly>", "<BuyorSelltoOpen>1</BuyorSelltoOpen><TestOnly>", "BuyorSelltoOpen", 2},
+		{"实物允许替代但留空金额", shXML, "<Quantity>200", "<SubstitutionCashAmount/><Quantity>200", "SubstitutionCashAmount", 1},
+		{"禁止替代仍填零", forbidden, "<Quantity>200", "<SubstitutionCashAmount>0</SubstitutionCashAmount><Quantity>200", "SubstitutionCashAmount", 1},
+		{"禁止替代仍有空溢价", forbidden, "<Quantity>200", "<CreationPremiumRate> </CreationPremiumRate><Quantity>200", "CreationPremiumRate", 1},
+		{"必须替代仍填折价", required, "<Quantity>200", "<RedemptionDiscountRate>0</RedemptionDiscountRate><Quantity>200", "RedemptionDiscountRate", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			line := 1 + strings.Count(tc.input[:strings.Index(tc.input, tc.from)], "\n")
+			raw := strings.Replace(tc.input, tc.from, tc.to, 1)
+			b, err := pcf.Read(context.Background(), query(pcf.SSEXML, raw))
+			var at *pcf.Error
+			if !errors.Is(err, model.ErrData) || !errors.As(err, &at) || at.Field != tc.field ||
+				at.Line != line || at.Component != tc.component || len(b.Components) != 0 {
+				t.Fatalf("应拒绝整份篮子并定位到第 %d 行 %s，实际 %v", line, tc.field, err)
+			}
+		})
 	}
 }
 
