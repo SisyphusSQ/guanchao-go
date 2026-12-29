@@ -1,0 +1,121 @@
+package derivative
+
+import (
+	"context"
+	"errors"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+func (m marketKey) scope(grain string) guanchao.Scope {
+	return guanchao.Scope{Market: m.market, Venue: m.venue, Asset: m.asset, Granularity: grain}
+}
+
+func (q ContractQuery) describe() (guanchao.Scope, error) {
+	if q.AsOf.IsZero() || q.Date.Validate() != nil || !validAsset(q.Asset) ||
+		q.Kind != "" && !validKind(q.Kind) || q.Month != "" && (!validMonth(q.Month) || q.Kind != "" && q.Kind != Listed) {
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	if err := model.ValidateMarketVenue(q.Market, q.Venue); err != nil {
+		return guanchao.Scope{}, err
+	}
+	if q.Code != "" {
+		id := model.InstrumentID{Market: q.Market, Venue: q.Venue, Asset: q.Asset, Code: q.Code}
+		if err := id.Validate(); err != nil {
+			return guanchao.Scope{}, err
+		}
+	}
+	s := marketKey{q.Market, q.Venue, q.Asset}.scope("day")
+	s.Dates = &model.DateRange{Start: q.Date, End: q.Date}
+	return s, nil
+}
+
+func (q SessionQuery) describe() (guanchao.Scope, error) {
+	if q.AsOf.IsZero() || q.At.String() == "" {
+		return guanchao.Scope{}, model.ErrInvalidRequest
+	}
+	return q.Key.market().scope("session"), q.Key.Validate()
+}
+
+var (
+	contractEndpoint = guanchao.NewEndpoint[ContractQuery, Specification]("derivative.contract", ContractQuery.describe)
+	sessionEndpoint  = guanchao.NewEndpoint[SessionQuery, Session]("derivative.session", SessionQuery.describe)
+)
+
+// ContractEndpoint 返回当日合约目录及规则查询端点。
+func ContractEndpoint() *guanchao.Endpoint[ContractQuery, Specification] {
+	ep := *contractEndpoint
+	return &ep
+}
+
+// SessionEndpoint 返回按原始时刻确定交易日的端点。
+func SessionEndpoint() *guanchao.Endpoint[SessionQuery, Session] { ep := *sessionEndpoint; return &ep }
+
+type contracts struct{ c *Catalog }
+
+func (p contracts) FetchPage(ctx context.Context, q ContractQuery, cursor string) (guanchao.Page[Specification], error) {
+	if cursor != "" {
+		return guanchao.Page[Specification]{}, guanchao.ErrCursor
+	}
+	result, err := p.c.Contracts(ctx, q)
+	if result.Completeness != "" {
+		err = nil
+	}
+	return guanchao.Page[Specification]{Result: result}, err
+}
+
+type sessions struct{ c *Catalog }
+
+func (p sessions) FetchPage(ctx context.Context, q SessionQuery, cursor string) (guanchao.Page[Session], error) {
+	if cursor != "" {
+		return guanchao.Page[Session]{}, guanchao.ErrCursor
+	}
+	hit, err := p.c.Session(ctx, q)
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return guanchao.Page[Session]{}, err
+	}
+	var out model.Result[Session]
+	out.Meta = p.c.meta(q.Key.ID.Market, hit.Time.TradingDay)
+	out.Meta.Origin = model.OriginDerived
+	switch digits := q.At.FractionDigits(); {
+	case digits == 0:
+		out.Meta.Precision = model.PrecisionSecond
+	case digits <= 3:
+		out.Meta.Precision = model.PrecisionMillisecond
+	case digits <= 6:
+		out.Meta.Precision = model.PrecisionMicrosecond
+	default:
+		out.Meta.Precision = model.PrecisionNanosecond
+	}
+	if err != nil {
+		fail(&out, "contract.session", err)
+		out.Completeness = model.Failed
+	} else {
+		out.Records = []model.Record[Session]{{Value: hit}}
+		out.Completeness = model.Complete
+	}
+	return guanchao.Page[Session]{Result: out}, nil
+}
+
+// RegisterContracts 注册本地自有合约目录，不启用交易所网络请求。
+func (c *Catalog) RegisterContracts(client *guanchao.Client) error {
+	var scopes []guanchao.Scope
+	for m := range c.byMarket {
+		scopes = append(scopes, m.scope("day"))
+	}
+	return guanchao.Register(client, ContractEndpoint(), c.source, model.MethodCustom, scopes, contracts{c})
+}
+
+// RegisterSessions 仅为已提供品种日历的市场、交易所和资产类别注册时刻查询。
+func (c *Catalog) RegisterSessions(client *guanchao.Client) error {
+	seen := make(map[marketKey]bool)
+	var scopes []guanchao.Scope
+	for k := range c.schedules {
+		if !seen[k.marketKey] {
+			scopes = append(scopes, k.scope("session"))
+			seen[k.marketKey] = true
+		}
+	}
+	return guanchao.Register(client, SessionEndpoint(), c.source, model.MethodCustom, scopes, sessions{c})
+}

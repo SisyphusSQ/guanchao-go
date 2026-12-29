@@ -27,6 +27,20 @@ const (
 	VenueXSHE Venue = "XSHE"
 	// VenueBJSE 表示北京证券交易所。
 	VenueBJSE Venue = "BJSE"
+	// VenueSHFE 表示上海期货交易所。
+	VenueSHFE Venue = "SHFE"
+	// VenueINE 表示上海国际能源交易中心。
+	VenueINE Venue = "INE"
+	// VenueCZCE 表示郑州商品交易所。
+	VenueCZCE Venue = "CZCE"
+	// VenueDCE 表示大连商品交易所。
+	VenueDCE Venue = "DCE"
+	// VenueCFFEX 表示中国金融期货交易所。
+	VenueCFFEX Venue = "CFFEX"
+	// VenueGFEX 表示广州期货交易所。
+	VenueGFEX Venue = "GFEX"
+	// VenueSGE 表示上海黄金交易所。
+	VenueSGE Venue = "SGE"
 )
 
 // AssetClass 表示资产类别。
@@ -41,6 +55,12 @@ const (
 	AssetFund AssetClass = "fund"
 	// AssetETF 表示已核实交易场所的 ETF 交易工具。
 	AssetETF AssetClass = "etf"
+	// AssetFuture 表示期货。
+	AssetFuture AssetClass = "future"
+	// AssetOption 表示期权。
+	AssetOption AssetClass = "option"
+	// AssetMetal 表示贵金属现货和延期品种。
+	AssetMetal AssetClass = "metal"
 )
 
 // InstrumentID 是可比较的证券标识。四个字段共同构成键，名称和供应商别名不参与比较。
@@ -78,7 +98,7 @@ func ValidateMarketVenue(market Market, venue Venue) error {
 		return fmt.Errorf("%w: invalid venue", ErrInvalidInstrumentID)
 	}
 	switch venue {
-	case VenueXSHG, VenueXSHE, VenueBJSE:
+	case VenueXSHG, VenueXSHE, VenueBJSE, VenueSHFE, VenueINE, VenueCZCE, VenueDCE, VenueCFFEX, VenueGFEX, VenueSGE:
 		if market != MarketCN {
 			return fmt.Errorf("%w: venue requires CN market", ErrInvalidInstrumentID)
 		}
