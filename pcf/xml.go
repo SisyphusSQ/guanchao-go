@@ -33,6 +33,17 @@ func (d *document) xml(ctx context.Context, raw []byte, q Query) error {
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:
+			for _, attr := range t.Attr {
+				if !xmlMetadata(attr.Name) {
+					index := 0
+					if component != nil {
+						index = component.index
+					} else if inList {
+						index = len(d.rows) + 1
+					}
+					return syntax(line, index, "attribute", "不支持该元素的业务属性")
+				}
+			}
 			switch {
 			case !inRoot:
 				if d.root != "" || t.Name.Local != root || q.Format == SZSE10 && t.Name.Space != "http://ts.szse.cn/Fund" {
@@ -103,5 +114,19 @@ func (r row) scalar(decoder *xml.Decoder, start xml.StartElement, line int) erro
 		default:
 			return syntax(line, r.index, "field", "字段须为单层文本")
 		}
+	}
+}
+
+// 按展开后的名称识别结构属性。仅容许声明，不访问其指向的 schema。
+func xmlMetadata(n xml.Name) bool {
+	switch n.Space {
+	case "":
+		return n.Local == "xmlns"
+	case "xmlns":
+		return true
+	case "http://www.w3.org/2001/XMLSchema-instance":
+		return n.Local == "schemaLocation" || n.Local == "noNamespaceSchemaLocation"
+	default:
+		return false
 	}
 }

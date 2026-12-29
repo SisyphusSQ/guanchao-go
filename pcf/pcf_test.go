@@ -241,3 +241,48 @@ func TestOptionalFields(t *testing.T) {
 		t.Fatal("根名须独立指定")
 	}
 }
+
+func TestUnusedMarketColumn(t *testing.T) {
+	data := strings.NewReplacer("200|0||||||", "200|0||||101||", "200.000||||", "200.000|102|||").Replace(sh21)
+	b := parse(t, query(pcf.SSE21, data))
+	for i, c := range b.Components {
+		if c.Venue != "" || c.MarketID != "" || c.Fields["UnderlyingSecurityID"] != []string{"101", "102"}[i] {
+			t.Fatal("未启用的市场列应只保留原文")
+		}
+	}
+	_, err := pcf.Read(context.Background(), query(pcf.SSE21, strings.Replace(data, "000021", "600011", 1)))
+	var at *pcf.Error
+	if !errors.As(err, &at) || at.Component != 2 || at.Field != "InstrumentID" {
+		t.Fatal("未启用的列不能区分同码成分", err)
+	}
+}
+
+func TestXMLAttributes(t *testing.T) {
+	const xsi = `xmlns:s="http://www.w3.org/2001/XMLSchema-instance"`
+	sh := strings.Replace(shXML, "<SSEPortfolioCompositionFile>", `<SSEPortfolioCompositionFile `+xsi+` s:noNamespaceSchemaLocation="synthetic.xsd">`, 1)
+	sz := strings.Replace(szXML, "<SyntheticFund ", `<SyntheticFund `+xsi+` s:schemaLocation="http://ts.szse.cn/Fund synthetic.xsd" `, 1)
+	parse(t, query(pcf.SSEXML, sh))
+	parse(t, query(pcf.SZSE10, sz))
+
+	for _, tc := range []struct {
+		name, from, to string
+		component      int
+	}{
+		{"版本", "<SSEPortfolioCompositionFile>", `<SSEPortfolioCompositionFile version="99">`, 0},
+		{"币种", "<NAV>", `<NAV currency="USD">`, 0},
+		{"列表", "<ComponentList>", `<ComponentList schemaLocation="other">`, 0},
+		{"成分", "<Component>", `<Component rule="other">`, 1},
+		{"扩展", "<TestOnly>", `<TestOnly xmlns:e="urn:extension" e:schemaLocation="private">`, 2},
+		{"非位置属性", "<Quantity>", `<Quantity ` + xsi + ` s:nil="true">`, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			line := 1 + strings.Count(shXML[:strings.Index(shXML, tc.from)], "\n")
+			raw := strings.Replace(shXML, tc.from, tc.to, 1)
+			b, err := pcf.Read(context.Background(), query(pcf.SSEXML, raw))
+			var at *pcf.Error
+			if !errors.As(err, &at) || at.Field != "attribute" || at.Line != line || at.Component != tc.component || len(b.Components) != 0 {
+				t.Fatal("应定位到不支持的属性所在元素", err)
+			}
+		})
+	}
+}

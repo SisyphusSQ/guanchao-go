@@ -32,7 +32,7 @@ fmt.Println(basket.Day, basket.EstimatedCash, basket.Previous.Day, basket.Previo
 | `pcf.SSEXML` | XSHG，同一规范 §2.3.4.4 及附录一、二、五 | 公告根 `SSEPortfolioCompositionFile`，成分在 `ComponentList/Component`。[管理人公告](https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-11-24/510010_20251124_7OFP.pdf)中的 3.0 指技术实施指南版次。按公告结构识别，沪市两种格式都不接受自行增加的 `Version` 声明。 |
 | `pcf.SZSE10` | XSHE，[深交所基金公司数据接口规范 Ver1.31](https://www.szse.cn/marketServices/technicalservice/interface/P020260918540945321375.pdf) §4.2.3 | 深交所格式 PCF，`Version=1.0`、`SecurityIDSource=102`，命名空间 `http://ts.szse.cn/Fund`，成分在 `Components/Component`。公开字段表和第 7 项可核对结构及命名空间。根元素本地名尚未独立确认，调用方须依据已核实的同版 PCF schema 指定 `q.SZRoot`，不可从待验输入反填。 |
 
-只核对下列业务字段及结构，不执行完整 XSD、固定宽度或产品交易规则校验。XML 只读 UTF-8、同一命名空间的平级标量字段和单张成分表。要求字段名大小写一致，拒绝重复字段、嵌套扩展和文档类型声明。上限为单文件 16 MiB，2.1 版单行使用 Go Scanner 默认上限（约 64 KiB），最多 999 条成分。XML 最多 9,999 条成分。定义文件、确认文件、IOPV、中国结算或其他交易所格式、网页展示表、压缩包和旧版深市市场码不在范围内。
+只核对下列业务字段及结构，不执行完整 XSD、固定宽度或产品交易规则校验。XML 只读 UTF-8、同一命名空间的平级标量字段和单张成分表。要求字段名大小写一致，拒绝重复字段、嵌套扩展和文档类型声明。XML 属性仅接受命名空间声明和 XML Schema 实例命名空间中的 `schemaLocation`、`noNamespaceSchemaLocation`，不会访问外部 schema。其他属性（如根上的版本声明、金额上的币种）返回 `Field=attribute`，定位到所属起始标签行及成分序号。上限为单文件 16 MiB，2.1 版单行使用 Go Scanner 默认上限（约 64 KiB），最多 999 条成分。XML 最多 9,999 条成分。定义文件、确认文件、IOPV、中国结算或其他交易所格式、网页展示表、压缩包和旧版深市市场码不在范围内。
 
 ## 对照原字段
 
@@ -55,7 +55,7 @@ fmt.Println(basket.Day, basket.EstimatedCash, basket.Previous.Day, basket.Previo
 - 三者均用 `TradingDay` 作为业务日，须等于独立指定的 `q.Day`。日期按 `YYYYMMDD` 读取。`CreationRedemptionUnit` 是正整数基金份额，`EstimatedCash` 属于业务日。
 - `Previous.Day` 取 `PreTradingDay`，须早于业务日。按该日保留 `NAVperCU`、`NAV` 和现金差额，深市可为 T-X。绝不按日历倒推或将上期净值当作实时值。沪市 XML 允许缺少上期每篮子净值或现金差额。
 - 申赎单位净值、每份净值、现金项按人民币元读取。`MaxCashRatio`、溢价及折价均为小数比率，0.025 表示 2.5%。金额、份额和比率使用 `model.Value`，缺项的 `Number` 为空，明确披露的零保留数值和精度。成分数量为原文十进制数，单位依证券类型确定，例如股票用股，沪市债券按千元面额，不能统一视作手。
-- 市场码 101、102、103、106 分别映射 XSHG、XSHE、XHKG、BJSE。105、9999 保留原码且场所留空。沪市 2.1 未提供市场时留空，不猜代码前缀。重复项按市场原码与成分代码共同判定，两条都缺市场的同码行也会报错。
+- 两种 XML 的市场码 101、102、103、106 分别映射 XSHG、XSHE、XHKG、BJSE。105、9999 保留原码且场所留空。XML 按市场原码与成分代码共同查重。沪市 2.1 的第八列尚未启用，即使填了数字也只保留在 `Fields["UnderlyingSecurityID"]`。`MarketID` 和 `Venue` 均留空，同码成分一律报重复。
 - 深市总数和深市行数分别核对，都包含深市虚拟券 159900（`Virtual`）。其规则须为必须现金替代。实物对价标记 `PhysicalCreationRedemption` 取 Y/N，省略时深市默认为是，其他市场为否。`Physical=false` 的披露行不能据此认定实际申赎对价。
 
 ## 现金替代标记

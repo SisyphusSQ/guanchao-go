@@ -18,11 +18,13 @@ func venue(market string) model.Venue {
 }
 
 func (r row) component(f Format, mechanism string, n names) (Component, error) {
-	c := Component{Line: r.line, Fields: r.fields, Code: r.get(n.code), Name: r.get(n.name), MarketID: r.get(n.market), Flag: r.get(n.flag)}
+	c := Component{Line: r.line, Fields: r.fields, Code: r.get(n.code), Name: r.get(n.name), Flag: r.get(n.flag)}
 	if c.Code == "" {
 		return Component{}, r.invalid(n.code, "缺少成分代码")
 	}
+	// 2.1 的第八列未启用，即使填有代码也只保留原列，不参与成分身份判定。
 	if f != SSE21 {
+		c.MarketID = r.get(n.market)
 		switch c.MarketID {
 		case "101", "102", "103", "105", "106", "9999":
 		default:
@@ -31,8 +33,8 @@ func (r row) component(f Format, mechanism string, n names) (Component, error) {
 		if f == SSEXML && mechanism == "1" && (c.MarketID == "9999" || c.MarketID == "105") {
 			return Component{}, r.invalid(n.market, "该市场与申赎模式不符")
 		}
+		c.Venue = venue(c.MarketID)
 	}
-	c.Venue = venue(c.MarketID)
 	rule, err := r.rule(f, mechanism, c, n)
 	if err != nil {
 		return Component{}, err
