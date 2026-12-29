@@ -21,6 +21,8 @@ const MarketCN Market = "CN"
 type Venue string
 
 const (
+	// VenueCIBM 是 SDK 对中国银行间债券市场使用的场所标签。
+	VenueCIBM Venue = "CIBM"
 	// VenueXSHG 表示上海证券交易所。
 	VenueXSHG Venue = "XSHG"
 	// VenueXSHE 表示深圳证券交易所。
@@ -55,6 +57,8 @@ const (
 	AssetFund AssetClass = "fund"
 	// AssetETF 表示已核实交易场所的 ETF 交易工具。
 	AssetETF AssetClass = "etf"
+	// AssetBond 表示债券，包括可转换公司债券。
+	AssetBond AssetClass = "bond"
 	// AssetFuture 表示期货。
 	AssetFuture AssetClass = "future"
 	// AssetOption 表示期权。
@@ -98,7 +102,7 @@ func ValidateMarketVenue(market Market, venue Venue) error {
 		return fmt.Errorf("%w: invalid venue", ErrInvalidInstrumentID)
 	}
 	switch venue {
-	case VenueXSHG, VenueXSHE, VenueBJSE, VenueSHFE, VenueINE, VenueCZCE, VenueDCE, VenueCFFEX, VenueGFEX, VenueSGE:
+	case VenueCIBM, VenueXSHG, VenueXSHE, VenueBJSE, VenueSHFE, VenueINE, VenueCZCE, VenueDCE, VenueCFFEX, VenueGFEX, VenueSGE:
 		if market != MarketCN {
 			return fmt.Errorf("%w: venue requires CN market", ErrInvalidInstrumentID)
 		}
