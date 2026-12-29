@@ -110,8 +110,11 @@ func queryHolderPeriod(ctx context.Context, c *guanchao.Client, sel guanchao.Sel
 		row := rows[index]
 		v := row.Value
 		if !label.MatchString(v.Version) || v.Replaces != "" && !label.MatchString(v.Replaces) ||
-			strings.TrimSpace(v.Reference) == "" || !validDisclosureDate(v.Published, v.Date) {
+			strings.TrimSpace(v.Reference) == "" {
 			return period, model.ErrData
+		}
+		if err := checkDisclosureDate(v.Published, v.Date); err != nil {
+			return period, model.NewError(model.ErrData, err)
 		}
 		if i < len(order)-1 {
 			period.History = append(period.History, row)

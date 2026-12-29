@@ -163,9 +163,9 @@ func queryMarginPath(ctx context.Context, c *guanchao.Client, sel guanchao.Selec
 			}
 			continue
 		}
-		if !validDisclosureDate(m.Published, m.Date) {
+		if err := checkDisclosureDate(m.Published, m.Date); err != nil {
 			uncertain[k] = true
-			d.fail(m.ID, model.ErrInvalidTime)
+			d.fail(m.ID, err)
 			continue
 		}
 		if slices.ContainsFunc(groups[k], func(x model.Record[MarginInput]) bool { return reflect.DeepEqual(x.Value, m) }) {

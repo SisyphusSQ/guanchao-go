@@ -21,6 +21,8 @@ go run ./examples/holders
 
 ## 可见版本与缺历史
 
+仅对已可见版本核对统计期与披露日。按发布地整天换算为上海日期，最晚一天早于季末时报 `model.ErrInvalidTime`，范围跨过季末日零点且包含前一日时报 `model.ErrTimeUncertain`。例如仅知东京 3 月 31 日披露，可能对应上海 3 月 30 日晚，不能确认属于 3 月 31 日季末或之后，需补确切时刻才能计算该期变化。
+
 先检查错误，再看 `Current` 和 `Previous`。两期以同一 `AsOf`、证券、表及完整 `Scope` 独立选版。`Previous` 只查紧邻上季，跨年可比，期间缺季时不向前找替代报告。`Selected` 保留所选版本和来源，`History` 由早到晚列出此前已公开版本，`MissingOriginal` 表示最早可见版本仍指向未收录前版。
 
 - `HolderPublished` 表示已选定可见版本，具体字段仍可能缺报。`HolderUnpublished` 表示收录了初版，但截至查询时尚未披露。此时返回空选版，不能解读为零。

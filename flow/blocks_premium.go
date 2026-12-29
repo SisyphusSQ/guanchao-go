@@ -1,6 +1,7 @@
 package flow
 
 import (
+	"errors"
 	"math/big"
 	"time"
 
@@ -98,7 +99,13 @@ func CalculatePremium(b BlockInput, ref BlockBenchmark, asOf time.Time) Premium 
 	if visible, err := b.Published.VisibleAt(asOf); err != nil || !visible {
 		return Premium{Status: TradeUnavailable}
 	}
-	if !validVenue(b.ID.Venue) || b.ID.Validate() != nil || b.ID.Asset != model.AssetStock || b.Date.Validate() != nil || b.Currency.Validate() != nil || !validDisclosureDate(b.Published, b.Date) {
+	if !validVenue(b.ID.Venue) || b.ID.Validate() != nil || b.ID.Asset != model.AssetStock || b.Date.Validate() != nil || b.Currency.Validate() != nil {
+		return Premium{Status: PremiumInvalid}
+	}
+	if err := checkDisclosureDate(b.Published, b.Date); err != nil {
+		if errors.Is(err, model.ErrTimeUncertain) {
+			return Premium{Status: TradeUnavailable}
+		}
 		return Premium{Status: PremiumInvalid}
 	}
 	price, err := convert(b.Price, b.Currency, false)
@@ -133,13 +140,17 @@ func (p *Premium) calculate(b BlockInput, price *model.Decimal, ref BlockBenchma
 	if !visible {
 		return BenchmarkUnpublished
 	}
+	dateErr := checkDisclosureDate(q.Published, q.Date)
+	if errors.Is(dateErr, model.ErrTimeUncertain) {
+		return BenchmarkTimeUnknown
+	}
 	q.Price = copyValue(q.Price)
 	q.Published.At = copyOf(q.Published.At)
 	p.Quote = &q
 	switch {
 	case q.ID != b.ID:
 		return BenchmarkWrongSecurity
-	case ref.Target.Date.Validate() != nil || ref.Target.Date > b.Date || q.Date != ref.Target.Date || !validDisclosureDate(q.Published, q.Date):
+	case ref.Target.Date.Validate() != nil || ref.Target.Date > b.Date || q.Date != ref.Target.Date || dateErr != nil:
 		return BenchmarkWrongDate
 	case q.Kind != ref.Target.Kind || q.Kind != ReferenceOpen && q.Kind != ReferenceClose:
 		return BenchmarkWrongKind
