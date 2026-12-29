@@ -27,6 +27,12 @@ func (b Buyback) clone() Buyback {
 
 func (b Buyback) holderID() string { return "" }
 
+// buybackGroup 保留同日唯一的差分依据。其他口径的累计金额只用来核对相邻两期。
+type buybackGroup struct {
+	report  Buyback
+	amounts map[string]*model.Value
+}
+
 func (b *BuybackProgress) compare(prev Buyback) error {
 	change := new(Execution)
 	var err error
@@ -60,7 +66,7 @@ func (b *OwnershipBook) Buybacks(ctx context.Context, q OwnershipQuery) (model.R
 	if err != nil {
 		return out, err
 	}
-	previous := make(map[string]Buyback)
+	previous := make(map[string]buybackGroup)
 	for len(rows) > 0 {
 		row := rows[0]
 		if q.View != Executions {
@@ -75,18 +81,22 @@ func (b *OwnershipBook) Buybacks(ctx context.Context, q OwnershipQuery) (model.R
 		}
 		group := rows[:n]
 		rows = rows[n:]
-		i, err := uniqueReport(group)
+		prev, hasPrevious := previous[row.PlanID]
+		var current buybackGroup
+		i, err := current.selectReport(group, prev)
 		var report BuybackProgress
 		if err == nil && i >= 0 {
-			report.Buyback = group[i]
-			if prev, ok := previous[row.PlanID]; ok {
-				err = report.compare(prev)
+			current.report = group[i]
+			report.Buyback = current.report
+			if hasPrevious {
+				err = report.compare(prev.report)
 			}
-			previous[row.PlanID] = group[i]
 		}
 		if err != nil {
 			reportFailure(&out, q.ID, group[i].failure(err))
 			delete(previous, row.PlanID)
+		} else if i >= 0 {
+			previous[row.PlanID] = current
 		}
 		if row.Cutoff < q.Dates.Start {
 			continue
@@ -105,10 +115,10 @@ func (b *OwnershipBook) Buybacks(ctx context.Context, q OwnershipQuery) (model.R
 	return finish(out)
 }
 
-func uniqueReport(group []Buyback) (int, error) {
+func (g *buybackGroup) selectReport(group []Buyback, previous buybackGroup) (int, error) {
 	// 同日逐字段核对。首份公告可能缺股数，或者金额与后续公告费用口径不同。
 	var shares *model.Value
-	amounts := make(map[string]*model.Value)
+	g.amounts = make(map[string]*model.Value)
 	first, withShares, withAmount, both := -1, -1, -1, -1
 	for i, row := range group {
 		if row.Cumulative == nil {
@@ -138,7 +148,7 @@ func uniqueReport(group []Buyback) (int, error) {
 		if amount == nil {
 			continue
 		}
-		if prev := amounts[row.AmountBasis]; prev != nil {
+		if prev := g.amounts[row.AmountBasis]; prev != nil {
 			if prev.Currency != amount.Currency {
 				return i, model.ErrInvalidCurrency
 			}
@@ -146,7 +156,16 @@ func uniqueReport(group []Buyback) (int, error) {
 				return i, ErrPlanConflict
 			}
 		} else {
-			amounts[row.AmountBasis] = amount
+			// 有股数时必选含股数的原报作差。金额可能有多种口径，须逐种核对。
+			if prior := previous.amounts[row.AmountBasis]; prior != nil {
+				if prior.Currency != amount.Currency {
+					return i, model.ErrInvalidCurrency
+				}
+				if prior.Number.Cmp(*amount.Number) > 0 {
+					return i, ErrPlanConflict
+				}
+			}
+			g.amounts[row.AmountBasis] = amount
 		}
 		if withAmount < 0 {
 			withAmount = i

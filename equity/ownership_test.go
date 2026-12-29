@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/equity"
@@ -320,6 +321,71 @@ func TestBuybackConflictingFields(t *testing.T) {
 						t.Fatal("冲突期参与差分", r)
 					}
 				}
+			}
+		})
+	}
+}
+
+func TestBuybackAcrossAmountBases(t *testing.T) {
+	for _, tc := range []struct {
+		name, feeID string
+		earlier     bool
+		want        error
+	}{
+		{"本期含费在前", "a", false, equity.ErrPlanConflict},
+		{"本期不含费在前", "z", false, equity.ErrPlanConflict},
+		{"上期含费在前", "a", true, equity.ErrPlanConflict},
+		{"未选口径币种改变", "a", true, model.ErrInvalidCurrency},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			opening := progress(t, "opening", "2024-06-03", 10, "100")
+			middle := progress(t, "middle", "2024-06-04", 11, "99")
+			last := progress(t, "last", "2024-06-05", 12, "120")
+			fee := progress(t, tc.feeID, middle.Cutoff, 11, "101")
+			if tc.earlier {
+				fee = progress(t, tc.feeID, opening.Cutoff, 10, "101")
+			}
+			fee.AmountBasis = "含费用"
+			if tc.want == model.ErrInvalidCurrency {
+				middle.Cumulative.Amount.Currency = "USD"
+			}
+			// 更正披露 10050 分，归一为 100.50 元。
+			fix := progress(t, "middle", middle.Cutoff, 11, "100.50")
+			cents := value(t, "10050", model.UnitCent, "CNY")
+			fix.Cumulative.Amount = &cents
+			at := instant(t, "2024-06-06T18:00:00+08:00")
+			fix.Version, fix.Replaces, fix.Published = "v2", "v1", model.Publication{At: &at}
+			book := own(t, equity.OwnershipData{Buybacks: []equity.Buyback{last, fee, fix, middle, opening}})
+			q := ownershipQuery(t)
+			q.AsOf = at.Time().Add(-time.Nanosecond)
+			got, err := book.Buybacks(context.Background(), q)
+			if !errors.Is(err, tc.want) || !errors.Is(err, model.ErrPartial) || len(got.Records) != 4 {
+				t.Fatal("跨期异常未报告或丢失原公告", got, err)
+			}
+			for _, r := range got.Records {
+				if r.Value.Change != nil || r.Value.Base != nil {
+					t.Fatal("冲突组不应参与本期及下一期差分", r)
+				}
+			}
+			q.AsOf = at.Time()
+			got, err = book.Buybacks(context.Background(), q)
+			if err != nil || len(got.Records) != 4 {
+				t.Fatal("更正后应恢复差分", got, err)
+			}
+			changes := 0
+			for _, r := range got.Records {
+				p := r.Value
+				if p.Change == nil {
+					continue
+				}
+				changes++
+				if p.Base == nil || p.Change.Shares == nil || p.Change.Shares.Number.String() != "1" ||
+					(p.RecordID == fee.RecordID || p.Base.RecordID == fee.RecordID) && p.Change.Amount != nil {
+					t.Fatal("差分必须对应原报，不跨口径拼接", p)
+				}
+			}
+			if changes != 2 {
+				t.Fatal("更正后仅两次累计增加", got)
 			}
 		})
 	}
