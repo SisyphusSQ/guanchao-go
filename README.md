@@ -1,7 +1,7 @@
 # guanchao-go
 观潮（Guanchao）· A pure Go SDK for financial data across markets, starting with China A-shares.
 
-观潮是可直接引入 Go 工程的金融数据 SDK。当前代码提供证券标识的基础构造与校验，示例只进行本地计算。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
+观潮是可直接引入 Go 工程的金融数据 SDK。当前代码提供跨市场证券标识、序列化和裸码消歧，示例只进行本地计算。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
 
 ## 引用与安装
 
@@ -31,7 +31,7 @@ func main() {
 }
 ```
 
-返回的 [`model.InstrumentID`](model/instrument.go) 由市场、交易场所、资产类别和本地代码组成，可直接作为 map 的键。请用字符串保留前导零。自行构造结构体时可调用 `id.Validate()`。字段缺失或首尾含空白时，可导入 `github.com/SisyphusSQ/guanchao-go/model` 并用 `errors.Is(err, model.ErrInvalidInstrumentID)` 判断。当前校验不核对证券名录，不根据裸码推断交易场所。
+返回的 [`model.InstrumentID`](model/instrument.go) 由市场、交易场所、资产类别和本地代码组成，可直接作为 map 的键。请用字符串保留前导零。自行构造结构体时可调用 `id.Validate()`。字段缺失或首尾含空白时，可导入 `github.com/SisyphusSQ/guanchao-go/model` 并用 `errors.Is(err, model.ErrInvalidInstrumentID)` 判断。当前校验不核对证券名录，不根据裸码推断交易场所。详见[证券身份字典、扩展市场示例和错误说明](docs/instrument-id.md)。
 
 ## 开发验证
 
