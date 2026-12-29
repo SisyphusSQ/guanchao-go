@@ -166,3 +166,31 @@ func TestDateOnlyVisibility(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicationLocalDays(t *testing.T) {
+	for _, tc := range []struct {
+		day   model.Date
+		zone  string
+		dates model.DateRange
+	}{
+		{"2024-03-10", "America/New_York", model.DateRange{Start: "2024-03-10", End: "2024-03-10"}},
+		{"2024-03-10", "America/Panama", model.DateRange{Start: "2024-03-10", End: "2024-03-10"}},
+		{"2024-11-03", "America/Panama", model.DateRange{Start: "2024-11-02", End: "2024-11-03"}},
+	} {
+		p := model.Publication{Day: tc.day, Zone: "America/New_York"}
+		d, err := p.DatesIn(tc.zone)
+		if err != nil || d != tc.dates {
+			t.Fatal(tc, d, err)
+		}
+	}
+	first := model.Publication{At: moment(t, "2024-11-03T01:30:00-04:00")}
+	second := model.Publication{At: moment(t, "2024-11-03T01:30:00-05:00")}
+	a, err := first.DatesIn("America/Guatemala")
+	if err != nil || a.Start != "2024-11-02" || a.End != a.Start {
+		t.Fatal(a, err)
+	}
+	b, err := second.DatesIn("America/Guatemala")
+	if err != nil || b.Start != "2024-11-03" || b.End != b.Start {
+		t.Fatal(b, err)
+	}
+}
