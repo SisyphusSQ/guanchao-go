@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"sync/atomic"
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -52,9 +53,14 @@ func (d directory) FetchPage(ctx context.Context, id model.InstrumentID, cursor 
 }
 
 func run() error {
+	var attempts atomic.Int32
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+placeholder {
 			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if attempts.Add(1) == 1 {
+			w.WriteHeader(http.StatusTooManyRequests)
 			return
 		}
 		fmt.Fprint(w, `{"name":"示例公司"}`)
@@ -63,11 +69,18 @@ func run() error {
 
 	client := guanchao.NewClient(guanchao.WithHTTP(guanchao.HTTPConfig{
 		Source: source, Origin: server.URL, Transport: server.Client().Transport,
+		Policy: guanchao.HTTPPolicy{
+			RequestTimeout: 3 * time.Second, AttemptTimeout: time.Second,
+			MaxAttempts: 2, Backoff: 50 * time.Millisecond, MaxConcurrent: 1,
+		},
 		Credentials: func(ctx context.Context, request guanchao.HTTPRequest) (http.Header, error) {
 			// 实际应用在此按授权范围取用自己的令牌，按来源协议签名。
 			return http.Header{"Authorization": {"Bearer " + placeholder}}, nil
 		},
-		Diagnose: func(d guanchao.HTTPDiagnostic) { fmt.Println(d.Source, d.Stage, d.StatusCode) },
+		Diagnose: func(d guanchao.HTTPDiagnostic) {
+			fmt.Println(d.Source, d.Stage, d.StatusCode)
+			fmt.Println("发送次数", d.Attempts)
+		},
 	}))
 	id := model.InstrumentID{Market: "CN", Venue: "XSHE", Asset: "stock", Code: "000001"}
 	ep := guanchao.NewEndpoint[model.InstrumentID, string]("example.name", describe)

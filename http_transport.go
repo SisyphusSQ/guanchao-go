@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -44,7 +45,7 @@ func (target *httpTarget) prepare(ctx context.Context, in HTTPRequest) (*http.Re
 	if err := ctx.Err(); err != nil {
 		return nil, HTTPPrepare, err
 	}
-	if target.host == "" || target.MaxResponseBytes < 1 || target.MaxResponseBytes == math.MaxInt64 ||
+	if target.MaxResponseBytes < 1 || target.MaxResponseBytes == math.MaxInt64 ||
 		(in.Method != http.MethodGet && in.Method != http.MethodPost) || strings.Contains(in.URL, "#") {
 		return nil, HTTPPrepare, model.ErrInvalidRequest
 	}
@@ -58,49 +59,85 @@ func (target *httpTarget) prepare(ctx context.Context, in HTTPRequest) (*http.Re
 		}
 		req.Header.Set("Content-Type", in.ContentType)
 	}
-	if in.RequireAuth {
-		if target.Credentials == nil {
-			return nil, HTTPMissingCredentials, model.ErrUnauthorized
-		}
-		// 签名器可以读取完整请求，修改副本不应影响实际发送的载荷。
-		in.Body = bytes.Clone(in.Body)
-		headers, err := target.Credentials(ctx, in)
-		if err != nil {
-			return nil, HTTPCredentials, err
-		}
-		if !addAuthHeaders(req.Header, headers) {
-			return nil, HTTPCredentials, model.ErrUnauthorized
-		}
+	if in.RequireAuth && target.Credentials == nil {
+		return nil, HTTPMissingCredentials, model.ErrUnauthorized
 	}
 	return req, HTTPPrepare, nil
 }
 
 // attempt 内的错误只在本次调用栈中用于分类。不得将其直接传给诊断或包装为公共错误。
-func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest) (HTTPResponse, HTTPStage, error) {
+func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest, end, earliest time.Time) (HTTPResponse, HTTPStage, error) {
 	var out HTTPResponse
 	req, stage, err := target.prepare(ctx, in)
 	if err != nil {
 		return out, stage, err
 	}
-	if err := ctx.Err(); err != nil {
-		return out, HTTPTransport, err
+	// 退避期间不占用并发名额。签名前先等来源恢复，发送前再核准实际的时隙。
+	if !earliest.IsZero() {
+		if err := target.wait(ctx, end, earliest, false); err != nil {
+			return out, HTTPWait, err
+		}
 	}
-	// 读取认证材料时分派可能已经结束，即使去掉上下文取消信号也不能继续使用签名。
-	if currentTarget(ctx) != target {
-		return out, HTTPTransport, context.Canceled
+	if slots := target.limit.slots; slots != nil {
+		select {
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
+		case <-ctx.Done():
+			return out, HTTPWait, ctx.Err()
+		}
 	}
+	if err := target.wait(ctx, end, earliest, false); err != nil {
+		return out, HTTPWait, err
+	}
+	if timeout := target.Policy.AttemptTimeout; timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+		if attemptEnd := target.Clock.Now().Add(timeout); attemptEnd.Before(end) {
+			end = attemptEnd
+		}
+	}
+	if in.RequireAuth {
+		// 每次尝试重新签名，回调不能通过修改副本影响实际发送的请求。
+		in.Body = bytes.Clone(in.Body)
+		headers, err := target.Credentials(ctx, in)
+		if ctx.Err() != nil {
+			return out, HTTPCredentials, ctx.Err()
+		}
+		if err != nil {
+			return out, HTTPCredentials, err
+		}
+		if !addAuthHeaders(req.Header, headers) {
+			return out, HTTPCredentials, model.ErrUnauthorized
+		}
+	}
+	if err := target.wait(ctx, end, earliest, true); err != nil {
+		return out, HTTPWait, err
+	}
+	return target.roundTrip(req.WithContext(ctx))
+}
+
+func (target *httpTarget) roundTrip(req *http.Request) (HTTPResponse, HTTPStage, error) {
+	var out HTTPResponse
+	ctx := req.Context()
 	// 单次 RoundTrip 不使用 http.Client 的自动重定向、CookieJar 或默认传输。
 	resp, err := target.Transport.RoundTrip(req)
 	if resp != nil && resp.Body != nil {
 		defer resp.Body.Close()
 	}
 	if err != nil {
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
 		return out, HTTPTransport, err
 	}
 	if resp == nil || resp.StatusCode < 100 || resp.StatusCode > 599 {
 		return out, HTTPStatus, model.ErrProtocol
 	}
 	out.StatusCode = resp.StatusCode
+	if temporaryStatus(resp.StatusCode) {
+		target.observeLimit(resp.Header)
+	}
 	if resp.StatusCode < 200 || (resp.StatusCode >= 300 && resp.StatusCode < 400) || resp.Body == nil {
 		return out, HTTPStatus, model.ErrProtocol
 	}
@@ -108,10 +145,10 @@ func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest) (HTTPResp
 	if int64(len(body)) > target.MaxResponseBytes {
 		return out, HTTPStatus, model.ErrProtocol
 	}
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return out, HTTPRead, err
 	}
-	if err := ctx.Err(); err != nil {
+	if err != nil {
 		return out, HTTPRead, err
 	}
 	out.Body = body

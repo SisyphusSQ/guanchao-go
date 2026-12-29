@@ -4,7 +4,7 @@
 
 ## 运行本地示例
 
-在模块根目录执行 `GOWORK=off CGO_ENABLED=0 go run ./examples/transport`。[完整程序](../examples/transport/main.go) 启动一个临时 TLS 回环服务，以占位令牌查询一条合成名录，打印 `example-feed complete 200` 和 `记录数 1`，退出时关闭服务。只需 Go 标准库。该程序不需要真实凭据，不能用于证明供应商权限或线上可用性。
+在模块根目录执行 `GOWORK=off CGO_ENABLED=0 go run ./examples/transport`。[完整程序](../examples/transport/main.go) 启动一个临时 TLS 回环服务，以占位令牌查询一条合成名录。服务先返回 429，第二次返回 200。程序打印 `example-feed complete 200`、`发送次数 2` 和 `记录数 1`，退出时关闭服务。只需 Go 标准库。该程序不需要真实凭据，不能用于证明供应商权限或线上可用性。
 
 ## 为一个账号配置一个来源
 
@@ -46,16 +46,51 @@ response, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{
 ```
 
 1. 先验证来源和目标，再按需认证。只有 `RequireAuth` 为真才调用 `Credentials`。签名器接收请求副本，可读取方法、完整地址和正文字节。只返回本次必需的单值 `Authorization` 或 `X-*` 认证头。`Host`、`X-Forwarded-*`、`Cookie`、代理认证、正文控制头和含换行的值会被拒绝。SDK 不缓存认证结果，不代为登录或刷新令牌。应用负责密钥保管、有效期、轮换与撤销，回调须能并发执行。
-2. 请求权限限当前来源的本次取页，嵌套分派不会继承，取页退出即撤销。不要将上下文交给取页结束后才运行的任务。无传输配置、离线路径和脱离分派的 `DoHTTP` 返回 `ErrUnsupported`。使用 `context.WithTimeout` 约束整次查询及响应读取。`Repeatable` 只在来源明确允许安全重复读取时设置，当前每次调用只执行一次 `RoundTrip`。
+2. 请求权限限当前来源的本次取页，嵌套分派不会继承，取页退出即撤销。不要将上下文交给取页结束后才运行的任务。无传输配置、离线路径和脱离分派的 `DoHTTP` 返回 `ErrUnsupported`。`Repeatable` 只在来源明确允许安全重复读取时设置。默认只发送一次，[显式策略](#超时限速与重试)可允许有限重试。
 3. 响应体在返回前关闭。`MaxResponseBytes` 默认每次 8 MiB，可按来源配置正数上限。读取中断或超限不会返回截断载荷。收到完整的 4xx 或 5xx 时，适配器可在本地读取 `response.Body` 核对业务错误。始终先检查 `err`，不可用业务内容把拒权或限流解释为成功。2xx 仍须验证业务状态、字段和覆盖。
+
+## 超时、限速与重试
+
+整次 `Query` 或 `QueryPage` 的截止时间用调用方的 `context.WithTimeout` 设置。跨多次查询共用一个任务预算时，将同一上下文传给每次查询。为某个来源设置 `HTTPConfig.Policy` 可缩短单个请求的预算。各层取更早的截止时间，不因重试或换页延长任务预算。
+
+| `HTTPPolicy` 字段 | 零值行为 | 适用范围 |
+| --- | --- | --- |
+| `RequestTimeout` | 30 秒 | 一次 `DoHTTP`，包括排队、限速、签名、读取和所有重试 |
+| `AttemptTimeout` | 继承剩余时间 | 每次尝试从签名前开始，含发送前再次核对限速、传输和读取 |
+| `MaxAttempts` | 1 次 | 一次 `DoHTTP` 的实际发送总数，含首次 |
+| `Backoff` | 1 秒 | 首次重试前的最短等待，之后逐次倍增 |
+| `MinInterval` | 无固定间隔 | 同一客户端和来源的两次发送之间的最小间隔 |
+| `MaxConcurrent` | 无额外上限 | 同一客户端和来源的并发名额。重试退避期间释放名额 |
+
+字段不能为负。下面是合成来源的策略示例。实际值须按供应商、接口和账号的限制选择，SDK 不推断供应商额度，也不跨客户端或跨进程协调账号。
+
+```go
+policy := guanchao.HTTPPolicy{
+    RequestTimeout: 10 * time.Second,
+    AttemptTimeout: 2 * time.Second,
+    MaxAttempts: 3,
+    Backoff: 250 * time.Millisecond,
+    MinInterval: 500 * time.Millisecond,
+    MaxConcurrent: 2,
+}
+// 构造客户端前，将 policy 传给该来源的 HTTPConfig.Policy。
+```
+
+- 必须同时满足请求声明 `Repeatable`、故障属于临时情况、次数及时间预算足够。只考虑 HTTP 408、429、502、503、504，连接或读取超时、连接重置和响应体意外中断（`io.ErrUnexpectedEOF`）。即使是 GET 也需明确允许重复。每次重发都在同一来源重建原始请求体和认证头。
+- 401、403、确定性参数错误、证书错误及重定向不重试。签名器失败和未配置认证不会发送。重试只作用于 HTTP 读取，业务层的拒权、额度不足、字段缺失或解析失败不会触发重放。来源若用同一 HTTP 状态表示不同业务限制、必须先检查正文才能判断是否可重试，请保持单次发送。
+- 收到上述临时 HTTP 状态时，按 `Retry-After` 的非负整数秒或 HTTP 日期更新整个来源的最早发送时间。多个有效值取更晚的限制，无效值不用于排程。实际等待取退避、来源间隔和服务端限制三者中最长的剩余时间。即使本次没有启用重试，后续请求也须遵守来源限制。
+- 等待和读取都使用调用方上下文。取消后停止排队和重发。自定义传输与凭据回调必须响应上下文，诊断回调应及时返回。没有后台重试任务。测试可通过 `HTTPConfig.Clock` 注入 `Now() time.Time` 和 `Wait(context.Context, time.Duration) error`，控制排程时间。Go 上下文的实际截止计时依然有效。
 
 ## 排障时只用安全摘要
 
-`Diagnose` 默认关闭。配置后每次完成或失败同步调用，提供公开来源、固定阶段、数值状态码和公共错误分类。检查 `errors.Is(err, model.ErrUnauthorized)` 等分类，或用 `var detail *guanchao.HTTPError` 和 `errors.As(err, &detail)` 区分阶段。诊断阶段指 HTTP 调用本身，`complete` 不代表业务核验成功。
+`Diagnose` 默认关闭。配置后在一次 `DoHTTP` 完成或失败时同步调用一次，提供公开来源、固定阶段、数值状态码、公共错误分类和预算摘要。检查 `errors.Is(err, model.ErrUnauthorized)` 等分类，或用 `var detail *guanchao.HTTPError` 和 `errors.As(err, &detail)` 区分阶段。诊断阶段指 HTTP 调用本身，`complete` 不代表业务核验成功。
+
+`Attempts` 只计实际调用 `RoundTrip` 的次数。`Retryable` 提示当前故障和重复读取条件允许重试，`RetryAfter` 给出建议的最短等待时长，JSON 以纳秒计。调用方仍要检查上下文和授权。`Exhausted` 为 `HTTPAttemptBudget` 表示次数用尽，为 `HTTPTimeBudget` 表示期限已到或等待后无法再发。若第一次收到 429 且下一次发送时间已经超出预算，调用会立即返回 `ErrRateLimited`、状态 429 和等待提示，不会假报 `context.DeadlineExceeded`。真正到达上下文截止时间时可用 `errors.Is` 判断，结合调用方的 `ctx.Err()` 区分整项任务和单次尝试。
 
 | 阶段或状态 | 调用方的处理 |
 | --- | --- |
 | `prepare` | 核对来源、是否重复配置、目标、传输和请求格式。不要尝试改写主机 |
+| `wait` | 排队、限速或退避未完成。取消时停止后续工作，检查已用次数和剩余时间。重试等待中取消仍能判断上次失败分类 |
 | `missing_credentials` 或 `credentials` | 分别表示未配置回调，或回调失败、认证头不合法。在应用内部核对授权材料 |
 | 401 或 403 | `ErrUnauthorized`。停止调用，检查账号、地区、令牌和目标权限 |
 | 429 | `ErrRateLimited`。按来源限制等待，不轮换账号或目标 |
@@ -66,3 +101,5 @@ response, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{
 `DoHTTP` 在传输边界舍弃原始错误对象。即使通过 `errors.As` 也不能取回含有请求地址或认证内容的底层错误。标准取消和截止原因仍可用 `errors.Is` 判断。`HTTPConfig`、`HTTPRequest`、`HTTPResponse` 的格式化与 JSON 不展开敏感字段。不要打印这些对象的原始字段、请求头、签名地址、游标、响应或整个上下文，也不要把这些内容塞入来源标识或自定义错误。其他适配器自行创建的错误仍按[通用错误契约](results.md)处理。
 
 [本地传输测试](../http_test.go) 覆盖并发双账号和双来源、签名副本、同域与跨域跳转、离线及嵌套分派、取页结束时尚未完成的签名、认证失败、响应上限、错误链和诊断脱敏。所有标识和接口均为测试构造。
+
+[预算与重试测试](../http_retry_test.go) 使用可控时钟验证暂时限流后恢复、来源间隔、次数和时间耗尽、重新签名、超时与读取中断。TLS 回环用例在响应读取期间取消调用，核对排队截止、连接释放和后续名额复用。
