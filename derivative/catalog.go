@@ -105,6 +105,9 @@ func NewCatalog(source string, data Data) (*Catalog, error) {
 		if err := r.validate(); err != nil {
 			return nil, model.NewError(model.ErrInvalidRequest, err)
 		}
+		if r.Option != nil && !r.Option.Target.matches(c.contracts[r.Key].Underlying) {
+			return nil, &ContractError{Key: r.Key, Version: r.Version, Err: ErrOptionTarget}
+		}
 		if !slices.ContainsFunc(c.rules[r.Key], func(v Rule) bool { return reflect.DeepEqual(v, r) }) {
 			c.rules[r.Key] = append(c.rules[r.Key], r.clone())
 		}
