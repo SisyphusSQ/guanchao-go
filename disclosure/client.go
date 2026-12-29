@@ -2,13 +2,9 @@ package disclosure
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/json"
-	"fmt"
-	"strconv"
-	"strings"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/filepage"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -66,38 +62,8 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 	if err != nil && r.Completeness == "" {
 		return guanchao.Page[Item]{}, err
 	}
-	total := len(r.Records)
-	page := guanchao.Page[Item]{Result: r, Info: guanchao.PageInfo{Snapshot: p.idx.snapshot, Total: &total}}
-	if cursor == "" && (q.PageSize == 0 || q.PageSize >= total) {
-		return page, nil
-	}
-
-	// 文件、请求及证券目录实际映射共同绑定游标。游标只供同一查询续取。
-	hash := sha256.New()
-	encoder := json.NewEncoder(hash)
-	if err := encoder.Encode([]any{p.idx.source, p.idx.snapshot, p.kind, q}); err != nil {
-		return guanchao.Page[Item]{}, model.ErrInvalidRequest
-	}
-	for _, r := range r.Records {
-		_ = encoder.Encode([]any{r.Value.Security, r.Value.Sources[0].Instrument})
-	}
-	prefix := fmt.Sprintf("%x.", hash.Sum(nil))
-	start := 0
-	if cursor != "" {
-		raw, ok := strings.CutPrefix(cursor, prefix)
-		start, err = strconv.Atoi(raw)
-		if !ok || err != nil || start <= 0 || start >= total || strconv.Itoa(start) != raw || q.PageSize == 0 || start%q.PageSize != 0 {
-			return guanchao.Page[Item]{}, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
-		}
-	}
-	end := total
-	if q.PageSize < total-start {
-		end = start + q.PageSize
-		page.Next = prefix + strconv.Itoa(end)
-		// 本页的记录可完整交付，索引整体缺口随末页交付，避免中途丢失后续可用行。
-		page.Result.Completeness = model.Complete
-		page.Result.Failures = nil
-	}
-	page.Result.Records = r.Records[start:end:end]
-	return page, nil
+	binding := []any{p.idx.source, p.idx.snapshot, p.kind, q}
+	return filepage.Slice(r, p.idx.snapshot, binding, func(i Item) any {
+		return []any{i.Security, i.Sources[0].Instrument}
+	}, q.PageSize, cursor)
 }
