@@ -93,12 +93,18 @@ func futureNumber(cell table.Cell, unit model.Unit, allowNegative bool) (model.V
 	return v, nil
 }
 
+func (r Rule) checkQuote(unit string, basis Counting) error {
+	if r.PriceUnit != unit || r.Currency != model.CurrencyCNY ||
+		basis != "" && (r.OpenInterest == "单边" || r.OpenInterest == "双边") && r.OpenInterest != string(basis) {
+		return model.ErrUnitMismatch
+	}
+	return nil
+}
+
 func (s futureSheet) prices(row table.Row, spec Specification) (FutureDaily, int, error) {
 	quote := FutureDaily{FutureReport: s.FutureReport.clone(), Spec: spec, RawCode: row.Cells[0].Raw, Row: row.Number}
-	rule := spec.Rule
-	if rule.PriceUnit != s.priceUnit || rule.Currency != model.CurrencyCNY ||
-		s.PositionBasis != "" && (rule.OpenInterest == "单边" || rule.OpenInterest == "双边") && rule.OpenInterest != string(s.PositionBasis) {
-		return quote, 0, model.ErrUnitMismatch
+	if err := spec.Rule.checkQuote(s.priceUnit, s.PositionBasis); err != nil {
+		return quote, 0, err
 	}
 	// 价格按规格中的元/吨、指数点等原始单位保存，不当作人民币成交额换算。
 	var prices [6]*model.Decimal

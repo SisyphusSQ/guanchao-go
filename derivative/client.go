@@ -78,16 +78,7 @@ func (p sessions) FetchPage(ctx context.Context, q SessionQuery, cursor string) 
 	var out model.Result[Session]
 	out.Meta = p.c.meta(q.Key.ID.Market, hit.Time.TradingDay)
 	out.Meta.Origin = model.OriginDerived
-	switch digits := q.At.FractionDigits(); {
-	case digits == 0:
-		out.Meta.Precision = model.PrecisionSecond
-	case digits <= 3:
-		out.Meta.Precision = model.PrecisionMillisecond
-	case digits <= 6:
-		out.Meta.Precision = model.PrecisionMicrosecond
-	default:
-		out.Meta.Precision = model.PrecisionNanosecond
-	}
+	out.Meta.Precision = precision(q.At)
 	if err != nil {
 		fail(&out, "contract.session", err)
 		out.Completeness = model.Failed
@@ -96,6 +87,19 @@ func (p sessions) FetchPage(ctx context.Context, q SessionQuery, cursor string) 
 		out.Completeness = model.Complete
 	}
 	return guanchao.Page[Session]{Result: out}, nil
+}
+
+func precision(at model.Instant) model.TimePrecision {
+	switch digits := at.FractionDigits(); {
+	case digits == 0:
+		return model.PrecisionSecond
+	case digits <= 3:
+		return model.PrecisionMillisecond
+	case digits <= 6:
+		return model.PrecisionMicrosecond
+	default:
+		return model.PrecisionNanosecond
+	}
 }
 
 // RegisterContracts 注册本地自有合约目录，不启用交易所网络请求。
