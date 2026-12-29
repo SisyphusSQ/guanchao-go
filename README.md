@@ -1,7 +1,34 @@
 # guanchao-go
 观潮（Guanchao）· A pure Go SDK for financial data across markets, starting with China A-shares.
 
-观潮是可直接引入 Go 工程的金融数据 SDK。可在本地构造证券身份、校验交易时间、还原历史可知版本、换算金融数值并核对来源准入。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
+观潮是可直接引入 Go 工程的金融数据 SDK。可以在本地读取自有表格和日线、查找证券、核对交易日与历史版本，也可用统一客户端接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
+
+**当前可以离线使用自有数据。** 内置在线行情尚未开放。SDK 不附带完整市场数据或凭据。可用范围和验证证据见[能力矩阵](docs/capabilities/matrix.md)。
+
+## 快速开始
+
+使用 Go 1.23 或更高版本。在源码根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
+
+```sh
+export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
+go mod download
+export GOPROXY=off GONOPROXY=none
+go run ./examples/customdaily
+```
+
+示例将两条有效记录与一条缺失收盘价的记录交给同一个查询。先看输出中的证券、日期、单位和来源，再看 `partial` 对应的缺失范围。最后三行分别演示完整空集、未注册的分钟查询和取消。详见[在独立工程接入自有日线](docs/custom-daily.md)。
+
+## 选择数据路径
+
+| 你手头的资料 | 从哪里开始 |
+| --- | --- |
+| CSV、XLS、XLSX 或 ZIP 成员 | [读取表格](docs/files.md)使用 `table.Read` 并核对行列位置。[跨市场示例](examples/markets/main.go)在同一个 CSV 中处理各场所的当地日期、时区、同码证券和不同币种。 |
+| 证券名录和交易日记录 | [历史状态](docs/history.md)分别选择上市阶段、名称和警示的可知版本。 [证券目录](docs/directory.md)保留换码前后身份和候选项。[交易日历](docs/calendar.md)按公布时点检查开休市、相邻交易日及场次。 |
+| 已有未复权价格 | [股票日线](docs/stock-daily.md)按证券和日期闭区间查询。用 [两份自有表](examples/daily/main.go) 核对来源单位、金额、重复与冲突。 |
+| 自己的存储或适配器 | [客户端](docs/client.md)要求显式指定来源和方式。只注册实现的端点，按[公共契约](docs/provider-contract.md)核对错误、结构变化和分页中断。 |
+| 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[日线候选与验收条件](docs/sources/daily.md)。[单跳传输与凭据](docs/transport.md)演示隔离账号和诊断。程序示例只访问临时本机回环服务。 |
+
+[示例索引与升级注意事项](docs/examples.md)列出独立模块的运行方法和各项边界。查字段含义、证据和错误处理见下方公共模型。
 
 ## 引用与安装
 
@@ -59,7 +86,7 @@ func main() {
 ```sh
 export GOWORK=off CGO_ENABLED=0 GOTOOLCHAIN=local
 go version
-go mod download
+./scripts/verify-local.sh prepare
 export GOPROXY=off GONOPROXY=none
 go build -mod=readonly ./...
 go test -mod=readonly -v ./...

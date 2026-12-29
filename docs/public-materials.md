@@ -1,6 +1,6 @@
 # 公开材料审查记录
 
-2026-12-29 · [TOO-912](https://linear.app/sisyphus-sq/issue/TOO-912) · [审查提交 c3c6335d1149a31ccb1e05bf6e51cd74fe73c47e](https://github.com/SisyphusSQ/guanchao-go/tree/c3c6335d1149a31ccb1e05bf6e51cd74fe73c47e)
+2026-12-29 · `TOO-912` · [审查提交 c3c6335d1149a31ccb1e05bf6e51cd74fe73c47e](https://github.com/SisyphusSQ/guanchao-go/tree/c3c6335d1149a31ccb1e05bf6e51cd74fe73c47e)
 
 **该提交的源码材料未发现需要下架的样本、明文凭据或缺失的第三方声明。** 结论限于下述源码树及本地构建抽查。尚无正式标签、Release 附件或发行模块包可验。最终候选、其后变更和实际分发物必须分别核对。本页记录工程审查结果，不能授予数据使用权或代替发行决定。
 

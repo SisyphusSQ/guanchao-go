@@ -8,7 +8,18 @@ unset GOOS GOARCH
 case "${1:-pure}" in
   prepare)
     go version
-    exec go mod download all
+    # 预取整个构建列表供离线消费测试使用。额外的间接校验值仅写到临时副本。
+    prep=$(mktemp -d)
+    cleanup_prepare() {
+      for file in "$prep/go.mod" "$prep/go.sum"; do
+        if [ -f "$file" ]; then unlink "$file"; fi
+      done
+      rmdir "$prep"
+    }
+    trap cleanup_prepare EXIT
+    cp go.mod go.sum "$prep/"
+    (cd "$prep" && go mod download all)
+    exit 0
     ;;
   pure|race) ;;
   *) echo "usage: $0 [prepare|pure|race]" >&2; exit 2 ;;

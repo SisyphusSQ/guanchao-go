@@ -4,7 +4,7 @@
 
 ## 运行与预期
 
-在观潮源码根目录先执行 `go mod download all` 准备依赖，再运行
+在观潮源码根目录先执行 `./scripts/verify-local.sh prepare` 准备依赖，再运行
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOPROXY=off GONOPROXY=none
