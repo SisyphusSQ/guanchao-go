@@ -104,18 +104,26 @@ func TestLimitRules(t *testing.T) {
 	}
 }
 
+func reportedLimitQuote(t *testing.T, reported stock.QuoteInput, at time.Time) *stock.Quote {
+	t.Helper()
+	rows := stock.QuoteSet{Venue: reported.ID.Venue, Rows: []stock.QuoteObservation{{QuoteInput: reported}}}
+	source := limitMust(stock.NewQuoteSource("synthetic", reported.Date, "q1", 1, rows))
+	client := guanchao.NewClient()
+	if err := source.Register(client); err != nil {
+		t.Fatal(err)
+	}
+	window := stock.QuoteWindow{Day: reported.Date, Version: "q1", AsOf: at}
+	sel := guanchao.Selection{Source: "synthetic", Method: model.MethodCustom}
+	got := limitMust(stock.QueryQuote(context.Background(), client, sel, reported.ID, window))
+	return got.Venues[0].Items[0].Quote
+}
+
 func TestLimitReported(t *testing.T) {
 	id := limitID(model.VenueXSHG, "AA")
 	q := limitQuery(id, "2026-07-06", calendar.Open)
 	in := limitRow(id, q.Dates.Start, "10", "10.98")
 	reported := stock.QuoteInput{ID: id, Date: in.Date, Basis: stock.Unadjusted, Fields: stock.QuoteFields[model.Value]{Last: limitValue("10.37", model.CurrencyCNY), UpperLimit: limitValue("10.98", model.CurrencyCNY)}}
-	source := limitMust(stock.NewQuoteSource("synthetic", in.Date, "q1", 1, stock.QuoteSet{Venue: id.Venue, Rows: []stock.QuoteObservation{{QuoteInput: reported}}}))
-	c := guanchao.NewClient()
-	if err := source.Register(c); err != nil {
-		t.Fatal(err)
-	}
-	got := limitMust(stock.QueryQuote(context.Background(), c, guanchao.Selection{Source: "synthetic", Method: model.MethodCustom}, id, stock.QuoteWindow{Day: in.Date, Version: "q1", AsOf: time.Date(2026, 7, 6, 7, 0, 0, 0, time.UTC)}))
-	in.Quote = got.Venues[0].Items[0].Quote
+	in.Quote = reportedLimitQuote(t, reported, time.Date(2026, 7, 6, 7, 0, 0, 0, time.UTC))
 	q.Inputs = []signal.LimitInput{in}
 	d := limitMust(signal.AnalyzeLimits(context.Background(), q)).Result.Records[0].Value
 	if d.QuoteVersion != "q1" || d.Upper.Calculated.String() != "11.00" || d.Upper.Reported.String() != "10.98" || d.Upper.Origin != model.OriginRaw ||
@@ -208,6 +216,9 @@ func TestLimitStreakAndPool(t *testing.T) {
 		p.Missing != 1 || p.Halted != 1 || p.Mean.Sign() != 0 || s.Unknown != 1 || s.Classified != 3 || s.UpperCloses != 1 || s.LowerCloses != 1 {
 		t.Fatal(s, p)
 	}
+	if n, total, rate := p.Advancement(); n != 1 || total != 3 || rate == nil || rate.Cmp(big.NewRat(1, 3)) != 0 {
+		t.Fatal("晋级分母不能包含停牌或缺报", n, total, rate)
+	}
 	if p.Members[0].Return.Cmp(big.NewRat(1, 10)) != 0 || p.Members[3].Return != nil || p.Members[4].Return != nil {
 		t.Fatal(p.Members)
 	}
@@ -246,8 +257,29 @@ func TestLimitHaltDenominator(t *testing.T) {
 	halt.Trading, halt.Base, halt.FinalClose = security.Halted, nil, nil
 	q.Inputs = []signal.LimitInput{first, halt}
 	r := limitMust(signal.AnalyzeLimits(context.Background(), q))
+	if n, total, rate := r.Stats[1].Yesterday.Advancement(); n != 0 || total != 0 || rate != nil {
+		t.Fatal("没有可判断的成员，晋级率须为空", n, total, rate)
+	}
 	if r.Result.Records[0].Value.Upper.Streak.Exact || r.Stats[1].Yesterday.Denominator != 0 || r.Stats[1].Yesterday.Mean != nil {
 		t.Fatal(r.Stats)
+	}
+}
+
+func TestAdvancementWithoutComparableReturn(t *testing.T) {
+	id := limitID(model.VenueXSHG, "AA")
+	q := limitQuery(id, "2026-07-06", calendar.Open, calendar.Open)
+	first := limitRow(id, q.Dates.Start, "10", "11")
+	next := limitRow(id, q.Dates.End, "11", "12.10")
+	next.Base = nil
+	reported := stock.QuoteInput{ID: id, Date: next.Date, Basis: stock.Unadjusted, Fields: stock.QuoteFields[model.Value]{
+		Last: next.FinalClose, UpperLimit: limitValue("12.10", model.CurrencyCNY), LowerLimit: limitValue("9.90", model.CurrencyCNY),
+	}}
+	next.Quote = reportedLimitQuote(t, reported, time.Date(2026, 7, 7, 7, 0, 0, 0, time.UTC))
+	q.Inputs = []signal.LimitInput{first, next}
+	pool := limitMust(signal.AnalyzeLimits(context.Background(), q)).Stats[1].Yesterday
+	n, total, rate := pool.Advancement()
+	if n != 1 || total != 1 || rate == nil || rate.Cmp(big.NewRat(1, 1)) != 0 || pool.Denominator != 0 || pool.Mean != nil {
+		t.Fatal("原始限价可以证明晋级，不能补造今日参考价", n, total, rate, pool)
 	}
 }
 
