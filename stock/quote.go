@@ -8,7 +8,7 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
-// QuoteFields 保留来源实际报告的列。nil 表示没有该列。估值倍数用小数比率表示。
+// QuoteFields 保留来源实际报告的列。nil 表示没有该列。估值倍数只接受原值 UnitRatio。
 // PreviousClose 是来源的昨收或参考价，不能用前一行情行的最新价代填。
 type QuoteFields[T any] struct {
 	Last, PreviousClose, Open, High, Low         *T
@@ -166,6 +166,11 @@ func (v *Quote) convert(in QuoteInput) *model.QueryError {
 		}
 		var spec *model.QuantitySpec
 		switch field.to {
+		case model.UnitRatio:
+			// 市盈率、市净率是倍数，不能套用涨跌幅和换手率的百分数换算。
+			if (field.name == "pe_ttm" || field.name == "pb") && field.from.Unit != model.UnitRatio {
+				return quoteField(field.name, model.ErrUnitMismatch)
+			}
 		case model.UnitCurrency:
 			if currency != "" && field.from.Currency != currency {
 				return quoteField(field.name, model.ErrInvalidCurrency)

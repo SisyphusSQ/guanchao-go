@@ -71,7 +71,7 @@ if err != nil {
 | `Last`、`PreviousClose`、`Open`、`High`、`Low`、`Change`、`UpperLimit`、`LowerLimit` | 未复权每股货币主单位，全部同币种。保留来源昨收或参考价，不自行推限价或前收 |
 | `Volume`、`Amount` | 该股累计成交股数及同币种主单位金额。万股按 10000 换算。原始为手时必须提供实际的 `Lot`，见 `Volume.Spec` |
 | `ChangeRate`、`Turnover` | 小数比率，百分值除以 100、基点除以 10000。换手率按来源分母，不重算 |
-| `PETTM`、`PB` | 来源明确提供的滚动市盈率和市净率，倍数按 `model.UnitRatio` 原值表达。不从估计利润或其他市盈率口径代填 |
+| `PETTM`、`PB` | 来源明确提供的滚动市盈率和市净率，倍数只接受 `model.UnitRatio` 原值。百分数和基点会报 `model.ErrUnitMismatch`。不从估计利润或其他市盈率口径代填 |
 
 正常报告必须有正的最新价。限价列保留实际零，不能据此单独认定无限制。涨跌和估值可为负。其他可选字段缺失时不填零。数量不假定每手 100 股。
 

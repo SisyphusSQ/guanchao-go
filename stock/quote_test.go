@@ -130,6 +130,41 @@ func TestQuoteFailuresAndEvidence(t *testing.T) {
 	}
 }
 
+func TestQuoteValuationUnits(t *testing.T) {
+	id := request().ID
+	query := func(v stock.QuoteObservation) (stock.Snapshot, error) {
+		c, sel := quoteClient(t, stock.QuoteSet{Venue: id.Venue, Rows: []stock.QuoteObservation{v}})
+		return stock.QueryQuote(context.Background(), c, sel, id, quoteWindow(t))
+	}
+	v := observed(t, id)
+	pb, change, turnover := num(12, model.UnitRatio, ""), num(-3, model.UnitPercent, ""), num(5, model.UnitPercent, "")
+	v.Fields.PB, v.Fields.ChangeRate, v.Fields.Turnover = &pb, &change, &turnover
+	out, err := query(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := out.Venues[0].Items[0].Quote.Fields
+	if got.PB.Normalized.Number.String() != "12" || got.ChangeRate.Normalized.Number.String() != "-0.03" || got.Turnover.Normalized.Number.String() != "0.05" {
+		t.Fatal("估值保留倍数，涨跌幅和换手率应按百分数转换")
+	}
+	for _, name := range []string{"pe_ttm", "pb"} {
+		for _, unit := range []model.Unit{model.UnitPercent, model.UnitBasisPoint} {
+			bad := v
+			multiple := num(12, unit, "")
+			if name == "pe_ttm" {
+				bad.Fields.PETTM = &multiple
+			} else {
+				bad.Fields.PB = &multiple
+			}
+			result, err := query(bad)
+			var field *stock.QuoteFieldError
+			if !errors.Is(err, model.ErrUnitMismatch) || !errors.As(err, &field) || field.Field != name || result.Quoted != 0 {
+				t.Errorf("误标的倍数 %s %s 未准确报错: %v", name, unit, err)
+			}
+		}
+	}
+}
+
 func TestQuoteTimeAndUnits(t *testing.T) {
 	id := request().ID
 	w := quoteWindow(t)
