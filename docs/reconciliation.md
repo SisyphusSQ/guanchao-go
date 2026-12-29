@@ -19,6 +19,21 @@ go run ./examples/reconcile -live
 - **正式模式**调用 [live.go](../examples/reconcile/live.go)。先以 `tdx.Check` 检查文件与日线用途，用 `longbridge.NewClient` 和 `guanchao.Check` 检查在线路线。任意一侧拒绝就停止。当前预期非零退出并提示未执行，不打开文件、不取凭据、不发请求，也不运行合成演示。
 - [消费侧用例](../examples/reconcile/main_test.go)注入缺页、坏记录位置、冲突和重复、错证券、未定稿、复权、单位、版本、原始字、时间戳、精度、缺日与未知日历。这里注入的是对账输入。真实文件解析与在线响应解析的独立测试见[文件测试](../tdx/query_test.go)和[在线测试](../longbridge/contract_test.go)。
 
+## 免费渠道与本人准备项
+
+截至 2026-12-29，账号和自备文件可以分开核查，两份材料都具备后复用同一段日期对账。请先确认用途与权益，无须为本例购买数据。仅准备以下两项。
+
+1. **长桥行情权限**。[定价](https://open.longbridge.com/zh-CN/pricing)列出随账户提供的 A 股一档行情。[官方问答](https://open.longbridge.com/zh-CN/docs/qa/general)说明香港、新加坡账户可使用模拟账户调试行情，行情权益与交易权限分开。需由持有人确认所用地区及本人 OpenAPI 能否查询目标证券的**真实未复权历史日线**、是否允许本机核对。[历史 K 线](https://open.longbridge.com/zh-CN/docs/quote/pull/history-candlestick)有独立权限及配额。免费一档、模拟开关、网页行情都不能证明这个接口可用。若只有模拟数据，不能验收。本人授权的只读行情 OAuth 通过应用的安全存储回调接入，不提供登录密码、验证码或令牌原文，不申请下单权限。
+2. **通达信原件及读档依据**。[官方盘后下载说明](https://www.tdx.com.cn/article/vipdata.html)适用于通达信 PC 软件，[用户服务协议](https://www.tdx.com.cn/about/yhxy/index.html?tabindex=0)对第三方接入设有限制。请先确认所持版本允许用独立程序离线解析和本机对照。具备依据后，在仓库外指定一份未修改的 `sz000001.day` 或原 ZIP 中的相应成员，注明来源、版本与日期覆盖。无需提供全盘目录、整套行情或客户端。缺少依据时，先向发布方核实，勿转交文件。
+
+只需说明两端各自可用的市场、区间、许可范围和本地配置位置。维护者据此核对历史行情接口的成交量与金额单位、盘后[候选布局](tdx.md)、两侧定稿及独立停牌证据，处理准入，再用外部 Go 模块运行对账。两条路径获准前，无需反复运行 `-live`。
+
+### 已核对的候选日历
+
+[平安银行的公开披露](https://bank.pingan.com/about/news/1713766834112.shtml)可核对深交所代码 000001。[年度通知](https://www.szse.cn/disclosure/notice/t20231226_605108.html)和[2024 年 1 月市场总貌](https://docs.static.szse.cn/www/market/periodical/month/W020240207344283679715.html)单独用于确认场所日历。已用 [ReadConfirmed](szse.md) 对 1 月 2 至 31 日按每段 7 个自然日手工复核。区间依次为 2–8、9–15、16–22、23–29、30–31 日，分别包含 5、5、5、5、2 个开市日。
+
+这 22 天是场所开市日。个股停牌、来源定稿、实际返回页数和逐字段差异都要分别查证。更换场所或月份需重新核实相应日历。
+
 ## 许可和材料齐备后
 
 1. 持有人核实双方协议允许在本人设备查询、解析、对照并查看必要字段，核清账户区域、证券权益、可用日期、口径、规格、额度和文件版本。维护者按照[准入规则](sources/admission.md)核准对应场所的 `longbridge / stock.daily / online` 和 `s23 / file.tdx、stock.daily / file`。等待含这些审查结论的 SDK 版本，不修改清单、不另挂自定义源。正式放行时替换当前待核断言，单独记录实测。

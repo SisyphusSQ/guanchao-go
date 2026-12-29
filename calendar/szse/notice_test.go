@@ -43,6 +43,33 @@ func TestNotice(t *testing.T) {
 	}
 }
 
+func TestNoticeNewYear(t *testing.T) {
+	// 上年末与本年初都给出年份，复市日沿用标题年份。
+	body := strings.Replace(synthetic, "1月1日（星期六）至1月2日",
+		"1999年12月31日（星期五）至20 00年1月2日", 1)
+	read := func(raw string) (szse.Result, error) {
+		f := source("2000-01", raw)
+		f.Format = szse.HolidayHTML
+		return szse.Read(context.Background(), admission.PersonalCalendar, f)
+	}
+	r, err := read(body)
+	if !errors.Is(err, calendar.ErrGap) || len(r.Rows) != 4 || r.Rows[0].Date != "2000-01-01" ||
+		r.Rows[1].Date != "2000-01-02" || r.Rows[1].Status != calendar.Holiday ||
+		r.Rows[2].Date != "2000-01-03" || r.Rows[2].Status != calendar.Open {
+		t.Fatal("跨年条款应按实际年份校验，且只保留本月明示的安排", err)
+	}
+	for _, invalid := range []string{
+		strings.Replace(body, "20 00年1月2日", "1月2日", 1),
+		strings.Replace(body, "星期五", "星期六", 1),
+		strings.Replace(body, "1999年12月31日（星期五）", "1998年12月31日（星期四）", 1),
+	} {
+		out, e := read(invalid)
+		if !errors.Is(e, model.ErrInvalidTime) || out.Calendar() != nil {
+			t.Fatal("跨年省略年份、错星期或不相邻年份不能被采纳", e)
+		}
+	}
+}
+
 func TestNoticeShortWeekdaysAcrossMonths(t *testing.T) {
 	// 自编通知。两个自然月共用同一份年度安排，只取各月明示的日期。
 	const notice = `<html><body>
