@@ -2,6 +2,8 @@ package guanchao
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"io"
 	"math"
@@ -21,7 +23,21 @@ func temporaryStatus(code int) bool {
 	return false
 }
 
+// 同一错误链可能还带有超时或连接中断。拒权、限额与证书失败必须阻止重试和切换，
+// 需在原始传输错误脱敏前判断，不能依赖传给上层的单一分类。
+func blocksRetry(err error) bool {
+	var verification *tls.CertificateVerificationError
+	var authority x509.UnknownAuthorityError
+	var certificate x509.CertificateInvalidError
+	var hostname x509.HostnameError
+	return errors.Is(err, model.ErrUnauthorized) || errors.Is(err, model.ErrQuota) || errors.Is(err, model.ErrRateLimited) ||
+		errors.As(err, &verification) || errors.As(err, &authority) || errors.As(err, &certificate) || errors.As(err, &hostname)
+}
+
 func temporaryFailure(event HTTPDiagnostic, err error) bool {
+	if blocksRetry(err) {
+		return false
+	}
 	if event.StatusCode >= 300 {
 		return temporaryStatus(event.StatusCode)
 	}
