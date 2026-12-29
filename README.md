@@ -25,12 +25,17 @@ go run ./examples/customdaily
 | CSV、XLS、XLSX 或 ZIP 成员 | [读取表格](docs/files.md)使用 `table.Read` 并核对行列位置。[跨市场示例](examples/markets/main.go)在同一个 CSV 中处理各场所的当地日期、时区、同码证券和不同币种。 |
 | 证券名录和交易日记录 | [历史状态](docs/history.md)分别选择上市阶段、名称和警示的可知版本。 [证券目录](docs/directory.md)保留换码前后身份和候选项。[交易日历](docs/calendar.md)按公布时点检查开休市、相邻交易日及场次。 |
 | 已有未复权价格 | [股票日线](docs/stock-daily.md)按证券和日期闭区间查询。用 [两份自有表](examples/daily/main.go) 核对来源单位、金额、重复与冲突。 |
+| 分钟与周月行情 | [周期与聚合](docs/stock-bars.md)分开处理来源原生 K 线和本地合成结果。用交易日历检查午休、缺档和未结束区间。 |
+| 分时快照、盘口和成交 | [报价截面](docs/stock-quotes.md)区分报价时间、采集时间和延迟。[盘口与成交](docs/stock-intraday.md)说明如何用自有档位和成交流水核对日线。 |
 | 停复牌与上市公告 | 结合[停复牌资料](docs/halts.md)、[新股日历与股票池](docs/universe.md)区分整日停牌、临时停牌、休市和行情缺失。 |
 | 分红、送转和发行资料 | 先按披露时间选方案，再按不同业务日查[公司行为](docs/actions.md)。已公布的计划不代表股票已上市或现金已到账。 |
+| 登记、解禁与除权 | [股本和解禁](docs/shares.md)按实际有效日和可知时点查询。[价格复权](docs/adjustments.md)同时保留原价和基准日期。 |
 | 财报、预告和快报 | 先核[公开版本](docs/filings.md)，再用[三表](docs/financial-statements.md)复算[单季和滚动十二个月](docs/periods.md)。[业绩时间线与指标](docs/earnings.md)并列展示公司披露和本地计算。 |
-| 基金目录与定期报告 | 按[产品和份额](docs/funds.md)定位基金，再查[历史持仓](docs/fund-holdings.md)。前十大与完整组合分开。 |
+| 历史市值与估值 | 查[输入和公式](docs/valuation.md)，再按[回放对照表](docs/historical-replay.md)核实各时点可用的股本、原价和报告版本。 |
+| 指数资料 | 用[自备目录、日线和估值](docs/index-series.md)区分编制方、方法版本、价格与收益指数。 |
+| 基金目录与定期报告 | 按[产品和份额](docs/funds.md)定位基金，再查[历史持仓](docs/fund-holdings.md)。前十大与完整组合分开。[ETF 申赎清单](docs/pcf.md)另按文件版本和替代规则解析。 |
 | 自己的存储或适配器 | [客户端](docs/client.md)要求显式指定来源和方式。只注册实现的端点，按[公共契约](docs/provider-contract.md)核对错误、结构变化和分页中断。 |
-| 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[在线日线前提](docs/longbridge.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[显式切换和多源核对](docs/fallback.md)。 |
+| 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[在线日线前提](docs/longbridge.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[本地稳定性测试](docs/stability.md)、[显式切换和多源核对](docs/fallback.md)。 |
 
 [示例索引与升级注意事项](docs/examples.md)列出独立模块的运行方法和各项边界。查字段含义、证据和错误处理见下方公共模型。
 
