@@ -48,7 +48,8 @@ func testConsumer(t *testing.T, name string, contract bool, expected []string) {
 		t.Fatalf("示例文件 %s: %v", name, err)
 	}
 	dir := t.TempDir()
-	for _, path := range paths {
+	// 临时模块不继承被替换模块的校验和。离线验证也要核对已锁定的依赖。
+	for _, path := range append(paths, "go.sum") {
 		source, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)

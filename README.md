@@ -7,7 +7,7 @@
 
 ## 快速开始
 
-使用 Go 1.23 或更高版本。在源码根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
+使用 Go 1.23.0 或更高版本。在源码根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
@@ -72,6 +72,8 @@ go run ./examples/customdaily
 | 你手头的资料 | 从哪里开始 |
 | --- | --- |
 | 价格指标和持仓成本 | 对[九项指标](docs/indicators.md)先检查预热窗口和交易进度。用历史股本和后复权价格[估算筹码分布](docs/cyq.md)，保留换手与衰减假设。 |
+| 价格限制与异常波动 | [涨跌停和连板](docs/price-limits.md)按当时规则选择限价。只有逐笔与日线核对成功才报告开板次数。[异常波动](docs/moves.md)分列本地命中、来源归类和正式监控名单。 |
+| 自有榜单和标签 | [回放市场热度](docs/heat.md)只对照同源、同范围、同口径的快照。概念与涨停原因保留原始署名。 |
 | 自己的存储或适配器 | [客户端](docs/client.md)要求显式指定来源和方式。只注册实现的端点，按[公共契约](docs/provider-contract.md)核对错误、结构变化和分页中断。 |
 | 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[在线日线前提](docs/longbridge.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[本地稳定性测试](docs/stability.md)、[显式切换和多源核对](docs/fallback.md)。 |
 
@@ -126,7 +128,7 @@ func main() {
 
 ## 开发验证
 
-`go.mod` 声明最低 Go 1.23.0。这一版本系列有本地可复核的构建与消费记录。已在 Darwin/arm64 使用 Go 1.23.6 和 1.27.2 原生构建并执行以下纯 Go 验证。未单独验证 1.23.0 补丁版本，其他平台和并发检测另计。
+`go.mod` 声明最低 Go 1.23.0。开发中已在 Darwin/arm64 用 Go 1.23.0、1.23.6 和 1.27.2 分别验证纯 Go 构建与独立消费。Linux/amd64 目前只覆盖交叉编译。各次验证范围见下方本地记录。
 
 在源码根目录执行以下命令。先准备依赖，之后禁用模块下载、工作区自动发现和工具链自动切换。
 
@@ -140,6 +142,6 @@ go test -mod=readonly -v ./...
 go vet ./...
 ```
 
-其中 [`TestExternalConsumer`](consumer_test.go) 也可单独用 `go test -count=1 -v -run '^TestExternalConsumer$' .` 执行。它在临时目录创建 `example.org/consumer` 模块，复制示例，使用 `go mod edit` 将测试占位版本 `v0.0.0` 替换为待测源码。替换只写入临时模块。测试记录工具链、模块解析结果（本机替换位置显示为 `[local]`）和示例输出，在空目录运行二进制并检查未留下文件。临时工程随测试清理。
+其中 [`TestExternalConsumer`](consumer_test.go) 也可单独用 `go test -count=1 -v -run '^TestExternalConsumer$' .` 执行。它在临时目录创建 `example.org/consumer` 模块，复制示例和依赖校验文件 `go.sum`，使用 `go mod edit` 将测试占位版本 `v0.0.0` 替换为待测源码。替换只写入临时模块。测试记录工具链、模块解析结果（本机替换位置显示为 `[local]`）和示例输出，在空目录运行二进制并检查未留下文件。临时工程随测试清理。
 
 本机验证脚本、跨平台构建范围、并发检查及故障定位见[本地构建与验证](docs/local-verification.md)。[稳定性与性能基线](docs/stability.md)记录取消后的资源回收、故障复现和多种规模的内存测量。
