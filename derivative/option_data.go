@@ -42,6 +42,7 @@ type OptionQuote struct {
 	Bids, Asks    []OptionLevel
 	Last          *model.Decimal
 	Totals        OptionTotals
+	Reported      *ReportedRisk `json:",omitempty"` // 仅本版快照随附的模型字段。
 }
 
 // OptionDaily 记录合约级日表。收盘、结算和日终统计分别保留，不能用盘中最新价补齐。
@@ -50,6 +51,7 @@ type OptionDaily struct {
 	Published         model.Publication
 	Close, Settlement *model.Decimal
 	Totals            OptionTotals
+	Reported          *ReportedRisk `json:",omitempty"` // 仅本版日表随附的模型字段。
 }
 
 // OptionSummary 是整系列的统计，不能分派到合约或某一侧。
@@ -158,6 +160,7 @@ func (q OptionQuote) clone() OptionQuote {
 	q.Last = copyPointer(q.Last)
 	q.Bids, q.Asks = cloneLevels(q.Bids), cloneLevels(q.Asks)
 	q.Totals = q.Totals.clone()
+	q.Reported = q.Reported.clone()
 	return q
 }
 
@@ -165,6 +168,7 @@ func (d OptionDaily) clone() OptionDaily {
 	d.Published = clonePublication(d.Published)
 	d.Close, d.Settlement = copyPointer(d.Close), copyPointer(d.Settlement)
 	d.Totals = d.Totals.clone()
+	d.Reported = d.Reported.clone()
 	return d
 }
 
