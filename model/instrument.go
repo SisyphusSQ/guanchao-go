@@ -2,43 +2,164 @@
 package model
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
-// Market 表示证券所属市场，例如 CN。
+// Market 表示证券所属市场。
 type Market string
 
-// Venue 表示交易场所，例如 XSHE。
+// MarketCN 表示中国内地市场。
+const MarketCN Market = "CN"
+
+// Venue 表示市场中的交易场所。
 type Venue string
 
-// AssetClass 表示资产类别，例如 stock。
+const (
+	// VenueXSHG 表示上海证券交易所。
+	VenueXSHG Venue = "XSHG"
+	// VenueXSHE 表示深圳证券交易所。
+	VenueXSHE Venue = "XSHE"
+	// VenueBJSE 表示北京证券交易所。
+	VenueBJSE Venue = "BJSE"
+)
+
+// AssetClass 表示资产类别。
 type AssetClass string
 
+const (
+	// AssetStock 表示股票。
+	AssetStock AssetClass = "stock"
+	// AssetIndex 表示指数。
+	AssetIndex AssetClass = "index"
+)
+
 // InstrumentID 是可比较的证券标识。四个字段共同构成键，名称和供应商别名不参与比较。
+// 零值无效。需要表达可选证券的字段可使用 *InstrumentID。
 type InstrumentID struct {
 	Market Market
 	Venue  Venue
 	Asset  AssetClass
-	Code   string // 场所内的本地代码，保留前导零。
+	Code   string // 场所内的本地代码，区分大小写，保留前导零。
 }
 
-// ErrInvalidInstrumentID 表示证券标识无效，调用方可用 errors.Is 判断。
-var ErrInvalidInstrumentID = errors.New("invalid instrument ID")
+var (
+	// ErrInvalidInstrumentID 表示证券标识无效，调用方可用 errors.Is 判断。
+	ErrInvalidInstrumentID = errors.New("invalid instrument ID")
+	// ErrUnqualifiedCode 表示只提供了本地代码。调用方可以用 ResolveCode 在明确的候选范围内查找。
+	ErrUnqualifiedCode = fmt.Errorf("%w: bare code requires market, venue and asset", ErrInvalidInstrumentID)
+	// ErrAmbiguousCode 表示候选范围内有多个不同的证券标识与本地代码匹配。
+	ErrAmbiguousCode = errors.New("ambiguous instrument code")
+	// ErrCodeNotFound 表示本地代码在调用方提供的候选范围内没有匹配项。
+	ErrCodeNotFound = errors.New("instrument code not found in candidates")
+)
 
-// Validate 检查标识字段是否齐全且无首尾空白，不查询证券名录或推断交易场所。
+// 只约束 SDK 的分类标签。本地代码由各市场定义，不套用统一的格式或长度。
+var (
+	upperLabel = regexp.MustCompile(`^[A-Z][A-Z0-9_-]*$`)
+	assetLabel = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
+)
+
+// Validate 检查标签大小写、已知场所与市场的归属关系及代码完整性。
+// 允许使用新的市场、场所和资产类别，不查询证券名录或推断交易场所。
 func (id InstrumentID) Validate() error {
-	fields := [...]struct{ name, value string }{
-		{"market", string(id.Market)},
-		{"venue", string(id.Venue)},
-		{"asset", string(id.Asset)},
-		{"code", id.Code},
+	switch {
+	case !upperLabel.MatchString(string(id.Market)):
+		return fmt.Errorf("%w: invalid market", ErrInvalidInstrumentID)
+	case !upperLabel.MatchString(string(id.Venue)):
+		return fmt.Errorf("%w: invalid venue", ErrInvalidInstrumentID)
+	case !assetLabel.MatchString(string(id.Asset)):
+		return fmt.Errorf("%w: invalid asset class", ErrInvalidInstrumentID)
+	case !validLocalCode(id.Code):
+		return fmt.Errorf("%w: invalid local code", ErrInvalidInstrumentID)
 	}
-	for _, field := range fields {
-		if field.value == "" || strings.TrimSpace(field.value) != field.value {
-			return fmt.Errorf("%w: %s is empty or has surrounding whitespace", ErrInvalidInstrumentID, field.name)
+	switch id.Venue {
+	case VenueXSHG, VenueXSHE, VenueBJSE:
+		if id.Market != MarketCN {
+			return fmt.Errorf("%w: venue requires CN market", ErrInvalidInstrumentID)
 		}
 	}
 	return nil
+}
+
+func validLocalCode(code string) bool {
+	// JSON 解码会把损坏的 UTF-8 或孤立的 UTF-16 代理项转为替代字符。
+	// 拒绝该标记，防止不同的损坏代码合并成同一个键。
+	return code != "" && strings.TrimSpace(code) == code && strings.IndexFunc(code, func(r rune) bool {
+		return r == utf8.RuneError || unicode.IsControl(r)
+	}) < 0
+}
+
+// ParseInstrumentID 解析“市场:场所:资产类别:本地代码”。只将前三个冒号作为分隔符。
+// 不含分隔符的裸码返回 ErrUnqualifiedCode，不根据代码前缀猜测场所。
+func ParseInstrumentID(text string) (InstrumentID, error) {
+	parts := strings.SplitN(text, ":", 4)
+	if len(parts) == 1 && validLocalCode(text) {
+		return InstrumentID{}, ErrUnqualifiedCode
+	}
+	if len(parts) != 4 {
+		return InstrumentID{}, ErrInvalidInstrumentID
+	}
+	id := InstrumentID{Market: Market(parts[0]), Venue: Venue(parts[1]), Asset: AssetClass(parts[2]), Code: parts[3]}
+	if err := id.Validate(); err != nil {
+		return InstrumentID{}, err
+	}
+	return id, nil
+}
+
+// MarshalText 编码规范标识，供文本、JSON 字符串和 JSON 对象键使用。
+func (id InstrumentID) MarshalText() ([]byte, error) {
+	if err := id.Validate(); err != nil {
+		return nil, err
+	}
+	return []byte(string(id.Market) + ":" + string(id.Venue) + ":" + string(id.Asset) + ":" + id.Code), nil
+}
+
+// UnmarshalText 解码规范标识，失败时保留原值。
+func (id *InstrumentID) UnmarshalText(text []byte) error {
+	parsed, err := ParseInstrumentID(string(text))
+	if err != nil {
+		return err
+	}
+	*id = parsed
+	return nil
+}
+
+// UnmarshalJSON 要求非空的标识字符串，避免 JSON null 静默沿用上一次的证券。
+func (id *InstrumentID) UnmarshalJSON(data []byte) error {
+	var text string
+	if err := json.Unmarshal(data, &text); err != nil {
+		return fmt.Errorf("%w: expected a JSON string", ErrInvalidInstrumentID)
+	}
+	return id.UnmarshalText([]byte(text))
+}
+
+// ResolveCode 仅在给定的候选范围内按原始大小写匹配本地代码。
+// 相同标识的重复记录只计一次。多个不同标识匹配时返回 ErrAmbiguousCode。
+func ResolveCode(code string, candidates []InstrumentID) (InstrumentID, error) {
+	if !validLocalCode(code) {
+		return InstrumentID{}, ErrInvalidInstrumentID
+	}
+	var match InstrumentID
+	for _, id := range candidates {
+		if id.Code != code {
+			continue
+		}
+		if err := id.Validate(); err != nil {
+			return InstrumentID{}, err
+		}
+		if match.Code != "" && match != id {
+			return InstrumentID{}, ErrAmbiguousCode
+		}
+		match = id
+	}
+	if match.Code == "" {
+		return InstrumentID{}, ErrCodeNotFound
+	}
+	return match, nil
 }
