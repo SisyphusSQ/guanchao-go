@@ -1,0 +1,43 @@
+# 从原始报表到季报摘要
+
+`finance.NewBook` 处理调用方有权使用的结构化科目。每份 `Sheet` 包含一条[报表披露依据](filings.md)和这一版实际取得的 `Lines`。按报表、版本分别登记，没有取得的表留缺。相同披露重复导入时字段内容与顺序须一致，冲突报 `ErrFilingConflict`。将多批摘录合在一起前先核对口径和版本。
+
+## 查询和复算
+
+从仓库根目录运行 `CGO_ENABLED=0 go run ./examples/statements`。[完整示例](../examples/statements/main.go)用自编三表核对资产是否等于负债加权益。资产原值为 1.25 万元，换算成 12500 元，与 7500 元负债加 5000 元权益相等。经营净现金流为负，输出保留负号。
+
+- `book.Statement(ctx, finance.FilingQuery{Report: k, Kind: finance.IncomeStatement, AsOf: t})` 按时点选择一张表。`Statement.Find(finance.Revenue, finance.Current)` 只查营业收入。`TotalRevenue` 是独立的营业总收入。原表名、币种、范围、期间、版本与发布依据分别见 `Filing` 与 `Item.Source`。
+- `book.Snapshot(ctx, finance.SnapshotQuery{Report: k, AsOf: t})` 选择同一报告口径和同一版号的三张表。每张表的发布依据见 `Filings`。不同版号不能拼接，更正后不得将未被重新确认的项目移入新版本。可回查指定 `Version`，也可按[版本选取规则](filings.md)显式选择 `Latest`。
+- 注册客户端时分别用 `RegisterStatements` 与 `RegisterSnapshots`，查询端点为 `StatementEndpoint()` 与 `SnapshotEndpoint()`，选择同名自有来源和 `model.MethodCustom`。不下载附件，也不提供自动抓取。
+- `Highlights` 只收录可唯一定位的本期项目，含资产、负债、权益、归母权益、营业收入、营业成本、营业利润、净利润、归母净利润、经营、投资及筹资净现金流、期末现金及现金等价物余额。未采集摘要科目时键不存在。某些表未取得时仍可读取其余同版表，必须同时检查 `model.ErrPartial` 与 `Failures`。三表均无依据时报未覆盖，三表都明确尚未披露时返回完整空集。
+
+## 字段和期间
+
+[映射表](../finance/account.go)给出每个 `Account` 的名称、表种及期间属性。`Account.Label()` 为精确匹配名。若来源更名或含序号和前缀，保留原始 `Label`，填写 `Account` 并以 `Mapping` 交代对应依据。不把已知的其他科目名强制改绑。
+
+| 表种 | 支持的通用货币字段 | 期间 |
+| --- | --- | --- |
+| 资产负债表 | 货币资金、应收账款、存货、流动资产、固定资产、总资产，短期借款、应付账款、流动负债、长期借款、负债合计，股本、所有者权益、归母权益和少数股东权益 | 期末时点。股本为账面金额，不能代替股数 |
+| 利润表 | 营业总收入、营业收入及成本，销售、管理、研发、财务费用，营业利润、利润总额、所得税费用、净利润、归母净利润、少数股东损益 | 期间流量 |
+| 现金流量表 | 经营、投资及筹资净现金流、汇率影响、现金及现金等价物净增加额、期初与期末余额 | 前五项为流量，余额分别按报告首日的期初和末日的期末表示。与货币资金分列 |
+
+`Current` 按报告期和科目属性解释，`Comparative` 须另给早于本报告期末的比较期间，余额起止同日。`SingleQuarter` 须明确声明本期内、与本期同日结束的单季流量。表级接口保存声明的列，使用者须先确认实际财季，不能把年初至今累计列标成单季。`Item.Period` 总是给出采用的期间，来源未单独给出期间时 `Source` 在 JSON 中省略这一字段。
+
+`Raw` 录入带原符号的普通十进制数字串，不带千分符或单位后缀。按来源指定 `UnitCurrency`、`UnitCent` 或 `UnitTenThousand`，换算系数依次为 1、0.01、10000。币种必须和报表一致。`Amount.Source` 和 `Amount.Normalized` 分别给出原尺度和货币主单位，精确换算，超限报错。不根据“减”字再次反转金额，不静默换汇。
+
+| 来源情形 | 返回方式 |
+| --- | --- |
+| 该表未提供此行 | `Find` 返回 `ErrMissingLine` |
+| 给出了空格或空串 | `Amount == nil` 且 `Source.Absence == Blank` |
+| 已确认未披露或不适用 | 显式指定 `Undisclosed` 或 `NotApplicable`，原始占位符保留，金额为空 |
+| 原文为数字零 | 保留精确的 0，禁止同时标缺失 |
+| 同列同名或同科目冲突 | 歧义行全部保留在 `Issues`，不选第一行，错误可匹配 `ErrLineConflict` |
+| 无法映射、错表、期间错误或单位不符 | 查 `Issues` 内从 1 开始的行号、原始行和原因，同时检查 `Failures` |
+
+保险已赚保费、银行净利息收入等行业专属项目没有通用映射。保留专属原行和 `Mapping` 的来源解释，不能直接并入营业收入。没有证据时不要通过更名把不相容的项目归并。
+
+## 可核对的公开样本
+
+会计期间和现金流列示可对照财政部[中期财务报告准则](https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46249.htm)和[现金流量表准则](https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46250.htm)。
+
+2026-12-29 在独立 Go 模块人工对照吉峰科技 2025 年一季度[更正说明第 2 页](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570883.PDF#page=2)及[更正后报告第 5 至 10 页](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570881.PDF#page=5)。按说明回到更正前，将合并三表的 17 个本期项目和 5 个比较项目在两个截止点分别核对。每版检查期末和比较日的资产负债平衡、三类现金流加汇率影响等于净增加额、期初加净增加额等于期末。44 次字段核对和 8 次勾稽均通过。更正日仅有日期依据，盘中回放明确报时点不确定。仅使用人工核对的单项事实，未验证自动解析文档或第三方在线覆盖。

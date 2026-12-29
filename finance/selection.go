@@ -103,6 +103,10 @@ func FilingEndpoint() *guanchao.Endpoint[FilingQuery, Filing] {
 // Register 把索引中实际存在的市场、场所及资产组合注册为本地自有来源。
 // 某期某表是否有记录，仍由查询结果说明。
 func (idx *Index) Register(client *guanchao.Client) error {
+	return guanchao.Register(client, FilingEndpoint(), idx.source, model.MethodCustom, idx.scopes(), idx)
+}
+
+func (idx *Index) scopes() []guanchao.Scope {
 	seen := make(map[guanchao.Scope]bool)
 	var scopes []guanchao.Scope
 	for key := range idx.rows {
@@ -113,7 +117,7 @@ func (idx *Index) Register(client *guanchao.Client) error {
 			seen[scope] = true
 		}
 	}
-	return guanchao.Register(client, FilingEndpoint(), idx.source, model.MethodCustom, scopes, idx)
+	return scopes
 }
 
 // FetchPage 按显式报告条件查询一页。没有下一页。
