@@ -85,14 +85,12 @@ func declarations() []Declaration {
 			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: directRevision,
 			Conditions: "仅限本人有权用于非商业研究的公开历史快照，按已核版本和摘要直读一只股票的未复权分钟文件，不批量采集、转发或建库",
 		})
-		for _, id := range []string{"indicator.trend", "indicator.cyq"} {
-			add(Declaration{
-				Path: Path{Source: "local", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: id, Granularity: "day", Mode: Compute},
-				Role: Primary, Status: Approved, RequiredUse: OwnInputs,
-				Conditions: "只对用户有权使用的日线输入做本地计算，不获取或分发原始数据",
-				Evidence:   "docs/sources/admission.md#local",
-			})
-		}
+		add(Declaration{
+			Path: Path{Source: "local", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "indicator.trend", Granularity: "day", Mode: Compute},
+			Role: Primary, Status: Approved, RequiredUse: OwnInputs,
+			Conditions: "只对用户有权使用的日线输入做本地计算，不获取或分发原始数据",
+			Evidence:   "docs/sources/admission.md#local",
+		})
 	}
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
 		add(Declaration{

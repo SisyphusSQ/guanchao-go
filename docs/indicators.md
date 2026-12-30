@@ -2,6 +2,10 @@
 
 [`indicator`](../indicator/series.go) 接收有权在本地处理的 `[]stock.Bar`，按输入顺序返回同长度的统计序列。九个计算函数不创建客户端、不访问网络、不读取账户，也不产生买卖建议。示例中的价格、成交量和日历为自编样本。
 
+## 从 v0.1.0 迁移
+
+开发版已移除 `indicator.CYQ`、`CYQInput`、`CYQParams`、`CYQDay`、`CYQResult`、`CYQEstimate`、`CostBand`、`CostInterval` 与三个 `ErrCYQ*` 错误。SDK 不再估算持仓成本，也没有等价替代。需要复现[原模型](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/cyq.md)时可固定 `v0.1.0`。只读取基础数据的调用方可继续使用成交量、[股本](shares.md)及[复权序列](adjustments.md)，九项指标的输入与缺失规则不变。
+
 ## 运行与读数
 
 已准备好 Go 1.25.0 或更高版本及模块缓存时，在源码根目录执行以下命令。

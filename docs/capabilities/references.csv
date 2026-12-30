@@ -29,7 +29,7 @@ row,line,entry,role,name,sources,task,related,decision,rationale
 28,211,26,primary,股东户数变化,s03,holder.count,,review,按同口径披露期比较，户数不能反推出主要股东
 29,212,27,primary,分红送转历史,s03,equity.distribution,,review,预案不能提前记入已发放事件
 30,213,28,primary,个股资金流120日,s04,flow.security,,review,待验 120 个交易日的真实覆盖，缺日不按零处理
-31,214,29,primary,筹码分布 CYQ,local,indicator.cyq,,calculate,仅对自有价格与换手输入估算，保留分位与衰减假设
+31,214,29,primary,筹码分布 CYQ,local,indicator.cyq,,disabled,保留历史编号，已移除模型成本推算
 32,215,30,primary,ETF 份额,s14|s15,etf.shares,,file,优先自备披露文件，沪深分别判断历史与快照覆盖
 33,216,31,primary,ETF 申赎清单,s14|s15,etf.basket,,file,仅按市场及文件版本解析，未知替代规则保留原码
 34,222,32,primary,个股新闻,x-search,news.stock,,metadata,个股新闻索引单独审查，不继承其他东财产品权限

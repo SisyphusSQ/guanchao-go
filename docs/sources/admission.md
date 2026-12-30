@@ -4,7 +4,7 @@
 
 ## 当前范围
 
-[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 317 条，28 条有条件准入（16 条在线、6 条文件、6 条本地计算），161 条待核、128 条暂停。[腾讯分笔](access.md#s01)补核网站服务条款后由待核改为暂停。每条获准在线路径都要求使用者主动选择并确认个人非商业研究用途。清单只控制能否进入下一步，不安装客户端，也不宣称覆盖全部市场或时段。实现及实测范围另查[能力矩阵](../capabilities/matrix.md)。
+[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 314 条，25 条有条件准入（16 条在线、6 条文件、3 条本地计算），161 条待核、128 条暂停。[腾讯分笔](access.md#s01)补核网站服务条款后由待核改为暂停。每条获准在线路径都要求使用者主动选择并确认个人非商业研究用途。清单只控制能否进入下一步，不安装客户端，也不宣称覆盖全部市场或时段。实现及实测范围另查[能力矩阵](../capabilities/matrix.md)。
 
 | 来源与场所 | 能力及粒度 | 准入条件 | 限制 |
 | --- | --- | --- | --- |
@@ -19,14 +19,14 @@
 | [s14 上交所](access.md#s14) · XSHG、[s15 深交所](access.md#s15) · XSHE | `etf.basket` · day | Online，PersonalResearch | 本人按代码和业务日取单份公开申赎公告 XML。沪市只取当前文件，深市按日取件，拒绝日期不匹配。文件与在线可分别暂停。 |
 | [efunds100](access.md#efunds100) · XSHE | `etf.basket` · day | Online，PersonalResearch | 限本人选定的易方达深证 100 场内申赎档案，校验管理人公开文本链接、产品和日期，不遍历历史。 |
 | [s19 统计局](access.md#s19) · CN | `macro.pmi` · month | File，PublishedStatistics | 按栏目规则取得本局发布文件，在本地分析并保留来源与指标解释。第三方序列和数据库调用单独审查。 |
-| [local](#local) · XSHG、XSHE、BJSE | `indicator.trend`、`indicator.cyq` · day | Compute，OwnInputs | 只使用自有且有权计算的股票日线输入。 |
+| [local](#local) · XSHG、XSHE、BJSE | `indicator.trend` · day | Compute，OwnInputs | 只使用自有且有权计算的股票日线输入。 |
 
 [Longbridge](access.md#longbridge) 与通达信为可选扩展。长桥仅为获权沪深 A 股未复权日线的开发候选。其 `stock.daily` 在线路径仍待核用户权益、量额单位和配对样本。持有令牌不改变该状态。[通达信盘后包](access.md#s23) 的 `file.tdx` 及相应日线文件路径待核外部读档权，自动取得路径暂停。[历史行情命令](access.md#s02) 保持暂停。其余限制按路径查 `Catalog.Entries()` 返回的 `Reason` 和 `Evidence`。未登记的组合一律拒绝。
 
 <a id="local"></a>
 ### 本地计算依据
 
-[趋势指标与筹码估算](../capabilities/tasks.csv) 只涉及本地数值操作。用户自行提供并确认有权处理输入，计算不附带数据获取、保存或转发授权。北向历史记录涉及原始发布来源，仍需核对日期与使用依据，不能仅凭存放在本地就通过。
+[趋势指标](../capabilities/tasks.csv) 只涉及本地数值操作。用户自行提供并确认有权处理输入，计算不附带数据获取、保存或转发授权。北向历史记录涉及原始发布来源，仍需核对日期与使用依据，不能仅凭存放在本地就通过。
 
 ## 调用约定
 
