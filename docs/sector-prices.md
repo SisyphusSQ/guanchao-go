@@ -34,7 +34,7 @@ go run ./examples/sectorprices -product concept -code BK0425.DC -day 2026-12-30
 使用 `ashareapi.NewAccountClient` 显式选用 `SectorMinute`，以 `SectorMinuteQuery{Code, Days}` 调用 `SectorMinuteEndpoint()`。仅限本人已持标准版或以上[分时](https://ashareapi.com/docs/endpoints/minute/)权限及对应服务器、调用和费用预算。只由账户客户端向 `/v1/minute` 注入 Bearer Key，示例取 `ASHAREAPI_KEY`。账号端单并发、每分钟最多 120 请求，`AccountConfig.Windows` 可加严。服务按返回条数计费，通常两条折一次，单只不超过 30 条按一次计。单日 241 条约计 121 次，五日费用可能更高。请求窗口不代表余额，不自动试用、充值或转为匿名请求。
 
 - `Days=1` 是当日档，`Days=5` 是近五交易日。其他值在请求前拒绝。`SectorPoint.Clock` 是上海时分 HHMM。没有回显日期的当日档保留时分，`MinuteLabel()` 报 `model.ErrTimeUncertain`。五日档要求逐行有日期。带日期的分钟标签晚于实际接收时刻时，隔离该行。只在来源日期和时分都能确认时才生成分钟标签。
-- 分时价格以点计。成交量保留累计原数，单位及范围未知。板块无成交额，不能借用股票的累计金额或从相邻行推算分钟量。无明确开市期间、分类版本、上下游发布时间和完整性保证。重号冲突行全部隔离，`minute_coverage` 提醒另核应有时段。只比较同交易日、同窗口、同口径且可知的记录。盘后、停更、缺失及日期不明都不能沿用相邻窗口的最近值。
+- 分时价格以点计。成交量保留累计原数，单位及范围未知。板块缺成交额，其他标的 15:30 末点的累计金额口径不适用。不能从相邻行推算分钟量。无明确开市期间、分类版本、上下游发布时间和完整性保证。重号冲突行全部隔离，`minute_coverage` 提醒另核应有时段。只比较同交易日、同窗口、同口径且可知的记录。盘后、停更、缺失及日期不明都不能沿用相邻窗口的最近值。
 
 <a id="quantsonar"></a>
 ## QuantSonar 单日指标

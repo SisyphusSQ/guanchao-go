@@ -27,7 +27,8 @@
 
 - 匿名 `GET /v1/quote` 每 IP 脚本每分钟两次，每次至多 30 行，每日合计 2000 行。客户端单并发，至少间隔 35 秒，共用匿名窗口。不使用挑战提额。每次取首行，首行有问题不以后续旧日补位。日期按上海时区。默认约五分钟刷新，未给实际行情时刻和昨收，保留 `model.ErrTimeUncertain`、`stock.ErrMissingQuote`。量按文档保留手，金额为人民币元，换手率按百分数。缺少 ETF 每手份数依据时有 `model.ErrUnitMismatch`。上游降级、缓存、等待时间各自保留，服务缓存年龄不能代替行情年龄。
 - 账户 `GET /v1/minute` 由 `ETFMinuteQuery` 指定当日 `Days: 1` 或近五个交易日 `Days: 5`，不接受 2 到 4。体验版不可用。按两行扣一次，约 241 行可能扣约 121 次，另须核对当日余额及个人权限。与同一账户实例其他产品共用每分钟 120 次请求上限，可叠加更紧窗口，预算不自动包含按条计费。按来源回显检查代码、HHMM 和可得业务日。重复、未来时刻、非法数值按行或字段报告，保留其余有效数据。
-- `ETFPoint` 价格为人民币每份，累计量额只留原数，单位待逐产品核对。保留 `minute_coverage` 和 `quantity_units` 缺口。只有时分没有日期时，`MinuteLabel` 返回 `model.ErrTimeUncertain`。近五日缺日期的行不进入序列。不外推完整分钟网格，不拿服务可能返回的盘后点代替常规收盘。
+- `ETFPoint` 价格为人民币每份，`RawCumulativeVolume` 保留累计成交量。`RawAmount` 保留金额原数。[分时文档](https://ashareapi.com/docs/endpoints/minute/)仅明确 15:30 末点的成交额是当日累计值，其他分钟不推断是增量还是累计。单位待逐产品核对。保留 `minute_coverage` 和 `quantity_units` 缺口。只有时分没有日期时，`MinuteLabel` 返回 `model.ErrTimeUncertain`。近五日缺日期的行不进入序列。不外推完整分钟网格，不拿服务可能返回的盘后点代替常规收盘。
+- 迁移时将 M2 开发版 `ETFPoint.RawCumulativeAmount` 改为 `ETFPoint.RawAmount`。若有权保留的旧 JSON，需将同名键改为 `RawAmount` 后再读，数值不变。去掉对一般分钟金额的累计假定，不据此做差分。
 
 ## <a id="tickflow"></a>TickFlow
 
