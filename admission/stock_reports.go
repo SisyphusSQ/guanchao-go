@@ -14,5 +14,6 @@ func addStockReports(add func(Declaration)) {
 		}
 		report("security.reported_listing", "2026-12-31.100", "单券所报上市状态与日期，不能回填当时可知状态")
 		report("security.reported_names", "2026-12-31.100", "单券公告日区间名称段，逐券可用性、生效及历史版本另核")
+		report("security.reported_st", "2026-12-31.101", "单券单日裸码标记，需核当日代码有效性，不能由此确认警示实施或撤销")
 	}
 }
