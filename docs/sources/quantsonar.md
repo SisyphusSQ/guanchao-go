@@ -80,3 +80,7 @@
 2026-12-31 核对 [OpenAPI](https://quantsonar.com/openapi.json) 的 `/v1/financials/forecast`、`/v1/financials/express`。获本人相应 PRO 权益后，在[独立示例](../../examples/financials/main.go)分别指定 `-product forecast` 或 `-product express`、完整证券 `-id` 和报告期末 `-end`。使用本人服务器时按授权增加 `-server`。不传 `-parent`。两个端点都没有合并或母公司范围参数，也没有原文许可。只返回原报指标，不提供摘要或原因全文。
 
 一次仅请求单只、单期。不分页，达到 20000 行保留可能截断。按行隔离错标的、错期和颠倒区间。不对同日披露排序选版，不自动补全缺少的公告来源或更正历史。请按[披露版本和撤回](../earnings.md)处理。无 PRO 账户实测，旧版可停用产品并继续用自有披露。
+
+## 财务指标与每日估值
+
+`Indicators` 与 `Fundamentals` 为不同 PRO 产品，需分别核实权益和个人服务环境。按 [OpenAPI](https://quantsonar.com/openapi.json) 的 `/v1/financials/indicators` 与 `/v1/market/fundamentals` 读取单股单期末或单日。没有账户时不发请求。两种原报分别以上限 20000 和 6000 行判可能截断，未提供连续覆盖保证。详见[指标和估值的范围](../valuation.md#reported-metrics)。

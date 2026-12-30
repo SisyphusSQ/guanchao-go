@@ -7,6 +7,8 @@ func addQuantSonar(add func(Declaration)) {
 		{"security.stock_reference", "snapshot", "FREE 股票资料", "2026-12-31.33"},
 		{"finance.reported_forecast", "report", "PRO 业绩预告", "2026-12-31.38"},
 		{"finance.reported_express", "report", "PRO 业绩快报", "2026-12-31.38"},
+		{"finance.reported_indicators", "report", "PRO 财务指标", "2026-12-31.47"},
+		{"finance.reported_valuation", "day", "PRO 每日估值", "2026-12-31.47"},
 		{"finance.main_business", "report", "PRO 主营业务构成", "2026-12-31.33"},
 		{"finance.income_statement", "report", "PRO 利润表", "2026-12-31.36"},
 		{"finance.cash_flow", "report", "PRO 现金流量表", "2026-12-31.37"},
