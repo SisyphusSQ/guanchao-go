@@ -1,5 +1,5 @@
-// Package tradecsv 将调用方有权处理的分笔 CSV 读入 stock.NewTradeSource。
-// 仅接收来源直接报告的分笔，不下载行情，不从行号、相邻记录或报价补字段。
+// Package tradecsv 读取调用方有权处理的成交明细 CSV。ReadDetails 按源字段返回，
+// Read 要求来源序号和明确的合并口径。不下载行情，不从行号、相邻记录或报价补字段。
 package tradecsv
 
 import (
