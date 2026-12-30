@@ -45,3 +45,22 @@ func TestSerialBatch(t *testing.T) {
 		}
 	})
 }
+
+func TestReportedBatchEmptyCooldown(t *testing.T) {
+	bj := model.InstrumentID{Market: model.MarketCN, Venue: model.VenueBJSE, Code: "920000", Asset: model.AssetStock}
+	sh := model.InstrumentID{Market: model.MarketCN, Venue: model.VenueXSHG, Code: "600000", Asset: model.AssetStock}
+	tr := providertest.NewRecorder(time.Time{}, providertest.Reply{Status: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: `{"ok":true,"endpoint":"quote","tier":"free","source":"multi","retry_after_s":90,"data":[]}`})
+	c, err := ashareapi.NewClient(ashareapi.Config{Transport: tr, Products: []ashareapi.Product{ashareapi.MainlandQuote}, ConfirmedCNY: []model.InstrumentID{sz, sh}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := stock.QueryReportedBatch(t.Context(), c, selectQuote, []model.InstrumentID{sz, bj, sh})
+	if !errors.Is(err, model.ErrRateLimited) || !errors.Is(err, model.ErrNotCovered) || len(tr.Calls()) != 1 || len(b.Chunks) != 3 || b.Items[0].Skipped || !errors.Is(b.Items[0].Err, model.ErrRateLimited) {
+		t.Fatal(err, len(tr.Calls()))
+	}
+	for i := 1; i < len(b.Items); i++ {
+		if !b.Items[i].Skipped || !b.Chunks[i].Skipped || !errors.Is(b.Items[i].Err, model.ErrRateLimited) {
+			t.Fatal(i, b.Items[i].Status, b.Items[i].Err)
+		}
+	}
+}
