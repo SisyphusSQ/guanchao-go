@@ -10,8 +10,8 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
-// EventSeries 声明调用方有权处理的单版数据。Window 和 Gaps 是独立核实的
-// 外部覆盖边界及其中未覆盖的时间段，不能从首末行和相邻记录的时间差推断。
+// EventSeries 声明调用方有权处理的单版数据。Window 限定可查询范围，Gaps 记录已知缺口，
+// 不能从首末行和相邻记录的时间差推断。严格查询须另行核实覆盖边界。
 type EventSeries struct {
 	Window    EventWindow
 	Gaps      []model.TimeRange
@@ -72,6 +72,15 @@ func NewTradeSource(name string, series EventSeries, grain TradeGrain, rows []Tr
 }
 
 func (s *EventSource[Q, I]) init(name string, info EventSeries, rows []I, grain string) (*EventSource[Q, I], error) {
+	return s.load(name, info, rows, grain, func(e Event) error {
+		if e.Sequence == 0 && (grain != "snapshot" || len(rows) != 1) {
+			return &EventError{Field: "sequence", cause: model.ErrInvalidValue}
+		}
+		return info.Window.identity(e)
+	})
+}
+
+func (s *EventSource[Q, I]) load(name string, info EventSeries, rows []I, grain string, check func(Event) error) (*EventSource[Q, I], error) {
 	scope, err := info.Window.scope(grain)
 	if err != nil || info.PageSize < 1 || info.Precision == model.PrecisionDate {
 		return nil, model.ErrInvalidRequest
@@ -91,10 +100,7 @@ func (s *EventSource[Q, I]) init(name string, info EventSeries, rows []I, grain 
 	s.rows = make([]I, len(rows))
 	for i, v := range rows {
 		e := s.stamp(v)
-		if e.Sequence == 0 && (grain != "snapshot" || len(rows) != 1) {
-			return nil, eventFailure(info.Window, 0, "sequence", model.ErrInvalidValue).Err
-		}
-		if err := info.Window.identity(e); err != nil {
+		if err := check(e); err != nil {
 			return nil, eventFailure(info.Window, e.Sequence, "identity", err).Err
 		}
 		if e.At.Time().Add(s.interval).After(scope.Times.End) {

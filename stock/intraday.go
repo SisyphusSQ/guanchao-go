@@ -12,7 +12,7 @@ import (
 )
 
 // EventWindow 是沪深北单只股票、同一交易日内左闭右开的时间范围。
-// Version 标识同一版、同一序号空间的来源数据，只使用公开标签。
+// Version 标识同一版来源数据，只使用公开标签。有源序号时，同一版只含一个序号空间。
 type EventWindow struct {
 	ID      model.InstrumentID
 	Day     model.Date
@@ -47,7 +47,7 @@ type Event struct {
 	Basis    PriceBasis
 }
 
-func (w EventWindow) identity(e Event) error {
+func (w EventWindow) checkStamp(e Event) error {
 	switch {
 	case e.ID != w.ID:
 		return model.ErrInvalidInstrumentID
@@ -55,7 +55,15 @@ func (w EventWindow) identity(e Event) error {
 		return model.ErrInvalidTime
 	case e.Version != w.Version:
 		return guanchao.ErrSnapshotChanged
-	case e.Basis != Unadjusted:
+	}
+	return nil
+}
+
+func (w EventWindow) identity(e Event) error {
+	if err := w.checkStamp(e); err != nil {
+		return err
+	}
+	if e.Basis != Unadjusted {
 		return ErrPriceBasis
 	}
 	return nil
@@ -114,21 +122,62 @@ func validExpected(expected *SequenceRange) bool {
 	return expected == nil || expected.First > 0 && expected.First <= expected.Last
 }
 
-func checkEvents[I, T any](w EventWindow, expected *SequenceRange, raw model.Result[I], total *int, readErr error,
-	event func(I) Event, convert func(I) (T, []model.Failure, error)) (EventResult[T], error) {
-	out := EventResult[T]{Window: w, Expected: copyOf(expected)}
-	r := &out.Result
-	r.Meta, r.Completeness, r.Failures = raw.Meta, raw.Completeness, slices.Clone(raw.Failures)
-	for _, f := range r.Failures {
+func eventBatch[T, I any](w EventWindow, raw model.Result[I]) (model.Result[T], error) {
+	for _, f := range raw.Failures {
 		if f.Instrument != nil && *f.Instrument != w.ID {
-			return EventResult[T]{}, model.ErrProtocol
+			return model.Result[T]{}, model.ErrProtocol
 		}
 	}
+	if (raw.Completeness == model.Complete || raw.Completeness == model.Partial) &&
+		len(raw.Records) == 0 && raw.Meta.Origin != model.OriginRaw {
+		return model.Result[T]{}, model.ErrProtocol
+	}
+	return model.Result[T]{Meta: raw.Meta, Completeness: raw.Completeness, Failures: slices.Clone(raw.Failures)}, nil
+}
+
+func finishEventBatch[T any](r *model.Result[T], sourceFailures int, readErr error) error {
+	if len(r.Failures) == sourceFailures {
+		return readErr
+	}
+	if len(r.Records) == 0 && r.Completeness == model.Complete {
+		r.Completeness = model.Failed
+	} else {
+		r.Completeness = model.Partial
+	}
+	return errors.Join(readErr, r.Err())
+}
+
+func eventMeta[T any](batch model.Provenance, row model.Record[T], at time.Time) (model.Provenance, bool) {
+	meta := batch
+	if row.Meta != nil {
+		meta = *row.Meta
+	}
+	return meta, meta.Origin == model.OriginRaw && meta.Coverage.Times != nil && meta.Coverage.Times.Contains(at) &&
+		meta.Precision != model.PrecisionDate && (meta.Collected == nil || !meta.Collected.Time().Before(at))
+}
+
+// 同序号、值、时间精度和延迟均相同时才可识别为重放，忽略逐页变化的采集时间。
+func addEvent[T any](groups map[uint64][]model.Record[T], n uint64, record model.Record[T]) bool {
+	if slices.ContainsFunc(groups[n], func(other model.Record[T]) bool {
+		return reflect.DeepEqual(other.Value, record.Value) && other.Meta.Precision == record.Meta.Precision &&
+			reflect.DeepEqual(other.Meta.Delay, record.Meta.Delay)
+	}) {
+		return false
+	}
+	groups[n] = append(groups[n], record)
+	return true
+}
+
+func checkEvents[I, T any](w EventWindow, expected *SequenceRange, raw model.Result[I], total *int, readErr error,
+	event func(I) Event, convert func(I) (T, []model.Failure, error)) (EventResult[T], error) {
+	batch, err := eventBatch[T](w, raw)
+	if err != nil {
+		return EventResult[T]{}, err
+	}
+	out := EventResult[T]{Window: w, Result: batch, Expected: copyOf(expected)}
+	r := &out.Result
 	if raw.Completeness != model.Complete && raw.Completeness != model.Partial {
 		return out, readErr
-	}
-	if len(raw.Records) == 0 && raw.Meta.Origin != model.OriginRaw {
-		return EventResult[T]{}, model.ErrProtocol
 	}
 	var prev uint64
 	groups := make(map[uint64][]model.Record[T])
@@ -144,12 +193,8 @@ func checkEvents[I, T any](w EventWindow, expected *SequenceRange, raw model.Res
 			r.Failures = append(r.Failures, eventFailure(w, n, "sequence", model.ErrProtocol))
 			continue
 		}
-		meta := raw.Meta
-		if row.Meta != nil {
-			meta = *row.Meta
-		}
-		if meta.Origin != model.OriginRaw || meta.Coverage.Times == nil || !meta.Coverage.Times.Contains(e.At.Time()) ||
-			meta.Precision == model.PrecisionDate || meta.Collected != nil && meta.Collected.Time().Before(e.At.Time()) {
+		meta, ok := eventMeta(raw.Meta, row, e.At.Time())
+		if !ok {
 			r.Failures = append(r.Failures, eventFailure(w, n, "provenance", model.ErrProtocol))
 			continue
 		}
@@ -164,13 +209,10 @@ func checkEvents[I, T any](w EventWindow, expected *SequenceRange, raw model.Res
 		}
 		prev = n
 		record := model.Record[T]{Value: v, Meta: &meta}
-		if slices.ContainsFunc(groups[n], func(other model.Record[T]) bool {
-			return reflect.DeepEqual(other.Value, v) && other.Meta.Precision == meta.Precision && reflect.DeepEqual(other.Meta.Delay, meta.Delay)
-		}) {
+		if !addEvent(groups, n, record) {
 			out.Duplicates = append(out.Duplicates, record)
 			continue
 		}
-		groups[n] = append(groups[n], record)
 		stamps[n] = e.At.Time()
 	}
 	// 同序号的重放或冲突只占一个业务键。无效行已另报，不用剔除后的数量推断来源截断。
@@ -208,14 +250,8 @@ func checkEvents[I, T any](w EventWindow, expected *SequenceRange, raw model.Res
 	for _, gap := range out.SequenceGaps {
 		r.Failures = append(r.Failures, eventFailure(w, gap.First, "gap", ErrSequenceGap))
 	}
-	if len(r.Failures) == len(raw.Failures) {
-		return out, readErr
-	}
-	r.Completeness = model.Partial
-	if len(r.Records) == 0 && raw.Completeness == model.Complete {
-		r.Completeness = model.Failed
-	}
-	return out, errors.Join(readErr, r.Err())
+	err = finishEventBatch(r, len(raw.Failures), readErr)
+	return out, err
 }
 
 func priceAndShares(price, quantity model.Value, lot *model.QuantitySpec) (model.Conversion, model.Conversion, error) {
