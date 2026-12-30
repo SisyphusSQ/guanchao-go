@@ -44,7 +44,7 @@
 
 ## 模块图、编译与工具
 
-[模块声明](../go.mod)和[依赖校验值](../go.sum)固定实际使用的组件，无本地替换。完整模块图有 3 个直接和 12 个间接依赖。9 个模块进入 SDK 或测试的编译清单。下表列出原有表格和币种依赖，后文单列分钟档案的增量。各模块的代码出处、作者、许可原文、附加声明和文件格式依据见[依赖与格式说明](file-dependencies.md)。
+[模块声明](../go.mod)和[依赖校验值](../go.sum)固定实际使用的组件，无本地替换。引入逐证券推送后，完整模块图有 4 个直接和 12 个间接依赖，其中 10 个模块进入 SDK 或测试的编译清单。下表列出原有表格和币种依赖，后文单列分钟档案的增量。各模块的代码出处、作者、许可原文、附加声明和文件格式依据见[依赖与格式说明](file-dependencies.md)。
 
 | 模块 | 版本和地位 | 编译内容与许可核对 |
 | --- | --- | --- |
@@ -52,6 +52,8 @@
 | `github.com/richardlehane/msoleps` | `v1.0.3` 间接 | 1 个 `types` 包。Apache-2.0 |
 | `golang.org/x/text` | `v0.28.0` 直接 | 13 个包。表格及 PCF 解码、币种和相关语言表。BSD-3-Clause，另核生成表的上游依据 |
 | `golang.org/x/mod`、`x/sync`、`x/tools` | 分别为 `v0.26.0`、`v0.16.0`、`v0.35.0`，间接 | 来自 `x/text` 的模块图。四个目标清单均未编入，BSD-3-Clause |
+
+原生推送另用 [gorilla/websocket v1.5.3](https://github.com/gorilla/websocket/tree/v1.5.3)，一个外部包，模块声明 Go 1.12，无新增间接依赖。使用 [BSD-2-Clause](https://github.com/gorilla/websocket/blob/v1.5.3/LICENSE)，许可原件 SHA-256 为 `2be1b548b0387ca8948e1bb9434e709126904d15f622cc2d0d8e7f186e4d122d`。源码依赖由 Go 模块解析，分发包含其代码的二进制时需随附相应版权、许可和免责声明。未随库提供供应商凭据或推送原件。
 
 上表六份实际模块中未见独立 NOTICE 文件。两个 Apache 模块的 `LICENSE.txt` 摘要相同，为 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`。四个 Go 扩展模块的 `LICENSE` 摘要相同，为 `911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad`，均按 SHA-256 计算。Go 扩展模块另保留上游 PATENTS 的位置。
 

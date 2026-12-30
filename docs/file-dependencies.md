@@ -55,4 +55,4 @@ go mod graph
 go list -mod=readonly -deps -test -f '{{if and .Module (not .Module.Main)}}{{.ImportPath}} {{.Module.Version}} {{.CgoFiles}}{{end}}' ./table
 ```
 
-主仓 `go list -m all` 列出直接模块 3 个，间接模块 12 个。仅检查 `./table` 时，实际编译来自 2 个直接模块和 1 个间接模块，外部包为 `mscfb`、`msoleps/types`，以及 `x/text` 的 `encoding`、`encoding/internal`、`encoding/internal/identifier`、`encoding/simplifiedchinese` 和 `transform`。这些包在本次构建未含 CGO 文件。把命令中的 `./table` 换成 `./...` 可复核完整清单。
+加入[推送依赖](public-materials.md#模块图编译与工具)后，主仓 `go list -m all` 列出直接模块 4 个，间接模块 12 个。仅检查 `./table` 时，实际编译来自 2 个直接模块和 1 个间接模块，外部包为 `mscfb`、`msoleps/types`，以及 `x/text` 的 `encoding`、`encoding/internal`、`encoding/internal/identifier`、`encoding/simplifiedchinese` 和 `transform`。这些包在本次构建未含 CGO 文件。把命令中的 `./table` 换成 `./...` 可复核完整清单。
