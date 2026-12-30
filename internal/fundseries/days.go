@@ -50,7 +50,7 @@ func Select[T any](out *model.Result[T], days []model.Date, missing error, check
 		got[d] = append(got[d], row)
 		if err != nil {
 			kind := model.ErrData
-			if errors.Is(err, missing) || errors.Is(err, model.ErrTimeUncertain) {
+			if errors.Is(err, missing) || errors.Is(err, model.ErrTimeUncertain) || errors.Is(err, model.ErrUnitMismatch) {
 				kind = model.ErrNotCovered
 			}
 			fail(meta.Coverage, kind, err)
