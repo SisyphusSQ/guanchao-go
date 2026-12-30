@@ -23,6 +23,9 @@ func (p *parser) csv(b []byte) error {
 	prefix, overflow := csvPrefix(b, p.opts.Limits.Columns)
 	r := csv.NewReader(bytes.NewReader(prefix))
 	r.ReuseRecord = true
+	if p.headerless {
+		r.FieldsPerRecord = -1
+	}
 	for {
 		values, err := r.Read()
 		if errors.Is(err, io.EOF) {
