@@ -191,20 +191,31 @@ func (target *httpSchedule) roundTrip(req *http.Request) (HTTPResponse, HTTPStag
 // classifyHTTP 仅让标准上下文原因和 SDK 超限标记越过传输边界。即使显式 errors.As 也不能取回原始 URL、
 // 认证回调错误或夹有响应内容的读取错误。HTTP 拒权和限流优先于错误体的解析问题。
 func classifyHTTP(ctx context.Context, stage HTTPStage, status int, err error) (model.ErrorKind, error) {
-	switch ctx.Err() {
-	case context.Canceled:
-		return model.ErrCanceled, context.Canceled
-	case context.DeadlineExceeded:
-		return model.ErrTimeout, context.DeadlineExceeded
-	}
+	var restriction model.ErrorKind
+	var reason error
 	switch status {
 	case http.StatusForbidden:
-		return model.ErrUnauthorized, ErrPermissionDenied
+		restriction, reason = model.ErrUnauthorized, ErrPermissionDenied
 	case http.StatusUnauthorized:
-		return model.ErrUnauthorized, nil
+		restriction = model.ErrUnauthorized
 	case http.StatusTooManyRequests:
-		return model.ErrRateLimited, nil
-	case http.StatusRequestTimeout, http.StatusGatewayTimeout:
+		restriction = model.ErrRateLimited
+	}
+	// 读响应时任务终止仍以任务原因为主，但不能掩盖已经收到的来源限制。
+	if stopped := ctx.Err(); stopped != nil {
+		kind := model.ErrCanceled
+		if stopped == context.DeadlineExceeded {
+			kind = model.ErrTimeout
+		}
+		if restriction != "" {
+			return kind, errors.Join(stopped, restriction, reason)
+		}
+		return kind, stopped
+	}
+	if restriction != "" {
+		return restriction, reason
+	}
+	if status == http.StatusRequestTimeout || status == http.StatusGatewayTimeout {
 		return model.ErrTimeout, nil
 	}
 	switch {

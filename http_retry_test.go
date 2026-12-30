@@ -510,3 +510,43 @@ func TestHTTPFollowUpAfterSuccessfulResponse(t *testing.T) {
 		t.Fatalf("next read: %v, sent=%d, waits=%v", err, sent, clock.waits)
 	}
 }
+
+func TestHTTPCanceledReadKeepsSourceRestriction(t *testing.T) {
+	for _, tc := range []struct {
+		status int
+		want   model.ErrorKind
+	}{
+		{http.StatusUnauthorized, model.ErrUnauthorized},
+		{http.StatusForbidden, model.ErrUnauthorized},
+		{http.StatusTooManyRequests, model.ErrRateLimited},
+	} {
+		t.Run(http.StatusText(tc.status), func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			calls := 0
+			cfg := guanchao.HTTPConfig{
+				Source: "feed", Origin: retryOrigin, Clock: newClock(),
+				Policy: guanchao.HTTPPolicy{MaxAttempts: 3},
+				Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+					calls++
+					res := httpReply(tc.status, "90")
+					cancel() // 状态已确定，任务在响应体交付前取消。
+					return res, nil
+				}),
+			}
+			resp, err := runHTTPContext(t, ctx, repeatableRead(), guanchao.WithHTTP(cfg))
+			var detail *guanchao.HTTPError
+			if !errors.As(err, &detail) || !errors.Is(err, context.Canceled) || !errors.Is(err, tc.want) ||
+				detail.StatusCode != tc.status || detail.Retryable ||
+				calls != 1 || len(resp.Body) != 0 {
+				t.Fatalf("取消后状态或限制丢失：%v，诊断 %v，发送 %d 次", err, detail, calls)
+			}
+			if tc.status == http.StatusForbidden && !errors.Is(err, guanchao.ErrPermissionDenied) {
+				t.Fatal("未保留权限不足原因")
+			}
+			if tc.status == http.StatusTooManyRequests && detail.RetryAfter != 90*time.Second {
+				t.Fatal("未保留服务端等待时间", detail)
+			}
+		})
+	}
+}
