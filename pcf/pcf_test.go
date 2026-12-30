@@ -11,6 +11,7 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/admission"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/pcf"
 	"github.com/SisyphusSQ/guanchao-go/table"
@@ -269,6 +270,65 @@ func TestClient(t *testing.T) {
 	q.ETF.Venue = model.VenueXSHE
 	if _, err := guanchao.Query(ctx, c, pcf.Endpoint(), sel, q); !errors.Is(err, model.ErrInvalidRequest) || q.Input.(*strings.Reader).Len() != len(shXML) {
 		t.Fatal("格式和场所冲突应在读取前拒绝")
+	}
+}
+
+func TestExchangeFile(t *testing.T) {
+	c := guanchao.NewClient()
+	ctx := context.Background()
+	if err := pcf.RegisterExchangeFile(c, "other"); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal("内置公告不能选择自定义来源", err)
+	}
+	for _, tc := range []struct {
+		source string
+		format pcf.Format
+		xml    string
+		first  pcf.Rule
+	}{
+		{pcf.SSESource, pcf.SSEXML, shXML, pcf.Allowed},
+		{pcf.SZSESource, pcf.SZSE10, strings.ReplaceAll(szXML, "SyntheticFund", "PCFFile"), pcf.Forbidden},
+	} {
+		if err := pcf.Register(c, tc.source); !errors.Is(err, model.ErrUnsupported) {
+			t.Fatal("自定义读取器不能占用内置公告来源", err)
+		}
+		if err := pcf.RegisterExchangeFile(c, tc.source); err != nil {
+			t.Fatal(err)
+		}
+		q := query(tc.format, tc.xml)
+		if tc.format == pcf.SZSE10 {
+			q.SZRoot = "PCFFile"
+		}
+		sel := guanchao.Selection{Source: tc.source, Method: model.MethodFile}
+		reject := func(q pcf.Query, want error) {
+			t.Helper()
+			input := q.Input.(*strings.Reader)
+			before := input.Len()
+			if _, err := guanchao.Query(ctx, c, pcf.Endpoint(), sel, q); !errors.Is(err, want) || input.Len() != before {
+				t.Fatalf("%s 应在读入前拒绝 %v，返回 %v", tc.source, want, err)
+			}
+		}
+		reject(q, model.ErrUnauthorized)
+		sel.Use = admission.PersonalCalendar
+		reject(q, model.ErrUnauthorized)
+		sel.Use = admission.PersonalResearch
+		sel.Method = model.MethodOnline
+		reject(q, model.ErrUnsupported)
+		sel.Method = model.MethodFile
+		if tc.source == pcf.SSESource {
+			reject(query(pcf.SSE21, sh21), model.ErrUnsupported)
+			reject(query(pcf.SSEDefinitionXML, definition), model.ErrUnsupported)
+			other := query(pcf.SZSE10, tc.xml)
+			other.SZRoot = "PCFFile"
+			reject(other, model.ErrUnsupported)
+		} else {
+			reject(query(pcf.SZSE10, szXML), model.ErrUnsupported)
+			reject(query(pcf.SSEXML, shXML), model.ErrUnsupported)
+		}
+		r, err := guanchao.Query(ctx, c, pcf.Endpoint(), sel, q)
+		if err != nil || r.Meta.Source != tc.source || r.Meta.Method != model.MethodFile || len(r.Records) != 1 ||
+			r.Records[0].Value.Components[0].Rule != tc.first {
+			t.Fatal(tc.source, err)
+		}
 	}
 }
 

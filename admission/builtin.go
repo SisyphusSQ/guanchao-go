@@ -46,6 +46,11 @@ func declarations() []Declaration {
 			Conditions: "个人非商业自用，限合法手动取得、无额外限制的" + c.material})
 		path.Mode = Online
 		add(Declaration{Path: path, Role: Primary, Status: Pending, Reason: "未核得日历自动下载依据"})
+		add(Declaration{
+			Path: Path{Source: c.source, Market: model.MarketCN, Venue: c.venue, Asset: model.AssetETF, Capability: "etf.basket", Granularity: "day", Mode: File},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.3",
+			Conditions: "仅限本人手动取得且有权用于个人非商业研究的交易所公开 ETF 申购赎回清单 XML，本机核对，不自动下载或转发",
+		})
 	}
 	add(Declaration{
 		Path: Path{Source: "s19", Market: model.MarketCN, Capability: "macro.pmi", Granularity: "month", Mode: File},

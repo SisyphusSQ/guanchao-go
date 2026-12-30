@@ -86,7 +86,7 @@ func addRestrictions(add func(Declaration)) {
 		source string
 		venue  model.Venue
 	}{{"s14", sh}, {"s15", sz}} {
-		deny(exchange.source, cn("etf", exchange.venue), File, Primary, Pending, "须分别核统计文件和基金管理人条款", product{"etf.shares", "day"}, product{"etf.basket", "day"})
+		deny(exchange.source, cn(model.AssetETF, exchange.venue), File, Primary, Pending, "须核对 ETF 份额统计文件的使用范围", product{"etf.shares", "day"})
 		deny(exchange.source, cn(model.AssetStock, exchange.venue), File, Backup, Pending, "交易信息的文件使用权待核", product{"flow.seats", "day"}, product{"margin.detail", "day"})
 	}
 	deny("s16", shsz, Online, Primary, Pending, "Go 直连与历史存档范围未明", product{"finance.valuation", "day"}, product{"security.listing", "event"}, product{"security.risk", "snapshot"})

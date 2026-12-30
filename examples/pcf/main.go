@@ -1,4 +1,4 @@
-// 仅用于核对本地解析的自编沪市 XML 字段，未附真实清单。
+// 默认用自编沪市 XML 示范。指定参数后只从标准输入核对一份交易所公告。
 package main
 
 import (
@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
 	"strings"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -35,6 +36,12 @@ const sample = `<SSEPortfolioCompositionFile>
 </SSEPortfolioCompositionFile>`
 
 func main() {
+	if len(os.Args) > 1 {
+		if err := exchange(os.Args[1:], os.Stdin, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	client := guanchao.NewClient()
 	if err := pcf.Register(client, "own-pcf"); err != nil {
 		log.Fatal(err)
