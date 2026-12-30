@@ -55,3 +55,24 @@
 | 同上 | 2026-02-20 21:29 和 21:31 | 先只有 21:30 计划，之后可见预估 1.4% |
 
 这里用同一目录分别查询某份报告和某季数据，避免把取消的原预估错误标为已公布。日期区间表示时刻未知，并非两次发布。示例只核对离线资料，不填补同一 UID 多次在线采集的证据缺口。
+
+### 同一时刻的两份发布如何识别
+
+下表采用 U.S. Bureau of Economic Analysis 正式发布稿中的当次数字。实际 GDP 为季环比折年变化率，实际可支配个人收入（DPI）为月环比变化率。按统计对象、期间、频率和估计版本核实，不能用数值或时刻作为唯一键。下列发布时间取各份原报的美国东部时间 08:30，换算为上海时间。
+
+| 原报 | 统计期 | 发布日 | 上海时刻 | 公布值 | 对照 |
+| --- | --- | --- | --- | --- | --- |
+| [25-48](https://www.bea.gov/news/2025/gross-domestic-product-3rd-quarter-2025-initial-estimate-and-corporate-profits) | GDP 2025Q3 | 2025-12-23 | 21:30 | 4.3% | 初值，接替被取消的预估与第二次估计 |
+| [26-04](https://www.bea.gov/news/2026/gross-domestic-product-3rd-quarter-2025-updated-estimate-gdp-industry-and-corporate) | GDP 2025Q3 | 2026-01-22 | 21:30 | 4.4% | 更新，接替第三次估计 |
+| [26-11](https://www.bea.gov/news/2026/gdp-advance-estimate-4th-quarter-and-year-2025) | GDP 2025Q4 | 2026-02-20 | 21:30 | 1.4% | 预估，未取全年值 |
+| [26-12](https://www.bea.gov/news/2026/personal-income-and-outlays-december-2025) | 实际 DPI 2025-12 | 2026-02-20 | 21:30 | 0.0% | 当月值，与 26-11 同刻 |
+| [26-15](https://www.bea.gov/news/2026/gdp-second-estimate-4th-quarter-and-year-2025) | GDP 2025Q4 | 2026-03-13 | 20:30 | 0.7% | 第二次估计，修订 26-11 |
+| [26-16](https://www.bea.gov/news/2026/personal-income-and-outlays-january-2026) | 实际 DPI 2026-01 | 2026-03-13 | 20:30 | 0.7% | 新月份的首报，不能凭相同时刻、相同数值与 26-15 合并 |
+
+四份报告分属两个同刻时段。2 月 20 日的 DPI 公布值是 0.0%，不能据此推断舍入前恰为零，发布前没有该项数值。3 月 13 日两份稿件都列出 0.7%，前者修订既有季度，后者报告新的月份。`26-15` 不能作为 `26-12` 的修订。
+
+2026-12-31 上海 07:25:01 至 07:25:04，在本人服务器用 [bfa9c6e5c28f](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9) 的独立工程，Go 1.27.5、Darwin/arm64、关闭 CGO、无本地替换，按 `Server | Scheduled` 匿名订阅一次。此前 05:07 和 05:12 两次传输未收到 HTTP 状态，后一次在 TLS 握手中断。晨报窗口单次返回 170 项，47 项在将来，115 项处于美国东部夏令时，转到上海后有一项跨日。与同一响应的独立解析核对，标题、绝对时刻和序号均相符。
+
+- 先按每项的 UID 区分日程，再按美国发布方、完整标题中的期间与估计次序、绝对时间关联上表原报。六份报告分别匹配六个不同的 UID。只有日期、同刻多项无法区分或缺具体版本时应保留未决。不要把订阅序号当成 GDP 的修订版号。
+- 把[当前发布日历](https://www.bea.gov/news/schedule/full)与历史依据分开。同一工程另按[11 月 24 日](https://www.bea.gov/news/blog/2025-11-24/economic-release-schedule-updates-0)、[12 月 10 日](https://www.bea.gov/news/blog/2025-12-10/economic-release-schedule-updates)、[1 月 7 日](https://www.bea.gov/news/blog/2026-01-07/economic-release-schedule-updates-gdp-personal-income-and-outlays)及[1 月 15 日](https://www.bea.gov/news/blog/2026-01-15/economic-release-schedule-updates-gdp-personal-income-and-outlays)四份调整通知和相应原报复核。在离线回放中，对六项安排各核公告日期前、当日及之后，共 18 处。晨报工程另以公布前 1 纳秒及公布时共 12 处核查原值是否可见。两次 GDP 更新分别保留首次发布依据。
+- 当前订阅只能从实际收到的时刻起使用。以上没有取得同一 UID 在历次改期前后的订阅原件，不能将这次订阅当作当时的快照。数值取自所列正式发布稿，日程接口不返回实际指标值。
