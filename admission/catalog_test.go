@@ -228,6 +228,8 @@ func reviewedOnline(p Path) bool {
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "lixinger"
 	case "holder.reported_numbers", "holder.reported_major", "holder.reported_unrestricted":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "lixinger"
+	case "equity.reported_issuances":
+		return (shsz || p.Venue == model.VenueBJSE) && p.Granularity == "event" && p.Asset == model.AssetStock && p.Source == "sparkdata"
 	case "equity.reported_buybacks":
 		return shsz && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "moomoo"
 	case "equity.reported_major_changes", "equity.reported_executive_changes", "equity.reported_pledges", "equity.reported_allotments", "equity.capital_changes":
