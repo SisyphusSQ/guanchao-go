@@ -47,6 +47,20 @@ func TestNameChangeDatesAndGaps(t *testing.T) {
 	if v := r.Records[2].Value; v.ID.Venue != model.VenueXSHG || v.Name != nil || v.Start != "" || v.Announced != "" {
 		t.Fatal(v)
 	}
+	// 部分结果必须能序列化，且缺失日期在往返后仍为未知。
+	encoded, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded model.Result[meoz.NameChange]
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(decoded.Err(), model.ErrPartial) || len(decoded.Records) != 3 ||
+		decoded.Records[1].Value.Start != "2027-01-01" || decoded.Records[1].Value.End != "" ||
+		decoded.Records[2].Value.Start != "" || decoded.Records[2].Value.Announced != "" {
+		t.Fatal(decoded)
+	}
 	if r, err = read(); !errors.Is(err, model.ErrNotCovered) || r.Empty() {
 		t.Fatal(r, err)
 	}

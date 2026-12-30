@@ -30,13 +30,13 @@ type NameChange struct {
 	Code      string // 完整来源代码，含场所后缀。
 	Zone      string // 境内股票业务日期，按上海时区解释。
 	Name      *string
-	Start     model.Date
-	End       model.Date
-	Announced model.Date
+	Start     model.Date `json:",omitempty"`
+	End       model.Date `json:",omitempty"`
+	Announced model.Date `json:",omitempty"`
 	Reason    *string
 }
 
-// ErrPageBoundary 表示当前页未从头读取或已满，无法单独证明查询范围已读完。
+// ErrPageBoundary 表示非空页未从头读取或已满，无法单独证明查询范围已读完。
 var ErrPageBoundary = errors.New("name history may span multiple pages")
 
 // ErrNotReady 表示来源尚未准备好结果，不代表历史为空。
