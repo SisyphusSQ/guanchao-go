@@ -174,6 +174,52 @@ func TestHaltEvidenceCannotConfirmFutureResume(t *testing.T) {
 	}
 }
 
+func TestHaltResumptionEvidenceDate(t *testing.T) {
+	plan := period("pause", security.Halt{
+		Status: security.Halted, Reason: "核实", Expected: &security.Resumption{Day: "2024-03-06"},
+	}, "2024-03-04", "2024-03-05")
+	q := security.HaltQuery{Scope: sz, ID: "A", Dates: model.DateRange{Start: "2024-03-06", End: "2024-03-06"}, AsOf: moment(t, "2024-03-07T10:00:00").Time()}
+	for _, tc := range []struct {
+		name      string
+		confirmed model.Publication
+		want      error
+	}{
+		{"前一日误填实际", model.Publication{At: moment(t, "2024-03-05T23:59:59")}, security.ErrHistoryConflict},
+		{"跨上海日期", model.Publication{Day: "2024-03-05", Zone: "UTC"}, model.ErrTimeUncertain},
+		{"同日确认", model.Publication{Day: "2024-03-06", Zone: "Asia/Shanghai"}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			version := plan
+			version.Value.Actual = &security.Resumption{Day: "2024-03-06"}
+			version.Revised = &tc.confirmed
+			got, err := halts(t, plan, version).Lookup(context.Background(), q)
+			if !errors.Is(err, tc.want) || len(got.Records) != 1 {
+				t.Fatalf("按当版确认时间判断复牌，得到 %v", err)
+			}
+			row := got.Records[0].Value
+			if tc.want == nil {
+				if row.Status != security.Resumed || len(row.Events) != 1 || row.Events[0].Revised == nil {
+					t.Fatalf("丢失实际复牌版本: %+v", row)
+				}
+			} else if !errors.Is(err, model.ErrPartial) || row.Status != security.TradingUnknown || len(row.Events) != 0 {
+				t.Fatalf("不得按旧预告或冲突版本输出实际复牌: %+v", row)
+			}
+		})
+	}
+}
+
+func TestHaltResumeInstantOnWrongStockDay(t *testing.T) {
+	event := period("pause", security.Halt{Status: security.Halted, Reason: "核实",
+		Actual: &security.Resumption{Day: "2024-03-01", At: moment(t, "2024-02-29T09:30:00")},
+	}, "2024-02-29", "2024-02-29")
+	// 即使只查停牌日，也不能把复牌日和时刻互相矛盾的事件传给调用方。
+	q := security.HaltQuery{Scope: sz, ID: "A", Dates: event.Dates, AsOf: moment(t, "2024-03-02T10:00:00").Time()}
+	got, err := halts(t, event).Lookup(context.Background(), q)
+	if !errors.Is(err, security.ErrHistoryConflict) || len(got.Records) != 1 || got.Records[0].Value.Status != security.TradingUnknown || len(got.Records[0].Value.Events) != 0 {
+		t.Fatalf("沪深北股票复牌时刻必须属于所报复牌日: %v", err)
+	}
+}
+
 func TestActualResumeDuringAnotherHalt(t *testing.T) {
 	day := model.Date("2024-03-01")
 	start := moment(t, "2024-03-01T09:57:00")
