@@ -99,7 +99,7 @@ func LimitDailyPage(page guanchao.Page[DailyInput], maxRows int, confirmedEnd bo
 	}
 	if r.Completeness == model.Complete && len(r.Failures) == 0 && len(r.Records) == maxRows && !hasNext && !confirmedEnd {
 		r.Completeness = model.Partial
-		r.Failures = []model.Failure{{Object: "source_limit", Coverage: r.Meta.Coverage, Err: model.NewError(model.ErrNotCovered, ErrSourceLimit)}}
+		r.Failures = []model.Failure{{Object: "source_limit", Coverage: r.Meta.Coverage, Err: model.NewError(model.ErrNotCovered, errors.Join(ErrSourceLimit, guanchao.ErrTruncated))}}
 	}
 	return page, nil
 }

@@ -153,3 +153,14 @@ func (e *QueryError) UnmarshalJSON(data []byte) error {
 	*e = QueryError{Kind: w.Kind, cause: errors.Join(causes...)}
 	return nil
 }
+
+// ErrorKinds 返回错误链中所有公共分类，每类至多一次。不会把未知错误文本带入诊断。
+func ErrorKinds(err error) []ErrorKind {
+	var kinds []ErrorKind
+	for _, kind := range errorKinds {
+		if errors.Is(err, kind) || kind == ErrCanceled && errors.Is(err, context.Canceled) || kind == ErrTimeout && errors.Is(err, context.DeadlineExceeded) {
+			kinds = append(kinds, kind)
+		}
+	}
+	return kinds
+}

@@ -14,6 +14,8 @@
 | [`go run ./examples/customdaily`](../examples/customdaily/) | 注册自定义日线，区分有效记录、缺值、完整空集、未支持和取消。 |
 | [`go test -v ./examples/providercontract`](../examples/providercontract/contract_test.go) | 外部合成适配器与反例。未提供真实验证条件时返回 `providertest.ErrNotRun`。 |
 | [`go run ./examples/transport`](../examples/transport/main.go) | 本机 TLS 单跳查询，输出完成阶段与记录数。禁止回环的环境请单独记录未执行。 |
+| [`go test -v ./examples/quota`](../examples/quota/quota_test.go) | 受控时钟下核对限流、拒权、截止时间和恢复，不访问真实上游。 |
+| [`go run ./examples/diagnostics`](../examples/diagnostics/main.go) | [公开诊断](results.md#生成公开诊断)。查看未定稿、延迟、缺报和截断，不输出原始记录。 |
 | [`go run ./examples/pagination`](../examples/pagination/main.go) | 应用在临时目录保存记录和续点、中断恢复并处理批量拒权，示例结束后清理。 |
 | [`go run ./examples/fallback`](../examples/fallback/main.go) | [显式选择与多源核对](fallback.md)。主源超时后保留失败证据，比较备用源和独立对照组的单位与缺行。 |
 
