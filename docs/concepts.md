@@ -17,6 +17,8 @@
 - 按原码查单个板块，或按原码和股票查唯一归属，可由一条匹配记录确认该项。其他非空列表缺应有总数，返回 `model.ErrPartial` 和 `quantsonar.ErrUnverifiedConcepts`。达到常规 6000 行上限另报 `guanchao.ErrTruncated`，无翻页。空数组为未覆盖。前日有记录、次日未取到也不能推断调出。
 - [公开示例](../examples/concepts/main.go)默认离线。已获权并安全注入 `QUANTSONAR_API_KEY` 后，用 `go run ./examples/concepts -online -day 2024-06-21 -id CN:XSHG:stock:600000` 按股票查当日归属。改用 `-board` 加实际板块代码反查成分，或 `-list` 查名录。个人服务器另加 `-server`。只打印计数、时间和状态，部分成功也会以非零状态退出。
 
+日度涨跌和换手原数见[板块指标](sector-prices.md#quantsonar)，单次查询即可同时读取板块标签。
+
 ## 区分明确调出、缺席和未知
 
 持有可核对的分类档案时，用 [sector.Members 或 History](sectors.md) 指定业务日和信息截止点。分类体系、版本和来源各自独立。档案不完整时设置 `Complete: false`，仅单日截面时设置 `Snapshot: true`。没有发布时间或历史版本依据时保留原始截面，不套用自备档案的历史语义。

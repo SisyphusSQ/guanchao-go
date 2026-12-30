@@ -179,7 +179,10 @@ func reviewedOnline(p Path) bool {
 	switch p.Capability {
 	case "index.reported_weights", "index.reported_bar":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "quantsonar"
-	case "sector.concepts":
+	case "sector.reported_quote", "sector.reported_daily", "sector.reported_minute":
+		grain := map[string]string{"sector.reported_quote": "snapshot", "sector.reported_daily": "day", "sector.reported_minute": "minute"}
+		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == "" && p.Granularity == grain[p.Capability]
+	case "sector.concepts", "sector.reported_metrics":
 		return p.Venue == "" && p.Asset == "" && p.Granularity == "day" && p.Source == "quantsonar"
 	case "sector.concept_members":
 		return (p.Venue == "" || shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "day" && p.Source == "quantsonar"
