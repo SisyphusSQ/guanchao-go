@@ -4,9 +4,11 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log"
 
+	gc "github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/etf"
 	"github.com/SisyphusSQ/guanchao-go/fund"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -29,6 +31,13 @@ func price(v string) *model.Value {
 }
 
 func main() {
+	server := flag.Bool("server", false, "按本人服务器定时用途读取同一份合成资料，不启动后台进程")
+	flag.Parse()
+	env := gc.Local
+	if *server {
+		env = gc.Server | gc.Scheduled
+	}
+	client := gc.NewClient(gc.WithEnvironment(env))
 	ctx := context.Background()
 	day := model.Date("2025-06-09")
 	k := fund.ShareKey{Market: "CN", Product: "sample", Share: "exchange"}
@@ -56,7 +65,14 @@ func main() {
 	count := must(model.ParseValue("12.34", model.UnitTenThousandFundShares, ""))
 	disclosure := stamp("demo-report", "2025-06-09T19:00:00+08:00")
 	disclosure.LatestOnly = true
-	b := must(etf.New("example", d, etf.Data{
+	// 每个来源都只有一条合成原报。实际取件记录还要按标的、观察时刻和版本区分。
+	received := map[string]string{
+		"demo-price":     "2025-06-09T09:35:08+08:00",
+		"demo-reference": "2025-06-09T09:35:07+08:00",
+		"demo-daily":     "2025-06-09T15:02:03+08:00",
+		"demo-report":    "2025-06-09T19:01:00+08:00",
+	}
+	b := must(etf.NewCaptured("example", d, etf.Data{
 		Quotes: []etf.QuoteInput{
 			{Stamp: stamp("demo-daily", "2025-06-09T15:02:00+08:00"), Kind: etf.Daily, Basis: stock.Unadjusted, Status: stock.Final,
 				Price: *price("2.10"), Open: price("1.98"), High: price("2.10"), Low: price("1.96"), Volume: &volume, Amount: price("600")},
@@ -64,25 +80,40 @@ func main() {
 		},
 		Shares:     []etf.ShareInput{{Stamp: disclosure, Frequency: "daily", Quantity: count}},
 		References: []etf.ReferenceInput{{Stamp: ref, Value: *price("2.00")}},
+	}, func(s etf.Stamp) (model.Instant, error) {
+		return model.ParseInstant(received[s.Source])
 	}))
+	// 本例四项均为自编资料，分别声明用途。实际使用只注册已获许可的端点。
+	for _, register := range []func(*gc.Client, gc.Environment) error{
+		b.RegisterQuoteFor, b.RegisterSharesFor, b.RegisterReferenceFor, b.RegisterPremiumFor,
+	} {
+		if err := register(client, env); err != nil {
+			log.Fatal(err)
+		}
+	}
+	raw := gc.Selection{Source: "example", Method: model.MethodCustom}
+	compute := gc.Selection{Source: "example", Method: model.MethodCompute}
 	closeQ := etf.PremiumQuery{Listing: l, PriceDay: day, ReferenceDay: day, Basis: etf.CloseToNAV, NAV: nav, AsOf: at("2025-06-09T20:00:00+08:00").Time()}
-	units := must(b.Shares(ctx, etf.Query{Listing: l, Days: []model.Date{day}, AsOf: closeQ.AsOf})).Records[0].Value
+	units := must(gc.Query(ctx, client, etf.SharesEndpoint(), raw, etf.Query{Listing: l, Days: []model.Date{day}, AsOf: closeQ.AsOf})).Records[0].Value
 	fmt.Println("份额", units.Quantity.Source.Number, "万份 =", units.Quantity.Normalized.Number, "份")
-	fmt.Println("收盘对正式净值", must(b.Premium(ctx, closeQ)).Records[0].Value.Ratio)
+	fmt.Println("收盘对正式净值", must(gc.Query(ctx, client, etf.PremiumEndpoint(), compute, closeQ)).Records[0].Value.Ratio)
 	spotQ := etf.PremiumQuery{Listing: l, PriceDay: day, ReferenceDay: day, Basis: etf.PriceToIOPV,
 		AsOf: at("2025-06-09T01:35:08Z").Time(), FreshSince: at("2025-06-09T01:35:03Z").Time()}
-	reference := must(b.Reference(ctx, etf.Query{Listing: l, Days: []model.Date{day}, AsOf: spotQ.AsOf})).Records[0].Value
-	spot := must(b.Premium(ctx, spotQ)).Records[0].Value
+	query := etf.Query{Listing: l, Days: []model.Date{day}, AsOf: spotQ.AsOf}
+	snapshot := must(gc.Query(ctx, client, etf.QuoteEndpoint(), raw, etf.QuoteQuery{Query: query, Kind: etf.Snapshot})).Records[0]
+	fmt.Println("盘中成交价", snapshot.Value.Price.Normalized.Number, "观察时刻", snapshot.Value.At, "接收时刻", snapshot.Meta.Collected)
+	reference := must(gc.Query(ctx, client, etf.ReferenceEndpoint(), raw, query)).Records[0].Value
+	spot := must(gc.Query(ctx, client, etf.PremiumEndpoint(), compute, spotQ)).Records[0].Value
 	gap, known := spot.ObservationGap()
 	if known {
 		fmt.Println("盘中对 IOPV", spot.Ratio, "估值时刻", reference.At, "报价减估值", gap)
 	}
 	report := stamp("sample-ratio", "2025-06-09T09:35:07+08:00")
 	report.At = quote.At
-	raw := etf.ReportedPremium{Stamp: report, Basis: etf.PriceToIOPV, ValuedAt: ref.At, Currency: "CNY", Ratio: must(model.ParseValue("-1%", model.UnitPercent, "")), Received: *at("2025-06-09T09:35:08+08:00")}
-	fmt.Println("复算减原报", must(spot.Difference(raw)))
+	reported := etf.ReportedPremium{Stamp: report, Basis: etf.PriceToIOPV, ValuedAt: ref.At, Currency: "CNY", Ratio: must(model.ParseValue("-1%", model.UnitPercent, "")), Received: *at("2025-06-09T09:35:08+08:00")}
+	fmt.Println("复算减原报", must(spot.Difference(reported)))
 	spotQ.FreshSince = quote.At.Time()
-	result, err := b.Premium(ctx, spotQ)
+	result, err := gc.Query(ctx, client, etf.PremiumEndpoint(), compute, spotQ)
 	if !errors.Is(err, etf.Stale) {
 		log.Fatal("未识别过期 IOPV")
 	}

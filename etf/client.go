@@ -71,29 +71,45 @@ func (b *Book) priceScopes() []guanchao.Scope {
 	return append(b.prices[Daily].scopes(Daily), b.prices[Snapshot].scopes(Snapshot)...)
 }
 
-// RegisterQuote 注册自备日线及盘中行情。
+// RegisterQuote 仅为本机注册自备日线及盘中行情。
 func (b *Book) RegisterQuote(c *guanchao.Client) error {
+	return b.RegisterQuoteFor(c, guanchao.Local)
+}
+
+// RegisterQuoteFor 按已获准用途注册资料中实际存在的场所和行情粒度。
+func (b *Book) RegisterQuoteFor(c *guanchao.Client, env guanchao.Environment) error {
 	s := b.priceScopes()
 	if len(s) == 0 {
 		return model.ErrUnsupported
 	}
-	return guanchao.Register(c, quoteEndpoint, b.source, model.MethodCustom, s, provider[QuoteQuery, Quote](b.Quote))
+	return guanchao.RegisterFor(c, quoteEndpoint, b.source, model.MethodCustom, s, provider[QuoteQuery, Quote](b.Quote), env)
 }
 
-// RegisterShares 注册自备份额披露。
+// RegisterShares 仅为本机注册自备份额披露。
 func (b *Book) RegisterShares(c *guanchao.Client) error {
+	return b.RegisterSharesFor(c, guanchao.Local)
+}
+
+// RegisterSharesFor 按已获准用途注册已披露份额，不注册行情。
+func (b *Book) RegisterSharesFor(c *guanchao.Client, env guanchao.Environment) error {
 	s := b.shares.scopes(Daily)
 	if len(s) == 0 {
 		return model.ErrUnsupported
 	}
-	return guanchao.Register(c, sharesEndpoint, b.source, model.MethodCustom, s, provider[Query, Shares](b.Shares))
+	return guanchao.RegisterFor(c, sharesEndpoint, b.source, model.MethodCustom, s, provider[Query, Shares](b.Shares), env)
 }
 
-// RegisterPremium 注册本地折溢价计算。缺少净值时仍可返回已知行情。
+// RegisterPremium 仅为本机注册折溢价计算。
 func (b *Book) RegisterPremium(c *guanchao.Client) error {
+	return b.RegisterPremiumFor(c, guanchao.Local)
+}
+
+// RegisterPremiumFor 按已获准用途注册折溢价计算，不注册各输入端点。
+// 结果会返回已知的原始两侧，调用方须确认输入资料可用于该环境及输出。
+func (b *Book) RegisterPremiumFor(c *guanchao.Client, env guanchao.Environment) error {
 	s := b.priceScopes()
 	if len(s) == 0 {
 		return model.ErrUnsupported
 	}
-	return guanchao.Register(c, premiumEndpoint, b.source, model.MethodCompute, s, provider[PremiumQuery, Premium](b.Premium))
+	return guanchao.RegisterFor(c, premiumEndpoint, b.source, model.MethodCompute, s, provider[PremiumQuery, Premium](b.Premium), env)
 }

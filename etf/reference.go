@@ -14,17 +14,19 @@ func (b *Book) Reference(ctx context.Context, q Query) (model.Result[IOPV], erro
 	if !q.valid() {
 		return model.Result[IOPV]{}, model.ErrInvalidRequest
 	}
-	return query(ctx, b, q, b.references, "etf.iopv", func(v IOPV, c model.Currency) (IOPV, Issue) {
-		v.Stamp = v.Stamp.clone()
-		v.Value = cloneValue(v.Value)
-		if !positive(&v.Value) {
-			return v, InvalidReference
-		}
-		if v.Value.Normalized.Currency != c {
-			return v, DifferentCurrency
-		}
-		return v, ""
-	})
+	return query(ctx, b, q, b.references, "etf.iopv", checkedReference)
+}
+
+func checkedReference(v IOPV, c model.Currency) (IOPV, Issue) {
+	v.Stamp = v.Stamp.clone()
+	v.Value = cloneValue(v.Value)
+	if !positive(&v.Value) {
+		return v, InvalidReference
+	}
+	if v.Value.Normalized.Currency != c {
+		return v, DifferentCurrency
+	}
+	return v, ""
 }
 
 var referenceEndpoint = guanchao.NewEndpoint[Query, IOPV]("etf.iopv", func(q Query) (guanchao.Scope, error) {
@@ -37,13 +39,18 @@ var referenceEndpoint = guanchao.NewEndpoint[Query, IOPV]("etf.iopv", func(q Que
 // ReferenceEndpoint 返回自备且已获权的 ETF 参考净值查询端点。
 func ReferenceEndpoint() *guanchao.Endpoint[Query, IOPV] { ep := *referenceEndpoint; return &ep }
 
-// RegisterReference 只注册输入中确有 IOPV 的市场，不授予行情账户权限。
+// RegisterReference 仅为本机注册自备 IOPV。
 func (b *Book) RegisterReference(c *guanchao.Client) error {
+	return b.RegisterReferenceFor(c, guanchao.Local)
+}
+
+// RegisterReferenceFor 按已获准用途注册资料中确有 IOPV 的场所，不授予行情账户权限。
+func (b *Book) RegisterReferenceFor(c *guanchao.Client, env guanchao.Environment) error {
 	s := b.references.scopes(Snapshot)
 	if len(s) == 0 {
 		return model.ErrUnsupported
 	}
-	return guanchao.Register(c, referenceEndpoint, b.source, model.MethodCustom, s, provider[Query, IOPV](b.Reference))
+	return guanchao.RegisterFor(c, referenceEndpoint, b.source, model.MethodCustom, s, provider[Query, IOPV](b.Reference), env)
 }
 
 // ObservationGap 返回报价观察时刻减去 IOPV 估值时刻。负数表示估值晚于报价。
