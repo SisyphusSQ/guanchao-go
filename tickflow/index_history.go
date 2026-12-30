@@ -102,7 +102,7 @@ func (h indexHistory) fetchDaily(ctx context.Context, q index.ReportedDailyReque
 		return guanchao.Page[index.ReportedDay]{}, ctx.Err()
 	}
 	if err != nil {
-		out.Failures = []model.Failure{failure(q.ID, dates, "response", err)}
+		out.Failures = []model.Failure{failure(q.ID, dates, responseObject(err), err)}
 	}
 	out.Completeness = model.Complete
 	if len(out.Failures) > 0 {
@@ -121,7 +121,7 @@ func (h indexHistory) indexDays(ctx context.Context, q index.ReportedDailyReques
 	for i, raw := range col.Timestamp {
 		day, err := h.day(raw, dates)
 		if err != nil {
-			return err
+			return &columnError{"timestamp", err}
 		}
 		if _, duplicate := positions[day]; duplicate {
 			positions[day] = -1

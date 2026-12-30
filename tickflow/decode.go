@@ -18,6 +18,23 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/table"
 )
 
+// field 是客户端契约中的列名，不含未受信任的键或值。
+type columnError struct {
+	field string
+	cause error
+}
+
+func (e *columnError) Error() string { return "tickflow: invalid " + e.field + " column" }
+func (e *columnError) Unwrap() error { return e.cause }
+
+func responseObject(err error) string {
+	var e *columnError
+	if errors.As(err, &e) {
+		return "response." + e.field
+	}
+	return "response"
+}
+
 // 七个数组以位置关联。身份或列结构出错时整批无效，不能把后续数值配给错误日期。
 type columns struct {
 	Timestamp, Open, High, Low, Close, Volume, Amount []json.RawMessage
@@ -43,8 +60,18 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int, asset mod
 		return columns{}, model.ErrNotCovered
 	}
 	fields := payload.Data[symbol]
-	if fields == nil || fields["adjust"] != nil && string(fields["adjust"]) != `"none"` {
-		return columns{}, model.ErrProtocol
+	if fields == nil {
+		return columns{}, &columnError{"symbol", model.ErrProtocol}
+	}
+	if fields["adjust"] != nil && string(fields["adjust"]) != `"none"` {
+		return columns{}, &columnError{"adjust", model.ErrProtocol}
+	}
+	// 当前版本没有协商单位覆盖的协议。新增非空单位声明时先暂停该批，
+	// 不能把新口径的量额按既定的手、元等单位返回。
+	for _, key := range []string{"volume_unit", "amount_unit", "price_unit"} {
+		if v := fields[key]; v != nil && string(v) != "null" {
+			return columns{}, &columnError{key, model.ErrProtocol}
+		}
 	}
 	var col columns
 	for _, f := range []struct {
@@ -62,7 +89,7 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int, asset mod
 			continue
 		}
 		if json.Unmarshal(fields[f.name], f.values) != nil || *f.values == nil || len(*f.values) != len(col.Timestamp) {
-			return columns{}, model.ErrProtocol
+			return columns{}, &columnError{f.name, model.ErrProtocol}
 		}
 	}
 	if len(col.Timestamp) > count {
@@ -100,7 +127,7 @@ func (p provider) decode(ctx context.Context, resp guanchao.HTTPResponse, id mod
 		}
 		date, err := p.day(raw, *out.Meta.Coverage.Dates)
 		if err != nil {
-			return err
+			return &columnError{"timestamp", err}
 		}
 		v, field, err := col.row(i, id, date, p.beijing)
 		if err != nil {

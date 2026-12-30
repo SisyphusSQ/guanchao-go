@@ -72,7 +72,7 @@ func (b beijingSource) reported(ctx context.Context, q stock.BarRequest, cursor 
 	src := page.Result
 	dst := &out.Result
 	dst.Meta, dst.Failures, dst.Completeness = src.Meta, src.Failures, src.Completeness
-	if src.Completeness == model.NotCovered || src.Completeness == model.Failed && len(src.Failures) == 1 && src.Failures[0].Object == "response" {
+	if src.Completeness == model.NotCovered || src.Completeness == model.Failed && len(src.Failures) == 1 && (src.Failures[0].Object == "response" || strings.HasPrefix(src.Failures[0].Object, "response.")) {
 		return out, nil
 	}
 
