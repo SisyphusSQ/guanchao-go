@@ -20,14 +20,15 @@ type ETFMinuteQuery struct {
 }
 
 // ETFPoint 是人民币 ETF 的场内分时原报。Clock 为上海 HHMM，Date 以实际回显为准。
-// Price 是二级市场每份价格。累计量额保留原数，不替换为增量或套用其他端点单位。
+// Price 是二级市场每份价格。RawCumulativeVolume 是累计量原数。
+// RawAmount 原样保留金额。来源明确 15:30 末点为当日累计，其他时点不推断累计或增量。
 type ETFPoint struct {
 	AccountDelivery
-	ID                                              model.InstrumentID
-	Symbol, Zone, Clock                             string
-	Date                                            model.Date `json:",omitempty"`
-	Currency                                        model.Currency
-	Price, RawCumulativeVolume, RawCumulativeAmount *model.Decimal
+	ID                                    model.InstrumentID
+	Symbol, Zone, Clock                   string
+	Date                                  model.Date `json:",omitempty"`
+	Currency                              model.Currency
+	Price, RawCumulativeVolume, RawAmount *model.Decimal
 }
 
 // MinuteLabel 只返回分钟标签，不表示这一分钟发生了成交。日期缺失时拒绝构造时间。
@@ -53,6 +54,6 @@ func (a *account) registerETFMinute(c *guanchao.Client) error {
 func (a *account) etfMinute(ctx context.Context, q ETFMinuteQuery, cursor string) (guanchao.Page[ETFPoint], error) {
 	req := minuteRequest{code: etfSymbol(q.ID), days: q.Days, id: &q.ID, amount: true, basis: "quantity_units", reason: model.ErrUnitMismatch}
 	return readMinutes(ctx, a, req, cursor, func(r observedMinute) ETFPoint {
-		return ETFPoint{AccountDelivery: r.delivery, ID: q.ID, Symbol: r.code, Zone: minuteZone, Date: r.day, Clock: r.clock, Currency: q.Currency, Price: r.price, RawCumulativeVolume: r.volume, RawCumulativeAmount: r.amount}
+		return ETFPoint{AccountDelivery: r.delivery, ID: q.ID, Symbol: r.code, Zone: minuteZone, Date: r.day, Clock: r.clock, Currency: q.Currency, Price: r.price, RawCumulativeVolume: r.volume, RawAmount: r.amount}
 	})
 }

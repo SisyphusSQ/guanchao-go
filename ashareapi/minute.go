@@ -14,6 +14,7 @@ import (
 
 // minuteRow 仅用于 /minute 的单标的、回显代码产品。time 是 HHMM，
 // days=1 可以没有业务日，不能借用接收日期。各品种的量额口径单独处理。
+// Amount 只保留原数，15:30 末点的当日累计说明不外推到其他分钟。
 type minuteRow struct {
 	Code, Time            string
 	Date                  model.Date

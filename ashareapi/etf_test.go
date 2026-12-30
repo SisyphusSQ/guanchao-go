@@ -85,7 +85,7 @@ func TestETFMinute(t *testing.T) {
 		t.Fatal(r, err)
 	}
 	v := r.Records[0].Value
-	if v.Price.String() != "1.230" || v.RawCumulativeVolume.Sign() != 0 || v.RawCumulativeAmount.Sign() != 0 || v.ID != q.ID || v.Date != "" {
+	if v.Price.String() != "1.230" || v.RawCumulativeVolume.Sign() != 0 || v.RawAmount.Sign() != 0 || v.ID != q.ID || v.Date != "" {
 		t.Fatal(v)
 	}
 	if _, err := v.MinuteLabel(); !errors.Is(err, model.ErrTimeUncertain) {
@@ -104,11 +104,30 @@ func TestETFMinute(t *testing.T) {
 	wrong := strings.Replace(dated, "510300", "510310", 1)
 	c = fixtureAccount(t, a.ETFMinute, accountReply{"minute?code=sh510300&days=5", 200, minutesHead + strings.Join([]string{dated, dup, dup, wrong, raw}, ",") + `]}`})
 	r, err = gc.Query(t.Context(), c, a.ETFMinuteEndpoint(), selectQuote, q)
-	if !errors.Is(err, gc.ErrKeyConflict) || !errors.Is(err, model.ErrProtocol) || !errors.Is(err, model.ErrTimeUncertain) || len(r.Records) != 1 || r.Records[0].Value.RawCumulativeAmount != nil {
+	if !errors.Is(err, gc.ErrKeyConflict) || !errors.Is(err, model.ErrProtocol) || !errors.Is(err, model.ErrTimeUncertain) || len(r.Records) != 1 || r.Records[0].Value.RawAmount != nil {
 		t.Fatal(err, r)
 	}
 	ts, err := r.Records[0].Value.MinuteLabel()
 	if err != nil || ts.Format(time.RFC3339) != "2024-07-22T09:30:00+08:00" {
 		t.Fatal(ts, err)
+	}
+}
+
+func TestETFMinuteAmount(t *testing.T) {
+	const points = `{"code":"sh510300","date":"2024-07-22","time":"1500","price":"1.230","volume":"23","amount":"28.290"},
+		{"code":"sh510300","date":"2024-07-22","time":"1530","price":"1.230","volume":"24","amount":"29.520"}`
+	c := fixtureAccount(t, a.ETFMinute, accountReply{"minute?code=sh510300&days=1", 200, minutesHead + points + `]}`})
+	q := a.ETFMinuteQuery{QuoteRequest: shETF, Days: 1}
+	r, err := gc.Query(t.Context(), c, a.ETFMinuteEndpoint(), selectQuote, q)
+	if !errors.Is(err, model.ErrUnitMismatch) || len(r.Records) != 2 {
+		t.Fatal(err, r)
+	}
+	amounts := map[string]string{"1500": "28.290", "1530": "29.520"}
+	for _, row := range r.Records {
+		v := row.Value
+		if v.RawAmount == nil || v.RawAmount.String() != amounts[v.Clock] {
+			t.Fatal(v)
+		}
+		delete(amounts, v.Clock)
 	}
 }
