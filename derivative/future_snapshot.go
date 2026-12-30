@@ -214,6 +214,11 @@ func FutureSnapshotEndpoint() *guanchao.Endpoint[SnapshotQuery, FutureSnapshot] 
 
 // RegisterSnapshots 只为已有快照的场所注册自有数据端点。
 func (b *FutureSnapshots) RegisterSnapshots(client *guanchao.Client) error {
+	return b.RegisterSnapshotsFor(client, guanchao.Local)
+}
+
+// RegisterSnapshotsFor 在获准的环境中登记自备具体期货合约快照，不订阅实时行情。
+func (b *FutureSnapshots) RegisterSnapshotsFor(client *guanchao.Client, env guanchao.Environment) error {
 	var scopes []guanchao.Scope
 	seen := make(map[model.Venue]bool)
 	for k := range b.ticks {
@@ -222,6 +227,6 @@ func (b *FutureSnapshots) RegisterSnapshots(client *guanchao.Client) error {
 			seen[k.ID.Venue] = true
 		}
 	}
-	return guanchao.Register(client, FutureSnapshotEndpoint(), b.source, model.MethodCustom, scopes,
-		localReader[SnapshotQuery, FutureSnapshot](b.Snapshot))
+	return guanchao.RegisterFor(client, FutureSnapshotEndpoint(), b.source, model.MethodCustom, scopes,
+		localReader[SnapshotQuery, FutureSnapshot](b.Snapshot), env)
 }

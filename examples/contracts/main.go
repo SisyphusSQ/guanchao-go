@@ -47,18 +47,23 @@ func run() error {
 
 	ctx := context.Background()
 	asOf := time.Date(2024, 6, 17, 8, 0, 0, 0, time.UTC)
-	spec, err := catalog.Resolve(ctx, derivative.ContractQuery{Market: id.Market, Venue: id.Venue, Asset: id.Asset,
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := catalog.RegisterContractsFor(client, id.Asset, env); err != nil {
+		return err
+	}
+	sel := guanchao.Selection{Source: "my-specs", Method: model.MethodCustom}
+	directory, err := guanchao.Query(ctx, client, derivative.ContractEndpoint(), sel, derivative.ContractQuery{Market: id.Market, Venue: id.Venue, Asset: id.Asset,
 		Code: "demo409", Month: "2024-09", Date: "2024-06-14", AsOf: asOf})
 	if err != nil {
 		return err
 	}
+	spec := directory.Records[0].Value // 指定代码后，查询成功表示唯一匹配。
 	fmt.Println("原始代码", spec.ID.Code, "周五适用", spec.Rule.Version, "最小价位", spec.Rule.Tick, spec.Rule.PriceUnit)
 
-	client := guanchao.NewClient()
-	if err := catalog.RegisterSessions(client); err != nil {
+	if err := catalog.RegisterSessionsFor(client, id.Asset, env); err != nil {
 		return err
 	}
-	sel := guanchao.Selection{Source: "my-specs", Method: model.MethodCustom}
 	at, err := model.ParseInstant("2024-06-14T16:15:00.0030Z")
 	if err != nil {
 		return err

@@ -32,7 +32,7 @@ for _, failure := range result.Failures {
 }
 ```
 
-注册方式为 `book.RegisterHistory(client)`，端点为 `derivative.MetalHistoryEndpoint()`，选择相同标识和 `model.MethodFile`。只注册文件实际包含的场次类型。日历确认的非交易日可返回 `Quote == nil`，访问价格前应先看状态。
+`book.RegisterHistory(client)` 仅限本机 `Local`。核实[资料用途](contracts.md#自备目录和交易时段的使用环境)后，可用 `book.RegisterHistoryFor(client, env)` 显式登记环境。两者均使用 `derivative.MetalHistoryEndpoint()`，选择相同标识和 `model.MethodFile`。每次登记该来源已有的场次类型，权限不同时分开载入并选用不同来源标识。[金属示例](../examples/metals/main.go)只有夜场文件，查询日表或缺少任一要求用途均返回 `model.ErrUnsupported`。日历确认的非交易日可返回 `Quote == nil`，访问价格前应先看状态。
 
 ## 品种和历史规格
 

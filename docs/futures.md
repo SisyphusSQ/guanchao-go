@@ -35,6 +35,10 @@ for _, item := range bars.Records {
 
 也可通过 `book.RegisterDaily(client)` 与 `book.RegisterMembers(client)` 分别注册已装入相应资料的场所。用 `Selection{Source: "my-futures", Method: model.MethodFile}` 选择同一来源，端点为 `derivative.FutureDailyEndpoint()` 和 `derivative.FutureMembersEndpoint()`。跨市场使用 `guanchao.QueryBatch` 时，一项一个场所、品种及交易日。完整结果在 `Result`，未确认的部分页在 `Pending`，见[分页约定](pagination.md)。
 
+`RegisterDaily`、`RegisterSnapshots` 和 `RegisterMembers` 默认仅限 `Local`。[期货示例](../examples/futures/main.go)用 `RegisterDailyFor(client, env)` 登记日表，用 `RegisterSnapshotsFor(client, env)` 单独登记已有快照，会员文件只在本机独立载入。日表沿用 `model.MethodFile`，快照使用 `model.MethodCustom`。仅登记日表不开放快照或会员排名。
+
+两项声明分别覆盖已提供相应资料的场所，使用前须逐项[确认用途](contracts.md#自备目录和交易时段的使用环境)，权限不同时拆分来源。缺少环境用途时返回 `model.ErrUnsupported`。场所已登记也可能缺少某月合约、某张日表或当时可见的快照，仍须核对返回的具体范围与错误。
+
 ### 指明文件范围、版本和统计口径
 
 - `FutureFile` 包含一张带表头的 `Reader` 和 `table.Options`。可指定 CSV 编码、XLS 或 XLSX 工作表、ZIP 成员及资源限制。`Columns` 由映射确定，调用方留空。上下文在各次读取间生效，阻塞的底层流须自行设截止时间并在调用后关闭。[通用文件规则](files.md)说明字节、行列上限和错误坐标。

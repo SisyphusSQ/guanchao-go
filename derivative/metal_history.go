@@ -186,6 +186,11 @@ func MetalHistoryEndpoint() *guanchao.Endpoint[MetalQuery, MetalBar] {
 
 // RegisterHistory 仅注册自备文件中存在的场次种类，不开启上金所网络路径。
 func (b *Metals) RegisterHistory(client *guanchao.Client) error {
+	return b.RegisterHistoryFor(client, guanchao.Local)
+}
+
+// RegisterHistoryFor 在获准的环境中登记自备金属行情文件，按已有场次种类分别声明。
+func (b *Metals) RegisterHistoryFor(client *guanchao.Client, env guanchao.Environment) error {
 	seen := make(map[MetalSession]bool)
 	var scopes []guanchao.Scope
 	for key := range b.files {
@@ -194,5 +199,5 @@ func (b *Metals) RegisterHistory(client *guanchao.Client) error {
 			scopes = append(scopes, metalScope(key.session))
 		}
 	}
-	return guanchao.Register(client, MetalHistoryEndpoint(), b.source, model.MethodFile, scopes, localReader[MetalQuery, MetalBar](b.History))
+	return guanchao.RegisterFor(client, MetalHistoryEndpoint(), b.source, model.MethodFile, scopes, localReader[MetalQuery, MetalBar](b.History), env)
 }

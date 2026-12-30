@@ -16,6 +16,8 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/table"
 )
 
+const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+
 const daily = `交割月份,前结算,今开盘,最高价,最低价,收盘价,结算价,成交手,成交额,持仓手,持仓变化
 2409,100,101,107,98,105,103,250,25.75,140,-3
 `
@@ -48,7 +50,8 @@ func run() error {
 		return err
 	}
 
-	if err := showSnapshot(ctx, catalog, key); err != nil {
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := showSnapshot(ctx, client, catalog, key); err != nil {
 		return err
 	}
 
@@ -57,18 +60,11 @@ func run() error {
 		VolumeBasis: derivative.SingleSided, PositionBasis: derivative.SingleSided}
 	opts := table.Options{Format: table.CSV}
 	prices := derivative.FutureFile{FutureReport: report, Reader: strings.NewReader(daily), Options: opts, PriceUnit: r.PriceUnit}
-	group := derivative.RankingScope{Level: derivative.ByContract, Code: id.Code, Month: key.Month, Group: "期货公司会员"}
-	report.Version, report.Reference, report.VolumeBasis = "members-v1", "demo-members", derivative.DoubleSided
-	ranks := derivative.FutureFile{FutureReport: report, Reader: strings.NewReader(members), Options: opts, Ranking: &group}
-	b, err := derivative.ReadFutures(ctx, "my-futures", catalog, prices, ranks)
+	b, err := derivative.ReadFutures(ctx, "my-futures", catalog, prices)
 	if err != nil {
 		return err
 	}
-	client := guanchao.NewClient()
-	if err := b.RegisterDaily(client); err != nil {
-		return err
-	}
-	if err := b.RegisterMembers(client); err != nil {
+	if err := b.RegisterDailyFor(client, env); err != nil {
 		return err
 	}
 	sel := guanchao.Selection{Source: "my-futures", Method: model.MethodFile}
@@ -85,7 +81,19 @@ func run() error {
 		}
 		fmt.Println(v.Spec.ID.Code, v.Date, "原码", v.RawCode, "收盘", v.Close, "结算", v.Settlement, v.Spec.Rule.PriceUnit, "成交额", amount.Normalized.Number, "元")
 	}
-	lists, err := guanchao.Query(ctx, client, derivative.FutureMembersEndpoint(), sel, derivative.MembersQuery{FutureDay: day, Scope: group, AsOf: asOf})
+	// 会员资料只在本机单独载入，不随期货日表登记到服务器环境。
+	group := derivative.RankingScope{Level: derivative.ByContract, Code: id.Code, Month: key.Month, Group: "期货公司会员"}
+	report.Version, report.Reference, report.VolumeBasis = "members-v1", "demo-members", derivative.DoubleSided
+	ranks := derivative.FutureFile{FutureReport: report, Reader: strings.NewReader(members), Options: opts, Ranking: &group}
+	local := guanchao.NewClient()
+	rankings, err := derivative.ReadFutures(ctx, "my-futures", catalog, ranks)
+	if err != nil {
+		return err
+	}
+	if err := rankings.RegisterMembers(local); err != nil {
+		return err
+	}
+	lists, err := guanchao.Query(ctx, local, derivative.FutureMembersEndpoint(), sel, derivative.MembersQuery{FutureDay: day, Scope: group, AsOf: asOf})
 	if err != nil && !errors.Is(err, model.ErrPartial) {
 		return err
 	}
@@ -105,7 +113,7 @@ func run() error {
 	return nil
 }
 
-func showSnapshot(ctx context.Context, catalog *derivative.Catalog, key derivative.Key) error {
+func showSnapshot(ctx context.Context, client *guanchao.Client, catalog *derivative.Catalog, key derivative.Key) error {
 	at, err := model.ParseInstant("2024-06-17T14:00:00.000+08:00")
 	if err != nil {
 		return err
@@ -121,7 +129,11 @@ func showSnapshot(ctx context.Context, catalog *derivative.Catalog, key derivati
 	if err != nil {
 		return err
 	}
-	r, err := b.Snapshot(ctx, derivative.SnapshotQuery{Key: key, AsOf: available.Time().Add(time.Second), MaxAge: 5 * time.Second})
+	if err := b.RegisterSnapshotsFor(client, env); err != nil {
+		return err
+	}
+	sel := guanchao.Selection{Source: "own-ticks", Method: model.MethodCustom}
+	r, err := guanchao.Query(ctx, client, derivative.FutureSnapshotEndpoint(), sel, derivative.SnapshotQuery{Key: key, AsOf: available.Time().Add(time.Second), MaxAge: 5 * time.Second})
 	if err != nil {
 		return err
 	}
