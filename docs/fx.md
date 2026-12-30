@@ -8,7 +8,7 @@
 CGO_ENABLED=0 go run ./examples/fx
 ```
 
-[合成示例](../examples/fx/main.go)按 100 日元买入 4 元、卖出 5 元的虚构报价，反向显示每 1 元人民币买入 20 日元、卖出 25 日元。原始金额和计量基准保持不变。
+[合成示例](../examples/fx/main.go)按 100 日元买入 4 元、卖出 5 元的虚构报价，反向显示每 1 元人民币买入 20 日元、卖出 25 日元。原始金额和计量基准保持不变。另取示例中独立发布的每 100 日元 4.3000 元中间价。
 
 ## 选择报价
 
@@ -26,7 +26,15 @@ CGO_ENABLED=0 go run ./examples/fx
 
 用 `AsOf` 截断。显式时刻包含边界，只有公开日期时须到披露地次日才确认可见。在有效候选中优先取最新观测，再取同一观测的最新已公开版本，早间报价的晚到更正不能替换午后的新观测。没有观测时刻的日资料只按实际公开版本选取。公开时间冲突不按文件行序决定。
 
+只有更正记录且更正尚未公布时，若还不能确定首发是否已公开，返回 `model.ErrTimeUncertain`。确认原版已公开但未留存时才返回 `fx.ErrHistory`。首发和更正都须按报价市场时区核对。已明确早于报价业务日或观测时刻的披露会被拒绝，不能用跨时区的日期窗口提前读取次日报价。
+
+## 按用途注册
+
 也可用根客户端注册 `Book.RegisterFixings`、`Book.RegisterQuotes`，分别对应 `FixingEndpoint()` 与 `QuoteEndpoint()`。选源方式为 `model.MethodFile`。同一输入文件可有多个市场和渠道，查询仍须指定原始业务键。内置渠道的准入状态见[来源说明](sources/access.md#s28)。
+
+原有两个入口只声明本机使用。本人服务器已获准定时处理时，通过 `env := guanchao.Server | guanchao.Scheduled` 和 `client := guanchao.NewClient(guanchao.WithEnvironment(env))` 创建客户端。仅按获准范围调用 `book.RegisterFixingsFor(client, env)` 或 `book.RegisterQuotesFor(client, env)`。每个端点只登记有相应资料的市场，缺少该类资料时注册返回 `model.ErrNotCovered`。不同渠道或品种的权限有别时须分库，不能将中间价授权用于买卖报价。
+
+`go run ./examples/fx -server` 对两类合成数据分别声明上述用途并查询一次，不开通账户，不访问行情服务或启动定时任务。
 
 ## 换算与精度
 
@@ -42,7 +50,7 @@ CGO_ENABLED=0 go run ./examples/fx
 全程按有理数运算，仅在最后的 `Scale` 位小数作一次舍入。默认 `RoundExact` 要求无损，允许舍入时可显式选 `RoundHalfEven` 等模式，见[十进制约定](../model/decimal.go)。推导结果放在 `Converted`，标明 `OriginDerived`、是否反向及是否实际发生舍入。再次切换单位时使用原始报价，避免重复舍入。
 
 - 价格非正、买入高于卖出、无效数量和未知币种在读入时分别匹配 `ErrPrice`、`ErrQuantity`、`model.ErrInvalidCurrency`。输入文件错误不发布残缺报价库。目标方向涉及第三币种返回 `ErrPair`。
-- 指定日期和业务键无对应资料时报告 `ErrDate`，不到发布时间为 `ErrUnpublished`，仅存修订时缺原版为 `ErrHistory`。日期精度不足为 `model.ErrTimeUncertain`。均不向前搜索其他日期。
+- 指定日期和业务键无对应资料时报告 `ErrDate`，不到发布时间为 `ErrUnpublished`，已确认公开但原版缺失为 `ErrHistory`。日期精度不足为 `model.ErrTimeUncertain`。均不向前搜索其他日期。
 - `ErrNoBid` 和 `ErrNoAsk` 指原始侧。只返回有来源的一侧，换向后缺失侧也互换。精度不足、计算溢出或舍入至零不返回错误的零价。这些部分成功保留原价和 `Failures`，用 `errors.Is(err, model.ErrPartial)` 判断。
 
 ## 公开事实与合成验证

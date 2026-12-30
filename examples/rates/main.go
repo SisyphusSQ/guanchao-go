@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log"
 
@@ -13,6 +14,13 @@ import (
 )
 
 func main() {
+	server := flag.Bool("server", false, "按本人服务器定时用途查询合成资料，不启动任务")
+	flag.Parse()
+	env := guanchao.Local
+	if *server {
+		env = guanchao.Server | guanchao.Scheduled
+	}
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
 	const day model.Date = "2024-03-06"
 	dates := model.DateRange{Start: day, End: day}
 	published, err := model.ParseInstant("2024-03-06T11:32:20+08:00")
@@ -32,8 +40,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	client := guanchao.NewClient()
-	if err := book.RegisterRepo(client); err != nil {
+	if err := book.RegisterRepoFor(client, env); err != nil {
 		log.Fatal(err)
 	}
 	selection := guanchao.Selection{Source: "own-rates", Method: model.MethodCustom}

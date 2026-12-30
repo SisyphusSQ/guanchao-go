@@ -4,11 +4,13 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log"
 	"strings"
 	"time"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/bond"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/table"
@@ -21,6 +23,13 @@ func file(k bond.CurveKey, rows string) bond.CurveFile {
 }
 
 func main() {
+	server := flag.Bool("server", false, "按本人服务器定时用途查询合成资料，不启动任务")
+	flag.Parse()
+	env := guanchao.Local
+	if *server {
+		env = guanchao.Server | guanchao.Scheduled
+	}
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
 	ctx := context.Background()
 	gov := bond.CurveKey{Publisher: "example", Family: "government", Market: "CN", Currency: "CNY", Zone: "Asia/Shanghai",
 		Kind: bond.GovernmentCurve, YieldType: bond.SpotYield, Convention: "ACT/365F annual close"}
@@ -38,7 +47,11 @@ func main() {
 		log.Fatal(err)
 	}
 	q := bond.CurveQuery{CurveKey: gov, Days: []model.Date{"2024-01-30"}, AsOf: time.Date(2024, 2, 1, 0, 0, 0, 0, time.UTC)}
-	raw, err := b.Lookup(ctx, q)
+	if err := b.RegisterCurvesFor(client, env); err != nil {
+		log.Fatal(err)
+	}
+	fileSelection := guanchao.Selection{Source: "local-curves", Method: model.MethodFile}
+	raw, err := guanchao.Query(ctx, client, bond.CurveEndpoint(), fileSelection, q)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -49,7 +62,12 @@ func main() {
 	q.CurveKey = credit
 	q.Tenor = "5Y"
 	q.Days = append(q.Days, "2024-01-31")
-	results, err := b.Spreads(ctx, bond.SpreadQuery{CurveQuery: q, Subtract: gov})
+	// 计算会附带两侧可读的原始节点，需独立确认这项用途。
+	if err := b.RegisterSpreadsFor(client, env); err != nil {
+		log.Fatal(err)
+	}
+	compute := guanchao.Selection{Source: "local-curves", Method: model.MethodCompute}
+	results, err := guanchao.Query(ctx, client, bond.SpreadEndpoint(), compute, bond.SpreadQuery{CurveQuery: q, Subtract: gov})
 	if err != nil && (!errors.Is(err, bond.ErrCurveStale) || len(results.Failures) != 1) {
 		log.Fatal(err)
 	}

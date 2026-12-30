@@ -51,22 +51,32 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 	return guanchao.Page[Observation]{Result: r}, err
 }
 
-func (b *Book) register(c *guanchao.Client, ep *guanchao.Endpoint[Query, Observation]) error {
-	return guanchao.Register(c, ep, b.source, model.MethodFile, []guanchao.Scope{{Market: model.MarketCN, Granularity: "month"}}, provider{b})
+func (b *Book) register(c *guanchao.Client, env guanchao.Environment, ep *guanchao.Endpoint[Query, Observation]) error {
+	return guanchao.RegisterFor(c, ep, b.source, model.MethodFile, []guanchao.Scope{{Market: model.MarketCN, Granularity: "month"}}, provider{b}, env)
 }
 
-// RegisterCredit 将已载入的社融、信贷文件路径注册到客户端。
+// RegisterCredit 仅为本机注册已载入的社融与信贷月表。
 func (b *Book) RegisterCredit(c *guanchao.Client) error {
+	return b.RegisterCreditFor(c, guanchao.Local)
+}
+
+// RegisterCreditFor 按已获准用途单独注册社融与信贷文件查询。
+func (b *Book) RegisterCreditFor(c *guanchao.Client, env guanchao.Environment) error {
 	if b == nil || !b.credit {
 		return model.ErrNotCovered
 	}
-	return b.register(c, creditEndpoint)
+	return b.register(c, env, creditEndpoint)
 }
 
-// RegisterMoney 将已载入的货币供应文件路径注册到客户端。
+// RegisterMoney 仅为本机注册已载入的货币供应月表。
 func (b *Book) RegisterMoney(c *guanchao.Client) error {
+	return b.RegisterMoneyFor(c, guanchao.Local)
+}
+
+// RegisterMoneyFor 按已获准用途单独注册货币供应文件查询。
+func (b *Book) RegisterMoneyFor(c *guanchao.Client, env guanchao.Environment) error {
 	if b == nil || !b.money {
 		return model.ErrNotCovered
 	}
-	return b.register(c, moneyEndpoint)
+	return b.register(c, env, moneyEndpoint)
 }

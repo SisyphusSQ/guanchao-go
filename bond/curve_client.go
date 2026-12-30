@@ -33,18 +33,29 @@ func (b *Curves) scopes() []guanchao.Scope {
 	return out
 }
 
-// RegisterCurves 注册本地文件的原始节点。具体曲线和日期覆盖见查询结果。
+// RegisterCurves 仅为本机注册自备档案的曲线原始节点。
 func (b *Curves) RegisterCurves(c *guanchao.Client) error {
-	if b == nil {
-		return model.ErrInvalidRequest
-	}
-	return guanchao.Register(c, curveEndpoint, b.source, model.MethodFile, b.scopes(), provider[CurveQuery, CurvePoint](b.Lookup))
+	return b.RegisterCurvesFor(c, guanchao.Local)
 }
 
-// RegisterSpreads 注册当前档案的基点差计算。
-func (b *Curves) RegisterSpreads(c *guanchao.Client) error {
+// RegisterCurvesFor 按已获准用途注册曲线原始节点，不注册利差计算。
+func (b *Curves) RegisterCurvesFor(c *guanchao.Client, env guanchao.Environment) error {
 	if b == nil {
 		return model.ErrInvalidRequest
 	}
-	return guanchao.Register(c, spreadEndpoint, b.source, model.MethodCompute, b.scopes(), provider[SpreadQuery, Spread](b.Spreads))
+	return guanchao.RegisterFor(c, curveEndpoint, b.source, model.MethodFile, b.scopes(), provider[CurveQuery, CurvePoint](b.Lookup), env)
+}
+
+// RegisterSpreads 仅为本机注册自备档案的利差计算。
+func (b *Curves) RegisterSpreads(c *guanchao.Client) error {
+	return b.RegisterSpreadsFor(c, guanchao.Local)
+}
+
+// RegisterSpreadsFor 按已获准用途注册利差计算，不注册原始节点。
+// 利差结果包含可读的两侧节点，须确认允许处理和返回原数。
+func (b *Curves) RegisterSpreadsFor(c *guanchao.Client, env guanchao.Environment) error {
+	if b == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(c, spreadEndpoint, b.source, model.MethodCompute, b.scopes(), provider[SpreadQuery, Spread](b.Spreads), env)
 }

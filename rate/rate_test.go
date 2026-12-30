@@ -205,3 +205,84 @@ func TestRejectInvalid(t *testing.T) {
 		}
 	}
 }
+
+func TestProductEnvironments(t *testing.T) {
+	first := quote("3.100", model.UnitPercent)
+	book, err := rate.NewBook("mine", rate.Data{Series: []rate.Series{
+		series(rate.LPR, rate.OneYear, first),
+		series(rate.Shibor, rate.OneYear, quote("0.021", model.UnitRatio)),
+		series(rate.FDR, rate.OneWeek, quote("145", model.UnitBasisPoint)),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const env = guanchao.Server | guanchao.Scheduled
+	sel := guanchao.Selection{Source: "mine", Method: model.MethodCustom}
+	tests := []struct {
+		product rate.Product
+		tenor   rate.Tenor
+		raw     string
+		local   func(*guanchao.Client) error
+		allow   func(*guanchao.Client, guanchao.Environment) error
+		ep      *guanchao.Endpoint[rate.Query, rate.Fixing]
+	}{
+		{rate.LPR, rate.OneYear, "3.100", book.RegisterLPR, book.RegisterLPRFor, rate.LPREndpoint()},
+		{rate.Shibor, rate.OneYear, "0.021", book.RegisterShibor, book.RegisterShiborFor, rate.ShiborEndpoint()},
+		{rate.FDR, rate.OneWeek, "145", book.RegisterRepo, book.RegisterRepoFor, rate.RepoEndpoint()},
+	}
+	for i, tc := range tests {
+		c := guanchao.NewClient(guanchao.WithEnvironment(env))
+		if err := tc.allow(c, env); err != nil {
+			t.Fatal(err)
+		}
+		pending, local := tests[(i+1)%len(tests)], tests[(i+2)%len(tests)]
+		if err := pending.allow(c, guanchao.Server); err != nil {
+			t.Fatal(err)
+		}
+		if err := local.local(c); err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range tests {
+			q := rate.Query{Product: path.product, Tenors: []rate.Tenor{path.tenor}, Dates: span(first.Date, first.Date), AsOf: first.Published.At.Time()}
+			r, err := guanchao.Query(t.Context(), c, path.ep, sel, q)
+			if path.product != tc.product {
+				if !errors.Is(err, model.ErrUnsupported) || len(r.Records) != 0 {
+					t.Fatal("不能跨产品借用定时权限", path.product, err)
+				}
+				continue
+			}
+			if err != nil || len(r.Records) != 1 || r.Records[0].Value.Quote.Raw != path.raw {
+				t.Fatal("未取得该产品的原值", path.product, err)
+			}
+			q.AsOf = q.AsOf.Add(-time.Second)
+			if _, err := guanchao.Query(t.Context(), c, path.ep, sel, q); !errors.Is(err, rate.ErrNotYet) {
+				t.Fatal("发布时间未到", path.product, err)
+			}
+			if path.product == rate.FDR {
+				q.Product = rate.FR
+				q.AsOf = first.Published.At.Time()
+				if other, err := guanchao.Query(t.Context(), c, path.ep, sel, q); !errors.Is(err, rate.ErrTenor) || len(other.Records) != 0 {
+					t.Fatal("FR 不能借用 FDR", err)
+				}
+			}
+		}
+	}
+}
+
+func TestRateRevisionBeforeBusinessDay(t *testing.T) {
+	raw := quote("1.25%", model.UnitPercent)
+	raw.Published = model.Publication{Day: raw.Date, Zone: "Asia/Tokyo"}
+	early := exact("2024-01-02T23:59:59")
+	raw.Revised = &early
+	makeBook := func() (*rate.Book, error) {
+		return rate.NewBook("mine", rate.Data{Series: []rate.Series{series(rate.Shibor, rate.OneWeek, raw)}})
+	}
+	if _, err := makeBook(); !errors.Is(err, model.ErrInvalidTime) {
+		t.Fatal("更正早于上海报价日", err)
+	}
+	valid := exact("2024-01-03T11:31:02")
+	raw.Revised = &valid
+	if _, err := makeBook(); err != nil {
+		t.Fatal("首发日期范围跨午夜不等于早于业务日", err)
+	}
+}

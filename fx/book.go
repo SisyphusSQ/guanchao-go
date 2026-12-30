@@ -151,30 +151,40 @@ func (q Quote) validate() error {
 			return ErrPrice
 		}
 	}
-	window, err := q.Published.DatesIn(q.Key.Zone)
-	if err != nil {
-		return err
-	}
-	if window.End < q.Key.Date || q.Effective != "" && q.Effective.Validate() != nil {
+	if q.Effective != "" && q.Effective.Validate() != nil {
 		return ErrDate
-	}
-	if q.Revised != nil {
-		if _, err := model.LatestPublished([]model.VersionTimes{q.times()}); err != nil {
-			return err
-		}
 	}
 	if q.Observed != nil {
 		d, err := model.DateAt(q.Observed.Time(), q.Key.Zone)
 		if q.Observed.String() == "" || err != nil || d != q.Key.Date {
 			return ErrDate
 		}
-		// 日期级披露覆盖的整个自然日也可能因时区差在观测前结束。
-		known, _ := q.Published.VisibleAt(q.Observed.Time())
-		if known && (q.Published.At == nil || q.Published.At.Time().Before(q.Observed.Time())) {
-			return model.ErrInvalidTime
-		}
 	} else if q.Key.Kind == Spot {
 		return model.ErrInvalidTime
+	}
+	// 日期级首发可能跨市场的两个自然日，须分别核实更正是否早于报价日或观测。
+	for _, release := range []*model.Publication{&q.Published, q.Revised} {
+		if release == nil {
+			continue
+		}
+		window, err := release.DatesIn(q.Key.Zone)
+		if err != nil {
+			return err
+		}
+		if window.End < q.Key.Date {
+			return ErrDate
+		}
+		if q.Observed != nil {
+			known, _ := release.VisibleAt(q.Observed.Time())
+			if known && (release.At == nil || release.At.Time().Before(q.Observed.Time())) {
+				return model.ErrInvalidTime
+			}
+		}
+	}
+	if q.Revised != nil {
+		if _, err := model.LatestPublished([]model.VersionTimes{q.times()}); err != nil {
+			return err
+		}
 	}
 	return nil
 }

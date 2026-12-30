@@ -242,3 +242,112 @@ func TestRejections(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRevisionOnlyUncertainFirstDay(t *testing.T) {
+	f := fixing()
+	f.Published = model.Publication{Day: f.Key.Date, Zone: f.Key.Zone}
+	rev, err := model.ParseInstant("2025-06-04T10:00:00+08:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Revised = &model.Publication{At: &rev}
+	book := read(t, f)
+	q := fx.Query{Key: f.Key, AsOf: at("15:00:00").Time()}
+	if r, err := book.Lookup(t.Context(), q); !errors.Is(err, model.ErrTimeUncertain) || errors.Is(err, fx.ErrHistory) || len(r.Records) != 0 {
+		t.Fatal("首发日内未能判断原版是否已经公布", err)
+	}
+	q.AsOf = rev.Time().Add(-time.Second)
+	if r, err := book.Lookup(t.Context(), q); !errors.Is(err, fx.ErrHistory) || len(r.Records) != 0 {
+		t.Fatal("确认已公布，但原版缺失", err)
+	}
+	q.AsOf = rev.Time()
+	if r, err := book.Lookup(t.Context(), q); err != nil || len(r.Records) != 1 {
+		t.Fatal("更正版本可见", err)
+	}
+}
+
+func TestRevisionCannotPrecedeObservation(t *testing.T) {
+	row := spot()
+	row.Published = model.Publication{Day: row.Key.Date, Zone: row.Key.Zone}
+	row.Revised = &model.Publication{At: at("09:19:58")}
+	data, err := json.Marshal([]fx.Quote{row})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = fx.Read("own", bytes.NewReader(data)); !errors.Is(err, model.ErrInvalidTime) {
+		t.Fatal("更正时间早于观测时间", err)
+	}
+}
+
+func TestFXRevisionBeforeBusinessDay(t *testing.T) {
+	row := fixing()
+	row.Published = model.Publication{Day: row.Key.Date, Zone: "Asia/Tokyo"}
+	early, err := model.ParseInstant("2025-06-02T23:59:59+08:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	row.Revised = &model.Publication{At: &early}
+	data, err := json.Marshal([]fx.Quote{row})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fx.Read("own", bytes.NewReader(data)); !errors.Is(err, fx.ErrDate) {
+		t.Fatal("更正早于业务日", err)
+	}
+	row.Revised = &model.Publication{At: at("09:30:00")}
+	b := read(t, row)
+	if r, err := b.Lookup(t.Context(), fx.Query{Key: row.Key, AsOf: row.Revised.At.Time()}); err != nil || len(r.Records) != 1 {
+		t.Fatal("同日已确定的更正可见", err)
+	}
+}
+
+func TestFXFileEnvironments(t *testing.T) {
+	const env = guanchao.Server | guanchao.Scheduled
+	fix, tick := fixing(), spot()
+	tick.Key.Market = "JP"
+	tick.Key.Zone = "Asia/Tokyo"
+	tick.Prices.Bid = nil
+	book := read(t, fix, tick)
+	sel := guanchao.Selection{Source: "own", Method: model.MethodFile}
+	qf := fx.Query{Key: fix.Key, AsOf: fix.Published.At.Time()}
+	qt := fx.Query{Key: tick.Key, AsOf: tick.Published.At.Time(), Display: reverse()}
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := book.RegisterFixings(client); err != nil {
+		t.Fatal(err)
+	}
+	if err := book.RegisterQuotesFor(client, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := guanchao.Check(client, fx.FixingEndpoint(), sel, qf); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal("仅有买卖报价授权不能读取中间价", err)
+	}
+	r, err := guanchao.Query(t.Context(), client, fx.QuoteEndpoint(), sel, qt)
+	if !errors.Is(err, fx.ErrNoBid) || r.Completeness != model.Partial || len(r.Records) != 1 {
+		t.Fatal("保留已知的单边价", err)
+	}
+	if v := r.Records[0].Value; v.Converted.Prices.Bid.String() != "20.0000" || v.Converted.Prices.Ask != nil || v.Quote.Prices.Bid != nil {
+		t.Fatal("反向时不能用中间价补缺失侧")
+	}
+	other := qt
+	other.Key.Market = "CN"
+	if err := guanchao.Check(client, fx.QuoteEndpoint(), sel, other); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal("中间价市场不扩大买卖报价覆盖", err)
+	}
+	client = guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := book.RegisterQuotesFor(client, guanchao.Server); err != nil {
+		t.Fatal(err)
+	}
+	if err := book.RegisterFixingsFor(client, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := guanchao.Check(client, fx.QuoteEndpoint(), sel, qt); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal("定时权限不得共用", err)
+	}
+	r, err = guanchao.Query(t.Context(), client, fx.FixingEndpoint(), sel, qf)
+	if err != nil || len(r.Records) != 1 || !reflect.DeepEqual(r.Records[0].Value.Quote, fix) {
+		t.Fatal("应读取中间价原数", err)
+	}
+	if err := read(t, fix).RegisterQuotesFor(guanchao.NewClient(), env); !errors.Is(err, model.ErrNotCovered) {
+		t.Fatal(err)
+	}
+}
