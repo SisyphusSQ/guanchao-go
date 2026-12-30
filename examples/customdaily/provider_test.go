@@ -111,3 +111,36 @@ func TestStopAndClose(t *testing.T) {
 		t.Fatal("已取消的请求不应再打开存储")
 	}
 }
+
+// 只注册一项自有文件能力，预检和取消不打开文件。
+func TestOfflineServer(t *testing.T) {
+	const use = guanchao.Server | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(use))
+	reads := 0
+	p := provider{open: func(ctx context.Context, key string) (io.ReadCloser, error) {
+		reads++
+		return openLedger(ctx, key)
+	}}
+	scopes := []guanchao.Scope{{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: "day", Dates: &coverage}}
+	ep := stock.DailyEndpoint()
+	if err := guanchao.RegisterFor(c, ep, source, selection.Method, scopes, p, use); err != nil {
+		t.Fatal(err)
+	}
+	offers := c.Discover(selection)
+	if len(offers) != 1 || offers[0].Err != nil || offers[0].Environments != use {
+		t.Fatal(offers)
+	}
+	q := stock.DailyRequest{ID: id, Dates: model.DateRange{Start: "2024-04-01", End: "2024-04-02"}}
+	if err := guanchao.Check(c, ep, selection, q); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := stock.QueryDaily(ctx, c, selection, q); !errors.Is(err, context.Canceled) || reads != 0 {
+		t.Fatal(err, reads)
+	}
+	r, err := stock.QueryDaily(t.Context(), c, selection, q)
+	if err != nil || len(r.Result.Records) != 2 || reads != 1 {
+		t.Fatal(err, reads)
+	}
+}
