@@ -38,3 +38,26 @@ go run ./examples/nbu -online 2024-12-31 2025-01-01
 ## 开发证据
 
 2026-12-30 上海时间，Go 1.25.0、darwin/arm64、CGO 关闭。23:43:58 NBP、23:48:03 Alberta 各一次请求被拒。23:48:00 NBU 首次结构检查，23:54:55 独立开发工程以本地替换运行一次，收到 244 行。选取 2024-12-30 至 2025-01-02 的四种贵金属，逐项独立核对代码、原数、单位和两个日期，16 项无差。2024-12-30 生效的四条计算日为 12 月 27 日，跨年 1 月 1 日生效的四条计算日为前一年的 12 月 31 日。2024 年末四个单价按分舍入后与央行年报一致。验证仅限上述参考价。
+
+## <a id="ashareapi"></a>AShareAPI 海外商品品种日线
+
+相对 v0.1.0 新增 [ashareapi.CommodityEndpoint](../../ashareapi/commodity.go)。仅在本人已接受[服务条款](https://ashareapi.com/terms/)并确认个人非商业用途、匿名脚本额度后使用。选 `ashareapi.CommodityBar`、`admission.PersonalResearch`，支持 Local、Server 和 Scheduled 低频查询。每次只选一项，不传 Key 或自动提额。执行[同客户端共享限额及保留政策](overseas.md#ashareapi)，不转发、不向第三方展示，不以免费日线取得收费快照或交易所其他授权。
+
+[来源品种清单](https://ashareapi.com/futures-forex/)将以下代码分别列为 COMEX 黄金、WTI 原油和 COMEX 铜。SDK 只按上游品种查询。`CommodityDay.Series` 是供应商的查询代码，`Reference` 列的是同名标准期货的**交易所规则参考**。以下价格单位、代码根和交易场所仅供核对，未证明每行实际交割月或供应商的计价缩放。
+
+| 来源代码与常量 | 对照品种 | 标准报价参考 |
+| --- | --- | --- |
+| fuGC，COMEXGold | [COMEX 黄金 GC](https://www.cmegroup.com/markets/metals/precious/gold/specs) | USD / 金衡盎司 |
+| fuCL，WTICrude | [NYMEX WTI 原油 CL](https://www.cmegroup.com/markets/energy/crude-oil/light-sweet-crude/specs) | USD / 桶 |
+| fuHG，COMEXCopper | [COMEX 铜 HG](https://www.cmegroup.com/markets/metals/base/copper/specs) | USD / 磅 |
+
+[日线接口](https://ashareapi.com/docs/endpoints/kline/)固定 `period=day` 和 `count=30`，不传时间范围或复权参数。按 `date` 降序保留 `open`、`high`、`low`、`last`、`volume`、`openInterest` 六个原字段的十进制值。`last` 是该日线的收盘字段，最新行可能仍在更新。没有独立的最新成交时刻、结算价、最终定稿时间、合约月份或到期日。不得从日期推断夜盘归属，从成交量或持仓挑选主力，或把同名代码接成连续合约。`Reference.Zone` 为对照合约的美中时间 `America/Chicago`，日线标签未提供时区。
+
+[公开示例](../../examples/ashareapi/commodities/main.go)默认不联网。确认用途及预算后运行 `go run ./examples/ashareapi/commodities -online -series fuCL`。成功读取有效行也会返回 `model.ErrPartial`，示例先打印原报和缺口，再以非零状态退出。业务侧应并列处理有效记录和失败项。
+
+- `contract` 表示具体合约不明，可用 `errors.Is(err, ashareapi.ErrUnidentifiedContract)` 判断。`source_unit` 与 `session` 分别对应 `model.ErrUnitMismatch`、`model.ErrTimeUncertain`。没有可用原报时不可按部分成功处理。
+- `Meta.Collected` 和 `Received` 是本次取得时间。`Echoed=false` 按单票请求关联，`Upstream=multi` 没有说明具体上游。`ServiceStale`、`ServiceAge`、`Degraded`、`Reason`、`RetryAfter` 仅报告服务状态，实际延迟未知。即使返回缓存行，明确标注 `rate_limited` 或 `upstream_rate_limited` 时也一并返回 `model.ErrRateLimited`，停止后续请求。
+- 缺字段时对应指针为空，`Failures` 列出品种、字段和日期。有效零量保留，负成交量和负持仓按异常处理。[WTI 曾出现负价](https://www.eia.gov/TodayinEnergy/detail.php?id=43495)，价格不套用股票的正数校验。重复日期拒绝该日，错票或无法识别日期时拒绝混合结果。`range_capped` 截断标记保留 `guanchao.ErrTruncated`，不自动补发。窗口不证明日期连续或全历史完整。
+- 若需交割月和交易场次，须再核合同对应关系、报价缩放、单位、时区、结算定义和相关权益。[机构档快照](https://ashareapi.com/docs/endpoints/futures/)是其他产品，没有实际调用或可用凭据。不能用上述日线通过具体合约验收。
+
+2026-12-31 上海时间，00:03:42 白名单所列 `hf_XAU` 匿名日线返回 HTTP 422，未重试、不纳入支持清单，待供应商澄清有效参数和匿名范围。00:04:19、00:04:55、00:05:32 分别查询 `fuGC`、`fuCL`、`fuHG`。均为匿名 200、各 30 条，日期范围为 2026-11-18 至 12-30。记录有七个字段，不含报价币种、结算或交割月。该次仅核实字段和日期形态，未保存响应原文。

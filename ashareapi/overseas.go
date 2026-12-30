@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/url"
-	"slices"
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -117,35 +116,20 @@ func (p *provider) overseas(ctx context.Context, s OverseasSymbol, cursor string
 	out := &page.Result
 	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate,
 		Collected: &raw.Received, Coverage: model.Coverage{Market: base.Market}}
-	type row struct {
-		Date         model.Date
-		Code, Symbol string
-		Last         json.RawMessage
+	out.Failures = raw.priceFailures(string(s), out.Meta.Coverage)
+	days, err := priceDays(raw.Data, string(s))
+	if err != nil {
+		return page, err
 	}
-	byDay := map[model.Date]row{}
-	var dates []model.Date
-	for _, b := range raw.Data {
-		var v row
-		if json.Unmarshal(b, &v) != nil || v.Date == "" || v.Code != "" && v.Code != string(s) || v.Symbol != "" && v.Symbol != string(s) {
-			return page, model.ErrProtocol
-		}
-		if _, dup := byDay[v.Date]; dup {
-			byDay[v.Date] = row{}
-			continue
-		}
-		dates = append(dates, v.Date)
-		byDay[v.Date] = v
-	}
-	slices.Sort(dates)
-	for _, d := range slices.Backward(dates) {
-		v := byDay[d]
+	for _, v := range days {
+		d := v.Date
 		meta := out.Meta
 		meta.Coverage.Dates = &model.DateRange{Start: d, End: d}
 		item := base
 		item.Date = d
-		item.Echoed = v.Code != "" || v.Symbol != ""
+		item.Echoed = v.echoed()
 		var failure *model.QueryError
-		if v.Date == "" {
+		if v.duplicate {
 			failure = model.NewError(model.ErrData, guanchao.ErrKeyConflict)
 		} else {
 			item.Last, failure = item.parse(v.Last)
@@ -172,19 +156,12 @@ func (v OverseasPrice) parse(b json.RawMessage) (model.Value, *model.QueryError)
 	} else if v.Market == "HK" {
 		currency = model.CurrencyHKD
 	}
-	if len(b) == 0 || string(b) == "null" || string(b) == `""` {
-		return model.Value{}, model.NewError(model.ErrNotCovered, nil)
+	n, failure := rawNumber(b)
+	if failure != nil {
+		return model.Value{}, failure
 	}
-	var n json.Number
-	if json.Unmarshal(b, &n) != nil {
-		return model.Value{}, model.NewError(model.ErrProtocol, nil)
-	}
-	x, e := model.ParseValue(n.String(), unit, currency)
-	if e != nil {
-		return model.Value{}, model.NewError(model.ErrParse, e)
-	}
-	if x.Number == nil || x.Number.Sign() <= 0 {
+	if n.Sign() <= 0 {
 		return model.Value{}, model.NewError(model.ErrData, nil)
 	}
-	return x, nil
+	return model.Value{Number: n, Unit: unit, Currency: currency}, nil
 }

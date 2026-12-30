@@ -27,7 +27,7 @@ go run ./examples/ashareapi/overseas -symbol usAAPL -online -calendar ./my-xnas.
 
 每行保留来源 `date` 和 `last`。同一批按日期倒序排列，完整只指本次有限响应中的行。`Meta.Collected` 和 `Received` 是本次获取时刻。`Echoed=false` 表示响应未回显标的，只能按单票请求关联。`Upstream=multi` 没有说明原始交易场所数据链。未核实境外品种量额单位、复权与特定时段归属，不套用沪深乘数或从前一行构造昨收。
 
-匿名产品按约五分钟刷新。`Delivery=delayed`，`Meta.Delay` 未知。`RefreshInterval` 不是实测行情年龄。`ServiceAge` 从供应商上次取数成功起算。须同时检查 `ServiceStale`、`Degraded`、`Reason` 与 `RetryAfter`，原因只展示公开类别。即使数据行完整，也不能据此认定数据新鲜。没有实际成交时刻或独立盘前、盘后和夜盘价格。
+匿名产品按约五分钟刷新。`Delivery=delayed`，`Meta.Delay` 未知。`RefreshInterval` 不是实测行情年龄。`ServiceAge` 从供应商上次取数成功起算。须同时检查 `ServiceStale`、`Degraded`、`Reason` 与 `RetryAfter`，原因只展示公开类别。即使数据行完整，也不能据此认定数据新鲜。服务明确返回 `rate_limited` 或 `upstream_rate_limited` 时，保留可用的缓存行及 `model.ErrRateLimited`，停止继续请求。没有实际成交时刻或独立盘前、盘后和夜盘价格。
 
 空响应不能当成已证实休市。指定日期缺值、非法金额、重复日期，分别以 `model.ErrNotCovered`、数据或格式错误、`guanchao.ErrKeyConflict` 标识。按 `Failures` 查看品种和日期，同批有效行仍可用，部分成功返回 `model.ErrPartial`。错票、结构异常或传输不完整时不能按完整数据使用。
 
