@@ -67,10 +67,6 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 	if len(config.ConfirmedCNY) == 0 {
 		return nil, model.ErrInvalidRequest
 	}
-	client, err := httpClient(config.Transport, config.Policy, config.Diagnose, options)
-	if err != nil {
-		return nil, err
-	}
 	p := &provider{byDate: config.ByDate, gate: make(chan struct{}, 1), observe: config.Observe, symbols: make(map[string]bool)}
 	for _, id := range config.ConfirmedCNY {
 		sym := symbol(id)
@@ -78,6 +74,14 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 			return nil, model.ErrInvalidRequest
 		}
 		p.symbols[sym] = true
+	}
+	return registerDaily(config, p, options)
+}
+
+func registerDaily(config Config, p *provider, options []guanchao.Option) (*guanchao.Client, error) {
+	client, err := httpClient(config.Transport, config.Policy, config.Diagnose, options)
+	if err != nil {
+		return nil, err
 	}
 	scopes := []guanchao.Scope{
 		{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Granularity: "day"},
@@ -94,6 +98,7 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 type provider struct {
 	byDate  bool
 	symbols map[string]bool
+	periods map[string][]model.DateRange
 	observe func(Observation)
 	// 整个两步请求串行，避免并发重复下载和签发后排队过期。等待调用可以取消。
 	gate   chan struct{}

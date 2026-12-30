@@ -10,7 +10,7 @@
 ### MoneyTree
 
 - 按[公开接口](https://money-tree.eyunzhu.com/api)、[数据说明](https://money-tree.eyunzhu.com/data-sources)和[盘后定时任务说明](https://money-tree.eyunzhu.com/articles/daily-market-data-pipeline)读取未复权个股文件或按日截面。仅保留本人研究所需校验与版本，不扫库，不转发。共享出口匿名签发、签发缓存命中与主站直链合计每分钟 5 次、每小时 50 次、每天 200 次。不同客户端和进程需自行协调。
-- [沪深候选代码段](tdx.md)沿用原约定。北市以 `CN:BJSE:stock:920xxx` 构造原码 `920xxx.BJ`。按[北交所切换通知](https://www.bse.cn/important_news/200026735.html)，存量股票自 2025-10-09 启用新码。当前适配器只接受自该日起且在所选代码各自有效期内的北市记录。有效期由调用方核实，不能把切换日当作所有标的的上市日。切换前的北市查询返回 `model.ErrNotCovered`，包括未单独核实的早期 920 发行。未接旧码，不根据[新旧代码表](https://www.bse.cn/code_mapping/200025792.html)自动拼接旧行情。
+- [沪深候选代码段](tdx.md)沿用原约定。北市以 `CN:BJSE:stock:920xxx` 构造原码 `920xxx.BJ`。按[北交所切换通知](https://www.bse.cn/important_news/200026735.html)，存量股票自 2025-10-09 启用新码。普通入口 `moneytree.NewClient` 只接受自该日起且在所选代码各自有效期内的北市记录。有效期由调用方核实，不能把切换日当作所有标的的上市日。切换前的北市查询返回 `model.ErrNotCovered`，包括未单独核实的早期 920 发行。需要核实旧码或原生发行的 920 时请用[独立历史入口](historical-daily.md#moneytree)。两者均不根据[新旧代码表](https://www.bse.cn/code_mapping/200025792.html)自动拼接旧行情。
 - [MoneyTree 字段说明](moneytree.md)列出手数按每手 100 股、千元按 1,000 元换算的规则，量额不含盘后成交。空金额使该行失败。可以查到上海当地今天，实际末日和更新时刻随文件，不能保证已齐。每次查个股都要读取整份文件。多只股票同查一个日期时优先选 `ByDate`，复用最近一次已成功取得的截面。
 
 <a id="tickflow"></a>
