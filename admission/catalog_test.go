@@ -177,7 +177,7 @@ func reviewedOnline(p Path) bool {
 	}
 	shsz := p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE
 	switch p.Capability {
-	case "index.reported_weights":
+	case "index.reported_weights", "index.reported_bar":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "quantsonar"
 	case "sector.concepts":
 		return p.Venue == "" && p.Asset == "" && p.Granularity == "day" && p.Source == "quantsonar"
@@ -199,6 +199,10 @@ func reviewedOnline(p Path) bool {
 		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == "" && p.Granularity == "day"
 	case "stock.reported_quote":
 		return p.Asset == model.AssetStock && p.Granularity == "snapshot" && ((shsz || p.Venue == model.VenueBJSE) && p.Source == "tickflow" || shsz && p.Source == "ashareapi")
+	case "equity.unlock_outlook":
+		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "lixinger"
+	case "equity.capital_changes":
+		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "lixinger"
 	case "equity.dividends", "finance.disclosure_dates":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "quantsonar"
 	case "security.stock_list":
