@@ -155,6 +155,28 @@ if err != nil {
 
 若来源明确给出固定时间片，可用 `TimeSlice`，不要求同时有合并笔数。非定时合并用 `Grouped` 和实报笔数。两种都要保留源端序号。连续编号和独立记录总数是核对完整性的两种途径。金额缺失时如实报告缺额，只能证实股数核对结果。
 
+## 如何确认一份真实分笔样本
+
+只要能核对**一只沪深北股票、一个交易日中的一段完整窗口**，就能按实际范围验证。可以使用发布方明确允许本人研究的公开文件或自备原件。文件不必预先改成观潮 CSV。先看原件、字段说明及以下配套证据，避免整理过程改变粒度。
+
+1. 明确证券、交易所、日期、上海时间、起止边界、来源版本及**逐条来源序号**。保留实际价格、每条成交量、股手换算及已提供的金额。没有方向证据时使用未知。
+2. 时间片分笔需给出声明的固定区间和时间标签方向。非定时合并需给出每条实际合并的笔数。不能从时间差或价格变动推定。
+3. 需要同窗另行公布的记录总数，或确有连续保证的首尾源序号。用同一口径的独立汇总核对股数及可比金额。汇总可来自同一发布方的另一张表。不能将明细自己求和作为对照。金额缺失须说明原因，只有股数可以通过核对。
+4. 读取前核实本人使用条件。可交接公开入口或获权文件的本机位置，不向仓库或问题跟踪系统提交原始行情、账号或签发链接。
+
+### 其他分笔候选复核
+
+2026-12-30 核对下列资料。仅用于理解字段和识别缺项，未据此启用商业终端或受限接口。
+
+| 资料 | 能确认的范围 | 仍缺的依据 |
+| --- | --- | --- |
+| [大智慧分时成交](https://help123.gw.com.cn/help123/index.php?_url=%2Findex%2Fsingle&post_id=10950&tree_path=0-1323-1336-10949)及[下载说明](https://help335.dzh.com.cn/help123/index.php?_url=%2Findex%2Fsingle&post_id=10087&tree_path=0-11) | 传统分时按三秒展示区间量和最后一笔价格。终端下载说明限当天 | 未见免注册提供的同窗明细、逐条编号与独立总数。该三秒说明不能套到其他站点 |
+| [PTrade 分时成交示例](https://ptrade.hxquant.com/ptrade/help/api.html)和[字段说明](https://ptradeai.cn/e/ptrade/ptrade-get-tick-direction-data-format-guide) | `get_tick_direction` 有实报成交笔数的示例 | `start_index` 和 `end_index` 指关联逐笔且尚未支持，固定为零。缺分笔自身序号和同窗条数 |
+| [沪市十档样本](https://github.com/quant-stock-data/a-share-level2-mcp/blob/main/docs/SAMPLES.md)及[列定义](https://github.com/quant-stock-data/a-share-level2-mcp/blob/main/docs/FIELDS.md) | 600519.SH 当日快照总数与三行节选。快照当段量额和成交笔数独立于累计值 | 66 列中未列逐条快照序号。公开节选不覆盖所列总数，也没有节选同窗独立汇总 |
+| [另一份五档资料](https://huggingface.co/datasets/cooronxon/AShareTickData/blob/main/README.md) | L1 示例有 `source_seq`、时间和五档 | 未列同条区间成交量及合并笔数。不能按时间对齐后借给别的来源 |
+| [方正深圳新快照](https://datacube.foundersc.com/document/2?doc_id=10796)及 [XTP 常见问题 2.2.20](https://xtp.zts.com.cn/docs/xtppro-api/API%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98/API%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98.html) | 前者列出 `MsgSeqNum` 但变更说明明确其为空，后者明确 `qty` 与 `turnover` 为当日总数 | 不能通过空序号或累计快照差分补齐分笔 |
+| [北交所交易支持平台规范第 22–23 页](https://www.neeq.com.cn/uploads/1/file/public/202510/20251010191538_y9lvircvnr.pdf#page=22) | `NQHQ.DBF` 的 `HQCJBS` 为预留列，首条特殊记录借此存放时间 | 字段名不能证明实报合并笔数 |
+
 ## DolphinDB 教学样本核查
 
 2026-12-30 上海时间 14:35，用 Go 1.23.0、`CGO_ENABLED=0` 按范围读取 [DolphinDB 教材](https://github.com/dolphindb/Tutorials_CN/blob/7be8d643a571f92b66d43a0b3f07aded1b9ed56f/stockdata_csv_import_demo.md#L32-L70)所附旧格式 `2013.zip`，只解出 `SZ000001_20130104.csv` 并校验 CRC。原表和日线只在内存中处理。以下为单日样本的结构和差异，**原生分笔仍待核**。
