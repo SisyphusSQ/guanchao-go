@@ -24,6 +24,11 @@ func TestExternalDailyProvider(t *testing.T) {
 	})
 }
 
+// TestExternalPagination 在独立模块中从批量子项恢复未确认页。
+func TestExternalPagination(t *testing.T) {
+	testConsumer(t, "pagination", true, []string{"恢复后共 2 页，3 条记录", "第一项 3 条记录，第二项拒权"})
+}
+
 // TestExternalClientWorkflow 在独立模块串联能力检查、账号、重试、分页、续取、切换与对比。
 func TestExternalClientWorkflow(t *testing.T) {
 	testConsumer(t, "fallback", true, []string{
