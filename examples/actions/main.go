@@ -52,11 +52,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	c := guanchao.NewClient()
-	if err := book.RegisterPlans(c); err != nil {
+	// 这组自编资料允许在本人服务器定时离线回放。真实资料需分别核对授权。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := book.RegisterPlansFor(c, env); err != nil {
 		return err
 	}
-	if err := book.RegisterEvents(c); err != nil {
+	if err := book.RegisterEventsFor(c, env); err != nil {
 		return err
 	}
 	ctx := context.Background()
@@ -88,7 +90,7 @@ func run() error {
 	}
 
 	q.AsOf, q.By, q.Kinds = paid.Time(), equity.CreditDate, []equity.Kind{equity.CashDividend}
-	credits, err := book.Events(ctx, q)
+	credits, err := guanchao.Query(ctx, c, equity.EventEndpoint(), sel, q)
 	if err != nil {
 		return err
 	}

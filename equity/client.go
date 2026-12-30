@@ -75,14 +75,30 @@ func (b *Book) scopes() []guanchao.Scope {
 	return out
 }
 
-// RegisterPlans 把自有方案资料注册为独立的本地自定义来源。
+// RegisterPlans 注册仅限本机使用的自备方案。
 func (b *Book) RegisterPlans(c *guanchao.Client) error {
-	return guanchao.Register(c, PlanEndpoint(), b.source, model.MethodCustom, b.scopes(), provider[PlanQuery, Plan](b.Plans))
+	return b.RegisterPlansFor(c, guanchao.Local)
 }
 
-// RegisterEvents 注册本地实施事件查询，不启用内置网络来源。
+// RegisterPlansFor 声明自备方案可用的环境，不注册实施事件。
+func (b *Book) RegisterPlansFor(c *guanchao.Client, env guanchao.Environment) error {
+	if b == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(c, PlanEndpoint(), b.source, model.MethodCustom, b.scopes(), provider[PlanQuery, Plan](b.Plans), env)
+}
+
+// RegisterEvents 注册仅限本机使用的自备实施事件。
 func (b *Book) RegisterEvents(c *guanchao.Client) error {
-	return guanchao.Register(c, EventEndpoint(), b.source, model.MethodCustom, b.scopes(), provider[EventQuery, Event](b.Events))
+	return b.RegisterEventsFor(c, guanchao.Local)
+}
+
+// RegisterEventsFor 声明自备实施事件可用的环境，不注册方案查询。
+func (b *Book) RegisterEventsFor(c *guanchao.Client, env guanchao.Environment) error {
+	if b == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(c, EventEndpoint(), b.source, model.MethodCustom, b.scopes(), provider[EventQuery, Event](b.Events), env)
 }
 
 func (q ShareQuery) describe() (guanchao.Scope, error) {

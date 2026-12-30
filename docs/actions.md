@@ -6,7 +6,11 @@
 
 - `book.Plans(ctx, equity.PlanQuery{ID: id, AsOf: t})` 返回每个方案在 `t` 可知的最新版。指定 `PlanID` 可以只查一个方案。`History: true` 返回该截止点之前含当时的完整版本链。预案、延期、取消均可查。
 - `book.Events(ctx, equity.EventQuery{ID: id, AsOf: t, Dates: dates})` 查询实施日落在闭区间内的逐项事件。`By` 可以选择其他日期，`Kinds` 限定行动种类。按业务日、方案号、种类排序。相同日期的派息、送股、转增分别返回，每项保留方案出处和自身的 `Action.Reference`。
-- 在客户端用 `book.RegisterPlans(c)` 与 `book.RegisterEvents(c)` 分别注册，再按 `model.MethodCustom` 选择同一个来源。端点分别为 `equity.PlanEndpoint()` 和 `equity.EventEndpoint()`。只用一种能力时只注册对应端点。
+- 在客户端用 `book.RegisterPlans(c)` 与 `book.RegisterEvents(c)` 分别注册本机查询，再按 `model.MethodCustom` 选择同一个来源。端点分别为 `equity.PlanEndpoint()` 和 `equity.EventEndpoint()`。
+
+在本人服务器定时离线回放时，先分别核实方案与实施事件的使用许可。按[示例](../examples/actions/main.go)用 `env := guanchao.Server | guanchao.Scheduled | guanchao.Offline` 和 `guanchao.WithEnvironment(env)` 配置客户端。方案用 `book.RegisterPlansFor(c, env)`，实施事件用 `book.RegisterEventsFor(c, env)`，需要哪一路就注册哪一路。两条声明互不授权，均不启用网络产品。直接调用账簿方法不经过客户端环境检查。
+
+客户端中未注册的端点、场所或未获全套环境许可的路径返回 `model.ErrUnsupported`。已注册的查询仍需按证券、时点和日期判断资料是否覆盖。下例直接查询自备账簿。
 
 ```go
 q := equity.EventQuery{

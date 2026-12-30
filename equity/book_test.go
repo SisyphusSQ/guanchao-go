@@ -60,6 +60,69 @@ func book(t *testing.T, plans ...equity.Plan) *equity.Book {
 	return b
 }
 
+func TestActionEnvironments(t *testing.T) {
+	cash := equity.Action{Kind: equity.CashDividend, Tax: equity.Gross, Base: base(10), Amount: value(t, "1.40", model.UnitCurrency, "CNY"), Dates: equity.Dates{Ex: "2024-06-04"}}
+	b := book(t, plan(t, "annual", "final", "", "2024-05-30T17:00:00+08:00", equity.Implemented, cash))
+	sel := guanchao.Selection{Source: "my-notices", Method: model.MethodCustom}
+	at := instant(t, "2024-06-04T10:00:00+08:00").Time()
+	planQuery := equity.PlanQuery{ID: stock, AsOf: at}
+	eventQuery := equity.EventQuery{ID: stock, Dates: june, By: equity.ExDate, AsOf: at}
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	for _, tc := range []struct {
+		name          string
+		plans, events guanchao.Environment
+	}{
+		{"local", 0, 0},
+		{"plans_only", env, guanchao.Server | guanchao.Offline},
+		{"events_only", guanchao.Server | guanchao.Scheduled, env},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := guanchao.NewClient(guanchao.WithEnvironment(env))
+			if tc.plans == 0 {
+				if err := b.RegisterPlans(c); err != nil {
+					t.Fatal(err)
+				}
+				if err := b.RegisterEvents(c); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				if err := b.RegisterPlansFor(c, tc.plans); err != nil {
+					t.Fatal(err)
+				}
+				if err := b.RegisterEventsFor(c, tc.events); err != nil {
+					t.Fatal(err)
+				}
+			}
+			p, err := guanchao.Query(t.Context(), c, equity.PlanEndpoint(), sel, planQuery)
+			if tc.plans == env {
+				if err != nil || len(p.Records) != 1 || p.Records[0].Value.Version != "final" {
+					t.Fatal(p, err)
+				}
+				missing := planQuery
+				missing.PlanID = "not-declared"
+				if _, err := guanchao.Query(t.Context(), c, equity.PlanEndpoint(), sel, missing); !errors.Is(err, model.ErrNotCovered) {
+					t.Fatal(err)
+				}
+			} else if !errors.Is(err, model.ErrUnsupported) || len(p.Records) != 0 {
+				t.Fatal(p, err)
+			}
+			e, err := guanchao.Query(t.Context(), c, equity.EventEndpoint(), sel, eventQuery)
+			if tc.events == env {
+				if err != nil || len(e.Records) != 1 || e.Records[0].Value.Date != "2024-06-04" {
+					t.Fatal(e, err)
+				}
+				missing := eventQuery
+				missing.By = equity.CreditDate
+				if _, err := guanchao.Query(t.Context(), c, equity.EventEndpoint(), sel, missing); !errors.Is(err, equity.ErrMissingDate) {
+					t.Fatal(err)
+				}
+			} else if !errors.Is(err, model.ErrUnsupported) || len(e.Records) != 0 {
+				t.Fatal(e, err)
+			}
+		})
+	}
+}
+
 func TestDisclosureReplay(t *testing.T) {
 	cash := equity.Action{Kind: equity.CashDividend, Tax: equity.Gross, Base: base(10), Amount: value(t, "1.40", model.UnitCurrency, "CNY")}
 	first := plan(t, "annual", "pre", "", "2024-03-01T18:00:00+08:00", equity.Proposed, cash)
