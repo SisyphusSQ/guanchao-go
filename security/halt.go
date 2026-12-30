@@ -175,6 +175,7 @@ func eventsFor(groups series[Halt], day model.Date, asOf time.Time, zone string)
 func haltStatus(events []Period[Halt], day calendar.Day, at time.Time) (TradingStatus, error) {
 	var full TradingStatus
 	var intervals []model.TimeRange
+	var resumes []time.Time
 	resumed := false
 	for _, p := range events {
 		v := p.Value
@@ -182,6 +183,9 @@ func haltStatus(events []Period[Halt], day calendar.Day, at time.Time) (TradingS
 			if r.At != nil {
 				if err := checkSession(day, r.At.Time()); err != nil {
 					return TradingUnknown, err
+				}
+				if at.IsZero() {
+					resumes = append(resumes, r.At.Time())
 				}
 			}
 			if at.IsZero() || r.At != nil && r.At.Time().Equal(at) {
@@ -212,6 +216,10 @@ func haltStatus(events []Period[Halt], day calendar.Day, at time.Time) (TradingS
 	inside := false
 	for i, r := range intervals {
 		if i > 0 && r.Start.Before(intervals[i-1].End) {
+			return TradingUnknown, ErrHistoryConflict
+		}
+		// 日摘要没有点查时刻，也要核对已知的精确复牌时刻是否落入另一段停牌。
+		if slices.ContainsFunc(resumes, r.Contains) {
 			return TradingUnknown, ErrHistoryConflict
 		}
 		if r.Contains(at) {

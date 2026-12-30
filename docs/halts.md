@@ -2,6 +2,8 @@
 
 `security.NewHalts` 将用户自备的正式停复牌资料与[场所日历](calendar.md)、[上市阶段](history.md)关联。只解释交易状态，不生成日线，不用价格、成交量或行情空缺推断停牌，也不承诺订单能够成交。
 
+[沪深北停复牌历史与公告核对](stock-suspensions.md)说明裸码文件、实际复牌证据和跨市场样本。
+
 ## 运行与接入
 
 在仓库根目录运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/halts`。[合成示例](../examples/halts/main.go)回放五天。首日为个股停牌，随后两日场所休市，第四日有实际复牌依据。第五日缺报价又无正式状态，输出 `unknown missing` 并报告 `halt` 资料缺口。
