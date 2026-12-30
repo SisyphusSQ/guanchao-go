@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/providertest"
@@ -204,5 +205,31 @@ func TestBeijingCalendarCoverage(t *testing.T) {
 				t.Fatalf("误报缺口 %+v", f)
 			}
 		}
+	}
+}
+
+func TestBeijingHaltOnClosure(t *testing.T) {
+	s, q := beijingRequest(t, stock.Week)
+	q.Dates.Start = "2025-11-17"
+	q.Halted = map[model.Date]string{"2025-11-22": "claim"}
+	body := strings.Replace(rows, "000008.SZ", "920000.BJ", 1)
+	body = strings.Replace(body, "1704124800000,1704211200000", fmt.Sprintf("%d,%d", bjStamp(21), bjStamp(28)), 1)
+	c, tr := bjClient(t, body, s)
+	r, e := guanchao.Query(t.Context(), c, tickflow.BeijingBarsEndpoint(), selected, q)
+	if len(tr.Calls()) != 1 || !errors.Is(e, calendar.ErrConflict) || !errors.Is(e, model.ErrUnitMismatch) || errors.Is(e, stock.ErrBarGap) || errors.Is(e, stock.ErrBarAlignment) ||
+		len(r.Records) != 1 || r.Records[0].Value.Date != "2025-11-28" {
+		t.Fatalf("仅保留无冲突的一周，量额单位仍未证 %v %d", e, len(r.Records))
+	}
+
+	s, q = beijingRequest(t, stock.Day)
+	s.VolumeUnit, s.AmountUnit, s.UnitReference = model.UnitShare, model.UnitCurrency, "fixture"
+	q.Dates.End = "2025-11-29"
+	q.Halted = map[model.Date]string{q.Dates.End: "claim"}
+	c, tr = bjClient(t, bjRow(28), s)
+	r, e = guanchao.Query(t.Context(), c, tickflow.BeijingBarsEndpoint(), selected, q)
+	var day *calendar.DayError
+	if !errors.Is(e, model.ErrPartial) || !errors.Is(e, calendar.ErrConflict) || !errors.As(e, &day) || day.Date != q.Dates.End ||
+		len(r.Records) != 1 || r.Records[0].Value.Date != "2025-11-28" || len(tr.Calls()) != 1 {
+		t.Fatalf("应保留前一开市日并指出休市冲突日期 %v %d", e, len(r.Records))
 	}
 }
