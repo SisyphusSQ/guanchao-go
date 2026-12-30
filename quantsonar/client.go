@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -28,13 +29,17 @@ type Product string
 const (
 	// Dividends 为分红送股，不包含配股、增发或完整的历次方案。
 	Dividends Product = "dividend"
+	// Industries 为当前申万行业路径，不包含归属生效日或历史版本。
+	Industries Product = "industries"
 )
 
 // Config 只为明确列出的产品注册端点。账户 Key 由 Token 在实际出站前获取。
 // Transport 必须是调用方信任的单跳传输，不得重定向或记录认证头。
 type Config struct {
-	Token     guanchao.TokenSource `json:"-"`
-	Products  []Product
+	Token    guanchao.TokenSource `json:"-"`
+	Products []Product
+	// Windows 在默认限制上叠加更紧的账户窗口，不与 WithHTTPQuota 重复设置。
+	Windows   []guanchao.HTTPWindow
 	Transport http.RoundTripper             `json:"-"`
 	Diagnose  func(guanchao.HTTPDiagnostic) `json:"-"`
 }
@@ -45,8 +50,8 @@ func (Config) String() string { return "quantsonar.Config" }
 // GoString 同样不展开配置。
 func (c Config) GoString() string { return c.String() }
 
-// NewClient 只建立本人非商业研究的客户端。由调用方按账户预算复用实例，可用
-// WithHTTPQuota 进一步控制多个窗口。默认单并发，按 PRO 频率限制间隔。
+// NewClient 只建立本人非商业研究的客户端。由调用方按账户预算复用实例。
+// 默认单并发。含 FREE 产品时整客户端按 FREE 额度运行，其余按 PRO 控制间隔。
 func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	if cfg.Transport == nil || len(cfg.Products) == 0 {
 		return nil, model.ErrInvalidRequest
@@ -64,10 +69,21 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			return headers, nil
 		},
 	}
-	c := guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, opts...)...)
+	var windows []guanchao.HTTPWindow
+	if slices.Contains(cfg.Products, Industries) {
+		h.Policy.MinInterval = time.Minute / 30
+		windows = []guanchao.HTTPWindow{{Requests: 30, Period: time.Minute}, {Requests: 100, Period: 24 * time.Hour}}
+	}
+	options := []guanchao.Option{guanchao.WithHTTP(h)}
+	if limits := append(windows, cfg.Windows...); len(limits) > 0 {
+		options = append(options, guanchao.WithHTTPQuota(Source, limits...))
+	}
+	c := guanchao.NewClient(append(options, opts...)...)
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case Industries:
+			err = registerIndustries(c)
 		case Dividends:
 			err = registerStock(c, DividendEndpoint(), "event", fetchDividends)
 		default:

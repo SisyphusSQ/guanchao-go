@@ -155,6 +155,12 @@ func (d *Directory) view(ctx context.Context, q Query) (View, error) {
 	}
 	v := View{Header: r.Header, Day: q.Day, Nodes: slices.Clone(r.nodes)}
 	v.Published = clonePublication(v.Published)
+	if v.Collected != nil && !v.Collected.Time().After(q.AsOf) {
+		at := *v.Collected
+		v.Collected = &at
+	} else {
+		v.Collected = nil
+	}
 	if !v.Complete {
 		v.Issues = append(v.Issues, Issue{Problem: Incomplete})
 	}
@@ -237,6 +243,7 @@ func (d *Directory) query(ctx context.Context, q Query, days []model.Date) (mode
 			}
 			continue
 		}
+		meta.Collected = view.Collected
 		result.Records = append(result.Records, model.Record[View]{Value: view, Meta: &meta})
 		for _, issue := range view.Issues {
 			switch issue.Problem {
