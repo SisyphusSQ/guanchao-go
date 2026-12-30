@@ -6,8 +6,8 @@
 
 | 原生 Linux 运行器 | `pure`，CGO 关闭 | `race`，CGO 开启 |
 | --- | --- | --- |
-| amd64 · `ubuntu-24.04` | Go 1.25.0、1.27.2 | Go 1.27.2 |
-| arm64 · `ubuntu-24.04-arm` | Go 1.25.0、1.27.2 | 未安排 |
+| amd64 · `ubuntu-24.04` | Go 1.25.0、1.27.5 | Go 1.27.5 |
+| arm64 · `ubuntu-24.04-arm` | Go 1.25.0、1.27.5 | 未安排 |
 
 1. 使用 [GitHub 标准运行器](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)。工作流只授予仓库内容读取权限，不持久保存检出凭据，不引用业务密钥。检出和安装 Go 的官方操作均固定到完整提交，关闭模块缓存跨任务恢复。
 2. 在可联网阶段核对主机架构和 Go 版本，执行 [`prepare`](../scripts/verify-local.sh) 预取模块依赖。开发回归不访问真实行情、公告或账号。
@@ -20,7 +20,7 @@
 
 ## 从主线独立安装
 
-需要核对公开仓库的实际消费路径时，在 [主线独立消费](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/native.yml) 手动选择 `main` 运行。[工作流](../.github/workflows/native.yml)只接受主线，分别在 amd64 和 arm64 原生 Linux 主机上使用 Go 1.27.2 和 `CGO_ENABLED=0`。不触发打标或发行。
+需要核对公开仓库的实际消费路径时，在 [主线独立消费](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/native.yml) 手动选择 `main` 运行。[工作流](../.github/workflows/native.yml)只接受主线，分别在 amd64 和 arm64 原生 Linux 主机上使用 Go 1.27.5 和 `CGO_ENABLED=0`。不触发打标或发行。
 
 1. [消费脚本](../scripts/verify-consumer.sh)的 `prepare` 阶段在工作区外创建独立工程和模块缓存。按本次运行的完整 Git SHA 从公开仓库解析模块，核实 `Origin.Hash` 和两项模块摘要。使用解析出的确切版本，复制**下载模块内**的 [customdaily](custom-daily.md) 示例、契约测试和[独立资源回收测试](stability.md#lifecycle)，整理独立工程的依赖。无需行情账号。
 2. `run` 阶段使用同一网络隔离脚本，在回环环境关闭 Go 模块下载。核对模块、版本和摘要，确认所有依赖均无 `replace`。执行外部契约测试、[三轮容量测量](stability.md#capacity)和纯 Go 构建，打印 `go version -m`，在空目录启动消费程序，检查结果和正常退出，确认未生成文件。
