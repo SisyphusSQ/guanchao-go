@@ -245,6 +245,43 @@ func TestAdmissionBeforeDownload(t *testing.T) {
 	}
 }
 
+func TestDirectObjectDigest(t *testing.T) {
+	body := []byte("single object")
+	sum := sha256.Sum256(body)
+	match := strconv.Quote(fmt.Sprintf("%x", sum))
+	other := strconv.Quote(strings.Repeat("0", 64))
+	for _, tc := range []struct {
+		name, linked, etag string
+		pin                []byte
+		wantConflict       bool
+	}{
+		{"direct ETag", "", match, nil, false},
+		{"conflicting pin", "", other, sum[:], true},
+		{"conflicting headers", match, other, nil, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := NewClient(admission.Builtin())
+			c.transport = mock(func(*http.Request) (*http.Response, error) {
+				res := response(http.StatusOK, body)
+				res.Header.Set("X-Repo-Commit", Revision)
+				res.Header.Set("ETag", tc.etag)
+				if tc.linked != "" {
+					res.Header.Set("X-Linked-Etag", tc.linked)
+				}
+				return res, nil
+			})
+			got, err := c.download(context.Background(), "SZ/000001", tc.pin)
+			if tc.wantConflict {
+				if !errors.Is(err, ErrChecksum) || got != nil {
+					t.Fatal("conflicting object declarations", err)
+				}
+			} else if err != nil || !bytes.Equal(got, body) {
+				t.Fatal("verified direct object", err)
+			}
+		})
+	}
+}
+
 func TestUnverifiedObjectStopsBeforeCDN(t *testing.T) {
 	r, _ := input(t, synthetic())
 	for _, tc := range []struct{ name, revision, digest, pin string }{
