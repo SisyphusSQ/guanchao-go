@@ -99,15 +99,9 @@ func (p *provider) commodity(ctx context.Context, s CommoditySeries, cursor stri
 	if err != nil {
 		return page, err
 	}
-	if !label.MatchString(raw.Source) {
-		return page, raw.rejected(model.ErrProtocol)
-	}
 	base := CommodityDay{Series: s, Reference: ref, Upstream: raw.Source, Received: raw.Received,
 		ServiceStale: raw.Stale, Degraded: raw.Degraded, Reason: safeReason(raw.Reason)}
-	if base.ServiceAge, err = seconds(raw.Age); err != nil {
-		return page, raw.rejected(err)
-	}
-	base.RetryAfter, _ = seconds(raw.Retry)
+	base.ServiceAge, base.RetryAfter = raw.serviceAge, raw.retryAfter
 	days, err := priceDays(raw.Data, string(s))
 	if err != nil {
 		return page, raw.rejected(err)
@@ -139,10 +133,9 @@ func (p *provider) commodity(ctx context.Context, s CommoditySeries, cursor stri
 	out.Completeness = model.Partial
 	if len(out.Records) == 0 {
 		out.Completeness = model.Failed
+		retainWait(raw, out)
 	}
-	switch string(raw.RangeCapped) {
-	case "", "null", "false":
-	default:
+	if raw.capped() {
 		page.Info.Truncated = true
 		if out.Completeness == model.Failed {
 			gap("window", guanchao.ErrTruncated)

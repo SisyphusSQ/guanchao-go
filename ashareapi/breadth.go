@@ -69,15 +69,9 @@ func (p *provider) breadth(ctx context.Context, _ BreadthQuery, cursor string) (
 	if err != nil {
 		return page, err
 	}
-	if !label.MatchString(raw.Source) {
-		return page, model.ErrProtocol
-	}
 	r.Meta.Collected = &raw.Received
 	v := ReportedBreadth{Zone: "Asia/Shanghai", Upstream: raw.Source, ServiceStale: raw.Stale, Degraded: raw.Degraded, Reason: safeReason(raw.Reason)}
-	if v.ServiceAge, err = seconds(raw.Age); err != nil {
-		return page, err
-	}
-	v.RetryAfter, _ = seconds(raw.Retry)
+	v.ServiceAge, v.RetryAfter = raw.serviceAge, raw.retryAfter
 	fail := func(key string, kind model.ErrorKind, why error) {
 		r.Failures = append(r.Failures, model.Failure{Object: "breadth." + key, Coverage: r.Meta.Coverage, Err: model.NewError(kind, why)})
 	}
@@ -89,6 +83,7 @@ func (p *provider) breadth(ctx context.Context, _ BreadthQuery, cursor string) (
 	v.parse(raw.Data, fail)
 	if v.Up == nil && v.Down == nil && v.Flat == nil && v.Halted == nil && v.LimitUp == nil && v.LimitDown == nil && v.UpPercent == nil {
 		r.Completeness = model.Failed
+		retainWait(raw, r)
 		return page, nil
 	}
 	fail("scope", model.ErrNotCovered, ErrBreadthCoverage)

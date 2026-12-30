@@ -18,11 +18,15 @@
 go run ./examples/reportedquote -personal-research
 ```
 
-使用 `ashareapi.NewClient` 并指定 `Products: []ashareapi.Product{ashareapi.MainlandQuote}` 和已确认的 `ConfirmedCNY`。不读凭据。按[报价端点](https://ashareapi.com/docs/endpoints/quote/)和[限制](https://ashareapi.com/pricing/)中较严的匿名脚本口径，每 IP 每分钟 2 次，每次一只、至多 30 条，每日条数和次数均不超过 2,000。客户端串行，最短间隔 35 秒，滚动 24 小时预留 30 行后才发请求，成功按实收行数记账，失败按上限记。应用需协调重启及其他流量。
+使用 `ashareapi.NewClient` 并指定 `Products: []ashareapi.Product{ashareapi.MainlandQuote}` 和已确认的 `ConfirmedCNY`。不读凭据。按[报价端点](https://ashareapi.com/docs/endpoints/quote/)和[限制](https://ashareapi.com/pricing/)中较严的匿名脚本口径，每 IP 每分钟 2 次，每次一只、至多 30 条，每日条数和次数均不超过 2,000。客户端串行，最短间隔 35 秒，在滚动 24 小时预算内预留 30 行后才发请求。应用需统筹同一出口的其他客户端、重启和其他流量。
+
+同一客户端启用的匿名产品共用预算。已发请求未收到有效响应、空报或无法确认行数时保留 30 行预扣。合格的非空数组按实收行数计，即使某些行随后因错券或无效字段被拒绝。超过 30 行的响应不交付，已确认的超额行也计入预算。例如累计已用 1,971 行时，不足以再预留 30 行，客户端会在发送前返回 `model.ErrQuota`。
 
 `GET /v1/quote?code=sz000001` 取数组首行，其他行不补昨收。检查响应产品、层级、最新日期及可见的代码。未回显代码时 `Echoed=false`，身份仅依据单票请求关联。上游标识 `multi` 不能证明数据血缘、长期稳定或独立来源。量为手，每手 100 股，额为元，`turnover` 为百分数。
 
 匿名档盘中约五分钟刷新，使用 `Delayed` 及 `RefreshInterval`，实际延迟未知。服务缓存过期与上次成功取数年龄分别记在 `ServiceStale`、`ServiceAge`。上游降级、原因类别和建议等待见 `Degraded`、`Reason`、`RetryAfter`，未知原因仅记 other。按[错误码](https://ashareapi.com/docs/errors/)处理 HTTP 200 且 `ok=false` 或空数组为未覆盖，无数据不能证明当日无报价。空结果要求等待时同时匹配 `model.ErrRateLimited` 和 `model.ErrNotCovered`，后续批次不再分派。明确的限流原因返回限流错误，空结果也遵守服务提供的等待窗口。HTTP 429 既可能为频率限制也可能为日额不足，停止并核查额度。
+
+若收到可用的股票或 ETF 缓存报价，同时报告明确限流或正等待时间，仍可读取已交付行。此时 `Failures` 按证券和原报日期保留 `availability`，查询错误匹配 `model.ErrRateLimited`。仅有普通降级不足以认定限流。其他匿名产品也要检查未交付任何记录时的等待信号。指数、板块和商品日线返回空数组且 `range_capped` 明示裁剪时，同时检查 `guanchao.ErrTruncated` 和 `model.ErrNotCovered`。
 
 <a id="tickflow"></a>
 ## TickFlow 账号 REST

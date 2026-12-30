@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -161,6 +160,8 @@ type envelope struct {
 	Retry    *int64            `json:"retry_after_s"`
 	Data     []json.RawMessage `json:"-"` // 仅为本产品明确约定的行数组。
 	Received model.Instant     `json:"-"`
+
+	serviceAge, retryAfter *time.Duration
 }
 
 func (p *provider) read(ctx context.Context, endpoint string, params url.Values) (envelope, error) {
@@ -196,43 +197,64 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 		Data       json.RawMessage `json:"data"`
 		Structured json.RawMessage `json:"structured"`
 	}{envelope: &out}
-	if strictjson.DecodeExtensible(resp.Body, &wire) != nil || out.OK == nil {
+	if strictjson.DecodeExtensible(resp.Body, &wire) != nil {
 		return envelope{}, model.ErrProtocol
-	}
-	// 即使本次未取得记录，也必须执行来源要求的等待窗口。
-	if pause, err := seconds(out.Retry); err != nil {
-		return envelope{}, out.rejected(err)
-	} else if pause != nil {
-		p.retry = received.Time().Add(*pause)
 	}
 	payload := wire.Data
 	if endpoint == tradeCalendarPath || endpoint == breadthPath {
 		payload = wire.Structured
 	}
-	if len(payload) != 0 && json.Unmarshal(payload, &out.Data) != nil {
+	var rowsErr error
+	if len(payload) != 0 {
+		rowsErr = json.Unmarshal(payload, &out.Data)
+	}
+	// 失败时保留整页预扣。即使响应违规，已确认的超额行也消耗预算。
+	charge := &p.calls[len(p.calls)-1]
+	if len(out.Data) > pageLimit {
+		charge.rows = len(out.Data)
+	}
+	// 即使本次未取得记录，也必须执行来源要求的等待窗口。
+	out.retryAfter, err = seconds(out.Retry)
+	if err != nil {
+		return envelope{}, out.rejected(err)
+	}
+	if out.retryAfter != nil {
+		p.retry = received.Time().Add(*out.retryAfter)
+	}
+	if rowsErr != nil || out.OK == nil {
 		return envelope{}, out.rejected(model.ErrProtocol)
 	}
-	if !*out.OK || len(out.Data) == 0 {
-		// 本次缺报且必须等待。批量调用在这里停下，不能再分派下一项。
-		if out.Retry != nil && *out.Retry > 0 {
-			return envelope{}, model.NewError(model.ErrRateLimited, model.ErrNotCovered)
-		}
-		if out.rateLimited() {
-			return envelope{}, model.ErrRateLimited
-		}
-		if !*out.OK {
-			return envelope{}, model.ErrNotCovered
-		}
+	if !*out.OK {
+		return envelope{}, out.rejected(model.ErrNotCovered)
 	}
-	if out.Endpoint != endpoint || out.Tier != "free" || strings.TrimSpace(out.Source) == "" || out.Data == nil || len(out.Data) > pageLimit {
+	if out.Endpoint != endpoint || out.Tier != "free" || !label.MatchString(out.Source) || out.Data == nil || len(out.Data) > pageLimit {
 		return envelope{}, out.rejected(model.ErrProtocol)
 	}
 	if len(out.Data) == 0 {
-		return envelope{}, model.ErrNotCovered
+		if endpoint == "kline" && out.capped() {
+			return envelope{}, out.rejected(model.NewError(model.ErrNotCovered, guanchao.ErrTruncated))
+		}
+		return envelope{}, out.rejected(model.ErrNotCovered)
 	}
-	p.calls[len(p.calls)-1].rows = len(out.Data)
+	out.serviceAge, err = seconds(out.Age)
+	if err != nil {
+		return envelope{}, out.rejected(err)
+	}
+	charge.rows = len(out.Data)
 	out.Received = received
 	return out, nil
+}
+
+func (e envelope) capped() bool {
+	switch string(e.RangeCapped) {
+	case "", "false", "null":
+		return false
+	}
+	return true
+}
+
+func (e envelope) waiting() bool {
+	return e.retryAfter != nil && *e.retryAfter > 0
 }
 
 func (e envelope) rateLimited() bool {
@@ -241,10 +263,17 @@ func (e envelope) rateLimited() bool {
 
 // 无法交付原报时，调用方读不到记录上的限流或等待信号，必须随失败原因一并返回。
 func (e envelope) rejected(err error) error {
-	if err != nil && (e.rateLimited() || e.Retry != nil && *e.Retry > 0) {
+	if err != nil && (e.rateLimited() || e.waiting()) {
 		return model.NewError(model.ErrRateLimited, err)
 	}
 	return err
+}
+
+// 已逐行记录失败却没有可交付的行时，等待信息也不能只留在记录上。
+func retainWait[T any](raw envelope, r *model.Result[T]) {
+	if r.Completeness == model.Failed && raw.waiting() && !raw.rateLimited() {
+		r.Failures = append(r.Failures, model.Failure{Object: "availability", Coverage: r.Meta.Coverage, Err: model.NewError(model.ErrRateLimited, nil)})
+	}
 }
 
 func seconds(value *int64) (*time.Duration, error) {

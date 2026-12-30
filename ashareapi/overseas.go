@@ -104,13 +104,7 @@ func (p *provider) overseas(ctx context.Context, s OverseasSymbol, cursor string
 	if base.Market == "HK" {
 		base.Zone = "Asia/Hong_Kong"
 	}
-	if !label.MatchString(base.Upstream) {
-		return page, raw.rejected(model.ErrProtocol)
-	}
-	if base.ServiceAge, err = seconds(raw.Age); err != nil {
-		return page, raw.rejected(err)
-	}
-	base.RetryAfter, _ = seconds(raw.Retry)
+	base.ServiceAge, base.RetryAfter = raw.serviceAge, raw.retryAfter
 	out := &page.Result
 	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate,
 		Collected: &raw.Received, Coverage: model.Coverage{Market: base.Market}}
@@ -141,6 +135,7 @@ func (p *provider) overseas(ctx context.Context, s OverseasSymbol, cursor string
 	out.Completeness = model.Complete
 	if len(out.Records) == 0 {
 		out.Completeness = model.Failed
+		retainWait(raw, out)
 	} else if len(out.Failures) != 0 {
 		out.Completeness = model.Partial
 	}

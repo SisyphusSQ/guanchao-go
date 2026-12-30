@@ -38,24 +38,13 @@ func (p *provider) quote(ctx context.Context, id model.InstrumentID, cursor stri
 
 func decode(raw envelope, id model.InstrumentID, symbol string) (stock.ReportedQuote, error) {
 	var v stock.ReportedQuote
-	if !label.MatchString(raw.Source) {
-		return v, model.ErrProtocol
-	}
 	v = stock.ReportedQuote{ID: id, Symbol: symbol, Version: QuoteVersion, Upstream: raw.Source, Received: raw.Received, Delivery: stock.Delayed,
 		RefreshInterval: 5 * time.Minute, ServiceStale: raw.Stale, Degraded: raw.Degraded}
 	if id.Asset == model.AssetStock {
 		v.Lot = &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(100)}
 	}
 	v.Reason = safeReason(raw.Reason)
-	var err error
-	v.ServiceAge, err = seconds(raw.Age)
-	if err != nil {
-		return v, err
-	}
-	v.RetryAfter, err = seconds(raw.Retry)
-	if err != nil {
-		return v, err
-	}
+	v.ServiceAge, v.RetryAfter = raw.serviceAge, raw.retryAfter
 	for i, row := range raw.Data {
 		var header struct {
 			Date         model.Date
