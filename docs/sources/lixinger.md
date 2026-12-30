@@ -24,3 +24,10 @@
 ### 持股变动与质押
 
 [大股东增减持](https://www.lixinger.com/api/open-api/html-doc/cn/company/major-shareholders-shares-change)、[高管增减持](https://www.lixinger.com/api/open-api/html-doc/cn/company/senior-executive-shares-change)和[股权质押](https://www.lixinger.com/api/open-api/html-doc/cn/company/pledge)对应 `MajorChanges`、`ExecutiveChanges`、`SharePledges`，须分别核实产品及账户许可。按上海数据日发单股闭区间请求，达到 `Limit` 提示可能截断。高管变动原因在表中为数字，示例为字符串，两者均保留为文本。未获账户实测。见[原报与公告的差别](../ownership.md#reported)。
+### <a id="allotments"></a>配股
+
+[配股产品](https://www.lixinger.com/api/open-api/html-doc/cn/company/allotment)单独获权后，`Allotments` 对应 `AllotmentEndpoint`。沿用单股查询、账户窗口和历史代码范围。按上海公告日选闭区间，`ExDate` 可在区间外。不能用同日零点查询证明当时已披露。`Echoed` 标记是否返回同一股票代码，未回显时按请求归属。响应无记录按未覆盖处理，达到上限有截断提示。
+
+`Ratio`、`Price`、`Issued` 分别按原报保留配股比例、配股价和实际配股数量，`Currency` 保留原币种。空项不补零。字段表未明确比例基数和数量倍率，不从大小猜每股或每十股。除权日不能替代登记或缴款，拿到实施公告和结果确认后再映射[公司事件](../actions.md)。没有方案版本或明确变更关系时，不合并同日记录。向特定对象增发需另有发行及上市资料。
+
+`go run ./examples/sharecapital -allotment` 离线显示请求。持有人核准账户和运行环境后可按前述说明加 `-online -server`，核对 601108 的 2022-04-12 除权日。示例只输出条数和日期匹配数。当前未持有对应产品，没有线上覆盖或计量单位验证。

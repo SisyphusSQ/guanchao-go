@@ -106,6 +106,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerStock(c, flow.ReportedBlockEndpoint(), "day", tradereport.Blocks(Source, origin+"/v1/market/block-trade"))
 		case TopInst:
 			err = registerStock(c, flow.ReportedSeatEndpoint(), "day", tradereport.Seats(Source, origin+"/v1/market/top-inst"))
+		case ETFPortfolios:
+			err = registerETFDaily(c, ETFPortfolioEndpoint(), fetchETFPortfolio)
 		case ETFSizes:
 			err = registerETFDaily(c, ETFSizeEndpoint(), fetchETFSize)
 		case ETFNetValues:
@@ -138,6 +140,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerStock(c, IndicatorEndpoint(), "report", fetchIndicators)
 		case Fundamentals:
 			err = registerStock(c, FundamentalEndpoint(), "day", fetchFundamentals)
+		case AnalystReports:
+			err = registerStock(c, AnalystReportEndpoint(), "event", fetchAnalystReports)
 		case HolderCounts:
 			err = registerStock(c, HolderCountEndpoint(), "report", fetchCounts)
 		case HolderTrades:

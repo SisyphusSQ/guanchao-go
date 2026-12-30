@@ -48,6 +48,7 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	paths := make(map[string]bool)
 	type access struct{ list, detail bool }
 	dual := map[string]access{}
+	auctionModes := map[string]bool{}
 	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
 		MaxResponseBytes: 1 << 20, Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Minute / 120},
 		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
@@ -58,6 +59,13 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 			if modes, both := dual[path]; both {
 				params, err := url.ParseQuery(query)
 				if err != nil || params.Has("id") && (!modes.detail || params.Has("code")) || !params.Has("id") && (!modes.list || !params.Has("code")) {
+					return nil, model.ErrUnauthorized
+				}
+			}
+			if path == origin+"/v1/auction" {
+				params, err := url.ParseQuery(query)
+				mode := params.Get("mode")
+				if err != nil || len(params["mode"]) != 1 || !auctionModes[mode] || params.Has("date") != (mode == "stock-history") {
 					return nil, model.ErrUnauthorized
 				}
 			}
@@ -91,6 +99,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case StockConsensus:
+			paths[origin+"/v1/consensus"] = true
+			err = a.registerConsensus(c)
 		case ResearchLists:
 			enable("report", false)
 			err = a.registerReports(c)
@@ -106,6 +117,13 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case StockNews:
 			paths[origin+"/v1/news"] = true
 			err = a.registerNews(c)
+		case LargeTrades:
+			paths[origin+"/v1/bigorder-flow"] = true
+			err = a.registerLargeTrades(c)
+		case OpeningAuction, OpeningHistory, OpeningVolume:
+			paths[origin+"/v1/auction"] = true
+			auctionModes[auctionMode(p)] = true
+			err = a.registerAuction(c, p)
 		case ETFMinute:
 			paths[origin+"/v1/minute"] = true
 			err = a.registerETFMinute(c)
@@ -141,6 +159,7 @@ type AccountDelivery struct {
 type accountResponse struct {
 	AccountDelivery
 	Data json.RawMessage
+	Meta json.RawMessage
 }
 
 func (d AccountDelivery) limited() bool {
@@ -172,6 +191,7 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	var wire struct {
 		envelope
 		Data json.RawMessage `json:"data"`
+		Meta json.RawMessage `json:"meta"`
 	}
 	if strictjson.DecodeExtensible(r.Body, &wire) != nil || wire.OK == nil {
 		return out, model.ErrProtocol
@@ -189,10 +209,19 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	if wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
 		return out, model.ErrProtocol
 	}
-	if endpoint == "report" && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
+	if (endpoint == "report" || endpoint == "consensus") && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
 		return out, model.ErrUnauthorized
 	}
 	if (endpoint == "notice" || endpoint == "minute") && strings.EqualFold(wire.Tier, "trial") {
+		return out, model.ErrUnauthorized
+	}
+	if endpoint == "bigorder-flow" {
+		switch strings.ToLower(wire.Tier) {
+		case "trial", "standard", "pro", "professional":
+			return out, model.ErrUnauthorized
+		}
+	}
+	if endpoint == "auction" && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
 		return out, model.ErrUnauthorized
 	}
 	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(wire.Data) == 0) {
@@ -209,6 +238,6 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 		return out, err
 	}
 	out.Upstream, out.ServiceStale, out.Degraded = wire.Source, wire.Stale, wire.Degraded
-	out.Data = wire.Data
+	out.Data, out.Meta = wire.Data, wire.Meta
 	return out, nil
 }

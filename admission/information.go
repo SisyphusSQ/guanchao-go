@@ -4,6 +4,22 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 // 公告、新闻和研报的目录与正文权限逐产品声明，不能从匿名行情继承。
 func addInformation(add func(Declaration)) {
+	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
+		add(Declaration{
+			Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: v, Asset: model.AssetStock, Capability: "research.reported_analyst", Granularity: "event", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.60",
+			Conditions: "本人确认 PRO 券商报告、标的有效身份、人民币计量和服务器环境，按账户预算取研报日期间原报。预测期和公开时间另核，不含存档、转载及展示权",
+			Evidence:   "docs/forecasts.md#quantsonar",
+		})
+		if v != model.VenueBJSE {
+			add(Declaration{
+				Path: Path{Source: "ashareapi", Market: model.MarketCN, Venue: v, Asset: model.AssetStock, Capability: "research.reported_consensus", Granularity: "snapshot", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.60",
+				Conditions: "仅本人已核专业档一致预期、账户预算及本人服务器环境后取沪深单券截面。单位、窗口和样本另核，不含存档、转载及展示权",
+				Evidence:   "docs/forecasts.md#ashareapi",
+			})
+		}
+	}
 	for _, item := range []struct{ task, grain string }{{"research.minerals_annual", "year"}, {"research.minerals_document", "pdf"}} {
 		add(Declaration{
 			Path: Path{Source: "usgs-mcs", Market: "GLOBAL", Capability: item.task, Granularity: item.grain, Mode: Online},

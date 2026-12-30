@@ -72,7 +72,7 @@ func (v *Premium) netAsset(ctx context.Context, n *fund.NAV) error {
 }
 
 func (v *Premium) indicative(b *Book) error {
-	ref, err := b.references.get(v.Listing, v.ReferenceDay, v.AsOf)
+	ref, _, err := b.references.get(v.Listing, v.ReferenceDay, v.AsOf)
 	if err != nil {
 		return err
 	}
@@ -135,7 +135,7 @@ func (b *Book) Premium(ctx context.Context, q PremiumQuery) (model.Result[Premiu
 		r.Failures = append(r.Failures, failure("etf.listing", dates, err))
 		return finish(r)
 	}
-	quote, err := b.prices[kind].get(q.Listing, q.PriceDay, q.AsOf)
+	quote, _, err := b.prices[kind].get(q.Listing, q.PriceDay, q.AsOf)
 	if err == nil {
 		price := cloneQuote(quote)
 		v.Quote = &price

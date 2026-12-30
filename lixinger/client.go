@@ -48,7 +48,7 @@ func (c Config) GoString() string { return c.String() }
 
 func productURL(p Product) string {
 	switch p {
-	case EquityChanges, UnlockOutlooks, ShareholderNumbers, MajorityShareholders, UnrestrictedShareholders, MajorChanges, ExecutiveChanges, SharePledges:
+	case Allotments, EquityChanges, UnlockOutlooks, ShareholderNumbers, MajorityShareholders, UnrestrictedShareholders, MajorChanges, ExecutiveChanges, SharePledges:
 		return company + string(p)
 	default:
 		return fundURL(p)
@@ -89,6 +89,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = register(c, SharePledgeEndpoint(), "event", fetchPledges)
 		case UnlockOutlooks:
 			err = register(c, UnlockOutlookEndpoint(), "snapshot", fetchOutlook)
+		case Allotments:
+			err = register(c, AllotmentEndpoint(), "event", fetchAllotments)
 		case EquityChanges:
 			err = register(c, EquityChangeEndpoint(), "event", fetchEquity)
 		default:

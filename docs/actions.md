@@ -91,7 +91,7 @@ for _, row := range r.Records {
 
 `Action.Issued` 可保留配股、送股和转增已确认的新增股数总量。每股比例和实际总量可能因回购专户、零股及认配率而不同，不用一个替代另一个。向特定对象增发的总股数仍在 `Amount`，发行价在 `Price`。旧版只接受配股的 `Issued`，回退先移出新增的送转总量并保留原始依据。
 
-[分红产品](sources/quantsonar.md#quantsonar)可提供当前原报。以下为按发行人公告逐项核对的事实，用于区分容易混淆的字段。未据此启用公告网站自动采集、承诺全市场覆盖或表明供应商已经返回这些数据。
+[分红产品](sources/quantsonar.md#quantsonar)、[配股产品](sources/lixinger.md#allotments)和[增发产品](sources/sparkdata.md#sparkdata)可提供当前原报。以下为按发行人公告逐项核对的事实，用于区分容易混淆的字段。未据此启用公告网站自动采集、承诺全市场覆盖或表明供应商已经返回这些数据。
 
 | 证券和证据 | 复核内容 |
 | --- | --- |

@@ -47,3 +47,28 @@
 - 单独对照 [SEC 在 Iconix 案的公开文件](https://www.sec.gov/files/litigation/complaints/2019/comp-pr2019-251-iconix.pdf#page=18)第 27、34、70 段及[公司披露的年度范围](https://www.sec.gov/Archives/edgar/data/857737/000119312515069929/d879929dex991.htm)，核对非 GAAP 稀释口径、分析师预期、公司当时披露值和文件中另列的调整测算各自含义。该材料是事后引用，不用其日期还原当年的供应商发布时间，也不推断参与者或当年样本量。
 
 仅使用调用方获准处理的字段。[东方财富研报和预测](sources/access.md#s06)、[新浪研报目录](sources/access.md#s10)、[同花顺一致预期](sources/access.md#s11)仍未接通。上述核对未使用真实商业账户，未验证商业供应商原始历史截面、评级词典或样本总体。取得相应授权后，须以同一证券、财年、口径与截止点逐项对照原始版本、公开时间和样本说明。
+
+## 持权账户的机构和供应商原报
+
+2026-12-31（上海）核对以下两项产品。本人需持有对应权限，并确认个人服务器、非商业研究、原报处理和剩余额度。只在内存处理，留存、共享账户、对外展示与转发不在此范围内。两项产品互相独立，不能用当前截面回答历史时点问题。
+
+[账户示例](../examples/reportedforecasts/main.go)默认离线。已核实授权和预算后，用机密注入传入所选来源的环境变量。每次只查沪市 600000 的一项产品，输出计数和错误分类。部分结果也以非零状态退出，先读 `Records` 及 `Failures`。拒权、限流或权限失效即停，不重试、不切源。恢复前先查适用范围、退避时间及共享余额。
+
+### <a id="quantsonar"></a>QuantSonar 机构预测
+
+[PRO 账号约束](sources/quantsonar.md#quantsonar)适用于 [券商研报盈利预测](https://quantsonar.com/docs) 的 [OpenAPI](https://quantsonar.com/openapi.json) 路径 `GET /v1/financials/analyst-reports`。用 `QUANTSONAR_API_KEY`，确认示例时段的证券身份和金额为人民币后才执行 `go run ./examples/reportedforecasts -source quantsonar`。`quantsonar.AnalystReports` 只解锁这一端点，不能据其他财务产品推断权益。
+
+- `AnalystReportEndpoint()` 按单只股票和报告日期闭区间读取。沪深核对代码段，北市需本人另核代码变更和有效期。每行核对来源代码和 `report_date`，约定按上海日期处理。接口未单列起止日期的筛选依据，实际边界待核。无分页，达到财务类 20,000 行时报告可能截断。错码、错日和错误数值隔离，空数组按未覆盖。
+- `Institution`、`Author`、`Rating` 为原文。`Updated` 是 `create_time` 原始更新时间，不能当作研报公开时刻或原件版本。`Quarter` 保留预测季度标签，不能把第四季度当全年。日期、机构、标题或标签相同的行也逐行保留。
+- `Revenue`、`OperatingProfit`、`TotalProfit`、`NetProfit` 按万元，`EPS` 按元每股，`ConfirmedCNY` 由调用方确认。缺数保留 `MissingEmpty`，不推断归母、基本或稀释口径。`PE`、`EVToEBITDA`、`DividendYield`、`ROE` 和上下目标价缺数时为空指针，保留原数，不擅自将报值除以 100 或套用目标财年。
+
+### <a id="ashareapi"></a>AShareAPI 一致预期
+
+按[专业档账户条件](sources/ashare-information.md#ashareapi)单独注册 `ashareapi.StockConsensus`。用 `ASHAREAPI_KEY` 执行 `go run ./examples/reportedforecasts -source ashareapi`。调用 [GET /v1/consensus](https://ashareapi.com/docs/endpoints/consensus/)，单次仅传一只沪深 A 股的 `codes`，不借用港股行结构。
+
+- `ConsensusEndpoint()` 读取当前 `data.data[].data[]`。逐券状态须成功，回显证券时要与请求相符，缺回显由 `Echoed=false` 标明。`TargetPrice` 单独保留。各年度或季度的 `Label` 直接使用来源 `year`，保留每一行。EPS、营收、净利润、估值和同比只存原数，不从样例数量级猜单位、币种、百分数或统计方式。个别行异常时保留其他行及原报目标价。
+- 当前接口说明机构数不可用，历史样例里又有字符串零。`RawInstitutionCount` 原样区分空值和已报字符串，不作为样本数。该端点未给可确认的统计窗口、时点、方法和样本数，返回可用原数的同时报告 `ashareapi.ErrConsensusBasis` 与 `model.ErrPartial`。`Received` 为采集时刻，不补写供应商更新时间。不能从机构预测均值构造供应商原报。
+
+### 时间核验与恢复
+
+[机构协议用例](../quantsonar/analyst_test.go)和[截面协议用例](../ashareapi/consensus_test.go)使用受控响应。当前无真实账户。恢复时逐产品从无本地替换的独立工程核对原始行、授权、单位、发布日期、统计范围及报告修订，特别核对内层代码、状态与目标价形态。只有另行确认实际财年、原版及本次修订的公开时刻、可比口径与版本关系，才可按上文的获权原报路径回放。
