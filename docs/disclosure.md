@@ -36,6 +36,23 @@
 3. 按 Day 降序、`Item.Key()` 升序返回。客户端 `PageSize` 为零取整批，正数按唯一条目分页。每页由只读文件重新计算。用 `guanchao.Query` 合并，或用 `QueryPage` 持续读取到 `Next` 为空。续取须使用相同文件、目录、端点和请求。[Stream](pagination.md) 的 `Key` 可直接传 `disclosure.Item.Key`，跨窗口恢复时在 `Pagination.Version` 一并标识所用目录版本。
 4. `Page.Info.Total` 为当前文件中可交付的唯一条数。非末页的完整性只说明本页，索引缺口随末页返回。检查整批错误和 `Failures` 中的场所及日期，缺失场所、中间断日、超过 Through、证券映射不明、`model.ErrTimeUncertain` 和 `guanchao.ErrTruncated` 都会阻止完整成功。只有明确覆盖的空结果才满足 `Empty()`，仍只表示本次检索范围内无匹配条目。
 
+## 跨档案增量
+
+相对 v0.1.0 新增 `idx.Changes(ctx, q, after)`。适用于能够核实原始编号、版本、精确发布时间和连续覆盖的自备公告档案。完整来源和使用许可由资料持有人核实。不会从索引日、标题、下载链接、HTTP 成功或单券列表推定这些条件。
+
+[运行三地示例](../examples/disclosure/changes/main.go)使用自编的全市场目录，每页至多两次发布。首次消费三只证券同一秒的三条关联，次日取得三条更正，原样重读无新增。
+
+```sh
+CGO_ENABLED=0 go run ./examples/disclosure/changes
+```
+
+1. 使用 `Notices` 的 `Query` 和零值 `disclosure.Checkpoint`。不填场所时仍核对沪深北。只有本次查询的有效版本都有精确发布时间、应用在截止点能看到它们且索引覆盖完整时，才交付新的一页。日期级材料仍可用 `Notices` 查阅。无法按时刻对账时检查 `model.ErrTimeUncertain` 与失败项的证券、场所或日期。遇源头截断、缺场所或缺页时同样保留旧续点。
+2. `Change` 保留稳定证券身份及渠道原始 `Record`。逐渠道版本交付，不把后到的另一个出处吞进先前已消费的跨源组。以精确发布时间升序排列，再按 `Change.Key()` 稳定区分同一时刻的多条发布和同公告涉及的多只证券。键含渠道、原始编号、版本和稳定证券标识。业务侧可据此处理重复投递。
+3. `PageSize` 为正时限制每页条数，零值交付这次所有新增。仅在业务成功处理后才将 `page.Checkpoint.MarshalBinary()` 保存到自己的可信私有存储，并用 `disclosure.ParseCheckpoint` 恢复。续点含起始条件摘要、截止日期和时刻、已读键及版本摘要，不含原始标识、标题和 URL。校验和只检查损坏。`More` 为真时继续使用同一快照、时点及证券映射。换档案或变更截止点会报 `guanchao.ErrSnapshotChanged`。恢复不了原档案时，可从上一个已完整处理的快照续点重新对账。
+4. `More` 为假后才可推进 `Dates.End`、`AsOf`。起日、来源标识与筛选条件不能变，错用续点或截止倒退报 `guanchao.ErrCursor`。新档案必须包含相同起日以来的已读版本，才能补获早于已读最高发布时间的迟到公告。同身份内容被改写报 `guanchao.ErrKeyConflict`，旧版本消失报 `guanchao.ErrSnapshotChanged`。更正和撤回须作为有独立标识及明确上版依据的动作追加。续点大小随已读版本数增长，不从消失推断撤回，不自动清理历史。
+
+[受控回归](../disclosure/changes_test.go)覆盖三场所、跨日、同秒翻页、同号不同出处、迟到小编号、修订与撤回、损坏及错误范围。该结果只验证档案对账语义。实际全市场授权、ID 与版本证据、持续取数和故障恢复仍待核验。
+
 ## 核验记录
 
 - [合成回归](../disclosure/disclosure_test.go)覆盖同标题、同码异场所、双渠道不同时间、原始跨页重叠、补更撤回、反向关联、F10 出处、未知时间、缺场所与日期、上游总数短缺、单页限制、中断恢复及游标错用。链接和身份边界见 [content 测试](../content/origin_test.go)。
