@@ -4,6 +4,12 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 // 宏观统计按发布者、市场和频率逐项登记。不同机构的参考值和定盘价不共享准入。
 func addMacro(add func(Declaration)) {
+	add(Declaration{
+		Path: Path{Source: "taifex", Market: "TW", Venue: "TAIFEX", Asset: model.AssetFuture, Capability: "commodity.daily_report", Granularity: "day", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.128",
+		Conditions: "限本人已确认网站使用条款和政府资料开放授权、保留署名，按公开资料集 11319 低频只读 GDF 和 BRF 指定交割月和时段。无网站抓取、主力推断、转发或代开通",
+		Evidence:   "docs/sources/taifex.md#taifex",
+	})
 	for _, spec := range []struct{ capability, revision, product string }{
 		{"commodity.contract", "2026-12-31.122", "合约资料"},
 		{"commodity.session", "2026-12-31.123", "单场次原报"},

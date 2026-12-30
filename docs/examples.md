@@ -158,6 +158,7 @@
 | [`go run ./examples/ashareapi/overseas`](../examples/ashareapi/overseas/main.go) | [境外行情](sources/overseas.md) | 核对标的参数和准入 |
 | [`go run ./examples/ashareapi/commodities`](../examples/ashareapi/commodities/main.go) | [商品报价](sources/commodities.md) | 单品种请求 |
 | [`go run ./examples/massive`](../examples/massive/main.go) | [美国商品期货](sources/massive.md) | 仅提示供应商和交易所的两层授权，不自行选主力合约 |
+| [`go run ./examples/taifex`](../examples/taifex/main.go) | [黄金和布兰特原油](sources/taifex.md) | 默认提示使用条件，确认后按明确的交割月份读取一次 |
 | [`go run ./examples/nbu`](../examples/nbu/main.go) | [乌克兰央行](sources/commodities.md) | 核对参数及用途 |
 | [`go run ./examples/usgs`](../examples/usgs/main.go) | [矿产品](sources/usgs.md) | 分开目录与原件 |
 
