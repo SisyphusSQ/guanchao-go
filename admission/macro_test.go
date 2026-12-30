@@ -1,6 +1,9 @@
 package admission
 
 func reviewedMacro(p Path) bool {
+	if p.Source == "massive" {
+		return p.Market == "US" && (p.Venue == "XCEC" || p.Venue == "XNYM") && p.Asset == "future" && (p.Capability == "commodity.contract" || p.Capability == "commodity.session") && p.Granularity == "day" && p.Mode == Online
+	}
 	switch p {
 	case Path{Source: "bea", Market: "US", Capability: "macro.release_schedule", Granularity: "event", Mode: Online},
 		Path{Source: "ashareapi", Market: "US", Venue: "COMEX", Asset: "future", Capability: "commodity.reported_day", Granularity: "day", Mode: Online},
