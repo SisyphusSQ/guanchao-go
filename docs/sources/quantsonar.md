@@ -6,7 +6,7 @@
 2026-12-30 核对[服务条款第六条](https://quantsonar.com/terms)、[REST 数据约定](https://quantsonar.com/docs)、[产品清单](https://quantsonar.com/capabilities)和 [OpenAPI](https://quantsonar.com/openapi.json)。本人持有对应产品权益时，可按条款使用个人研究工具。请核对实际订购范围、场所和运行环境。团队使用、商业交付、共享 Key、转售和对外分发均不在这个入口内。接口不替用户注册、试用或变更套餐。未经确认的留存、展示及再分发权不随读取权限取得。
 
 - 在可信单跳传输上使用 `quantsonar.NewClient`。显式列出本人有权使用的 `Products`。用 [TokenSource](../transport.md) 在出站前设置 `X-API-Key`，固定直连 `https://quantsonar.com`，不记录凭据、明文响应和请求地址。没有凭据时直接拒绝。调用程序负责关闭空闲 HTTP 连接。
-- 选用 `admission.PersonalResearch` 并按真实环境声明 Local、Server 或 Server 与 Scheduled。本人服务器也要逐产品核实。单客户端单并发。仅 PRO 产品按每分钟 200 次控制间隔。含 [FREE 申万行业](../industry.md)时整个客户端按每分钟 30 次、滚动 24 小时 100 次控制。所有进程共用同一账户额度，可在 `Config.Windows` 中叠加更紧的[窗口](../quota.md)。已有内置或配置窗口时重复传入 `WithHTTPQuota` 将拒绝请求。不要轮换密钥或借试用配额。到达 401、403、429 或账户撤权立即停止。422 保留参数错误。不会自动换源。
+- 选用 `admission.PersonalResearch` 并按真实环境声明 Local、Server 或 Server 与 Scheduled。本人服务器也要逐产品核实。单客户端单并发。仅 PRO 产品按每分钟 200 次控制间隔。含 FREE 股票资料或[申万行业](../industry.md)时整个客户端按每分钟 30 次、滚动 24 小时 100 次控制。所有进程共用同一账户额度，可在 `Config.Windows` 中叠加更紧的[窗口](../quota.md)。已有内置或配置窗口时重复传入 `WithHTTPQuota` 将拒绝请求。不要轮换密钥或借试用配额。到达 401、403、429 或账户撤权立即停止。422 保留参数错误。不会自动换源。
 - 当前按协议和受控传输验证。没有实测 FREE 或 PRO 权限、线上空值及截断样本、实时报价或个人服务器证据。以 [D04 产品条件](m2-accounts.md#quantsonar)和实际账户核对。可分别禁用目录中的来源、场所和能力。
 - `quantsonar` 成为保留来源名。历史上若使用同名自有来源，应改为独立自定义标识并保留旧缓存来源映射。回退时先停用直连，再按原版本读取自有资料。
 
@@ -40,3 +40,15 @@
 `quantsonar.DisclosureDates` 对应 PRO 的 `GET /v1/financials/disclosure-date`。在已获权环境中从安全配置提供 `QUANTSONAR_API_KEY`，运行 [go run ./examples/editions -online](../../examples/editions/main.go)，本人非交互服务器再加 `-server`。只请求一只确认过身份的证券，可选按 `Actual` 筛选实际披露日。日期按上海时区解释。缺失保留空日期，不能把预定日期替代为实际披露日。
 
 原报 `end_date` 是报告期末，`ann_date`、`pre_date`、`actual_date`、`modify_date` 依次为首次公告、预约、实际披露和更正日期。更正日期不能单独证明财务数字重述。没有公告标识、范围和修订链时，不构造[正式报告版本](../filings.md)。按单次财务类 20,000 条上限检查潜在截断，未提供分页。响应为空按未覆盖，错证券或错筛选保留行级失败。仅经受控验证，尚无真实授权数据。
+
+<a id="company"></a>
+## 公司资料与主营业务
+
+[公司资料示例](../../examples/company/main.go)默认离线，分别用 `-product stocks` 或 `-product main_business` 选择单项本人已获权产品。通过安全配置提供 `QUANTSONAR_API_KEY`。确认后台权限后可加 `-server`。2026-12-31 复核上述 OpenAPI 与产品清单，均按人民币 A 股代码显式查询，未获本人密钥时只核验受控协议。
+
+| 产品 | 公开端点与限制 |
+| --- | --- |
+| FREE `Stocks` | `StockReferenceEndpoint()` 请求 `GET /v1/reference/stocks` 的单个 symbol。保留当前全称、简称、地区、分类标签、上市及退市日、原报状态 L、D 或 P。缺日期留空，缺交易所名称或币种不猜测。重名或重复不能合并为同一实体。当前快照无更新日，采集时间只证明取得时点 |
+| PRO `MainBusiness` | `BusinessEndpoint()` 按 symbol 和 period 请求 `GET /v1/financials/main-business`。每行保留项目、币种、主营收入、成本、利润，按货币主单位读取。数字缺失保留 Missing，不能推算，币种未知或报告期不符列为失败。不同拆分角度可能重叠，不直接加总，不反推实际公告日 |
+
+股票资料按 6,000 行、财务构成按 20,000 行检查可能截断。无独立报告或历史关系证据时不能自动转成[发行主体档案](../company.md)，不从行业名称推断主营业务。北市证券先确认有效代码、交易所字段及产品权限。实际报告覆盖、单位、场所和代码变更仍需获权实证。

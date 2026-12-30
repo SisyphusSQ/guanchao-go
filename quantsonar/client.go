@@ -70,7 +70,7 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 		},
 	}
 	var windows []guanchao.HTTPWindow
-	if slices.Contains(cfg.Products, Industries) {
+	if slices.Contains(cfg.Products, Industries) || slices.Contains(cfg.Products, Stocks) {
 		h.Policy.MinInterval = time.Minute / 30
 		windows = []guanchao.HTTPWindow{{Requests: 30, Period: time.Minute}, {Requests: 100, Period: 24 * time.Hour}}
 	}
@@ -88,6 +88,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerConceptMembers(c)
 		case Industries:
 			err = registerIndustries(c)
+		case Stocks:
+			err = registerStock(c, StockReferenceEndpoint(), "snapshot", fetchReference)
+		case MainBusiness:
+			err = registerStock(c, BusinessEndpoint(), "report", fetchBusiness)
 		case DisclosureDates:
 			err = registerStock(c, DisclosureDateEndpoint(), "event", fetchDisclosureDates)
 		case Dividends:
