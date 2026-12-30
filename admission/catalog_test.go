@@ -179,7 +179,7 @@ func reviewedOnline(p Path) bool {
 			return p.Market == "HK" && p.Venue == "XHKG" && p.Asset == model.AssetStock
 		}
 	}
-	if reviewedMacro(p) || reviewedInformation(p) || reviewedDisclosedTrading(p) {
+	if reviewedMacro(p) || reviewedInformation(p) || reviewedDisclosedTrading(p) || reviewedStockReport(p) {
 		return true
 	}
 	if p.Market != model.MarketCN {
