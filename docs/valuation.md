@@ -13,6 +13,8 @@
 
 ## 只有股本总量时
 
+此入口随 [0d3fccd](https://github.com/SisyphusSQ/guanchao-go/commit/0d3fccd34a2304d7d7f9749e08f1f17661390a05) 合入。较早的[四股工作台核对](workbench.md#valuation-inputs)使用 `1c63f66208bd` 的四列股本库，保留了类别或流通依据不足时的缺口。仅见总股本时不能使用下述入口。
+
 指定交易日的原件能核实总股本和报价类别的股数，但未列流通股和限售股时，使用 `PricingInputs.Totals`。这项独立输入只适用于所填当天，不能沿用别日截面、预计发行数或推算的类别。传入 `finance.ClosingTotals` 时将 `Capital` 和 `FloatScope` 留空。两种依据并存时，可用 `errors.Is(err, model.ErrInvalidRequest)` 识别依赖股本的失败项，程序不会在股本库出现缺口时自动改用总量。
 
 - `ID`、`Date` 和 `Class` 必须与当日定稿原价相符。`Total` 为公司股数，`ClassTotal` 为报价类别股数。两列可分别用股、万股，换算后须为正整数股。类别多于公司股数返回 `equity.ErrShareBalance`，少于公司股数时不能按单类价格计算公司市值。
