@@ -42,6 +42,26 @@ func TestAlignIntraday(t *testing.T) {
 	if err != nil || len(first.Slots) != 1 || first.Slots[0].Row != 0 || !first.Slots[0].InProgress || first.Missing != 0 {
 		t.Fatal(first, err)
 	}
+	previous := &model.DateRange{Start: "2026-12-29", End: "2026-12-29"}
+	for _, c := range []model.Coverage{
+		{Market: "HK"},
+		{Market: "CN", Dates: previous},
+		{Market: "CN", Times: &model.TimeRange{Start: stamp("09:31:00").Time(), End: stamp("09:32:00").Time()}},
+	} {
+		for _, scope := range []string{"row", "batch"} {
+			r := read("09:30:15", "09:30")
+			m := r.Meta
+			r.Records[0].Meta = &m
+			if scope == "row" {
+				m.Coverage = c
+			} else {
+				r.Meta.Coverage = c
+			}
+			if _, err := stock.AlignIntraday(id, cal, r, terms); !errors.Is(err, model.ErrInvalidResult) {
+				t.Errorf("覆盖与原报冲突 %s %+v: %v", scope, c, err)
+			}
+		}
+	}
 	afternoon := read("13:00:20", "13:00", "09:30", "11:29", "12:00")
 	second, err := stock.AlignIntraday(id, cal, afternoon, terms)
 	if !errors.Is(err, stock.ErrBarAlignment) || !errors.Is(err, stock.ErrBarGap) || len(second.Unplaced) != 1 || len(second.Slots) != 121 || second.Missing != 118 || second.Slots[120].Row != 0 || !second.Slots[120].InProgress {

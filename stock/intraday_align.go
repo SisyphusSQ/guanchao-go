@@ -116,6 +116,9 @@ func AlignIntraday(id model.InstrumentID, plan *calendar.Calendar, r model.Resul
 			row.Meta != nil && (row.Meta.Source != m.Source || row.Meta.Method != m.Method || row.Meta.Origin != m.Origin || row.Meta.Collected == nil || !row.Meta.Collected.Time().Equal(at)) {
 			return IntradaySeries{}, model.ErrInvalidResult
 		}
+		if !v.withinCoverage(m.Coverage) || row.Meta != nil && !v.withinCoverage(row.Meta.Coverage) {
+			return IntradaySeries{}, model.ErrInvalidResult
+		}
 		if v.At == nil || v.Date == "" {
 			reject(i, model.ErrTimeUncertain)
 			continue
@@ -170,4 +173,10 @@ func AlignIntraday(id model.InstrumentID, plan *calendar.Calendar, r model.Resul
 		issues = append(issues, model.ErrPartial)
 	}
 	return out, errors.Join(append(issues, r.Err())...)
+}
+
+func (v IntradayPoint) withinCoverage(c model.Coverage) bool {
+	return c.Market == v.ID.Market &&
+		(v.Date == "" || c.Dates == nil || c.Dates.Contains(v.Date)) &&
+		(v.At == nil || c.Times == nil || c.Times.Contains(v.At.Time()))
 }
