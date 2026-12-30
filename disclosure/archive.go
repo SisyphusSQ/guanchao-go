@@ -30,23 +30,24 @@ const (
 type Event string
 
 const (
-	Original   Event = "original"   // 首次发布。
-	Supplement Event = "supplement" // 补充。
-	Correction Event = "correction" // 更正。
-	Update     Event = "update"     // 更新。
-	Withdrawal Event = "withdrawal" // 撤回。
+	Original    Event = "original"    // 首次发布。
+	Supplement  Event = "supplement"  // 补充。
+	Correction  Event = "correction"  // 更正。
+	Update      Event = "update"      // 更新。
+	Replacement Event = "replacement" // 明确替代。
+	Withdrawal  Event = "withdrawal"  // 撤回。
 )
 
 func (e Event) valid() bool {
 	switch e {
-	case Original, Supplement, Correction, Update, Withdrawal:
+	case Original, Supplement, Correction, Update, Replacement, Withdrawal:
 		return true
 	}
 	return false
 }
 
 // Record 是一个渠道的独立发布版本。Issuer 为统一的发行主体标识，Day 为索引披露日。
-// Canonical 只填经核实的跨源身份。Parent 指向被补充、修正、更新或撤回的版本。
+// Canonical 只填经核实的跨源身份。Parent 指向被补充、修正、更新、替代或撤回的版本。
 // 两者未知时均留零值，不能从标题或证券代码猜测。
 type Record struct {
 	Instrument model.InstrumentID
@@ -58,6 +59,10 @@ type Record struct {
 	Origin     content.Origin
 	Canonical  content.ID
 	Parent     content.ID
+	// Reason 为渠道明确给出的变更原因。缺失时不从标题、动作或正文推断。
+	Reason string `json:",omitempty"`
+	// FirstCollected 为调用方首次取得本渠道此版本的时刻，未知时省略，不代替原始公开时间。
+	FirstCollected model.Instant `json:",omitzero"`
 }
 
 func (r Record) identity() (content.ID, bool) {
