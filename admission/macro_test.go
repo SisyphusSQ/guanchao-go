@@ -2,7 +2,8 @@ package admission
 
 func reviewedMacro(p Path) bool {
 	switch p {
-	case Path{Source: "ashareapi", Market: "US", Venue: "COMEX", Asset: "future", Capability: "commodity.reported_day", Granularity: "day", Mode: Online},
+	case Path{Source: "bea", Market: "US", Capability: "macro.release_schedule", Granularity: "event", Mode: Online},
+		Path{Source: "ashareapi", Market: "US", Venue: "COMEX", Asset: "future", Capability: "commodity.reported_day", Granularity: "day", Mode: Online},
 		Path{Source: "ashareapi", Market: "US", Venue: "NYMEX", Asset: "future", Capability: "commodity.reported_day", Granularity: "day", Mode: Online},
 		Path{Source: "ashareapi", Market: "HK", Venue: "XHKG", Asset: "stock", Capability: "overseas.quote", Granularity: "day", Mode: Online},
 		Path{Source: "ashareapi", Market: "US", Venue: "XNAS", Asset: "stock", Capability: "overseas.quote", Granularity: "day", Mode: Online},

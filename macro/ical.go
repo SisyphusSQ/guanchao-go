@@ -23,6 +23,32 @@ type Plan struct {
 // 仅支持 UTF-8 的单个 VCALENDAR 及非重复 VEVENT。遇到无法还原的计划整份拒绝，
 // 不能把快照中消失的 UID 当成取消。输入上限 8 MiB，调用方负责关闭。
 func ReadICalendar(ctx context.Context, r io.Reader, zone string, known model.Publication) (map[string]Plan, error) {
+	return readICalendar(ctx, r, zone, known, nil)
+}
+
+// NamedPlan 保留原始 UID 和计划，Summary 是展开折行并按 iCalendar TEXT 解码的标题。
+// 未列标题时为空。只提供名称，不读附件、链接或说明正文。
+type NamedPlan struct {
+	Plan
+	Summary string
+}
+
+// ReadNamedICalendar 沿用 ReadICalendar 的限制，另读取无参数的 SUMMARY。
+// 日历头若列明 TZID 或 X-WR-TIMEZONE，必须与调用者指定的发布地时区相符。
+func ReadNamedICalendar(ctx context.Context, r io.Reader, zone string, known model.Publication) (map[string]NamedPlan, error) {
+	titles := make(map[string]string)
+	plans, err := readICalendar(ctx, r, zone, known, titles)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]NamedPlan, len(plans))
+	for uid, p := range plans {
+		out[uid] = NamedPlan{Plan: p, Summary: titles[uid]}
+	}
+	return out, nil
+}
+
+func readICalendar(ctx context.Context, r io.Reader, zone string, known model.Publication, titles map[string]string) (map[string]Plan, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -83,6 +109,10 @@ func ReadICalendar(ctx context.Context, r io.Reader, zone string, known model.Pu
 					return nil, model.ErrProtocol
 				}
 				version = true
+			case "TZID", "X-WR-TIMEZONE":
+				if titles != nil && (params != "" || value != zone) {
+					return nil, model.ErrProtocol
+				}
 			case "METHOD":
 				if !strings.EqualFold(value, "PUBLISH") {
 					return nil, model.ErrUnsupported
@@ -105,7 +135,21 @@ func ReadICalendar(ctx context.Context, r io.Reader, zone string, known model.Pu
 				return nil, model.ErrVersionConflict
 			}
 			plans[plan.Reference] = plan
+			if titles != nil {
+				titles[plan.Reference] = unescapeText.Replace(event["SUMMARY"].value)
+			}
 			event = nil
+		case "SUMMARY":
+			if titles == nil {
+				continue
+			}
+			if params != "" {
+				return nil, model.ErrUnsupported
+			}
+			if _, dup := event[name]; dup {
+				return nil, model.ErrParse
+			}
+			event[name] = property{value: value}
 		case "UID", "DTSTART", "STATUS", "SEQUENCE":
 			if _, dup := event[name]; dup || value == "" {
 				return nil, model.ErrParse
@@ -124,6 +168,8 @@ func ReadICalendar(ctx context.Context, r io.Reader, zone string, known model.Pu
 	}
 	return plans, nil
 }
+
+var unescapeText = strings.NewReplacer("\\\\", "\\", "\\n", "\n", "\\N", "\n", "\\,", ",", "\\;", ";")
 
 type property struct{ params, value string }
 
