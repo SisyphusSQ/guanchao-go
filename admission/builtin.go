@@ -38,7 +38,9 @@ func declarations() []Declaration {
 	addMacro(add)
 	addQuantSonar(add)
 	addReportedQuotes(add)
+	addTradeCalendar(add)
 	addIndustries(add)
+	addConcepts(add)
 	for _, c := range []struct {
 		source   string
 		venue    model.Venue

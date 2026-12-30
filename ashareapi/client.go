@@ -60,6 +60,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	p := &provider{gate: make(chan struct{}, 1)}
 	for _, product := range cfg.Products {
 		switch product {
+		case OverseasQuote:
+			if err := p.registerOverseas(c); err != nil {
+				return nil, err
+			}
 		case MainlandQuote:
 			if len(cfg.ConfirmedCNY) == 0 || p.cn != nil {
 				return nil, model.ErrInvalidRequest
@@ -81,6 +85,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			}
 			if err := guanchao.RegisterFor(c, stock.ReportedQuoteEndpoint(), Source, model.MethodOnline, scopes,
 				builtin.Bind(Source, model.MethodOnline, p.quote), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
+				return nil, err
+			}
+		case TradeCalendar:
+			if err := p.registerTradeCalendar(c); err != nil {
 				return nil, err
 			}
 		default:
@@ -129,7 +137,7 @@ type envelope struct {
 	Degraded bool              `json:"degraded"`
 	Reason   string            `json:"reason"`
 	Retry    *int64            `json:"retry_after_s"`
-	Data     []json.RawMessage `json:"data"`
+	Data     []json.RawMessage `json:"-"` // 仅为本产品明确约定的行数组。
 	Received model.Instant     `json:"-"`
 }
 
@@ -156,7 +164,13 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	if err != nil {
 		return out, err
 	}
-	if strictjson.DecodeExtensible(resp.Body, &out) != nil || out.OK == nil {
+	// 交易日历的行由 structured 提供，不能用另一列或其它产品的数组替换。
+	wire := struct {
+		*envelope
+		Data       json.RawMessage `json:"data"`
+		Structured json.RawMessage `json:"structured"`
+	}{envelope: &out}
+	if strictjson.DecodeExtensible(resp.Body, &wire) != nil || out.OK == nil {
 		return envelope{}, model.ErrProtocol
 	}
 	// 即使本次未取得记录，也必须执行来源要求的等待窗口。
@@ -164,6 +178,13 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 		return envelope{}, err
 	} else if pause != nil {
 		p.retry = received.Time().Add(*pause)
+	}
+	payload := wire.Data
+	if endpoint == tradeCalendarPath {
+		payload = wire.Structured
+	}
+	if len(payload) != 0 && json.Unmarshal(payload, &out.Data) != nil {
+		return envelope{}, model.ErrProtocol
 	}
 	if !*out.OK || len(out.Data) == 0 {
 		// 本次缺报且必须等待。批量调用在这里停下，不能再分派下一项。

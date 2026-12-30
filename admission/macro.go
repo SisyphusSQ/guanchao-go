@@ -46,4 +46,16 @@ func addMacro(add func(Declaration)) {
 		Conditions: "仅本人低频使用乌克兰国家银行公开的贵金属记账价，保留来源、计价单位、日期和署名，明确摘取和格式转换，不代替市场报价或转发",
 		Evidence:   "docs/sources/commodities.md#nbu",
 	})
+	for _, path := range []Path{
+		{Source: "ashareapi", Market: "HK", Venue: "XHKG", Asset: "stock", Capability: "overseas.quote", Granularity: "day", Mode: Online},
+		{Source: "ashareapi", Market: "US", Venue: "XNAS", Asset: "stock", Capability: "overseas.quote", Granularity: "day", Mode: Online},
+		{Source: "ashareapi", Market: "US", Asset: "index", Capability: "overseas.quote", Granularity: "day", Mode: Online},
+	} {
+		add(Declaration{
+			Path: path, Role: Primary, Status: Approved, RequiredUse: PersonalResearch,
+			ReviewedOn: "2026-12-31", Revision: "2026-12-31.28",
+			Conditions: "仅限已接受 AShareAPI 条款的本人非商业研究，按匿名脚本额度单标的查询五个已核代码的日级延迟价格，保留原报时效，不提额、建库、转发或向第三方展示",
+			Evidence:   "docs/sources/overseas.md#ashareapi",
+		})
+	}
 }
