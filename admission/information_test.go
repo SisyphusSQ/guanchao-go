@@ -14,6 +14,11 @@ func reviewedInformation(p Path) bool {
 		return p == (Path{Source: "quantsonar", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: "research.reported_analyst", Granularity: "event", Mode: Online})
 	}
 	if p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE {
+		if p.Source == "hscloud" {
+			return p.Market == model.MarketCN && p.Asset == model.AssetStock && p.Mode == Online &&
+				(p.Capability == "disclosure.reported_originals" && p.Granularity == "day" ||
+					(p.Capability == "disclosure.reported_text" || p.Capability == "disclosure.reported_location") && p.Granularity == "event")
+		}
 		if p.Capability == "research.reported_consensus" {
 			return p == (Path{Source: "ashareapi", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: "research.reported_consensus", Granularity: "snapshot", Mode: Online})
 		}

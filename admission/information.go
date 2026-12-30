@@ -4,6 +4,20 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 // 公告、新闻和研报的目录与正文权限逐产品声明，不能从匿名行情继承。
 func addInformation(add func(Declaration)) {
+	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		for _, spec := range []struct{ capability, grain, revision, conditions string }{
+			{"disclosure.reported_originals", "day", "2026-12-31.125", "896 单券公告原文目录，按公告日期条件逐页查，未证完整或版本。不含正文、附件"},
+			{"disclosure.reported_text", "event", "2026-12-31.126", "896 单件公告文字，逐件核对编号、版次和分件，不含附件"},
+			{"disclosure.reported_location", "event", "2026-12-31.127", "896 单件文件目标，按表名和编号取元数据，单独核准文件站、版次与有效期。不含下载"},
+		} {
+			add(Declaration{
+				Path: Path{Source: "hscloud", Market: model.MarketCN, Venue: v, Asset: model.AssetStock, Capability: spec.capability, Granularity: spec.grain, Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: spec.revision,
+				Conditions: "限本人另核实名订购、第三方授权、后台环境、账户频率和流量及实际响应契约后使用。" + spec.conditions + "、存档或展示权",
+				Evidence:   "docs/sources/hscloud.md#hscloud",
+			})
+		}
+	}
 	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		add(Declaration{
 			Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: v, Asset: model.AssetStock, Capability: "research.reported_analyst", Granularity: "event", Mode: Online},
