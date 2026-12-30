@@ -60,6 +60,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	p := &provider{gate: make(chan struct{}, 1)}
 	for _, product := range cfg.Products {
 		switch product {
+		case OverseasQuote:
+			if err := p.registerOverseas(c); err != nil {
+				return nil, err
+			}
 		case MainlandQuote:
 			if len(cfg.ConfirmedCNY) == 0 || p.cn != nil {
 				return nil, model.ErrInvalidRequest
