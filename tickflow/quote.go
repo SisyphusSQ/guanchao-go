@@ -85,27 +85,7 @@ func newQuoteClient(cfg QuoteConfig, marketInterval time.Duration, opts []guanch
 		}
 	}
 	market := marketInterval > 0
-	maxBytes := int64(1 << 20)
-	if market {
-		maxBytes = 8 << 20
-	}
-	token := cfg.Token
-	h := guanchao.HTTPConfig{Source: Source, Origin: quoteOrigin, Transport: cfg.Transport, Diagnose: cfg.Diagnose, MaxResponseBytes: maxBytes,
-		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: max(6*time.Second, marketInterval)},
-		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
-			if r.Method != http.MethodGet || market && r.URL != marketQuotePath || !market && !strings.HasPrefix(r.URL, quotePath) {
-				return nil, model.ErrUnauthorized
-			}
-			key, err := token.Token(ctx)
-			if err != nil {
-				return nil, err
-			}
-			headers := make(http.Header)
-			headers.Set("X-API-Key", key)
-			return headers, nil
-		},
-	}
-	c := guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, opts...)...)
+	c := newRESTClient(cfg, marketInterval, opts)
 	scope := guanchao.Scope{Market: model.MarketCN, Asset: model.AssetStock, Granularity: "snapshot"}
 	if market {
 		if err := guanchao.RegisterFor(c, stock.ReportedMarketEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope},
@@ -132,28 +112,50 @@ type quoteProvider struct {
 }
 
 func (p quoteProvider) quote(ctx context.Context, id model.InstrumentID, cursor string) (guanchao.Page[stock.ReportedQuote], error) {
-	var empty guanchao.Page[stock.ReportedQuote]
+	row, at, err := p.single(ctx, id, cursor)
+	if err != nil {
+		return guanchao.Page[stock.ReportedQuote]{}, err
+	}
+	return p.decodeQuote(row, id, at)
+}
+
+func (p quoteProvider) single(ctx context.Context, id model.InstrumentID, cursor string) (json.RawMessage, model.Instant, error) {
+	var empty model.Instant
 	sym := p.symbols[id]
 	if sym == "" || cursor != "" {
-		return empty, model.ErrUnsupported
+		return nil, empty, model.ErrUnsupported
 	}
 	rows, received, err := readQuotes(ctx, quotePath+url.QueryEscape(sym))
 	if err != nil {
-		return empty, err
+		return nil, empty, err
 	}
 	if len(rows) == 0 {
-		return empty, model.ErrNotCovered
+		return nil, empty, model.ErrNotCovered
 	}
 	if len(rows) != 1 {
-		return empty, model.ErrProtocol
+		return nil, empty, model.ErrProtocol
 	}
-	return p.decodeQuote(rows[0], id, received)
+	return rows[0], received, nil
 }
 
 func (p quoteProvider) decodeQuote(raw json.RawMessage, id model.InstrumentID, received model.Instant) (guanchao.Page[stock.ReportedQuote], error) {
-	var empty guanchao.Page[stock.ReportedQuote]
+	v, err := p.report(raw, id, received)
+	if err != nil {
+		return guanchao.Page[stock.ReportedQuote]{}, err
+	}
+	return quotereport.Page(Source, v)
+}
+
+func (p quoteProvider) report(raw json.RawMessage, id model.InstrumentID, received model.Instant) (stock.ReportedQuote, error) {
+	var empty stock.ReportedQuote
 	sym := p.symbols[id]
-	msg, err := realtime.Decode("quotes", raw, p.units)
+	var msg realtime.Message
+	var err error
+	if id.Asset == model.AssetETF {
+		msg, err = realtime.DecodeETFQuote(raw, id, p.units.Volume, p.units.Amount)
+	} else {
+		msg, err = realtime.Decode("quotes", raw, p.units)
+	}
 	if err != nil {
 		return empty, err
 	}
@@ -182,6 +184,32 @@ func (p quoteProvider) decodeQuote(raw json.RawMessage, id model.InstrumentID, r
 		Volume: (*stock.ReportedValue)(&q.Volume), Amount: (*stock.ReportedValue)(&q.Amount),
 		Change: (*stock.ReportedValue)(q.Change), ChangeRate: (*stock.ReportedValue)(q.ChangeRate), Turnover: (*stock.ReportedValue)(q.Turnover),
 	}
-	return quotereport.Page(Source, stock.ReportedQuote{ID: id, Symbol: sym, Echoed: true, Version: QuoteVersion, Date: day, At: &msg.At, Received: received,
-		Session: state.Session, Fields: fields, Delivery: stock.DelayUnknown})
+	return stock.ReportedQuote{ID: id, Symbol: sym, Echoed: true, Version: QuoteVersion, Date: day, At: &msg.At, Received: received,
+		Session: state.Session, Fields: fields, Delivery: stock.DelayUnknown}, nil
+}
+
+func newRESTClient(cfg QuoteConfig, marketInterval time.Duration, opts []guanchao.Option) *guanchao.Client {
+	market := marketInterval > 0
+	maxBytes := int64(1 << 20)
+	if market {
+		maxBytes = 8 << 20
+	}
+	token := cfg.Token
+	h := guanchao.HTTPConfig{Source: Source, Origin: quoteOrigin, Transport: cfg.Transport, Diagnose: cfg.Diagnose, MaxResponseBytes: maxBytes,
+		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: max(6*time.Second, marketInterval)},
+		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
+			if r.Method != http.MethodGet || market && r.URL != marketQuotePath || !market && !strings.HasPrefix(r.URL, quotePath) {
+				return nil, model.ErrUnauthorized
+			}
+			key, err := token.Token(ctx)
+			if err != nil {
+				return nil, err
+			}
+			headers := make(http.Header)
+			headers.Set("X-API-Key", key)
+			return headers, nil
+		},
+	}
+	c := guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, opts...)...)
+	return c
 }

@@ -1,0 +1,51 @@
+package ashareapi
+
+import (
+	"context"
+	"net/url"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/etf"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+// ETFQuote 是单只沪深人民币 ETF 的匿名延迟快照。
+const ETFQuote Product = "etf_quote"
+
+func etfSymbol(id model.InstrumentID) string {
+	if id.Venue == model.VenueXSHG {
+		return "sh" + id.Code
+	}
+	return "sz" + id.Code
+}
+
+func etfScopes(grain string) []guanchao.Scope {
+	return []guanchao.Scope{
+		{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetETF, Granularity: grain},
+		{Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetETF, Granularity: grain},
+	}
+}
+
+func (p *provider) registerETFQuote(c *guanchao.Client) error {
+	return guanchao.RegisterFor(c, etf.ReportedQuoteEndpoint(), Source, model.MethodOnline, etfScopes("snapshot"),
+		builtin.Bind(Source, model.MethodOnline, p.etfQuote), guanchao.Local|guanchao.Server|guanchao.Scheduled)
+}
+
+func (p *provider) etfQuote(ctx context.Context, q etf.QuoteRequest, cursor string) (guanchao.Page[etf.ReportedQuote], error) {
+	var empty guanchao.Page[etf.ReportedQuote]
+	if cursor != "" {
+		return empty, guanchao.ErrCursor
+	}
+	code := etfSymbol(q.ID)
+	raw, err := p.read(ctx, "quote", url.Values{"code": {code}})
+	if err != nil {
+		return empty, err
+	}
+	v, err := decode(raw, q.ID, code)
+	if err != nil {
+		return empty, err
+	}
+	return quotereport.ETFPage(Source, v)
+}

@@ -41,8 +41,10 @@ func decode(raw envelope, id model.InstrumentID, symbol string) (stock.ReportedQ
 		return v, model.ErrProtocol
 	}
 	v = stock.ReportedQuote{ID: id, Symbol: symbol, Version: QuoteVersion, Upstream: raw.Source, Received: raw.Received, Delivery: stock.Delayed,
-		RefreshInterval: 5 * time.Minute, ServiceStale: raw.Stale, Degraded: raw.Degraded,
-		Lot: &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(100)}}
+		RefreshInterval: 5 * time.Minute, ServiceStale: raw.Stale, Degraded: raw.Degraded}
+	if id.Asset == model.AssetStock {
+		v.Lot = &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(100)}
+	}
 	v.Reason = safeReason(raw.Reason)
 	var err error
 	v.ServiceAge, err = seconds(raw.Age)

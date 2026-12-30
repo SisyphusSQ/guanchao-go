@@ -1,4 +1,4 @@
-// Package realtime 解码 TickFlow 的人民币股票报价和五档盘口。
+// Package realtime 解码 TickFlow 的人民币股票报价、五档盘口和人民币 ETF 报价。
 // 仅处理调用方已核实的标的。推送、REST 和历史 K 线的数量约定各自独立。
 package realtime
 
@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/SisyphusSQ/guanchao-go/etf"
 	"github.com/SisyphusSQ/guanchao-go/internal/stocklist"
 	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -94,10 +95,26 @@ type fields = map[string]json.RawMessage
 // Decode 读取一条原生频道数据或同结构的 REST 记录。只接受 CN 人民币股票。
 // 缺少必需列为协议错误，明示 null 保留缺报。额外列不改变已知列的语义。
 func Decode(topic string, raw []byte, units Units) (Message, error) {
-	var out Message
 	if err := units.Validate(); err != nil {
-		return out, err
+		return Message{}, err
 	}
+	return decode(topic, raw, units, model.InstrumentID{})
+}
+
+// DecodeETFQuote 仅用于本人已核实为人民币的沪深 ETF，按完整交易标识核实回显。
+// volume 可为份或手，amount 可为元、千元或万元，未知留空。不会据此推断每手份数。
+func DecodeETFQuote(raw []byte, id model.InstrumentID, volume, amount model.Unit) (Message, error) {
+	if err := (etf.QuoteRequest{ID: id, Currency: model.CurrencyCNY}).Validate(); err != nil {
+		return Message{}, err
+	}
+	if volume != "" && volume != model.UnitFundShare && volume != model.UnitLot || (Units{Amount: amount}).Validate() != nil {
+		return Message{}, model.ErrInvalidRequest
+	}
+	return decode("quotes", raw, Units{Volume: volume, Amount: amount}, id)
+}
+
+func decode(topic string, raw []byte, units Units, expected model.InstrumentID) (Message, error) {
+	var out Message
 	var f fields
 	if !utf8.Valid(raw) || strictjson.Decode(raw, &f) != nil {
 		return out, model.ErrParse
@@ -109,9 +126,17 @@ func Decode(topic string, raw []byte, units Units) (Message, error) {
 		return out, model.ErrProtocol
 	}
 	code, venue, _ := strings.Cut(symbol, ".")
-	id, err := stocklist.ID(symbol, venue, code)
-	if err != nil {
-		return out, model.ErrProtocol
+	id := expected
+	if expected.Asset == model.AssetETF {
+		if code != expected.Code || expected.Venue == model.VenueXSHG && venue != "SH" || expected.Venue == model.VenueXSHE && venue != "SZ" {
+			return out, model.ErrProtocol
+		}
+	} else {
+		var err error
+		id, err = stocklist.ID(symbol, venue, code)
+		if err != nil {
+			return out, model.ErrProtocol
+		}
 	}
 	at, err := model.ParseInstant(time.UnixMilli(ts).UTC().Format("2006-01-02T15:04:05.000Z"))
 	if err != nil {
