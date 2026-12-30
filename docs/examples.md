@@ -26,6 +26,7 @@
 | [`go run ./examples/halts`](../examples/halts/main.go) | [停复牌](halts.md)逐日回放。第五天缺少正式状态，保留未知和缺报。 |
 | [`go run ./examples/universe`](../examples/universe/main.go) | [发行日历与股票池](universe.md)区分上市日期变更、实际上市和可交易条件。 |
 | [`go run ./examples/bars`](../examples/bars/main.go) | [周、月与分钟线](stock-bars.md)在午休两侧分别聚合，按四条输入复核日成交量 400 股、成交额 4850 元。 |
+| [`go run ./examples/minutebars`](../examples/minutebars/main.go) | 默认显示提示。确认[单日分钟 CSV 口径](minute-csv.md)后，从标准输入读取自备记录，分别核对午休两侧的 48、16、8、4 根合成线。 |
 | [`go run ./examples/quotes`](../examples/quotes/main.go) | [自有行情截面](stock-quotes.md)同时保留延迟、过期、未报价、未覆盖市场和缺失跌停价。 |
 | [`go run ./examples/intraday`](../examples/intraday/main.go) | [盘口与成交](stock-intraday.md)处理单侧五档、同秒两笔和未知方向，核对合成日线量额。 |
 

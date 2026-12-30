@@ -103,3 +103,19 @@ if err != nil {
 [金数源分笔说明](https://www.jinshuyuan.net/pdt/32)中，周期有过变化且无成交时可能不出记录，不能由间隔推定边界。未取得带源端序号的获权样本，见[使用条件](https://www.jinshuyuan.net/news/13)。[富途 A 股行情说明](https://support.futunn.com/topic67?from_platform=1&lang=zh-cn)提及三秒聚合，但[接口权限](https://openapi.futunn.com/futu-api-doc/intro/authority.html)仍涉及登录和协议确认，也未核实[成交接口](https://openapi.futunn.com/futu-api-doc/quote/get-ticker.html)在该市场返回的粒度及区间。未注册或订阅。
 
 [证监会公开通报](https://www.csrc.gov.cn/csrc/c100200/c1000619/content.shtml)可核对个别成交时刻和股价，未提供该时刻全市场逐档数量、源端成交序号或完整流水。复核新来源时请在仓库外抽核原始字段、时间精度、分页边界和日内总计。仅记录可公开的来源、版本、口径、缺口和差异结论，不发布真实样本。
+
+## AKShare 分笔核查
+
+2026-12-30 对照 [AKShare 的日内数据说明](https://github.com/akfamily/akshare/blob/519594a8a31018d8e0b1e378a6f47c1796843232/docs/data/stock/stock_quote.md#L2075-L2240)与同一提交的实现。下表列出返回值能证明的范围。只读公开文档和代码，没有向三个来源请求行情，也没有启用内置在线通道。
+
+| 接口 | 来源记录及局限 |
+| --- | --- |
+| [stock_intraday_em](https://github.com/akfamily/akshare/blob/519594a8a31018d8e0b1e378a6f47c1796843232/akshare/stock/quote/stock_intraday_em.py#L30-L71) | 东财事件流读取首个事件后即停止，第四列未解释，结果只有时间、价格、手数和买卖盘性质。不能用事件到达顺序充当成交序号，也没有独立金额与明确时间片。见[东财声明](https://about.eastmoney.com/home/legal) |
+| [stock_intraday_sina](https://github.com/akfamily/akshare/blob/519594a8a31018d8e0b1e378a6f47c1796843232/akshare/stock/quote/stock_intraday_sina.py#L17-L64) | 新浪先查总条数，再按每页 60 条、成交时间排序。[文档](https://github.com/akfamily/akshare/blob/519594a8a31018d8e0b1e378a6f47c1796843232/docs/data/stock/stock_quote.md#L2128-L2155)说明仅涵盖至少 400 手的大单。按时刻排序没有提供同秒不同记录的唯一序号或合并口径。见[新浪协议](https://finance.sina.com.cn/roll/2021-05-12/doc-ikmxzfmm2033220.shtml) |
+| [stock_zh_a_tick_tx](https://github.com/akfamily/akshare/blob/519594a8a31018d8e0b1e378a6f47c1796843232/akshare/stock/quote/stock_zh_a_tick_tx.py#L19-L85) | 腾讯当日明细按页读取，返回前去掉首列。结果虽含金额，但未保留可核对的来源序号，没有明示窗口或实报合并笔数。不能认定被去掉的列就是序号，也不能凭接口名认定逐笔。见[腾讯来源边界](sources/access.md#s01) |
+
+[旧版历史接口](https://github.com/akfamily/akshare/blob/c898e483fef7b28a8898912a515d601405aa4928/akshare/stock/stock_zh_a_tick_tx_163.py#L17-L187)曾将取数请求按五分钟拆段。请求的分段、翻页大小及返回间隔都不能证明每条成交如何合并。旧实现不能证明当前还有同等权限和历史深度。
+
+[DolphinDB 教材](https://github.com/dolphindb/Tutorials_CN/blob/7be8d643a571f92b66d43a0b3f07aded1b9ed56f/stockdata_csv_import_demo.md#L32-L70)区分旧表非累计量额和新表的日内累计量额。旧表六条示例含成交笔数、时间和五档，没有可复核的源端记录序号及同窗独立总数，未用其运行成交对账。不能把行号当序号，不能用两帧累计值相减还原分笔。
+
+若来源明确给出固定时间片，可用 `TimeSlice`，不要求同时有合并笔数。非定时合并用 `Grouped` 和实报笔数。两种都要保留源端序号。连续编号和独立记录总数是核对完整性的两种途径。金额缺失时如实报告缺额，只能证实股数核对结果。

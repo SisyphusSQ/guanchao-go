@@ -168,4 +168,6 @@ basket := r.Records[0].Value
 | [2006-06-30](https://pdf.dfcfw.com/pdf/H2_AN201903071303599718_1.pdf#page=30) | 42 / 3 / 5 | [更新说明](https://finance.sina.com.cn/stock/t/20060810/0343850649.shtml)给出取数日期。两段日期相同，不能据此确定上期交易日 |
 | [2006-12-29](https://pdf.dfcfw.com/pdf/H2_AN201903071303599620_1.pdf#page=33) | 43 / 0 / 7 | [同期摘要](https://pdf.dfcfw.com/pdf/H22_AN201202270004187562_1.pdf#page=12)说明按该日数据更新。上日 12 月 28 日与当日分列，表头现金替代比例上限不代表存在允许行 |
 
-以上只核对披露表，未取得对应业务日发布的正式清单及版次。不能把中文标记改写成现行数字代码后充作原件。这 100 行不计入上面的 XML 样本。可从[管理人正式清单](https://www.chinaamc.com/jgb/zszq/etfssqd/?fundcode=510050&type=new)按日期查找，另核版本、上期日期、申赎代码与二级市场代码。历史文件的实际留存范围待核。
+[上交所 IS118 附录五](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=48)列出禁止标志的双向约束。[国泰基金实施公告](https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-11-10/516110_20251110_9T5J.pdf#page=2)说明部分标为允许的沪市成分在赎回时同样不允许现金替代。不能把单侧操作限制当成一条标志为 0 的记录。
+
+以上历史样例只核对披露表，未取得对应业务日发布的正式清单及版次。不能把中文标记改写成现行数字代码后充作原件。这 100 行不计入上面的 XML 样本。可从[管理人正式清单](https://www.chinaamc.com/jgb/zszq/etfssqd/?fundcode=510050&type=new)按日期查找，另核版本、上期日期、申赎代码与二级市场代码。历史文件的实际留存范围待核。
