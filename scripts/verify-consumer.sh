@@ -49,6 +49,7 @@ case "${1:-}" in
       end
     ' modules.json
     go test -mod=readonly -count=1 -v . ./reliability
+    go test -mod=readonly -run '^$' -bench '^BenchmarkCapacity$' -benchtime=1x -count=3 ./reliability
     # 内置推送的握手地址不可由应用覆盖。直接运行同一下载模块内的 TLS 回环测试。
     go test -mod=readonly -count=1 -v "$module/subscription"
     go build -mod=readonly -buildvcs=false -trimpath -o client .
