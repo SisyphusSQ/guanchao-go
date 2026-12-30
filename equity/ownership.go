@@ -3,6 +3,7 @@ package equity
 import (
 	"cmp"
 	"context"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -16,8 +17,12 @@ import (
 type Notice struct {
 	Disclosure
 	RecordID string
-	Start    model.Date `json:",omitempty"`
-	Cutoff   model.Date `json:",omitempty"`
+	// Withdrawn 只标记明确撤回同一记录的上版，撤回版本不携带新的执行量。
+	Withdrawn bool `json:",omitempty"`
+	// Collected 保存本版首次取得时刻，未知时留空，不代替 Published。
+	Collected model.Instant `json:",omitzero"`
+	Start     model.Date    `json:",omitempty"`
+	Cutoff    model.Date    `json:",omitempty"`
 }
 
 // Holder 仅保存来源明示的主体。ID 为空时不使用名称或股数猜测身份。
@@ -75,7 +80,7 @@ func (n Notice) validate() error {
 	if err := n.Disclosure.validate(); err != nil {
 		return err
 	}
-	if strings.TrimSpace(n.RecordID) == "" {
+	if strings.TrimSpace(n.RecordID) == "" || n.Withdrawn && n.Replaces == "" {
 		return model.ErrInvalidRequest
 	}
 	if n.Cutoff != "" && n.Cutoff.Validate() != nil ||
@@ -132,6 +137,7 @@ type ownershipEntry[T any] interface {
 	planned() bool
 	validate() error
 	clone() T
+	withCollected(model.Instant) T
 }
 
 func indexNotices[T ownershipEntry[T]](index notices[T], rows []T) error {
@@ -144,7 +150,18 @@ func indexNotices[T ownershipEntry[T]](index notices[T], rows []T) error {
 			index[n.ID] = make(map[noticeKey][]T)
 		}
 		key := noticeKey{n.PlanID, n.RecordID}
-		index[n.ID][key] = append(index[n.ID][key], row.clone())
+		versions := index[n.ID][key]
+		i := slices.IndexFunc(versions, func(existing T) bool {
+			return existing.notice().Version == n.Version && reflect.DeepEqual(existing.withCollected(n.Collected), row)
+		})
+		if i >= 0 {
+			prev := versions[i].notice().Collected
+			if n.Collected.String() != "" && (prev.String() == "" || n.Collected.Time().Before(prev.Time())) {
+				versions[i] = versions[i].withCollected(n.Collected)
+			}
+			continue
+		}
+		index[n.ID][key] = append(versions, row.clone())
 	}
 	return nil
 }
@@ -170,8 +187,15 @@ func NewOwnershipBook(source string, data OwnershipData) (*OwnershipBook, error)
 	return b, nil
 }
 
+// breaks 只为需要跨期差分的披露记录断点。计划变更按公告日，
+// 撤回执行记录按被撤回的统计截止日。空日表示版本未能确定，不能选取比较基准。
+type breaks[T any] struct {
+	matches func(T) bool
+	days    map[string][]model.Date
+}
+
 // 先按可知时间选版，再按业务日期过滤。区间左侧的已知事实仅供复算基数或核对合同。
-func selectNotices[T ownershipEntry[T], R any](ctx context.Context, source string, index notices[T], q OwnershipQuery, out *model.Result[R]) ([]T, error) {
+func selectNotices[T ownershipEntry[T], R any](ctx context.Context, source string, index notices[T], q OwnershipQuery, out *model.Result[R], cuts *breaks[T]) ([]T, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -204,25 +228,56 @@ func selectNotices[T ownershipEntry[T], R any](ctx context.Context, source strin
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if !slices.ContainsFunc(byKey[key], matches) {
+		if !slices.ContainsFunc(byKey[key], matches) && (cuts == nil || !slices.ContainsFunc(byKey[key], cuts.matches)) {
 			continue
 		}
 		rows, err := known(byKey[key], q.AsOf)
 		if err != nil {
 			reportFailure(out, q.ID, &PlanError{PlanID: key.plan, RecordID: key.record, cause: err})
+			if cuts != nil {
+				cuts.days[key.plan] = append(cuts.days[key.plan], "")
+			}
 			continue
+		}
+		if cuts != nil {
+			for i, v := range rows {
+				if !cuts.matches(v) {
+					continue
+				}
+				n := v.notice()
+				if n.Withdrawn && i != len(rows)-1 {
+					continue
+				}
+				day, err := n.day(NoticeHistory)
+				if err != nil {
+					return nil, err
+				}
+				if n.Withdrawn && i > 0 && rows[i-1].notice().Cutoff != "" {
+					day = rows[i-1].notice().Cutoff
+				}
+				cuts.days[key.plan] = append(cuts.days[key.plan], day)
+			}
 		}
 		if q.View != NoticeHistory && len(rows) > 0 {
 			rows = rows[len(rows)-1:]
 		}
-		for _, row := range rows {
-			if !matches(row) {
+		for i, row := range rows {
+			n := row.notice()
+			if n.Withdrawn && q.View != NoticeHistory {
 				continue
 			}
-			n := row.notice()
+			// 撤回版本可能不再列股东。仅按同一记录中明确替代的直接前版匹配，
+			// 不给撤回行补造主体，也不靠同名主体串联其他披露。
+			byPrevious := q.View == NoticeHistory && n.Withdrawn && row.holderID() == "" && i > 0 && matches(rows[i-1])
+			if !matches(row) && !byPrevious {
+				continue
+			}
 			day, err := n.day(q.View)
 			if err != nil {
 				reportFailure(out, q.ID, n.failure(err))
+				if cuts != nil {
+					cuts.days[n.PlanID] = append(cuts.days[n.PlanID], "")
+				}
 				continue
 			}
 			if day > q.Dates.End || q.View != Executions && day < q.Dates.Start {
@@ -236,6 +291,9 @@ func selectNotices[T ownershipEntry[T], R any](ctx context.Context, source strin
 	result := make([]T, len(selected))
 	for i, item := range selected {
 		result[i] = item.row.clone()
+		if item.row.notice().Collected.Time().After(q.AsOf) {
+			result[i] = result[i].withCollected(model.Instant{})
+		}
 	}
 	return result, nil
 }

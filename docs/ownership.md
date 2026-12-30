@@ -90,3 +90,26 @@ fmt.Println(len(plans.Records), len(reports.Records), len(history.Records))
 ### 信捷电气 603416
 
 [2025-047 号解押公告](https://static.cninfo.com.cn/finalpage/2025-09-30/1224688124.PDF)的股东汇总量可核对 26,180,000 − 10,000,000 = 16,180,000 股。[2025-051 号解押公告](https://static.cninfo.com.cn/finalpage/2025-11-15/1224805523.PDF)为 16,180,000 − 1,070,000 = 15,110,000 股。以持股 49,046,593 股作分母，两个时点依次为 32.99% 和 30.81%，公告另列占公司总股本 10.30% 和 9.62%。两笔对应不同质权人，回放中未给出原合同标识，单合同余额均留空。
+
+## <a id="reported"></a>个人账户的原报与公告账簿
+
+[账户示例](../examples/ownerreports/main.go)默认离线。`go run ./examples/ownerreports -product major` 显示单股日期区间。核实本人账户、机器、产品和剩余额度后，按来源提供私有环境变量 `LIXINGER_TOKEN` 或 `QUANTSONAR_API_KEY`，显式加 `-online`。服务器另加 `-server`。仅打印覆盖状态和条数。同一账户的程序共用额度，不能把新客户端当成新预算。
+
+| 产品选择和入口 | 可以核对 | 不能直接推断 |
+| --- | --- | --- |
+| `major` · [理杏仁](sources/lixinger.md#lixinger) `MajorChangeEndpoint` | 大股东名称、原报变动量及占总股本比例、变动后持股、价格上下限和金额 | 平均价可能由平台按交易日计算，不能当实际逐笔价格 |
+| `executive` · 理杏仁 `ExecutiveChangeEndpoint` | 股东及相关高管、职务和关系、原因、变动前后持股、变动数量及占总股本比例 | 不以相关高管替代持有人，不把同一笔在两个产品的记录相加 |
+| `pledge` · 理杏仁 `SharePledgeEndpoint` | 出质人、质权人、起止和解除日、数量、解除说明、累计占总股本比例 | 到期不能当已解除。质押式回购不是公司买回自身股份 |
+| `trade` · [QuantSonar](sources/quantsonar.md#quantsonar) `HolderTradeEndpoint` | 上海公告日与增减持区间、股东类型、增减方向、变动量和变动后持股原数和流通股百分值 | 公告日不代替成交日。数量、均价的倍率及实际披露时分没有核实 |
+
+理杏仁的 `Date` 是数据日，未给可靠公告日。三个入口按来源实数和正负号读取，数量、价格、金额和比例不预设倍率或币种。QS 的 `ChangePercent` 与 `AfterPercent` 为百分数，`IN`、`DE` 由原始方向列给出。代码不匹配、时间矛盾或协议变更仅影响对应记录。原报没有稳定计划和公告版本，不会自动写入 `OwnershipBook`。没有核实的事项和计量单位先留空，取得同一发行人的具体原件、合同和可知时间后再建账。
+
+### 撤回与中断
+
+从 v0.1.0 升级时为 `Notice` 和 `HoldingChange` 的结构字面量使用具名字段。新增 `HoldingChange.Role` 记录股东当时披露的角色，`Notice.Collected` 是版本首次取得时刻。同一公告重复输入，只取最早的已知采集时刻。查询截止后才取得的时刻不展示，`AsOf` 仍依据实际公开时间筛选，不能证明当时已入库。
+
+- 同一 `RecordID` 的明确撤回版本须给 `Withdrawn` 和 `Replaces`，保留原公告、撤回版本和各自的披露时点。撤回行不带新的成交或质押量。选版查询排除已撤回的事实，`NoticeHistory` 可查。撤回本身未列股东时只按明确的直接上版匹配查询条件，不给撤回行补身份。
+- 延期、终止与撤回是独立动作。执行区间含延期或终止的公告日、已撤回进度的原截止日时，`ErrBuybackInterrupted` 提醒差分中断。两端同日也停算，保留原报，从断点后两份可比累计恢复。版本无法判明时暂停该方案的不可比差分。累计倒退保留 `ErrPlanConflict`，费用口径变化只停对应金额差分。
+- 既有 `RegisterBuybacks`、`RegisterHoldings`、`RegisterPledges` 仍限本机。仅对本人已获环境许可的材料，改用相应的 `RegisterBuybacksFor`、`RegisterHoldingsFor`、`RegisterPledgesFor` 和显式的 `Server | Scheduled | Offline`。回退前将撤回、更正及采集信息另行保留，不能交给忽略新字段的旧版继续计算。
+
+2026-12-31 以开发工作副本独立核对上述九份公告的单项事实。000925 的末期较上月增加 1,137,000 股、9,999,536.00 元，重复一份进度不重复计入。600456 首次累计和后续期间量分开，603416 两个质权人分开。两家来源的实际额度、服务异常和覆盖仍需持权复核，未验证账户消费。

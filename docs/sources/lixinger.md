@@ -20,3 +20,7 @@
 ## 股东人数与两类持仓
 
 [股东人数](https://www.lixinger.com/api/open-api/html-doc/cn/company/shareholders-num)、[前十大股东](https://www.lixinger.com/api/open-api/html-doc/cn/company/majority-shareholders)、[前十大流通股东](https://www.lixinger.com/api/open-api/html-doc/cn/company/nolimit-shareholders)各自需要明确权益，按单股日期区间读取。[字段和分母说明](../flow-holders.md#个人账户的股东原报)区分人数与户数、总股本与流通 A 股，公告日缺失时不能重放。实际排序、限额与三地覆盖仍待持权核对。
+
+### 持股变动与质押
+
+[大股东增减持](https://www.lixinger.com/api/open-api/html-doc/cn/company/major-shareholders-shares-change)、[高管增减持](https://www.lixinger.com/api/open-api/html-doc/cn/company/senior-executive-shares-change)和[股权质押](https://www.lixinger.com/api/open-api/html-doc/cn/company/pledge)对应 `MajorChanges`、`ExecutiveChanges`、`SharePledges`，须分别核实产品及账户许可。按上海数据日发单股闭区间请求，达到 `Limit` 提示可能截断。高管变动原因在表中为数字，示例为字符串，两者均保留为文本。未获账户实测。见[原报与公告的差别](../ownership.md#reported)。

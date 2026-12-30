@@ -55,17 +55,32 @@ func (index notices[T]) scopes() []guanchao.Scope {
 	return scopes
 }
 
-// RegisterBuybacks 注册自有回购披露的本地查询。
+// RegisterBuybacks 注册本人有权使用的回购披露，资料仅在进程内查询。
 func (b *OwnershipBook) RegisterBuybacks(c *guanchao.Client) error {
-	return guanchao.Register(c, BuybackEndpoint(), b.source, model.MethodCustom, b.buybacks.scopes(), provider[OwnershipQuery, BuybackProgress](b.Buybacks))
+	return b.RegisterBuybacksFor(c, guanchao.Local)
 }
 
-// RegisterHoldings 注册自有股东增减持披露的本地查询。
+// RegisterBuybacksFor 仅在持有人已核实许可的环境中注册自有回购资料。
+func (b *OwnershipBook) RegisterBuybacksFor(c *guanchao.Client, env guanchao.Environment) error {
+	return guanchao.RegisterFor(c, BuybackEndpoint(), b.source, model.MethodCustom, b.buybacks.scopes(), provider[OwnershipQuery, BuybackProgress](b.Buybacks), env)
+}
+
+// RegisterHoldings 注册本人有权使用的股东增减持披露，资料仅在进程内查询。
 func (b *OwnershipBook) RegisterHoldings(c *guanchao.Client) error {
-	return guanchao.Register(c, HoldingEndpoint(), b.source, model.MethodCustom, b.holdings.scopes(), provider[OwnershipQuery, HoldingChange](b.Holdings))
+	return b.RegisterHoldingsFor(c, guanchao.Local)
 }
 
-// RegisterPledges 注册自有质押事件和存量的本地查询。
+// RegisterHoldingsFor 仅在持有人已核实许可的环境中注册自有增减持资料。
+func (b *OwnershipBook) RegisterHoldingsFor(c *guanchao.Client, env guanchao.Environment) error {
+	return guanchao.RegisterFor(c, HoldingEndpoint(), b.source, model.MethodCustom, b.holdings.scopes(), provider[OwnershipQuery, HoldingChange](b.Holdings), env)
+}
+
+// RegisterPledges 注册本人有权使用的质押事件和存量，资料仅在进程内查询。
 func (b *OwnershipBook) RegisterPledges(c *guanchao.Client) error {
-	return guanchao.Register(c, PledgeEndpoint(), b.source, model.MethodCustom, b.pledges.scopes(), provider[OwnershipQuery, PledgePosition](b.Pledges))
+	return b.RegisterPledgesFor(c, guanchao.Local)
+}
+
+// RegisterPledgesFor 仅在持有人已核实许可的环境中注册自有质押资料。
+func (b *OwnershipBook) RegisterPledgesFor(c *guanchao.Client, env guanchao.Environment) error {
+	return guanchao.RegisterFor(c, PledgeEndpoint(), b.source, model.MethodCustom, b.pledges.scopes(), provider[OwnershipQuery, PledgePosition](b.Pledges), env)
 }

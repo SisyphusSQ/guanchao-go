@@ -2,6 +2,8 @@ package equity
 
 import (
 	"context"
+	"errors"
+	"slices"
 
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -24,6 +26,8 @@ func (b Buyback) clone() Buyback {
 	b.Trade = b.Trade.clone()
 	return b
 }
+
+func (r Buyback) withCollected(t model.Instant) Buyback { r.Collected = t; return r }
 
 func (b Buyback) holderID() string { return "" }
 
@@ -55,6 +59,9 @@ func (b *BuybackProgress) compare(prev Buyback) error {
 	return nil
 }
 
+// ErrBuybackInterrupted 表示两个累计时点间有延期、终止或已撤回的披露。
+var ErrBuybackInterrupted = errors.New("buyback disclosures are not continuous")
+
 // Buybacks 按方案独立比较可见的有效累计公告。查询窗口左侧的上一期仍可作差分基准。
 // 计划、公告历史、本次成交和累计数都不会参与重复求和。
 func (b *OwnershipBook) Buybacks(ctx context.Context, q OwnershipQuery) (model.Result[BuybackProgress], error) {
@@ -62,7 +69,11 @@ func (b *OwnershipBook) Buybacks(ctx context.Context, q OwnershipQuery) (model.R
 	if q.HolderID != "" {
 		return out, model.ErrInvalidRequest
 	}
-	rows, err := selectNotices(ctx, b.source, b.buybacks, q, &out)
+	var cuts *breaks[Buyback]
+	if q.View == Executions {
+		cuts = &breaks[Buyback]{days: make(map[string][]model.Date), matches: func(v Buyback) bool { return v.Withdrawn || v.Stage == Postponed || v.Stage == Cancelled }}
+	}
+	rows, err := selectNotices(ctx, b.source, b.buybacks, q, &out, cuts)
 	if err != nil {
 		return out, err
 	}
@@ -83,6 +94,14 @@ func (b *OwnershipBook) Buybacks(ctx context.Context, q OwnershipQuery) (model.R
 		rows = rows[n:]
 		prev, hasPrevious := previous[row.PlanID]
 		var current buybackGroup
+		if hasPrevious && slices.ContainsFunc(cuts.days[row.PlanID], func(day model.Date) bool {
+			return day == "" || prev.report.Cutoff <= day && day <= row.Cutoff
+		}) {
+			if row.Cutoff >= q.Dates.Start && slices.ContainsFunc(group, func(r Buyback) bool { return r.Cumulative != nil }) {
+				reportFailure(&out, q.ID, row.failure(ErrBuybackInterrupted))
+			}
+			prev, hasPrevious = buybackGroup{}, false
+		}
 		i, err := current.selectReport(group, prev)
 		var report BuybackProgress
 		if err == nil && i >= 0 {
