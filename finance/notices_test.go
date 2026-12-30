@@ -179,3 +179,45 @@ func TestMissingNoticePredecessor(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestWithdrawalLeavesPreviousCutoffs(t *testing.T) {
+	original := syntheticTimeline()[3]
+	withdrawn := original
+	withdrawn.Withdrawn = true
+	withdrawn.Figures = nil
+	withdrawn.Replaces, withdrawn.Version, withdrawn.Reference = original.Version, "withdrawn", "notice-2"
+	withdrawn.Published = model.Publication{Day: "2024-04-05", Zone: "Asia/Shanghai"}
+	d, err := finance.NewDisclosures("company", []finance.Notice{withdrawn, original})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := finance.DisclosureQuery{Report: original.Report}
+	for _, day := range []int{4, 5, 6} {
+		q.AsOf = time.Date(2024, 4, day, 4, 0, 0, 0, time.UTC)
+		r, err := d.Lookup(t.Context(), q, finance.Guidance)
+		if day == 5 {
+			if !errors.Is(err, model.ErrTimeUncertain) || len(r.Records) != 0 {
+				t.Fatal(r, err)
+			}
+			continue
+		}
+		if err != nil || len(r.Records) != 1 || r.Records[0].Value.Withdrawn != (day == 6) {
+			t.Fatal(r, err)
+		}
+	}
+	q.History = true
+	r, err := d.Lookup(t.Context(), q, finance.Guidance)
+	if err != nil || len(r.Records) != 2 || r.Records[0].Value.Figures[0].Value.Upper == nil || len(r.Records[1].Value.Figures) != 0 {
+		t.Fatal(r, err)
+	}
+	bad := withdrawn
+	bad.Replaces = ""
+	if _, err := finance.NewDisclosures("company", []finance.Notice{bad}); !errors.Is(err, finance.ErrInvalidDisclosure) {
+		t.Fatal(err)
+	}
+	bad = withdrawn
+	bad.Figures = original.Figures
+	if _, err := finance.NewDisclosures("company", []finance.Notice{bad}); !errors.Is(err, finance.ErrInvalidDisclosure) {
+		t.Fatal(err)
+	}
+}

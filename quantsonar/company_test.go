@@ -19,7 +19,7 @@ func companyClient(t *testing.T, product qs.Product, path, body string) *gc.Clie
 		if r.URL.Path != path || r.URL.Query().Get("symbol") != "600000.SH" || r.Header.Get("X-API-Key") != secret {
 			t.Fatal("请求路由错误")
 		}
-		if product == qs.MainBusiness && r.URL.Query().Get("period") != "20251231" {
+		if (product == qs.MainBusiness || product == qs.Forecasts || product == qs.ExpressReports) && r.URL.Query().Get("period") != "20251231" {
 			t.Fatal("报告期末不符")
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil

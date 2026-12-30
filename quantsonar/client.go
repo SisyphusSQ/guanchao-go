@@ -97,6 +97,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerStock(c, CashFlowStatementEndpoint(), "report", statements[finance.CashFlowStatement].fetch)
 		case BalanceSheets:
 			err = registerStock(c, BalanceSheetEndpoint(), "report", statements[finance.BalanceSheet].fetch)
+		case Forecasts:
+			err = registerStock(c, ForecastEndpoint(), "report", fetchForecasts)
+		case ExpressReports:
+			err = registerStock(c, ExpressEndpoint(), "report", fetchExpress)
 		case MainBusiness:
 			err = registerStock(c, BusinessEndpoint(), "report", fetchBusiness)
 		case DisclosureDates:

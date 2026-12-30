@@ -55,3 +55,11 @@ return err
 2026-12-29 在独立 Go 模块中，人工核对骑士乳业 2024 年度的[首次预告 2025-006](https://www.bse.cn/disclosure/2025/2025-01-24/b3d580cebad14b84a37a49e6eeed2835.pdf#page=1)、[修正 2025-008](https://www.bse.cn/disclosure/2025/2025-02-28/d8d73460358c464d93f28bb8dfa4a7a2.pdf#page=1)、[快报 2025-009](https://static.cninfo.com.cn/finalpage/2025-02-28/1222676085.PDF#page=1)和[正式年报](https://static.cninfo.com.cn/finalpage/2025-04-25/1223332377.PDF#page=9)。使用披露时的北交所证券代码，按三次公告日期各取前一日、当日和次日中午，从后往前核对 9 个时点、15 次可见版本。三个公告日的盘中可见性均保持不确定。同日修正与快报一个按万元、一个按元披露，换算后仍相差 4.43 元，两个原值均保留。
 
 公开仓库只含上述定位、核对结论及自制用例。核对范围不包含自动下载、整份公告解析、全市场覆盖或真实加权资料的完整性鉴定。
+
+## 预告原报、快报与撤回
+
+[本人已获权的两个独立产品](sources/quantsonar.md#earnings)按 `quantsonar.BusinessQuery` 查询证券及报告期末。`ForecastEndpoint` 保留预告类型、首次公告日、本次公告日、万元上下界、变动百分数和上年归母净利润。允许财年结束前发布预告。`ExpressEndpoint` 保留元、元每股、百分数及原更新标识，不能将稀释口径当作加权。`yoy_net_profit` 按供应商列名“去年同期净利润增长率”保留，不用它反推本期原值。缺数看 `Missing`，不从区间反推同比。报告主体、币种、完整指标口径和修订关系仍须与实际公告核对。
+
+产品没有稳定公告编号。读取结果仅是供应商原报。逐项确认真实公告后，另按 `Notice` 填写 `Reference`、`Version`、`Published` 及财务口径。不能以证券加期末、更新标志或首次公告日充当这版的凭据。日期级记录无法证明盘中可见。已核实的撤回使用独立公告，`Withdrawn: true`、`Replaces` 指向原版本，`Figures` 留空。截止在撤回前仍见原版，撤回后读到撤回标志；`History` 可查看两次披露。来源空报或缺项不推断为撤回。`Notice` 新增可选字段，按位置初始化的调用改具名，旧版不可读取撤回记录。
+
+2026-12-31 在独立模块对照三所实际披露。除上述骑士乳业预告、修正和快报，还核对了寒武纪 2025 年度[预告](https://static.cninfo.com.cn/finalpage/2026-01-31/1224959389.PDF)与[快报](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=11974953&stockid=688256)，以及立讯精密[财年结束前发布的预告](https://static.cninfo.com.cn/finalpage/2024-10-26/1221522034.PDF)。6 个披露当日的盘中时刻都保留不确定，随后均能定位相应版本。骑士乳业同日两种披露相差 4.43 元，未经改写。撤回仅有受控验证，未核实线上账户或撤回原件。

@@ -17,7 +17,7 @@ import (
 )
 
 func main() {
-	product := flag.String("product", "", "本人已获 PRO 的产品 balance_sheet、income、cash_flow，默认离线")
+	product := flag.String("product", "", "本人已获 PRO 的产品 balance_sheet、income、cash_flow、forecast、express，默认离线")
 	id := flag.String("id", "CN:XSHE:stock:300022", "完整证券标识")
 	end := flag.String("end", "2025-12-31", "报告期末")
 	parent := flag.Bool("parent", false, "仅母公司报表")
@@ -66,6 +66,10 @@ func run(ctx context.Context, p qs.Product, raw string, end model.Date, server, 
 	}
 	var endpoint *gc.Endpoint[qs.ReportQuery, qs.Report]
 	switch p {
+	case qs.Forecasts, qs.ExpressReports:
+		if parent {
+			return model.ErrInvalidRequest
+		}
 	case qs.IncomeStatements:
 		endpoint = qs.IncomeStatementEndpoint()
 	case qs.CashFlowStatements:
@@ -86,6 +90,17 @@ func run(ctx context.Context, p qs.Product, raw string, end model.Date, server, 
 		return err
 	}
 	sel := gc.Selection{Method: model.MethodOnline, Source: qs.Source, Use: admission.PersonalResearch}
+	q := qs.BusinessQuery{ID: id, PeriodEnd: end}
+	switch p {
+	case qs.Forecasts:
+		r, err := gc.Query(ctx, c, qs.ForecastEndpoint(), sel, q)
+		fmt.Println("预告", len(r.Records), "失败项", len(r.Failures), r.Completeness)
+		return err
+	case qs.ExpressReports:
+		r, err := gc.Query(ctx, c, qs.ExpressEndpoint(), sel, q)
+		fmt.Println("快报", len(r.Records), "失败项", len(r.Failures), r.Completeness)
+		return err
+	}
 	r, err := gc.Query(ctx, c, endpoint, sel, qs.ReportQuery{ID: id, PeriodEnd: end, Scope: scope})
 	fmt.Println("原报", len(r.Records), "失败项", len(r.Failures), r.Completeness)
 	return err
