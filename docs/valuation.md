@@ -11,6 +11,16 @@
 
 同一交易日可以分别询问当时已知的结果和事后更正的结果。固定交易日而延后 `AsOf` 时仍只用指定交易日的价格和当时有效的股数。区分信息截止和交易日期。只有公告日的材料在披露地当天返回 `model.ErrTimeUncertain`，详见[日期与时间](time.md)。[历史回放对照表](historical-replay.md)给出加入未来资料前后的检查点、手工复算和证据缺口。
 
+## 只有股本总量时
+
+指定交易日的原件能核实总股本和报价类别的股数，但未列流通股和限售股时，使用 `PricingInputs.Totals`。这项独立输入只适用于所填当天，不能沿用别日截面、预计发行数或推算的类别。传入 `finance.ClosingTotals` 时将 `Capital` 和 `FloatScope` 留空。两种依据并存时，可用 `errors.Is(err, model.ErrInvalidRequest)` 识别依赖股本的失败项，程序不会在股本库出现缺口时自动改用总量。
+
+- `ID`、`Date` 和 `Class` 必须与当日定稿原价相符。`Total` 为公司股数，`ClassTotal` 为报价类别股数。两列可分别用股、万股，换算后须为正整数股。类别多于公司股数返回 `equity.ErrShareBalance`，少于公司股数时不能按单类价格计算公司市值。
+- `Reference`、`Version` 和 `Published` 记录核定这两列的资料、版本和实际披露时间。调用者先核对当日最终有效余额，排除预案并按 `AsOf` 选版。此入口只接收一份已核定版本，不裁决多版冲突。多份资料共同证明时，依据应可逐一定位，用全部必要材料都已可知的时点。早于该交易日的材料不能单独证明当日最终余额，日期精度在披露当天仍不确定。
+- `Repricing.Totals` 保留本次使用的原数、单位和披露版本，`Shares` 留空。该路径下 `FloatCap` 始终缺少依据，`Failures` 标注 `missing_circulating` 和 `model.ErrNotCovered`。与可算的总市值同查时返回 `partial`。例如[自编示例](../examples/valuation/main.go)以每股 12 元、总股本和同类股本各 10 万股得到总市值 120 万元，不能据此推断流通市值。
+
+相对 `v0.1.0`，`PricingInputs` 和 `Repricing` 各新增可选 `Totals` 字段。改用具名字段初始化，空指针不写入 JSON。回退时只使用有完整依据的 `Capital` 查询，撤下需要独立总量输入的计算。
+
 ## 输入对齐
 
 1. `PricingInputs.Price` 指定当日每股未复权定稿收盘价。可直接取[未复权日线](stock-daily.md)的 `bar.Close.Source`，同时带入 `ID`、`Date`、`Basis`、`Status` 和 `Version`。单独取得正式收盘价时也可只传这些证据，不需要编造开高低。明确 `Class`、该版价格的实际公开时间和依据。用[交易日历](calendar.md)与[交易状态](halts.md)在同一截止点确认当日确有收盘价。`Trading` 仅接受 `NoHalt`、`Resumed` 或有实际收盘价的 `IntradayHalt`。不根据时钟或成交量推断停牌，也不拿采集时间充当公开时间。
