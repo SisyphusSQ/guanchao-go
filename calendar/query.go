@@ -42,11 +42,16 @@ func (i Info) meta(dates model.DateRange) model.Provenance {
 		Coverage: model.Coverage{Market: i.Market, Dates: &dates}}
 }
 
-// Register 把调用方准备的日历注册到一个客户端。不能使用内置来源标识替代用户来源。
+// Register 将调用方准备的日历注册为本机使用。
 func (c *Calendar) Register(client *guanchao.Client) error {
+	return c.RegisterFor(client, guanchao.Local)
+}
+
+// RegisterFor 按原场所、日期范围和获取方式登记日历。调用方须确认环境权限，不能占用内置来源标识。
+func (c *Calendar) RegisterFor(client *guanchao.Client, env guanchao.Environment) error {
 	i := c.info
 	scope := guanchao.Scope{Market: i.Market, Venue: i.Venue, Granularity: "day", Dates: &i.Dates}
-	return guanchao.Register(client, endpoint, i.Source, i.Method, []guanchao.Scope{scope}, c)
+	return guanchao.RegisterFor(client, endpoint, i.Source, i.Method, []guanchao.Scope{scope}, c, env)
 }
 
 // FetchPage 实现单页场所日历查询。结果含已确认的开市与休市记录，失败项覆盖缺失区间。

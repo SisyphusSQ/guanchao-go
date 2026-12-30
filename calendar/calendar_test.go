@@ -215,6 +215,46 @@ func TestCalendarClientAndGaps(t *testing.T) {
 	}
 }
 
+func TestCalendarEnvironments(t *testing.T) {
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	i := info()
+	cal := mustCalendar(t, i, entry("2024-12-31", calendar.Open), entry("2025-01-01", calendar.Holiday))
+	s := guanchao.Selection{Source: i.Source, Method: i.Method}
+	q := calendar.Request{Market: i.Market, Venue: i.Venue, Zone: i.Zone, Dates: model.DateRange{Start: "2024-12-31", End: "2025-01-01"}, AsOf: cutoff}
+	for _, allow := range []guanchao.Environment{guanchao.Local, guanchao.Server | guanchao.Offline, env} {
+		client := guanchao.NewClient(guanchao.WithEnvironment(env))
+		var err error
+		if allow == guanchao.Local {
+			err = cal.Register(client)
+		} else {
+			err = cal.RegisterFor(client, allow)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := guanchao.Query(t.Context(), client, calendar.Endpoint(), s, q)
+		if allow != env {
+			if !errors.Is(err, model.ErrUnsupported) || len(r.Records) != 0 {
+				t.Fatal(allow, r, err)
+			}
+			continue
+		}
+		if err != nil || len(r.Records) != 2 || r.Records[1].Value.Status != calendar.Holiday || r.Meta.Method != i.Method {
+			t.Fatal(r, err)
+		}
+		outside := q
+		outside.Dates.End = "2025-01-09"
+		if err := guanchao.Check(client, calendar.Endpoint(), s, outside); !errors.Is(err, model.ErrNotCovered) {
+			t.Fatal(err)
+		}
+	}
+	// 导入交易所文件必须走原有的专用入口，不能通过通用日历登记其保留标识。
+	i.Source, i.Method = "s15", model.MethodFile
+	if err := mustCalendar(t, i).RegisterFor(guanchao.NewClient(), env); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal(err)
+	}
+}
+
 func TestFailureEvidenceSurvivesJSON(t *testing.T) {
 	c := mustCalendar(t, info(), entry("2025-01-02", calendar.Unpublished),
 		entry("2025-01-03", calendar.Holiday), entry("2025-01-03", calendar.Open))

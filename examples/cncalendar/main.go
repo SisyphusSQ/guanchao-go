@@ -14,7 +14,8 @@ import (
 )
 
 func run(ctx context.Context) error {
-	client := guanchao.NewClient(guanchao.WithEnvironment(guanchao.Offline))
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
 	// 固定重放时点，避免按当前时间提前采用尚未公布的下年安排。
 	asOf := time.Date(2026, 12, 30, 0, 0, 0, 0, time.UTC)
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
@@ -23,10 +24,8 @@ func run(ctx context.Context) error {
 			return err
 		}
 		info := plan.Info()
-		scope := guanchao.Scope{Market: info.Market, Venue: venue, Granularity: "day", Dates: &info.Dates}
 		sel := guanchao.Selection{Source: info.Source, Method: info.Method}
-		if err := guanchao.RegisterFor(client, calendar.Endpoint(), info.Source, info.Method,
-			[]guanchao.Scope{scope}, plan, guanchao.Offline); err != nil {
+		if err := plan.RegisterFor(client, env); err != nil {
 			return err
 		}
 		req := calendar.Request{Market: info.Market, Venue: venue, Zone: info.Zone, AsOf: asOf,

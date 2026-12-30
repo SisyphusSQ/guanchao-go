@@ -27,7 +27,7 @@ fmt.Println(next.Date, active, session.Kind) // 2027-01-04 false
 
 - `Next`、`Previous` 可跨月、跨年，第二个参数指定是否包含起点。`TradingDays` 只返回计划开市日。需要查明休市原因时用 `Lookup` 读取 `Status`，或用公开客户端按日查询整段安排。
 - 其他场所返回 `model.ErrUnsupported`。区间外返回 `calendar.ErrOutside`。下年通知尚未公布时返回 `calendar.ErrUnpublished`，仅知道日期的公布当日返回 `model.ErrTimeUncertain`。不能跳过缺口找个工作日代替。客户端的域外请求也可用 `model.ErrNotCovered` 识别。
-- `Meta.Source` 为 `cn-stock-plan`，方式为 `compute`，来源类型为 `derived`。逐日 `Version` 保留通知页编号，开市日后缀标注适用交易规则年份。没有在线采集时刻或实时延迟。调用方可按实际用途用 `RegisterFor` 显式声明离线运行条件，SDK 不联网或创建任务。
+- `Meta.Source` 为 `cn-stock-plan`，方式为 `compute`，来源类型为 `derived`。逐日 `Version` 保留通知页编号，开市日后缀标注适用交易规则年份。没有在线采集时刻或实时延迟。用 `plan.RegisterFor(client, env)` 按场所[声明使用环境](calendar.md#为已有日历声明使用环境)，SDK 不联网或创建任务。
 
 ## 年度通知和交易时段
 

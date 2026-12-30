@@ -34,6 +34,20 @@ fmt.Println(day.Date) // 2025-01-02
 - `Published` 表示这份安排首次公开的时点。临时变更保留首次公开时间，补充 `Revised`、版本与依据。仅知道日期的披露在当天返回 `model.ErrTimeUncertain`。未来的调整不更改先前可知结果。没有修订关系的两份冲突安排不能根据输入次序或发布日期强行覆盖。
 - 未发布标记不参与版本竞争。相同记录重复提供只计一次。日历保存构造时的副本，调用者可以独立使用和修改返回的日期、场次与披露记录。
 
+## 为已有日历声明使用环境
+
+`cal.Register(client)` 沿用本机 `Local`。当资料允许个人服务器、定时和离线使用时，可以直接登记原场所和日期范围，无须自行构造 `guanchao.Scope`。
+
+```go
+const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+client := guanchao.NewClient(guanchao.WithEnvironment(env))
+if err := cal.RegisterFor(client, env); err != nil {
+    return err
+}
+```
+
+每份日历只登记其原有的场所、来源、获取方式和日期范围。[沪深北示例](../examples/cncalendar/main.go)对三所逐一登记。客户端要求的用途必须全部获准，缺少用途时查询返回 `model.ErrUnsupported`。越过日历声明范围时返回 `model.ErrNotCovered`，范围内缺日仍按下表判断。声明用途不授权下载，也不会启动定时任务。深交所原发文件继续使用 `calendar/szse` 的 `Result.Register` 和原准入条件。
+
 ## 缺口和场次
 
 | 记录或错误 | 业务含义 |
