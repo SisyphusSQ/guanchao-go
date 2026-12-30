@@ -105,6 +105,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerStock(c, ForecastEndpoint(), "report", fetchForecasts)
 		case ExpressReports:
 			err = registerStock(c, ExpressEndpoint(), "report", fetchExpress)
+		case Indicators:
+			err = registerStock(c, IndicatorEndpoint(), "report", fetchIndicators)
+		case Fundamentals:
+			err = registerStock(c, FundamentalEndpoint(), "day", fetchFundamentals)
 		case MainBusiness:
 			err = registerStock(c, BusinessEndpoint(), "report", fetchBusiness)
 		case DisclosureDates:

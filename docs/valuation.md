@@ -47,3 +47,16 @@
 | 2024-04-19 17:00 | 144 / 72 | 12 | 12 | 3.6 | 2.4 | 9.6 | 0.025 |
 
 独立消费模块另按[元成环境 2025-117 第 1 页](https://static.cninfo.com.cn/finalpage/2025-10-15/1224711639.PDF#page=1)人工核对 2025 年 10 月 14 日收盘总市值，按原文亿元精度转为万元录入。只凭 15 日披露日，在 14 日、15 日、16 日查询该公告项，分别为未覆盖、时点不确定、来源值可见。该项核对没有用公告四舍五入的市值反推股数，也未验证七项真实行情联查或在线数据服务。
+
+## <a id="reported-metrics"></a>按期末和交易日读取来源指标
+
+相对 v0.1.0 新增 [QuantSonar](sources/quantsonar.md#quantsonar) 两个条件直连入口。`finance.Reprice` 等本地计算接口不变。以单只股票和明示币种为界，只有已核实本人 PRO、服务器环境和人民币计量后才能选 `ConfirmedCNY`。不支持多币种换算。以 `MetricRow.Fields` 的键是否存在判断缺列，显式 null 保留 `Missing`，零值与负利润不当作缺报。
+
+| 原报和日期 | 数值字段及单位 |
+| --- | --- |
+| `IndicatorEndpoint` · `PeriodEnd` | `eps dt_eps total_revenue_ps revenue_ps bps ocfps` 为元/股。`gross_margin rd_exp` 为万元，其中前者是毛利金额。`roe roe_waa roe_dt roa netprofit_margin grossprofit_margin debt_to_assets roic basic_eps_yoy dt_eps_yoy netprofit_yoy dt_netprofit_yoy` 为百分数，其中 `grossprofit_margin` 是销售毛利率。`current_ratio quick_ratio cash_ratio assets_turn inv_turn ar_turn` 为来源比值或周转次数，不乘 100。`cash_ratio` 按产品表为保守速动比率 |
+| `FundamentalEndpoint` · `TradeDate` | `close` 为元/股，`total_mv circ_mv` 为万元，`total_share float_share free_share` 分别为总、流通、自由流通的万股数。`turnover_rate turnover_rate_f dv_ratio dv_ttm` 为百分数。`volume_ratio pe pe_ttm pb ps ps_ttm` 为倍数。`_ttm` 表示滚动口径，无后缀的利润期、股息窗口及权益范围不可由名称推断 |
+
+期末不是披露日。上海日历的 `Announced` 没有明确公开时刻，可能缺失，同期不同披露原样分行。每日记录同键多报返回 `ErrKeyConflict` 并保留各行。原报读取完整不表示在历史时点可见。缺少精确价格时刻、复权方式、版本、股本生效口径或分母时，不能把原报自动变成 `ClosingPrice`、`ReportedValuation` 或本地复算结果。需另核当时可知的定稿价、独立股本与财报版本、税前分红窗口，再分别比较。不能因 PE 无值就推断净利润为零。
+
+[来源示例](../examples/marketmetrics/main.go)默认只列出查询目标，`-report` 选择财务指标。本人配置 `QUANTSONAR_API_KEY` 后可另加 `-online -server` 发一次受权请求，不会切换产品。当前只有公开合同和受控传输证据，还需实测权益、日原报、历史更正可见性和与复算值的差异。
