@@ -408,3 +408,51 @@ func TestFailWithoutFalseEmpty(t *testing.T) {
 		})
 	}
 }
+
+func TestDailyCollectionTime(t *testing.T) {
+	q := request()
+	bar := row(q.Dates.Start)
+	bar.Status = stock.Provisional
+	series := stock.DailySeries{ID: q.ID, Dates: q.Dates, Rows: []stock.DailyInput{bar}}
+	if _, err := stock.NewCollectedDailySource("timed", model.Instant{}, series); !errors.Is(err, model.ErrInvalidTime) {
+		t.Fatal("空时刻不能当作取得证据", err)
+	}
+	received, err := model.ParseInstant("2000-02-03T17:00:00.050+08:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := stock.NewCollectedDailySource("timed", received, series)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := stock.NewDailySource("undated", series)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const env = guanchao.Server | guanchao.Scheduled
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	for _, s := range []*stock.DailySource{source, legacy} {
+		if err := s.RegisterFor(client, env); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func(name string) *model.Instant {
+		t.Helper()
+		r, err := stock.QueryDaily(t.Context(), client, guanchao.Selection{Source: name, Method: model.MethodCustom}, q)
+		if err != nil || len(r.Result.Records) != 1 || r.Result.Records[0].Value.Status != stock.Provisional {
+			t.Fatal("采集证据不改变日线状态", err)
+		}
+		return r.Result.Meta.Collected
+	}
+	if read("undated") != nil {
+		t.Fatal("未给出取得时间，不能使用查询时刻")
+	}
+	at := read("timed")
+	if at == nil || *at != received {
+		t.Fatal("丢失原始时区或小数位", at)
+	}
+	*at = model.Instant{}
+	if again := read("timed"); again == nil || *again != received {
+		t.Fatal("返回的元数据修改了只读快照")
+	}
+}

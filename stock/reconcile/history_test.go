@@ -216,3 +216,32 @@ func TestAggregatedMinuteCollection(t *testing.T) {
 		t.Fatal("已到输入结束，无须等整段结束", h, err)
 	}
 }
+
+func TestDailyPairsHaltAndClosure(t *testing.T) {
+	for _, status := range []calendar.Status{calendar.Open, calendar.Holiday} {
+		t.Run(string(status), func(t *testing.T) {
+			q, a, b := pair(t, calendar.Open, status)
+			q.Halted = map[model.Date]string{q.Dates.End: "confirmed-halt"}
+			stamp, err := model.ParseInstant("2001-01-05T01:00:00Z")
+			if err != nil {
+				t.Fatal(err)
+			}
+			a.Result.Meta.Collected, b.Result.Meta.Collected = &stamp, &stamp
+			old, previous := reconcile.IndependentDaily(q, a, b)
+			h, err := reconcile.DailyPairs(q, a, b, aligned)
+			if h.Equal != 6 || old.ComparedDays != 1 {
+				t.Fatal("先前开市日仍可单独核对", h, old)
+			}
+			if status == calendar.Open {
+				if err != nil || previous != nil || len(h.Pairs) != 1 || h.Skipped != 0 {
+					t.Fatal("开市日有整日停牌依据，两侧无行情", h, err, previous)
+				}
+				return
+			}
+			if !errors.Is(previous, reconcile.ErrUnresolved) || !errors.Is(err, reconcile.ErrUnresolved) ||
+				len(h.Pairs) != 2 || h.Skipped != 1 || !errors.Is(h.Pairs[1].Issue, calendar.ErrConflict) {
+				t.Fatalf("休市日和整日停牌依据矛盾，不能静默忽略。原入口 %v，日线配对 %v，%v", previous, err, h)
+			}
+		})
+	}
+}

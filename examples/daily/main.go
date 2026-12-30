@@ -6,10 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/stock/reconcile"
 )
 
 var id = model.InstrumentID{Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock, Code: "000001"}
@@ -34,10 +37,14 @@ func archive() (*stock.DailySource, error) {
 			}
 			fields[i] = n
 		}
-		s.Rows = append(s.Rows, stock.DailyInput{ID: s.ID, Date: day, Basis: stock.Unadjusted, Status: stock.Final,
+		s.Rows = append(s.Rows, stock.DailyInput{ID: s.ID, Date: day, Version: "archive-v1", Basis: stock.Unadjusted, Status: stock.Final,
 			Open: fields[0], High: fields[1], Low: fields[2], Close: fields[3], Volume: fields[4], Amount: fields[5]})
 	}
-	return stock.NewDailySource("example-archive", s)
+	received, err := model.ParseInstant("2000-02-02T18:00:00+08:00")
+	if err != nil {
+		return nil, err
+	}
+	return stock.NewCollectedDailySource("example-archive", received, s)
 }
 
 // 第二份表倒序保存，金额、价格均按分存储，这个合成品种的规格为每手 200 股。
@@ -58,7 +65,11 @@ func (p centsProvider) FetchPage(ctx context.Context, q stock.DailyRequest, curs
 	if cursor != "" {
 		return page, model.ErrInvalidRequest
 	}
-	page.Result.Meta = model.Provenance{Source: "example-cents", Method: model.MethodCustom, Origin: model.OriginRaw,
+	received, err := model.ParseInstant("2000-02-02T19:00:00+08:00")
+	if err != nil {
+		return page, err
+	}
+	page.Result.Meta = model.Provenance{Collected: &received, Source: "example-cents", Method: model.MethodCustom, Origin: model.OriginRaw,
 		Precision: model.PrecisionDate, Coverage: model.Coverage{Market: id.Market, Dates: &q.Dates}}
 	if q.ID != id {
 		page.Result.Completeness = model.NotCovered
@@ -72,7 +83,7 @@ func (p centsProvider) FetchPage(ctx context.Context, q stock.DailyRequest, curs
 			continue
 		}
 		lots := model.DecimalFromInt(row.lots)
-		v := stock.DailyInput{ID: id, Date: row.day, Basis: stock.Unadjusted, Status: stock.Final,
+		v := stock.DailyInput{ID: id, Date: row.day, Version: "cents-v1", Basis: stock.Unadjusted, Status: stock.Final,
 			Open: money(row.open), High: money(row.high), Low: money(row.low), Close: money(row.close),
 			Volume: model.Value{Number: &lots, Unit: model.UnitLot}, Amount: money(row.cents),
 			Lot: &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(200)}}
@@ -82,18 +93,27 @@ func (p centsProvider) FetchPage(ctx context.Context, q stock.DailyRequest, curs
 	return page, nil
 }
 
-func compare(a, b stock.DailyBar) error {
-	if a.ID != b.ID || a.Date != b.Date || a.Status != stock.Final || b.Status != stock.Final {
-		return errors.New("证券、交易日或完成状态不符")
+// 这里声明两份合成表口径相同，不声明它们来自独立上游。
+func compare(q stock.DailyRequest, a, b stock.DailyResult) error {
+	info := calendar.Info{Market: id.Market, Venue: id.Venue, Zone: "Asia/Shanghai", Dates: q.Dates,
+		Source: "example-days", Method: model.MethodCustom, Origin: model.OriginRaw}
+	var days []calendar.Day
+	for _, d := range q.Expected {
+		days = append(days, calendar.Day{Date: d, Status: calendar.Open, Version: "example-v1",
+			Published: model.Publication{Day: "2000-01-01", Zone: info.Zone}})
 	}
-	for _, pair := range [][2]model.Conversion{
-		{a.Open, b.Open}, {a.High, b.High}, {a.Low, b.Low}, {a.Close, b.Close}, {a.Volume, b.Volume}, {a.Amount, b.Amount},
-	} {
-		x, y := pair[0].Normalized, pair[1].Normalized
-		if x.Currency != y.Currency || x.Unit != y.Unit || x.Number.Cmp(*y.Number) != 0 {
-			return errors.New("归一后的数值或单位不符")
-		}
+	cal, err := calendar.New(info, days)
+	if err != nil {
+		return err
 	}
+	// AsOf 仅限定日历版本，两张表在此后收到，不能作为此时已知的行情。
+	req := reconcile.Request{ID: id, Dates: q.Dates, Calendar: cal, AsOf: time.Date(2000, 2, 2, 1, 0, 0, 0, time.UTC)}
+	terms := reconcile.Terms{Prices: reconcile.SameScope, Trading: reconcile.SameScope, Reference: "sample-definition"}
+	report, err := reconcile.DailyPairs(req, a, b, terms)
+	if err != nil {
+		return err
+	}
+	fmt.Println("同口径相等字段", report.Equal, "已证独立来源", report.Independent)
 	return nil
 }
 
@@ -128,10 +148,13 @@ func run() error {
 	if len(a.Result.Records) != len(q.Expected) || len(b.Result.Records) != len(q.Expected) {
 		return errors.New("记录数量不符")
 	}
+	if err := compare(q, a, b); err != nil {
+		return err
+	}
 	for i, row := range a.Result.Records {
-		v, w := row.Value, b.Result.Records[i].Value
-		if err := compare(v, w); err != nil {
-			return err
+		v := row.Value
+		if v.Status != stock.Final || b.Result.Records[i].Value.Status != stock.Final {
+			return errors.New("合成示例要求两边均已定稿")
 		}
 		fmt.Println(v.ID.Code, v.Date, v.Close.Normalized.Number, v.Volume.Normalized.Number, v.Amount.Normalized.Number, v.Amount.Normalized.Currency)
 	}

@@ -147,7 +147,9 @@ GOWORK=off CGO_ENABLED=0 go run ./examples/dailycomparison -personal-research -s
 
 ### 可比较的范围
 
-- `reconcile.DailyPairs` 接受原样的 `stock.QueryDaily` 结果与同一证券、日期和日历请求。`AsOf` 用于选择当时已披露的日历版本，不能据此声称两份报价当时已知。只用有依据的全天停牌排除应报日。双方都缺失的开市日保留在 `Pairs`。确认休市且双方无记录的日期不参与核对。
+自备日线有同一批资料的实际取得时刻时，用 [NewCollectedDailySource](stock-daily.md#自备资料的取得时刻) 保存该证据。原有 `NewDailySource` 不推测时间。若某侧取件时间缺失、早于该交易日或晚于核对时刻，`DailyPairs` 将该日记为未解决，查 `pair.Issue` 中的 `model.ErrTimeUncertain`。
+
+- `reconcile.DailyPairs` 接受原样的 `stock.QueryDaily` 结果与同一证券、日期和日历请求。`AsOf` 用于选择当时已披露的日历版本，不能据此声称两份报价当时已知。只用有依据的全天停牌排除应报日。双方都缺失的开市日保留在 `Pairs`。确认休市且双方无记录的日期通常不参与核对。如果 `Halted` 将同一天列作整日停牌，即使两侧均无行情，也会把该日保留为跳过的窗口。`errors.Is(pair.Issue, calendar.ErrConflict)` 为真，整体返回 `ErrUnresolved`。先核对日历和停牌依据，不能据此剔除矛盾。其他开市日仍可比较。
 - `reconcile.BarPairs` 接受 `stock.QueryBars` 或 `stock.Aggregate` 结果。调用者先核实两边采用的日历、停牌、时段、证券及币种，使用同一目标周期。分钟按实际起止时刻对齐，起始与结束标签可以不同。午休、分场和 09:30 单列按[分钟约定](minute-sessions.md)分别处理。周月按完整自然区间对齐。截断、仍在进行或一侧缺失的窗口不比较。若两侧均无成品行，查各侧的 `Gaps`、`Pending`、`Conflicts` 和 `Failures` 定位输入区间，不能只看 `Pairs`。
 - 两个函数都只比较未复权快照。输入在报告使用期间保持只读。`Input` 是底层来源，`Output` 可以是本地合成。`Sample` 保留版本、来源定稿状态、实际出处、原始单位、精度和归一值，合成时逐行原值见 `Inputs`，采集时间优先取输入行的 `Meta`，该行未指定出处才采用输入批次时间。每根分钟输入按自身结束时刻核实，无须等到整段合成完成才采集。已闭合窗口仍可为 `provisional`。取数早于交易日、分钟尚未结束或缺少采集时间的记录不作完整对照。收盘快照不能替代历史可见性证明。
 - `Terms.Reference` 记录核查口径的公开依据编号。`Prices` 管开高低收，`Trading` 管成交量额。`SameScope` 只用于已核同一统计范围的字段，按原始精度精确换算，每股价格和成交额用货币主单位，数量用股。每项 `Delta.Value` 为左减右。`UnknownScope` 只列数值差供诊断，零差也不计入 `Equal`。`DifferentScope` 不做减法。后二者均计入 `Unconfirmed`。无可靠单位的裸量不能塞入标准日线，仍走原报入口。
@@ -181,3 +183,9 @@ GOWORK=off CGO_ENABLED=0 go run ./examples/dailycomparison -personal-research -s
 先在内存中按原列独立解析两边的四价、量和额，逐一核对 18,060 项。再按上海交易日比较两份结果，差额用 MoneyTree 减 TickFlow。沪深使用 `DailyPairs`，量按各自声明的手换成股，金额分别由千元和元统一为元。以精确十进制复算 7,224 个差额，均与函数返回相符。1,204 个沪深样本中，TickFlow 量均为整手，MoneyTree 有 16 个整手。量差不超过 50 股，这个现象不能确定舍入规则。成交阶段、盘后范围、版本和数据链仍待核实，不能校正差额或认定两家独立。
 
 北市使用 [BeijingBarsEndpoint](beijing-bars.md) 核对原值，只跨源比较价格。量额 602 项保留单位缺口。所有行均为此次回查的未定稿快照，不能推断历史当天首次公开的时间。
+
+### 事后能对账的八行不代表当时已收到
+
+[工作台四券回查](workbench.md#实际回查)使用独立工程 `1c63f66208bd` 的匿名读数。交易日是 2024-12-31，信息截点是上海时间 2025-04-04 09:00。实际收到两家服务的四只股票日线是在 2026-12-31 04:54。四价 16 项和金额 4 项的数值分别一致，股数 4 项均不同。八行均晚于截点且为 `provisional`，能证明截至当时已收到定稿行情的行数为零。
+
+该次实测只核对当次取得的原表，未测试后来新增的自备日线构造入口。汇总只用于核对时点和差异范围，不能还原报价、补出正式收盘版本或证明上游独立。

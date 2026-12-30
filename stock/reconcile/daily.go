@@ -120,6 +120,11 @@ func (r Report) finish(online, file stock.DailyResult, readErr error) (Report, e
 	return r, nil
 }
 
+// 整日停牌的依据只适用于开市日，不能用休市来解释个股停牌。
+func (d *Day) haltConflict() bool {
+	return d.CalendarError == nil && d.Halt != "" && d.Status != calendar.Open
+}
+
 func (r *Report) review(d *Day) bool {
 	if d.Expected {
 		d.Online.Missing = d.Online.Record == nil && len(d.Online.Conflicts) == 0
@@ -140,8 +145,7 @@ func (r *Report) review(d *Day) bool {
 		return false
 	}
 	if !d.Expected {
-		// 休市和个股停牌是不同事件，两者的证据若矛盾不能消除缺口。
-		return d.Halt == "" || d.Status == calendar.Open
+		return !d.haltConflict()
 	}
 	if d.Online.Missing || d.File.Missing {
 		return false
