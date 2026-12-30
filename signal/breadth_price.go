@@ -12,6 +12,7 @@ import (
 )
 
 func (v *BreadthStock) observe(q BreadthQuery, item stock.ReportedItem) error {
+	// 区间临停和整日停牌在名单时刻都可能是 Halted。复牌后必须重取名单。
 	if v.Trading == security.Halted {
 		v.State, v.Limit = BreadthHalted, LimitHalted
 		return nil

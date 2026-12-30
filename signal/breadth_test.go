@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
 	"github.com/SisyphusSQ/guanchao-go/equity"
@@ -147,5 +148,26 @@ func TestBreadthIndependentContext(t *testing.T) {
 	got, e := signal.AnalyzeBreadth(t.Context(), q)
 	if !errors.Is(e, signal.ErrLimitRule) || got.Up != 1 || got.Missing != 1 || got.Venues[0].Limited != 0 || got.WithinWindow {
 		t.Fatal(e, got.BreadthCounts)
+	}
+}
+
+func TestBreadthChunkFailure(t *testing.T) {
+	for _, cause := range []error{model.ErrRateLimited, model.ErrUnauthorized, guanchao.ErrTruncated} {
+		q := marketReport()
+		s := &q.Snapshot
+		s.Completeness, s.Batch.Completeness, s.WithinWindow = model.Partial, model.Partial, false
+		batch := stock.ReportedChunk{Count: s.Expected, Rows: s.Expected, SourceState: model.Partial, Err: cause}
+		s.Batch.Chunks = []stock.ReportedChunk{batch}
+		got, err := signal.AnalyzeBreadth(t.Context(), q)
+		if !errors.Is(err, cause) || !errors.Is(got.Result.Err(), cause) || !errors.Is(err, model.ErrPartial) || got.WithinWindow || got.Up != 2 || got.Expected != 6 || got.Missing != 0 {
+			t.Errorf("批次错误 %v 未与实收记录一并保留: %v %#v", cause, err, got.BreadthCounts)
+		}
+	}
+	// 序列化后不含进程内 Err，仍保留批次可公开的失败分类。
+	q := marketReport()
+	f := model.Failure{Object: "data", Coverage: model.Coverage{Market: model.MarketCN}, Err: model.NewError(model.ErrQuota, nil)}
+	q.Snapshot.Batch.Chunks = []stock.ReportedChunk{{Count: 6, Rows: 6, SourceState: model.Partial, Failures: []model.Failure{f}}}
+	if _, err := signal.AnalyzeBreadth(t.Context(), q); !errors.Is(err, model.ErrQuota) {
+		t.Error(err)
 	}
 }

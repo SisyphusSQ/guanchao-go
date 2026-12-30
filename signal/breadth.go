@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -46,7 +47,7 @@ const (
 	BreadthDown    BreadthState = "down"     // 最新点低于正昨收。
 	BreadthFlat    BreadthState = "flat"     // 有成交且与正昨收相同。
 	BreadthNoBase  BreadthState = "no_base"  // 有现价及成交，缺可比昨收。
-	BreadthHalted  BreadthState = "halted"   // 独立股票池证实停牌。
+	BreadthHalted  BreadthState = "halted"   // 名单时刻证实停牌，含临时停牌。
 	BreadthNoTrade BreadthState = "no_trade" // 同日零成交，未据此推断停牌。
 	BreadthMissing BreadthState = "missing"  // 缺报、过期、不可用或矛盾。
 )
@@ -160,6 +161,18 @@ func AnalyzeBreadth(ctx context.Context, q BreadthQuery) (MarketBreadth, error) 
 	}
 	if !s.DenominatorKnown || s.Completeness != model.Complete || s.ExceedsSpan {
 		fail(nil, "snapshot", model.ErrNotCovered)
+	}
+	// 整批限流、拒权或截断可能与全数返回的单券记录并存。
+	// Chunks.Err 含批次原始错误，跨序列化边界后仍可读取公开失败项。
+	for i, ch := range s.Batch.Chunks {
+		if ch.Err != nil {
+			fail(nil, "batch."+strconv.Itoa(i+1), ch.Err)
+		} else {
+			result.Failures = append(result.Failures, ch.Failures...)
+		}
+		if ch.Err != nil || len(ch.Failures) > 0 {
+			out.WithinWindow = false
+		}
 	}
 	if len(q.PercentCuts) > 0 {
 		out.Buckets = make([]int, len(q.PercentCuts)+1)
