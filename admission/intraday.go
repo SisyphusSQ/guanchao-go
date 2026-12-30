@@ -4,6 +4,20 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addIntraday(add func(Declaration)) {
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
+		if venue != model.VenueBJSE {
+			for _, p := range []struct{ source, capability, grain, terms string }{
+				{"tickflow", "index.reported_quote", "snapshot", "已获对应沪深指数 REST 行情权益与查询额度，不含股票或推送"},
+				{"ashareapi", "index.rolling_days", "day", "已接受匿名脚本条件及共享限额，仅两根日期级滚动日线"},
+				{"ashareapi", "index.reported_intraday", "minute", "标准或以上账户有权查询对应沪深指数分时，确认条数计费"},
+			} {
+				add(Declaration{
+					Path: Path{Source: p.source, Market: model.MarketCN, Venue: venue, Asset: model.AssetIndex, Capability: p.capability, Granularity: p.grain, Mode: Online},
+					Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.65",
+					Conditions: p.terms + "，仅本人设备或本人服务器个人非商业研究，不代开通、共享或转发",
+					Evidence:   "docs/index-quotes.md#" + p.source,
+				})
+			}
+		}
 		book := func(source, terms string) {
 			add(Declaration{
 				Path: Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.reported_book", Granularity: "snapshot", Mode: Online},
