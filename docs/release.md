@@ -1,6 +1,16 @@
 # 版本、兼容与独立消费
 
-模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。首版按 `v0.1.0` 准备。正式版本以 [GitHub Releases](https://github.com/SisyphusSQ/guanchao-go/releases)、同名标签解引用到的提交和独立模块选版为准。三者未经确认时仅按下文的开发提交安装。首次发行没有前一正式版可供升级或回退。
+模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。首次发行没有前一正式版可供升级或回退。
+
+## 安装正式版本
+
+2026-12-30 发布的 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0) 对应 [7a1dfebe0389](https://github.com/SisyphusSQ/guanchao-go/commit/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8)。在自己的 Go 模块中执行
+
+```sh
+GOWORK=off CGO_ENABLED=0 go get github.com/SisyphusSQ/guanchao-go@v0.1.0
+```
+
+发行后用空模块缓存从 `proxy.golang.org` 解析正式标签，返回的提交与标签解引用结果相同。下载模块的 628 个文件与该提交逐件一致。独立工程在 Darwin/arm64 使用 Go 1.27.5、关闭 CGO 构建，构建信息记录的依赖为 `v0.1.0`，无本地替换。模块摘要为 `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=`。详见[能力范围](acceptance.md)、[变更记录](../CHANGELOG.md)和[回读方法](maintenance.md#正式发行后的只读核对)。
 
 ## 判断能否进入候选
 
