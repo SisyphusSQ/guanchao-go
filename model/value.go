@@ -29,6 +29,8 @@ const (
 	UnitCurrency Unit = "currency"
 	// UnitCent 表示货币主单位的百分之一，不表示该币种的最小流通单位。
 	UnitCent Unit = "cent"
+	// UnitThousand 表示一千个货币主单位，例如人民币千元。
+	UnitThousand Unit = "thousand_currency"
 	// UnitTenThousand 表示一万个货币主单位，例如人民币万元。
 	UnitTenThousand Unit = "ten_thousand_currency"
 	// UnitHundredMillion 表示一亿个货币主单位，例如人民币亿元。
@@ -158,6 +160,8 @@ func (u Unit) definition() (Unit, int) {
 		return u, 0
 	case UnitCent:
 		return UnitCurrency, -2
+	case UnitThousand:
+		return UnitCurrency, 3
 	case UnitTenThousand:
 		return UnitCurrency, 4
 	case UnitHundredMillion:

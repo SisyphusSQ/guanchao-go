@@ -13,7 +13,7 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
-// HTTPConfig 为当前客户端的一个来源指定唯一 HTTPS 目标、单跳传输和可选回调。
+// HTTPConfig 为当前客户端的一个来源指定 HTTPS 目标、单跳传输和可选回调。
 // Origin 只能包含协议、主机和可选端口。调用方负责传输和回调的并发安全及资源回收。
 type HTTPConfig struct {
 	Source           string                                                  `json:"-"`
@@ -127,13 +127,34 @@ func (e HTTPError) Error() string { return e.String() }
 
 type httpTarget struct {
 	HTTPConfig
-	host  string
-	limit httpLimit
+	host         string
+	downloadHost string
+	limit        httpLimit
 }
 
 // WithHTTP 将一个来源绑定到一个显式注入的单跳传输。相同来源重复配置会拒绝请求。
 // MaxResponseBytes 为零时单个响应最多 8 MiB。客户端构造不发起请求或读取凭据。
 func WithHTTP(config HTTPConfig) Option {
+	return withHTTP(config, nil)
+}
+
+// WithPublicDownload 将同一个匿名来源绑定到固定的签发站和文件站。
+// 只允许无凭据、无请求体的 GET。两次请求须由适配器显式发起并共用限速，
+// 传输层不跟随跳转。适配器还须验证临时链接确实指向本次请求的文件。
+func WithPublicDownload(config HTTPConfig, downloadOrigin string) Option {
+	return withHTTP(config, &downloadOrigin)
+}
+
+func originHost(raw string) string {
+	origin, err := url.Parse(raw)
+	if err != nil || origin.Scheme != "https" || origin.Hostname() == "" || origin.User != nil ||
+		(origin.Path != "" && origin.Path != "/") || strings.ContainsAny(raw, "?#") {
+		return ""
+	}
+	return origin.Host
+}
+
+func withHTTP(config HTTPConfig, download *string) Option {
 	return Option{apply: func(c *Client) {
 		if !publicName.MatchString(config.Source) {
 			return
@@ -144,15 +165,20 @@ func WithHTTP(config HTTPConfig) Option {
 		}
 		target := &httpTarget{HTTPConfig: config}
 		c.http[config.Source] = target
-		origin, err := url.Parse(config.Origin)
-		if err != nil || nilImplementation(config.Transport) || origin.Scheme != "https" || origin.Hostname() == "" || origin.User != nil ||
-			(origin.Path != "" && origin.Path != "/") || strings.ContainsAny(config.Origin, "?#") {
+		host := originHost(config.Origin)
+		if host == "" || nilImplementation(config.Transport) {
 			return
+		}
+		if download != nil {
+			target.downloadHost = originHost(*download)
+			if config.Credentials != nil || target.downloadHost == "" || target.downloadHost == host {
+				return
+			}
 		}
 		if !target.configurePolicy() {
 			return
 		}
-		target.host = origin.Host
+		target.host = host
 		if target.MaxResponseBytes == 0 {
 			target.MaxResponseBytes = 8 << 20
 		}

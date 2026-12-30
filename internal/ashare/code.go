@@ -9,6 +9,11 @@ import (
 
 var six = regexp.MustCompile(`^[0-9]{6}$`)
 
+// InShanghaiMainBoard 限沪市主板 A 股候选代码段，排除科创板、指数与基金。
+func InShanghaiMainBoard(id model.InstrumentID) bool {
+	return id.Venue == model.VenueXSHG && InSHSZRange(id) && id.Code[:2] == "60"
+}
+
 // InSHSZRange 检查明确指定的场所与代码是否落在已核对的子集内。
 // 代码段资料见 docs/tdx.md。是否可请求具体品种仍须各来源独立确认。
 func InSHSZRange(id model.InstrumentID) bool {

@@ -77,6 +77,38 @@ func TestLocalInputsDoNotAuthorizeExternalData(t *testing.T) {
 	}
 }
 
+func TestPersonalResearchIsLimitedToSpecificDailyPaths(t *testing.T) {
+	c := admission.Builtin()
+	p := admission.Path{Market: model.MarketCN, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day"}
+	for _, tc := range []struct {
+		source string
+		mode   admission.Mode
+		venue  model.Venue
+	}{
+		{"moneytree", admission.Online, model.VenueXSHE},
+		{"moneytree", admission.Online, model.VenueXSHG},
+		{"sh1", admission.File, model.VenueXSHG},
+	} {
+		p.Source, p.Mode, p.Venue = tc.source, tc.mode, tc.venue
+		if d, err := c.Check(p, admission.PersonalResearch); err != nil || d.Role != admission.Primary {
+			t.Fatalf("%v: %v", p, err)
+		}
+		for _, use := range []admission.Use{"", admission.OwnInputs, admission.PersonalCalendar} {
+			if _, err := c.Check(p, use); !errors.Is(err, admission.ErrConditions) {
+				t.Errorf("%v %q: %v", p, use, err)
+			}
+		}
+		p.Venue = model.VenueBJSE
+		if _, err := c.Check(p, admission.PersonalResearch); !errors.Is(err, admission.ErrUnregistered) {
+			t.Errorf("unexpected market: %v", err)
+		}
+	}
+	p.Venue, p.Mode = model.VenueXSHG, admission.Online
+	if _, err := c.Check(p, admission.PersonalResearch); !errors.Is(err, admission.ErrUnregistered) {
+		t.Errorf("unexpected file download: %v", err)
+	}
+}
+
 func TestDailyCandidatesStayClosed(t *testing.T) {
 	c := admission.Builtin()
 	p := admission.Path{Source: "longbridge", Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: admission.Online}

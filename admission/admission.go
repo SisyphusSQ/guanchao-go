@@ -56,6 +56,8 @@ type Use string
 const (
 	// PersonalCalendar 限本人合法取得、无额外限制的交易所日历、休市通知或准入声明所列的日历核对资料，非商业自用。
 	PersonalCalendar Use = "personal-calendar"
+	// PersonalResearch 限有权使用的个人非商业学习研究，按对应声明自行直连或解析自备文件。
+	PersonalResearch Use = "personal-research"
 	// PublishedStatistics 限按栏目规则取得的发布机构自有统计资料，保留来源和指标解释。
 	PublishedStatistics Use = "published-statistics"
 	// OwnInputs 限用户有权在本地用于计算的输入。

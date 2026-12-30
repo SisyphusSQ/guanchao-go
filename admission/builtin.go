@@ -18,7 +18,7 @@ func buildEntries() map[Path]Declaration {
 	return entries
 }
 
-// 仅在这里逐条纳入有依据的本地路径。交易日历是场所资料，没有资产类别。
+// 仅在这里逐条纳入有依据的路径。交易日历是场所资料，没有资产类别。
 func declarations() []Declaration {
 	var entries []Declaration
 	add := func(d Declaration) {
@@ -62,6 +62,18 @@ func declarations() []Declaration {
 			})
 		}
 	}
+	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		add(Declaration{
+			Path: Path{Source: "moneytree", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.1",
+			Conditions: "限有权使用的个人非商业学习研究，按匿名额度直连公开未复权日线，在本机核对，不转发或建库",
+		})
+	}
+	add(Declaration{
+		Path: Path{Source: "sh1", Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: File},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.1",
+		Conditions: "限本人合法取得且有权本地核对的沪市主板 A 股 SH1 Day 文件，个人非商业学习研究，不自动下载或转发",
+	})
 	addRestrictions(add)
 	return entries
 }
