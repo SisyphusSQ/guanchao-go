@@ -1,14 +1,14 @@
-# M2 开发快照的新增公开声明（bfa9c6e5c28f）
+# M2 开发快照的新增公开声明（21c216873f0c）
 
-对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0) 与 [bfa9c6e5c28f](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9)。按包查找新增入口及方法，原有类型增加的字段单列。新增类型的字段、泛型约束和签名见各包的快照源码。移除项和迁移步骤见[迁移指南](migration.md)，口径、证据和已知限制见[差异说明](api-changes.md)。
+对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0) 与 [21c216873f0c](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378)。按包查找新增入口及方法，原有类型增加的字段单列。新增类型的字段、泛型约束和签名见各包的快照源码。移除项和迁移步骤见[迁移指南](migration.md)，口径、证据和已知限制见[差异说明](api-changes.md)。
 
 这里列出软件声明。数据产品是否可在线使用还取决于授权、适用环境和实际覆盖。
 
 ## 原有包
 
-在 42 个原有包中，16 个包没有新增直接声明或字段。对应包为 `admission`、`bond`、`calendar`、`calendar/szse`、`derivative`、`heat`、`indicator`、`longbridge`、`providertest`、`rate`、`stock/ddbsample`、`stock/minutecsv`、`stock/sh1`、`stock/tradecsv`、`table`、`tdx`。
+在 42 个原有包中，12 个包没有新增直接声明或字段。对应包为 `admission`、`calendar/szse`、`heat`、`indicator`、`longbridge`、`providertest`、`stock/ddbsample`、`stock/minutecsv`、`stock/sh1`、`stock/tradecsv`、`table`、`tdx`。
 
-### [`guanchao`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9) · 33 项
+### [`guanchao`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378) · 33 项
 
 - 类型 `AccessToken`、`Diagnostic`、`Environment`、`HTTPWindow`、`Offering`、`QualityProvider`、`QueryIssue`、`RecordDiagnostic`、`RecordQuality`、`TokenSource`
 - 函数 `Diagnose`、`NewTokenSource`、`RegisterFor`、`WithEnvironment`、`WithHTTPJSONToken`、`WithHTTPQuota`
@@ -17,52 +17,64 @@
 - 常量 `Local`、`Offline`、`RejectDelay`、`Scheduled`、`Server`
 - 变量 `ErrCredentialExpired`、`ErrCredentialMissing`、`ErrCredentialRefresh`、`ErrCredentialRevoked`、`ErrPermissionDenied`
 
-### [`ashareminute`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/ashareminute) · 4 项
+### [`ashareminute`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/ashareminute) · 4 项
 
 - 类型 `Session`
 - 方法 `(*Snapshot).QuerySession`
 - 常量 `Afternoon`、`Morning`
 
-### [`content`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/content) · 2 项
+### [`bond`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/bond) · 2 项
 
-- 函数 `CheckTranscript`
+- 方法 `(*Curves).RegisterCurvesFor`、`(*Curves).RegisterSpreadsFor`
+
+### [`calendar`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/calendar) · 1 项
+
+- 方法 `(*Calendar).RegisterFor`
+
+### [`content`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/content) · 3 项
+
+- 函数 `CheckTranscript`、`RegisterRemoteFor`
 - 方法 `Resource.Validate`
 
-### [`disclosure`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/disclosure) · 20 项
+### [`derivative`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/derivative) · 5 项
+
+- 方法 `(*Catalog).RegisterContractsFor`、`(*Catalog).RegisterSessionsFor`、`(*FutureSnapshots).RegisterSnapshotsFor`、`(*Futures).RegisterDailyFor`、`(*Metals).RegisterHistoryFor`
+
+### [`disclosure`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/disclosure) · 22 项
 
 - 类型 `Action`、`Change`、`ChangePage`、`Checkpoint`、`DocumentRequest`、`HistoryQuery`、`Revision`、`StockNotice`
 - 函数 `ParseCheckpoint`
-- 方法 `(*Index).Changes`、`(*Index).History`、`(*Index).StockNotices`、`Change.Key`、`Checkpoint.GoString`、`Checkpoint.MarshalBinary`、`Checkpoint.String`、`Item.Resource`
+- 方法 `(*Index).Changes`、`(*Index).History`、`(*Index).RegisterHintsFor`、`(*Index).RegisterNoticesFor`、`(*Index).StockNotices`、`Change.Key`、`Checkpoint.GoString`、`Checkpoint.MarshalBinary`、`Checkpoint.String`、`Item.Resource`
 - 原类型新增字段 `Record.FirstCollected`、`Record.Reason`
 - 常量 `Replacement`
 
-### [`equity`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/equity) · 8 项
+### [`equity`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/equity) · 12 项
 
-- 方法 `(*OwnershipBook).RegisterBuybacksFor`、`(*OwnershipBook).RegisterHoldingsFor`、`(*OwnershipBook).RegisterPledgesFor`
+- 方法 `(*Book).RegisterEventsFor`、`(*Book).RegisterPlansFor`、`(*CapitalBook).RegisterSharesFor`、`(*CapitalBook).RegisterUnlocksFor`、`(*OwnershipBook).RegisterBuybacksFor`、`(*OwnershipBook).RegisterHoldingsFor`、`(*OwnershipBook).RegisterPledgesFor`
 - 原类型新增字段 `HoldingChange.Role`、`Notice.Collected`、`Notice.Withdrawn`、`Plan.Collected`
 - 变量 `ErrBuybackInterrupted`
 
-### [`etf`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/etf) · 18 项
+### [`etf`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/etf) · 22 项
 
 - 类型 `CloseRequest`、`QuoteRequest`、`ReportedClose`、`ReportedPremium`、`ReportedQuote`
 - 函数 `NewCaptured`、`ReferenceEndpoint`、`ReportedCloseEndpoint`、`ReportedQuoteEndpoint`、`ResolveListing`
-- 方法 `(*Book).Reference`、`(*Book).RegisterReference`、`Premium.Difference`、`Premium.ObservationGap`、`QuoteRequest.Validate`、`ReportedQuote.ResolveListing`
+- 方法 `(*Book).Reference`、`(*Book).RegisterPremiumFor`、`(*Book).RegisterQuoteFor`、`(*Book).RegisterReference`、`(*Book).RegisterReferenceFor`、`(*Book).RegisterSharesFor`、`Premium.Difference`、`Premium.ObservationGap`、`QuoteRequest.Validate`、`ReportedQuote.ResolveListing`
 - 常量 `MissingClose`、`NotReceived`
 
-### [`finance`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/finance) · 8 项
+### [`finance`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/finance) · 19 项
 
-- 类型 `Edition`、`EditionQuery`
+- 类型 `ClosingTotals`、`Edition`、`EditionQuery`
 - 函数 `EditionHistory`
-- 方法 `Edition.Filing`、`Statement.BalanceDifference`、`Statement.CashBalanceDifference`、`Statement.CashFlowDifference`
-- 原类型新增字段 `Notice.Withdrawn`
+- 方法 `(*Book).RegisterPeriodsFor`、`(*Book).RegisterRatiosFor`、`(*Book).RegisterSnapshotsFor`、`(*Book).RegisterStatementsFor`、`(*Disclosures).RegisterFlashFor`、`(*Disclosures).RegisterGuidanceFor`、`(*Index).RegisterFor`、`(*Valuations).RegisterFor`、`Edition.Filing`、`Statement.BalanceDifference`、`Statement.CashBalanceDifference`、`Statement.CashFlowDifference`
+- 原类型新增字段 `Notice.Withdrawn`、`PricingInputs.Totals`、`Repricing.Totals`
 
-### [`flow`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/flow) · 21 项
+### [`flow`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/flow) · 23 项
 
 - 类型 `BlockMoney`、`BlockProof`、`ConnectDisclosure`、`ReportedBlock`、`ReportedListing`、`ReportedMargin`、`ReportedSeat`、`SeatProof`、`TradingDayQuery`、`TradingRow`
 - 函数 `ReportedBlockEndpoint`、`ReportedListingEndpoint`、`ReportedMarginEndpoint`、`ReportedSeatEndpoint`
-- 方法 `(*BlockSource).RegisterFor`、`(*LeaderSource).RegisterFor`、`(*MarginSource).RegisterFor`、`Channel.Disclosure`、`ReportedBlock.BlockInput`、`ReportedMargin.WithDisclosure`、`ReportedSeat.BoardInput`
+- 方法 `(*BlockSource).RegisterFor`、`(*HolderSource).RegisterCountsFor`、`(*HolderSource).RegisterPositionsFor`、`(*LeaderSource).RegisterFor`、`(*MarginSource).RegisterFor`、`Channel.Disclosure`、`ReportedBlock.BlockInput`、`ReportedMargin.WithDisclosure`、`ReportedSeat.BoardInput`
 
-### [`fund`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/fund) · 22 项
+### [`fund`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/fund) · 22 项
 
 - 类型 `ManagerHistory`、`ManagerPosition`、`ManagerState`、`ManagerTerm`、`ReportedNAV`、`Size`、`SizeChange`、`SizeReport`
 - 函数 `CompareSize`
@@ -70,113 +82,122 @@
 - 常量 `ManagerDeparted`、`ManagerServing`、`ManagerUnconfirmed`、`ManagerUpcoming`
 - 变量 `ErrManagerCoverage`、`ErrMissingSize`、`ErrSizeScope`
 
-### [`fx`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/fx) · 3 项
+### [`fx`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/fx) · 5 项
 
 - 类型 `Reference`
-- 方法 `Pair.Validate`、`Reference.Convert`
+- 方法 `(*Book).RegisterFixingsFor`、`(*Book).RegisterQuotesFor`、`Pair.Validate`、`Reference.Convert`
 
-### [`index`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/index) · 37 项
+### [`index`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/index) · 43 项
 
 - 类型 `AliasPeriod`、`Freshness`、`IntradayPoint`、`IntradayRequest`、`Observation`、`Profile`、`QuoteRequest`、`ReportedDailyRequest`、`ReportedDay`、`ReportedQuote`
 - 函数 `DetailEndpoint`、`IntradayEndpoint`、`ListEndpoint`、`MissingMinutes`、`ReportedDailyEndpoint`、`ReportedQuoteEndpoint`、`RollingDaysEndpoint`
-- 方法 `Observation.AgeAt`、`QuoteRequest.Validate`、`ReportedDailyRequest.Validate`、`ReportedQuote.Change`、`ReportedQuote.FreshnessAt`
+- 方法 `(*Directory).RegisterDailyFor`、`(*Directory).RegisterDirectoryFor`、`(*Directory).RegisterHistoryFor`、`(*Directory).RegisterMembersFor`、`(*Directory).RegisterValuationsFor`、`(*Directory).RegisterWeightsFor`、`Observation.AgeAt`、`QuoteRequest.Validate`、`ReportedDailyRequest.Validate`、`ReportedQuote.Change`、`ReportedQuote.FreshnessAt`
 - 原类型新增字段 `Composition.WeightDenominator`、`Info.AliasPeriods`、`Info.BaseDate`、`Info.History`、`Info.Publisher`、`Query.Name`、`Query.Publisher`、`Ratios.PE`、`WeightFile.Denominator`、`WeightSet.Denominator`
 - 常量 `FreshnessUnknown`、`InWindow`、`PE`、`Stale`
 - 变量 `ErrUnverifiedTurnover`
 
-### [`interaction`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/interaction) · 5 项
+### [`interaction`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/interaction) · 7 项
 
-- 方法 `Message.Withdrawn`、`Report.Minutes`
+- 方法 `(*Index).RegisterQAFor`、`(*Index).RegisterSurveysFor`、`Message.Withdrawn`、`Report.Minutes`
 - 原类型新增字段 `Version.Withdrawn`
 - 常量 `QuestionWithdrawn`、`RepliesWithdrawn`
 
-### [`macro`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/macro) · 4 项
+### [`macro`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/macro) · 6 项
 
 - 类型 `NamedPlan`、`Plan`
 - 函数 `ReadICalendar`、`ReadNamedICalendar`
+- 方法 `(*Calendar).RegisterFor`、`(*Catalog).RegisterFor`
 
-### [`macro/credit`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/macro/credit) · 1 项
+### [`macro/credit`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/macro/credit) · 3 项
 
+- 方法 `(*Book).RegisterCreditFor`、`(*Book).RegisterMoneyFor`
 - 常量 `M1`
 
-### [`model`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/model) · 3 项
+### [`model`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/model) · 3 项
 
 - 函数 `ErrorKinds`
 - 方法 `Conversion.Validate`、`VersionTimes.AvailableAt`
 
-### [`moneytree`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/moneytree) · 4 项
+### [`moneytree`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/moneytree) · 4 项
 
 - 类型 `HistoricalCNY`
 - 函数 `NewDirectoryClient`、`NewFactorClient`、`NewHistoricalClient`
 
-### [`news`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/news) · 14 项
+### [`news`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/news) · 17 项
 
 - 类型 `DatePosition`、`Milestones`、`PolicyFilter`、`Regulation`
 - 函数 `PolicyEndpoint`
-- 方法 `(*Index).RegisterPolicy`、`Regulation.On`
+- 方法 `(*Index).RegisterFlashFor`、`(*Index).RegisterPolicy`、`(*Index).RegisterPolicyFor`、`(*Index).RegisterStockFor`、`Regulation.On`
 - 原类型新增字段 `Entry.Regulation`、`Query.PolicyFilter`
 - 常量 `Policy`、`Reached`、`Unspecified`、`Upcoming`
 - 变量 `ErrPolicyNumber`
 
-### [`pcf`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/pcf) · 11 项
+### [`pcf`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/pcf) · 11 项
 
 - 类型 `Archive`、`ArchiveFile`、`ArchivedBasket`、`Edition`、`HistoryQuery`
 - 函数 `HistoryEndpoint`、`NewArchive`、`RegisterFor`
 - 方法 `(*Archive).Lookup`、`(*Archive).RegisterFor`
 - 变量 `ErrNotReceived`
 
-### [`research`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/research) · 2 项
+### [`rate`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/rate) · 3 项
+
+- 方法 `(*Book).RegisterLPRFor`、`(*Book).RegisterRepoFor`、`(*Book).RegisterShiborFor`
+
+### [`research`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/research) · 5 项
 
 - 类型 `Document`
-- 方法 `(*Index).Resource`
+- 方法 `(*ConsensusIndex).RegisterFor`、`(*Forecasts).RegisterFor`、`(*Index).RegisterSearchFor`、`(*Index).Resource`
 
-### [`sector`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/sector) · 2 项
+### [`sector`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/sector) · 4 项
 
+- 方法 `(*Directory).RegisterHistoryFor`、`(*Directory).RegisterMembersFor`
 - 原类型新增字段 `Header.Collected`、`View.Withdrawals`
 
-### [`security`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/security) · 35 项
+### [`security`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/security) · 44 项
 
 - 类型 `Company`、`CompanyQuery`、`CompanyStock`、`HistoricalStock`、`StockListConfig`、`StockListRequest`、`StockProfile`、`Warning`、`WarningAction`、`WarningBook`、`WarningState`
-- 函数 `CompanyAt`、`FindStock`、`NewWarningBook`、`StockDetailEndpoint`、`StockListEndpoint`
-- 方法 `(*History).StockAt`、`(*History).StockPool`、`(*WarningBook).Lookup`、`StockListConfig.GoString`、`StockListConfig.String`
+- 函数 `CompanyAt`、`FindStock`、`NewWarningBook`、`StockDetailEndpoint`、`StockListEndpoint`、`WarningEndpoint`
+- 方法 `(*Directory).RegisterFor`、`(*Halts).RegisterFor`、`(*History).RegisterListingFor`、`(*History).RegisterRiskFor`、`(*History).StockAt`、`(*History).StockPool`、`(*IPOCalendar).RegisterFor`、`(*Universe).RegisterFor`、`(*WarningBook).Lookup`、`(*WarningBook).Register`、`(*WarningBook).RegisterFor`、`StockListConfig.GoString`
+- 方法（续） `StockListConfig.String`
 - 原类型新增字段 `IPOEvent.Collected`、`IPOEvent.Instrument`、`IPOEvent.IssueCode`、`IPOEvent.SubscriptionCode`
 - 常量 `IPOCanceled`、`IPOPostponed`、`IPOSuspended`、`IssueDate`、`WarningAbsent`、`WarningApplied`、`WarningCleared`、`WarningContinued`、`WarningRemoved`
 - 变量 `ErrUnverifiedStockCount`
 
-### [`signal`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/signal) · 21 项
+### [`signal`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/signal) · 21 项
 
 - 类型 `BreadthBasis`、`BreadthCounts`、`BreadthQuery`、`BreadthState`、`BreadthStock`、`LimitObservation`、`MarketBreadth`、`RegulationFile`、`RegulationIndex`、`VenueBreadth`
 - 函数 `AnalyzeBreadth`、`ReadRegulation`
 - 方法 `(*RegulationIndex).Events`、`(*RegulationIndex).Watch`
 - 常量 `BreadthDown`、`BreadthFlat`、`BreadthHalted`、`BreadthMissing`、`BreadthNoBase`、`BreadthNoTrade`、`BreadthUp`
 
-### [`stock`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/stock) · 59 项
+### [`stock`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/stock) · 65 项
 
 - 类型 `DailyBatchItem`、`FlowBasis`、`HistoricalDailyRequest`、`HistoricalDailyResult`、`IntradayPoint`、`IntradayRequest`、`IntradaySeries`、`MinuteHistoryAlignment`、`MinuteHistoryRequest`、`MinuteSlot`、`MinuteTerms`、`PriceMeaning`
 - 类型（续） `ReportedBatch`、`ReportedBook`、`ReportedBookRequest`、`ReportedChunk`、`ReportedCoverage`、`ReportedItem`、`ReportedLevel`、`ReportedMinuteBar`、`ReportedMode`、`ReportedQuote`、`ReportedSnapshot`、`ReportedSnapshotRequest`
 - 类型（续） `ReportedValue`、`ReportedVenue`
-- 函数 `AlignIntraday`、`AlignMinuteHistory`、`IntradayEndpoint`、`MinuteHistoryEndpoint`、`QueryDailyBatch`、`QueryHistoricalDaily`、`QueryReportedBatch`、`QueryReportedSnapshot`、`ReportedBatchEndpoint`、`ReportedBookEndpoint`、`ReportedMarketEndpoint`、`ReportedQuoteEndpoint`
-- 函数（续） `SplitDaily`
-- 方法 `(*FieldError).FieldName`、`(*QuoteFieldError).FieldName`、`DailyBar.RecordQuality`、`DailyBatchItem.GoString`、`DailyBatchItem.String`、`DailyInput.RecordQuality`、`MinuteHistoryRequest.Validate`、`Quote.RecordQuality`、`ReportedBook.CompareLast`、`ReportedQuote.AgeAt`、`ReportedQuote.FreshnessAt`、`ReportedValue.Convert`
+- 函数 `AlignIntraday`、`AlignMinuteHistory`、`IntradayEndpoint`、`MinuteHistoryEndpoint`、`NewCollectedBarSource`、`NewCollectedDailySource`、`QueryDailyBatch`、`QueryHistoricalDaily`、`QueryReportedBatch`、`QueryReportedSnapshot`、`ReportedBatchEndpoint`、`ReportedBookEndpoint`
+- 函数（续） `ReportedMarketEndpoint`、`ReportedQuoteEndpoint`、`SplitDaily`
+- 方法 `(*BarSource).RegisterFor`、`(*DailySource).RegisterFor`、`(*EventSource).RegisterFor`、`(*FieldError).FieldName`、`(*QuoteFieldError).FieldName`、`(*QuoteSource).RegisterFor`、`DailyBar.RecordQuality`、`DailyBatchItem.GoString`、`DailyBatchItem.String`、`DailyInput.RecordQuality`、`MinuteHistoryRequest.Validate`、`Quote.RecordQuality`
+- 方法（续） `ReportedBook.CompareLast`、`ReportedQuote.AgeAt`、`ReportedQuote.FreshnessAt`、`ReportedValue.Convert`
 - 原类型新增字段 `Bar.InProgress`
 - 常量 `CumulativeFlow`、`IntervalFlow`、`MarketBatches`、`MarketPool`、`MinuteClose`、`PointPrice`
 - 变量 `ErrSnapshotBudget`
 
-### [`stock/adjust`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/stock/adjust) · 6 项
+### [`stock/adjust`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/stock/adjust) · 7 项
 
 - 类型 `DistributionBasis`、`SnapshotQuery`
 - 函数 `Preview`、`SnapshotEndpoint`
-- 方法 `SnapshotQuery.Dates`
+- 方法 `(*FactorBook).RegisterFor`、`SnapshotQuery.Dates`
 - 原类型新增字段 `ExDate.Distribution`
 
-### [`stock/reconcile`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/stock/reconcile) · 14 项
+### [`stock/reconcile`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/stock/reconcile) · 14 项
 
 - 类型 `Delta`、`History`、`HistorySource`、`Sample`、`ScopeMatch`、`Terms`、`WindowPair`
 - 函数 `BarPairs`、`DailyPairs`
 - 方法 `History.GoString`、`History.String`
 - 常量 `DifferentScope`、`SameScope`、`UnknownScope`
 
-### [`tickflow`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/tickflow) · 39 项
+### [`tickflow`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/tickflow) · 39 项
 
 - 类型 `BeijingBar`、`BeijingSeries`、`DepthConfig`、`ETFHistoryConfig`、`ETFQuoteConfig`、`IndexConfig`、`IndexQuoteConfig`、`MarketQuoteConfig`、`MinuteHistoryConfig`、`QuoteConfig`、`StockAccountConfig`
 - 函数 `BeijingBarsEndpoint`、`NewBeijingClient`、`NewDepthClient`、`NewDirectoryClient`、`NewETFHistoryClient`、`NewETFQuoteClient`、`NewIndexClient`、`NewIndexHistoryClient`、`NewIndexQuoteClient`、`NewIntradayClient`、`NewMarketQuoteClient`、`NewMinuteHistoryClient`
@@ -187,7 +208,7 @@
 
 ## 新增包
 
-### [`ashareapi`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/ashareapi) · 137 项
+### [`ashareapi`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/ashareapi) · 137 项
 
 - 类型 `AccountConfig`、`AccountDelivery`、`AuctionPhase`、`AuctionPoint`、`AuctionQuery`、`AuctionReport`、`BreadthQuery`、`CommodityDay`、`CommoditySeries`、`Config`、`ConsensusPeriod`、`ConsensusSnapshot`
 - 类型（续） `ContractReference`、`ETFMinuteQuery`、`ETFPoint`、`FlashItem`、`FlashKey`、`FlashQuery`、`LargeTrade`、`LargeTradeCounts`、`LargeTradeQuery`、`NewsItem`、`NoticeChange`、`NoticeDetail`
@@ -203,7 +224,7 @@
 - 常量（续） `Tencent`、`TradeCalendar`、`USIndexCalendar`、`WTICrude`
 - 变量 `ErrBreadthCoverage`、`ErrConsensusBasis`、`ErrReportVersion`、`ErrSectorBasis`、`ErrSectorBoardScope`、`ErrUnidentifiedContract`
 
-### [`asharehub`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/asharehub) · 33 项
+### [`asharehub`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/asharehub) · 33 项
 
 - 类型 `BasketQuery`、`BasketRow`、`Config`、`DayQuery`、`Participant`、`ParticipantQuery`、`Position`、`Product`、`Survey`、`SurveyQuery`
 - 函数 `BasketEndpoint`、`NewClient`、`ParticipantEndpoint`、`SurveyEndpoint`
@@ -211,31 +232,39 @@
 - 常量 `BlockTrades`、`InstitutionalSurveys`、`ShanghaiBasket`、`ShenzhenBasket`、`Source`、`SurveyParticipants`、`TopInst`、`TopList`
 - 变量 `ErrBasketCount`、`ErrBasketScope`、`ErrParticipantCount`、`ErrUnversionedPages`
 
-### [`bea`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/bea) · 10 项
+### [`bea`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/bea) · 10 项
 
 - 类型 `Config`、`Event`、`Observation`、`ScheduleQuery`
 - 函数 `History`、`NewClient`、`ScheduleEndpoint`
 - 方法 `Config.GoString`、`Config.String`
 - 常量 `Source`
 
-### [`calendar/cn`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/calendar/cn) · 1 项
+### [`calendar/cn`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/calendar/cn) · 1 项
 
 - 函数 `Plan`
 
-### [`ecb`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/ecb) · 10 项
+### [`ecb`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/ecb) · 10 项
 
 - 类型 `Config`、`Observation`、`Query`
 - 函数 `NewClient`、`ReferenceEndpoint`
 - 方法 `Config.GoString`、`Config.String`
 - 常量 `Base`、`Market`、`Source`
 
-### [`lawstar`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/lawstar) · 8 项
+### [`hscloud`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/hscloud) · 39 项
+
+- 类型 `Authorize`、`Config`、`Decoder`、`DirectoryMatch`、`DirectoryRequest`、`DocumentRequest`、`Entry`、`File`、`Grant`、`Location`、`MarketEntry`、`MarketPage`
+- 类型（续） `MarketRequest`、`Product`、`Reference`、`Selection`、`StockPage`、`Text`
+- 函数 `CompareDirectories`、`DirectoryEndpoint`、`LocationEndpoint`、`MarketEndpoint`、`NewClient`、`TextEndpoint`
+- 方法 `(*Location).UnmarshalJSON`、`(*Text).UnmarshalJSON`、`Config.GoString`、`Config.String`、`Location.GoString`、`Location.String`、`Location.Target`、`Text.GoString`、`Text.Read`、`Text.String`
+- 常量 `Locations`、`MarketOriginals`、`Originals`、`Source`、`Texts`
+
+### [`lawstar`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/lawstar) · 8 项
 
 - 类型 `Change`、`Level`、`Page`、`Reference`
 - 函数 `ReadChanges`
 - 方法 `Change.CheckReference`、`Page.GoString`、`Page.String`
 
-### [`lixinger`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/lixinger) · 77 项
+### [`lixinger`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/lixinger) · 77 项
 
 - 类型 `Allotment`、`CapitalField`、`Config`、`EquityChange`、`FundCodes`、`FundDailyQuery`、`FundHolding`、`FundHoldingQuery`、`FundManager`、`FundManagerHistory`、`FundNAV`、`FundProfile`
 - 类型（续） `FundQuery`、`FundReference`、`FundSize`、`HolderObservation`、`HolderRow`、`MacroQuery`、`OwnershipRow`、`Product`、`Query`、`ReportedCredit`、`ReportedRate`、`ShareChange`
@@ -247,14 +276,14 @@
 - 常量（续） `MajorityShareholders`、`MoneySupply`、`NationalDebt`、`RMBLoans`、`SharePledges`、`ShareholderNumbers`、`SocialFinancing`、`Source`、`UnlockOutlooks`、`UnrestrictedShareholders`
 - 变量 `ErrFundSnapshot`
 
-### [`massive`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/massive) · 17 项
+### [`massive`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/massive) · 17 项
 
 - 类型 `Config`、`Contract`、`Grant`、`Product`、`Query`、`Session`、`Terms`
 - 函数 `ContractEndpoint`、`NewClient`、`SessionEndpoint`
 - 方法 `Config.GoString`、`Config.String`
 - 常量 `COMEX`、`Contracts`、`NYMEX`、`Sessions`、`Source`
 
-### [`meoz`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/meoz) · 75 项
+### [`meoz`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/meoz) · 75 项
 
 - 类型 `Announcement`、`HistoryConfig`、`HistoryPage`、`HistoryPosition`、`HistoryQuery`、`IntradayCenter`、`IntradayConfig`、`Level2Comparison`、`Level2Kind`、`Level2Query`、`ListingQuery`、`MonitorConfig`
 - 类型（续） `MonitorQuery`、`NameChange`、`NameChangeQuery`、`NewShare`、`NewShareQuery`、`Page`、`Product`、`QAQuery`、`RawPE`、`ReportedListing`、`ReportedMonitor`、`ReportedNewShare`
@@ -265,7 +294,7 @@
 - 常量 `CompanyAnnouncements`、`InteractiveQA`、`Level2Trades`、`NameChanges`、`NewShares`、`STFlags`、`Shanghai`、`Shenzhen`、`Source`、`StockBasics`、`Suspensions`
 - 变量 `ErrAmbiguousAnswer`、`ErrMonitorCoverage`、`ErrNotReady`、`ErrPageBoundary`、`ErrStockHistory`
 
-### [`moomoo`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/moomoo) · 15 项
+### [`moomoo`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/moomoo) · 15 项
 
 - 类型 `Bounds`、`Buyback`、`BuybackQuery`、`Config`、`Ticker`、`TickerQuery`
 - 函数 `BuybackEndpoint`、`NewClient`、`NewTickerClient`、`TickerEndpoint`
@@ -273,12 +302,12 @@
 - 常量 `Source`
 - 变量 `ErrConflict`、`ErrUnversioned`
 
-### [`nbp`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/nbp) · 2 项
+### [`nbp`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/nbp) · 2 项
 
 - 类型 `Gold`
 - 函数 `ReadGold`
 
-### [`nbs`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/nbs) · 44 项
+### [`nbs`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/nbs) · 44 项
 
 - 类型 `AnnualCredit`、`AnnualCreditQuery`、`AnnualPoint`、`Bulletin`、`Config`、`Definition`、`IndicatorQuery`、`NewsCheckpoint`、`NewsPage`、`NewsQuery`、`Observation`、`Point`
 - 类型（续） `ReleaseQuery`、`Report`、`ReportKind`、`Series`、`Version`
@@ -287,14 +316,14 @@
 - 常量 `CPI`、`CPIMoM`、`CPIYoY`、`GDPCurrent`、`GDPFinal`、`GDPPreliminary`、`GDPRevision`、`GDPYoY`、`ManufacturingPMI`、`NonManufacturingPMI`、`PMI`、`PPI`
 - 常量（续） `PPIMoM`、`PPIYoY`、`Source`
 
-### [`nbu`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/nbu) · 14 项
+### [`nbu`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/nbu) · 14 项
 
 - 类型 `Config`、`Metal`、`Query`、`Reference`
 - 函数 `NewClient`、`ReferenceEndpoint`
 - 方法 `Config.GoString`、`Config.String`
 - 常量 `Gold`、`Market`、`Palladium`、`Platinum`、`Silver`、`Source`
 
-### [`quantsonar`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/quantsonar) · 126 项
+### [`quantsonar`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/quantsonar) · 126 项
 
 - 类型 `AnalystQuery`、`AnalystReport`、`BusinessLine`、`BusinessQuery`、`Concept`、`ConceptMember`、`ConceptMemberQuery`、`ConceptMetrics`、`ConceptQuery`、`Config`、`ConnectFundReport`、`ConnectHoldingQuery`
 - 类型（续） `ConnectHoldingReport`、`DisclosureDate`、`DisclosureDateQuery`、`Dividend`、`DividendQuery`、`ETFDailyQuery`、`ETFHolding`、`ETFNAV`、`ETFPortfolioQuery`、`ETFQuery`、`ETFReference`、`ETFSize`
@@ -310,15 +339,15 @@
 - 常量（续） `LimitDown`、`LimitLists`、`LimitUp`、`MainBusiness`、`Margins`、`MoneyFlows`、`NorthboundHoldings`、`Source`、`SouthboundHoldings`、`Stocks`、`TopInst`、`TopList`
 - 变量 `ErrConceptBasis`、`ErrConnectBasis`、`ErrETFStatus`、`ErrLimitCoverage`、`ErrUnverifiedConcepts`、`ErrUnverifiedETFs`、`ErrUnverifiedIndexWeights`、`ErrUnverifiedIndustries`
 
-### [`ricequant`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/ricequant) · 14 项
+### [`ricequant`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/ricequant) · 19 项
 
-- 类型 `Config`、`Product`、`ReportedStatus`、`ReportedWarning`、`StatusQuery`
-- 函数 `NewClient`、`StatusEndpoint`、`WarningEndpoint`
-- 方法 `Config.GoString`、`Config.String`
-- 常量 `Source`、`StatusChanges`、`WarningChanges`
+- 类型 `Config`、`FixingQuery`、`Product`、`ReportedFixing`、`ReportedStatus`、`ReportedWarning`、`StatusQuery`
+- 函数 `FixingEndpoint`、`NewClient`、`StatusEndpoint`、`WarningEndpoint`
+- 方法 `Config.GoString`、`Config.String`、`ReportedFixing.Convert`
+- 常量 `CNYFixings`、`Source`、`StatusChanges`、`WarningChanges`
 - 变量 `ErrHistory`
 
-### [`sparkdata`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/sparkdata) · 19 项
+### [`sparkdata`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/sparkdata) · 19 项
 
 - 类型 `Config`、`HaltQuery`、`Issuance`、`IssuanceQuery`、`MarginMarket`、`MarginMarketQuery`、`ReportedHalt`
 - 函数 `HaltEndpoint`、`IssuanceEndpoint`、`MarginMarketEndpoint`、`NewClient`、`NewHaltClient`、`NewMarginDetailClient`、`NewMarginMarketClient`
@@ -326,7 +355,7 @@
 - 常量 `Source`
 - 变量 `ErrCoverage`、`ErrHaltHistory`
 
-### [`stock/sh2`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/stock/sh2) · 19 项
+### [`stock/sh2`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/stock/sh2) · 19 项
 
 - 类型 `Config`、`Counts`、`File`、`Input`、`Issue`、`Layout`、`Stream`
 - 函数 `Read`
@@ -334,7 +363,7 @@
 - 常量 `FpTradeTick`、`Source`、`StockTick`、`Tick`
 - 变量 `ErrLayout`、`ErrUnconfirmed`
 
-### [`subscription`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/subscription) · 52 项
+### [`subscription`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/subscription) · 52 项
 
 - 类型 `BufferResult`、`Buffered`、`Connect`、`Connection`、`Delivery`、`Event`、`Interruption`、`Ordering`、`Path`、`Phase`、`Position`、`Provider`
 - 类型（续） `Receipt`、`Recovery`、`Report`、`Request`、`SequenceState`、`SequenceWindow`、`Subscription`、`TickFlowConfig`
@@ -345,13 +374,20 @@
 - 常量（续） `Update`
 - 变量 `ErrClosed`、`ErrReading`、`ErrSlowConsumer`、`Stop`
 
-### [`tickflow/realtime`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/tickflow/realtime) · 10 项
+### [`taifex`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/taifex) · 15 项
+
+- 类型 `Config`、`Key`、`Product`、`Query`、`Report`、`Session`
+- 函数 `DailyEndpoint`、`NewClient`
+- 方法 `Config.GoString`、`Config.String`
+- 常量 `AfterHours`、`Brent`、`Gold`、`Regular`、`Source`
+
+### [`tickflow/realtime`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/tickflow/realtime) · 10 项
 
 - 类型 `Depth`、`Level`、`Message`、`Quote`、`Reported`、`Units`
 - 函数 `Decode`、`DecodeETFQuote`、`Symbol`
 - 方法 `Units.Validate`
 
-### [`top369`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/top369) · 26 项
+### [`top369`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/top369) · 26 项
 
 - 类型 `Config`、`FlowBand`、`FlowPosition`、`FlowQuery`、`FlowRankQuery`、`FlowRanking`、`Product`、`SectorFlow`、`System`
 - 函数 `CompareSectorFlows`、`ConceptFlowEndpoint`、`IndustryFlowEndpoint`、`NewClient`
@@ -359,14 +395,14 @@
 - 常量 `ConceptFlows`、`EMConcept`、`EMIndustry`、`IndustryFlows`、`Source`、`THSConcept`、`THSIndustry`
 - 变量 `ErrFlowCoverage`、`ErrFlowOrder`、`ErrNetDifference`
 
-### [`treasury`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/treasury) · 13 项
+### [`treasury`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/treasury) · 13 项
 
 - 类型 `Config`、`Curve`、`Observation`、`Query`
 - 函数 `NewClient`、`NominalEndpoint`、`RealEndpoint`
 - 方法 `Config.GoString`、`Config.String`
 - 常量 `Market`、`NominalPar`、`RealPar`、`Source`
 
-### [`usgs`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/usgs) · 10 项
+### [`usgs`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/usgs) · 10 项
 
 - 类型 `Config`、`Document`、`Entry`、`Report`
 - 函数 `AnnualEndpoint`、`NewClient`、`OpenPDF`
@@ -377,11 +413,12 @@
 
 下列选择器已随嵌入字段或通用方法增加。上文只按直接声明计数。
 
-- [`equity`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/equity) 中的 `Buyback.Collected`、`Buyback.Withdrawn`、`BuybackProgress.Collected`、`BuybackProgress.Withdrawn`、`HoldingChange.Collected`、`HoldingChange.Withdrawn`、`Pledge.Collected`、`Pledge.Withdrawn`、`PledgePosition.Collected`、`PledgePosition.Withdrawn`、`Trade.Collected`、`Trade.Withdrawn`。
-- [`heat`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/heat) 中的 `Membership.Collected`。
-- [`index`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/index) 中的 `Valuation.PE`。
-- [`news`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/news) 中的 `Item.Regulation`。
-- [`sector`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/sector) 中的 `Archive.Collected`、`RankingDay.Collected`、`View.Collected`。
-- [`security`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/security) 中的 `IPORecord.Collected`、`IPORecord.Instrument`、`IPORecord.IssueCode`、`IPORecord.SubscriptionCode`。
-- [`stock/adjust`](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9/stock/adjust) 中的 `Step.Distribution`。
+- [`equity`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/equity) 中的 `Buyback.Collected`、`Buyback.Withdrawn`、`BuybackProgress.Collected`、`BuybackProgress.Withdrawn`、`HoldingChange.Collected`、`HoldingChange.Withdrawn`、`Pledge.Collected`、`Pledge.Withdrawn`、`PledgePosition.Collected`、`PledgePosition.Withdrawn`、`Trade.Collected`、`Trade.Withdrawn`。
+- [`heat`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/heat) 中的 `Membership.Collected`。
+- [`index`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/index) 中的 `Valuation.PE`。
+- [`news`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/news) 中的 `Item.Regulation`。
+- [`sector`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/sector) 中的 `Archive.Collected`、`RankingDay.Collected`、`View.Collected`。
+- [`security`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/security) 中的 `IPORecord.Collected`、`IPORecord.Instrument`、`IPORecord.IssueCode`、`IPORecord.SubscriptionCode`。
+- [`stock/adjust`](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378/stock/adjust) 中的 `Step.Distribution`。
+- `(*stock.EventSource[Q, I]).RegisterFor` 是一个直接方法。工具还列出 `BookRequest, BookInput`、`EventWindow, TradeDetail` 和 `TradeRequest, TradeInput` 三种实例。
 - `flow` 的两种公开类型别名可通过 `(*ConnectSource).RegisterFor` 和 `(*SecurityFlowSource).RegisterFor` 声明环境。
