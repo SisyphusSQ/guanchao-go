@@ -139,30 +139,50 @@ func haltRelevant(p Period[Halt], day model.Date) bool {
 		p.Value.Actual != nil && p.Value.Actual.Day == day
 }
 
-func eventsFor(groups series[Halt], day model.Date, asOf time.Time, zone string) ([]Period[Halt], error) {
+// 只核对截止时刻已选中的版本。首次公告可提前给出预计日期，
+// 后续证实实际复牌时按该版本的披露范围判断，不能用查询日补证。
+func checkResumption(p *Period[Halt], q HaltQuery, zone string) error {
+	actual := p.Value.Actual
+	if actual == nil {
+		return nil
+	}
+	if actual.At != nil {
+		at := actual.At.Time()
+		if at.After(q.AsOf) || q.Scope.Asset == model.AssetStock && !stockPointDay(q.Scope.Market, q.Scope.Venue, actual.Day, at) {
+			return ErrHistoryConflict
+		}
+		return nil
+	}
+	release := p.Published
+	if p.Revised != nil {
+		release = *p.Revised
+	}
+	dates, err := release.DatesIn(zone)
+	if err != nil {
+		return err
+	}
+	if dates.End < actual.Day {
+		return ErrHistoryConflict
+	}
+	if dates.Start < actual.Day {
+		return model.ErrTimeUncertain
+	}
+	return nil
+}
+
+func (h *Halts) eventsFor(q HaltQuery, day model.Date) ([]Period[Halt], error) {
 	var events []Period[Halt]
-	for _, versions := range groups {
+	for _, versions := range h.data[q.Scope][q.ID] {
 		if !slices.ContainsFunc(versions, func(p Period[Halt]) bool { return haltRelevant(p, day) }) {
 			continue
 		}
-		p, err := latestPeriod(versions, asOf)
+		p, err := latestPeriod(versions, q.AsOf)
 		if err != nil {
 			return nil, err
 		}
 		if p != nil && haltRelevant(*p, day) {
-			if actual := p.Value.Actual; actual != nil {
-				if actual.At != nil && actual.At.Time().After(asOf) {
-					return nil, ErrHistoryConflict
-				}
-				if actual.At == nil {
-					local, err := model.DateAt(asOf, zone)
-					if err != nil {
-						return nil, err
-					}
-					if actual.Day > local {
-						return nil, ErrHistoryConflict
-					}
-				}
+			if err := checkResumption(p, q, h.cal.Info().Zone); err != nil {
+				return nil, err
 			}
 			p.Value = p.Value.clone()
 			events = append(events, *p)

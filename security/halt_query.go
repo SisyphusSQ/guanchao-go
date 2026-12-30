@@ -164,7 +164,7 @@ func (h *Halts) evaluate(row *HaltDay, q HaltQuery) (string, error) {
 		row.Status = ListingInactive
 		return "", nil
 	}
-	row.Events, err = eventsFor(h.data[q.Scope][q.ID], row.Day, q.AsOf, h.cal.Info().Zone)
+	row.Events, err = h.eventsFor(q, row.Day)
 	if err != nil {
 		return "halt", err
 	}

@@ -16,7 +16,7 @@ import (
 func main() {
 	scope := security.Scope{Market: "CN", Venue: "XSHE", Asset: "stock"}
 	span := model.DateRange{Start: "2024-05-10", End: "2024-05-14"}
-	pub := model.Publication{Day: "2024-05-15", Zone: "Asia/Shanghai"}
+	pub := model.Publication{Day: "2024-05-09", Zone: "Asia/Shanghai"}
 	days := []calendar.Day{
 		{Date: "2024-05-10", Status: calendar.Open, Published: pub},
 		{Date: "2024-05-11", Status: calendar.Weekend, Published: pub},
@@ -40,20 +40,35 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	event := security.Period[security.Halt]{
+	plan := security.Period[security.Halt]{
 		Key: "pause", Dates: model.DateRange{Start: "2024-05-10", End: "2024-05-12"}, Published: pub,
 		Value: security.Halt{
 			Status: security.Halted, Reason: "事项核实",
-			Actual: &security.Resumption{Day: "2024-05-13"},
+			Expected: &security.Resumption{Day: "2024-05-13"},
 		},
 	}
+	// 后续确认沿用首次公告及事件键，不把实际复牌日写入旧版。
+	confirmed := plan
+	confirmed.Revised = &model.Publication{Day: "2024-05-15", Zone: pub.Zone}
+	confirmed.Value.Actual = &security.Resumption{Day: "2024-05-13"}
 	h, err := security.NewHalts("demo-halts", cal, history, []security.HaltTimeline{{
-		Scope: scope, ID: id, Periods: []security.Period[security.Halt]{event},
+		Scope: scope, ID: id, Periods: []security.Period[security.Halt]{plan, confirmed},
 	}})
 	if err != nil {
 		log.Fatal(err)
 	}
-	r, err := h.Lookup(context.Background(), security.HaltQuery{
+	ctx := context.Background()
+	// 已过预计日，后续确认仍未披露。
+	before, err := h.Lookup(ctx, security.HaltQuery{
+		Scope: scope, ID: id, Dates: model.DateRange{Start: "2024-05-13", End: "2024-05-13"},
+		AsOf: time.Date(2024, 5, 14, 0, 0, 0, 0, time.UTC),
+	})
+	if !errors.Is(err, model.ErrNotCovered) || len(before.Records) != 1 {
+		log.Fatalf("预告回放异常: %v", err)
+	}
+	fmt.Println("确认前", before.Records[0].Value.Day, before.Records[0].Value.Status)
+
+	r, err := h.Lookup(ctx, security.HaltQuery{
 		Scope: scope, ID: id, Dates: span, AsOf: time.Date(2024, 5, 16, 0, 0, 0, 0, time.UTC),
 		Reports: map[model.Date]security.QuoteStatus{"2024-05-14": security.QuoteMissing},
 	})
