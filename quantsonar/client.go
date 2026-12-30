@@ -133,6 +133,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerStock(c, BusinessEndpoint(), "report", fetchBusiness)
 		case DisclosureDates:
 			err = registerStock(c, DisclosureDateEndpoint(), "event", fetchDisclosureDates)
+		case MoneyFlows:
+			err = registerStock(c, MoneyFlowEndpoint(), "day", fetchMoneyFlow)
 		case Dividends:
 			err = registerStock(c, DividendEndpoint(), "event", fetchDividends)
 		default:

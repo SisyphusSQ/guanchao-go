@@ -83,12 +83,17 @@ func (s *observationSource[Q, T]) meta(scope guanchao.Scope) model.Provenance {
 	return model.Provenance{Source: s.name, Method: model.MethodCustom, Precision: precision, Origin: model.OriginRaw, Coverage: model.Coverage{Market: scope.Market, Dates: scope.Dates}}
 }
 
-// Register 仅登记资料中实际存在的市场、场所、资产与频率组合。
+// Register 仅在本机登记资料中实际存在的市场、场所、资产与频率组合。
 func (s *observationSource[Q, T]) Register(c *guanchao.Client) error {
+	return s.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 显式声明自有资料获准运行的环境。不会增加证券、时段或接入方式。
+func (s *observationSource[Q, T]) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	if s == nil {
 		return model.ErrInvalidRequest
 	}
-	return guanchao.Register(c, s.ep, s.name, model.MethodCustom, s.scopes, s)
+	return guanchao.RegisterFor(c, s.ep, s.name, model.MethodCustom, s.scopes, s, env)
 }
 
 // FetchPage 按原始行号分页。历史查询仍须按实际可知时间选版。

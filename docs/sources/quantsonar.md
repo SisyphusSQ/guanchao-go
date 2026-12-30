@@ -92,3 +92,13 @@
 ### 重要股东增减持
 
 `HolderTrades` 对应 PRO `GET /v1/market/holder-trade`，按指定证券和日期区间核对 `ann_date`。接口未单列起止筛选依据，公告日不落在请求区间时不接入该行。首末日覆盖和单位均须另核。`G/P/C` 为高管、个人和公司，其他主体原码保留。按普通产品 6000 行截断线处理，不将空数组推断为无事件。见[账户示例和口径](../ownership.md#reported)。无实户证据。
+
+## 证券资金流向
+
+2026-12-31（上海）对照[产品清单](https://quantsonar.com/capabilities)的 `moneyflow` 和 [OpenAPI](https://quantsonar.com/openapi.json) 的 `GET /v1/flows/moneyflow`。本人须获得 PRO 或以上对应权益并核实运行环境。按上文限制调用，只在内存中核对，未核实批量存储或展示权限。可单独移除 `MoneyFlows` 回退，不影响旧的自有资料查询。
+
+- `MoneyFlowQuery` 只取本人核实身份、币种与当期代码的一只沪深北股票。传 `symbol` 和单个 `trade_date`，不混用起止日期。按上海交易日读取，不保证北市实际覆盖、更新时段或定稿。`Meta.Collected` 记录本次获得时间，不能倒填为当日可见时间。
+- `MoneyFlowEndpoint()` 对应 `flow.reported_security`。`Bands` 按 `sm / md / lg / elg`（小、中、大、特大）保留买卖双方。`BuyLots / SellLots` 为手，`BuyAmount / SellAmount` 为人民币万元。`NetLots / NetAmount` 是供应商单列的净流入手数与万元。按 `flow.Estimate` 处理。不能从字段名推断主动方向、分档阈值、总净额算法，不能与 ETF 申赎、实时报价或交易所逐笔成交混用。
+- 各档买卖差额只在两边都已提供时复算。缺列为 nil，显式 null 标出 `MissingEmpty`，负净流入与真实零值保留。协议列只给释义，按 JSON 数字或 null 读取，未实测其他编码。错代码、错日和类型异常按行报告。负的单边量额不参与计算。空表未覆盖，多行同日保留并报告冲突，不据返回顺序选版。按通用较低上限 6,000 行提示可能截断。
+- [示例](../../examples/securityflow/main.go)默认只回放自编资料。`go run ./examples/securityflow -server` 演示已核准自有资料的 `RegisterFor`、交易日历与两个截止点，旧 `Register` 仍仅限本机。只有已有个人服务器权益、账户环境变量 `QUANTSONAR_API_KEY` 和一次预算时才可另加 `-online`。该模式不留存实际数值。
+- 恢复实际核验时用独立工程跨券、跨日重复观察，按实际取得时刻、分类定义、单位和版本登记。先核来源给出的阈值及方向证据，再调用 [QuerySecurityFlows](../flow-connect.md) 做历史比较。定义发生变化或缺少时间证据时分开展示，不能把本次查询结果填成历史版本。
