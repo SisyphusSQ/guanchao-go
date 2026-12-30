@@ -87,6 +87,9 @@ func run() error {
 		return errors.New("lost partial result")
 	}
 	row, failure := decoded.Records[0].Value, decoded.Failures[0]
+	if err := row.Amount.Validate(); err != nil {
+		return err
+	}
 	if row.Instrument != id || row.Day != day || decoded.Meta.Collected == nil ||
 		decoded.Meta.Collected.String() != at.String() || failure.Instrument == nil ||
 		*failure.Instrument != denied || failure.Coverage.Dates == nil || *failure.Coverage.Dates != *scope.Dates {

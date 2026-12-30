@@ -32,3 +32,11 @@ GOWORK=off CGO_ENABLED=0 go test -v ./examples/providercontract ./providertest
 | 结论 | 通过、未通过或未执行，列出未验证的范围、阻塞与恢复条件 |
 
 本示例的真实访问结论为未执行。自建协议没有实际在线服务。
+
+## 跨来源字段核对
+
+`Provider` 仍只需实现既有的取页方法。以下检查由适配器或消费端按实际数据类型选择，不会自动触发联网或变更注册表。
+
+1. 在同码异市请求上核对完整的[证券或份额键](instrument-id.md#跨来源与不同份额)。未支持的场所应在发请求前返回 `model.ErrUnsupported`。已支持但不在覆盖区间的请求用 `model.ErrNotCovered`，与上游拒权的 `model.ErrUnauthorized` 分开。已取消的上下文用 `errors.Is(err, context.Canceled)` 核对，并检查记录器没有新请求。
+2. 使用 [VersionTimes.AvailableAt](time.md#按来源判断可用时间) 区分当时已公开和指定来源已提供。保留原始时刻、交易日、版本和采集时刻。资料不足时记录时间缺口，不推断那一天的盘中可见性。
+3. 对有换算结果的字段显式调用 [Conversion.Validate](values.md#复核外部来源的换算)，另按来源文档检查原单位、币种、报价精度和该证券当期的数量规格。核对真实零、非零、缺数与未知单位。不能仅凭两家来源数值的比值认定倍率。

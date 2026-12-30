@@ -83,3 +83,13 @@ for _, item := range []struct {
 用 `errors.Is` 识别失败。数字语法错误为 `ErrInvalidDecimal`，范围错误为 `ErrDecimalOverflow`，零分母为 `ErrDivisionByZero`，不允许丢失精度时为 `ErrInexact`，舍入方式无效为 `ErrInvalidRounding`。数字与缺失状态矛盾时为 `ErrInvalidValue`。检查单位与换算依据时区分 `ErrInvalidUnit`、`ErrInvalidCurrency`、`ErrUnitMismatch` 和 `ErrMissingMultiplier`。
 
 [十进制用例](../model/decimal_test.go) 与 [单位换算用例](../model/value_test.go) 使用手算期望值，可离线复现。
+
+## 复核外部来源的换算
+
+`model.Conversion.Validate()` 用 `Source` 原数与原单位、`Normalized.Unit` 目标单位和实际采用的 `Spec` 重新换算。可在[消费端](../examples/consumer/main.go)读回 JSON 后或在[适配器契约](provider-contract.md)中显式调用。它不修改记录，也不能自行证明来源文件或证券规格真实有效。
+
+例如原报 2.50 手，每手 200 股。保留 2.50 的精度和当期的每手股数，500 股与 500.00 股均能通过复核。缺规格返回 `ErrMissingMultiplier`，不得按常见手数猜测。若外部结果写成 250 股，返回 `ErrInvalidValue`，不会反推出一手 100 股。
+
+- 未识别的单位返回 `ErrInvalidUnit`。币种格式不合法或不适用于该单位返回 `ErrInvalidCurrency`。两种合法币种间的换算、量纲不兼容或记录了未采用的数量规格，返回 `ErrUnitMismatch`。
+- 将空字段或占位符补零、改变缺失原因、改变数值均返回 `ErrInvalidValue`。换算本身不能精确表示时，保留 `Convert` 的精度错误。
+- 同一价格的尾零不改变数值，原始精度仍应按 `Source.Number.Scale()` 留存。核对不同来源前先确认计价基准、时点与证券身份一致，再用 [Compare](fallback.md#逐字段比较) 按字段记录差异。

@@ -225,3 +225,53 @@ func TestPublicationLocalDays(t *testing.T) {
 		t.Fatal(b, err)
 	}
 }
+
+func TestVersionAvailability(t *testing.T) {
+	published := moment(t, "2024-11-03T01:30:00-04:00")
+	supplied := moment(t, "2024-11-03T01:30:00-05:00")
+	revised := moment(t, "2024-11-04T06:30:00.120Z")
+	v := model.VersionTimes{
+		Published: model.Publication{At: published},
+		Collected: moment(t, "2024-11-05T12:00:00Z"),
+	}
+	source := model.Publication{At: supplied}
+	if ok, err := v.VisibleAt(published.Time()); !ok || err != nil {
+		t.Fatal("原报已公开", err)
+	}
+	if ok, err := v.AvailableAt(supplied.Time().Add(-time.Nanosecond), source); ok || err != nil {
+		t.Fatal("来源尚未提供", ok, err)
+	}
+	if ok, err := v.AvailableAt(supplied.Time(), source); !ok || err != nil {
+		t.Fatal("来源在回拨后的同名时刻提供", ok, err)
+	}
+	if ok, err := v.AvailableAt(v.Collected.Time(), model.Publication{}); ok || !errors.Is(err, model.ErrTimeUncertain) {
+		t.Fatal("采集时间不能替代来源证据", ok, err)
+	}
+
+	v.Revised = &model.Publication{At: revised}
+	if ok, err := v.AvailableAt(revised.Time().Add(-time.Nanosecond), source); ok || err != nil {
+		t.Fatal("即使来源提前提供，也不能在更正公开前使用", ok, err)
+	}
+	if ok, err := v.AvailableAt(revised.Time(), source); !ok || err != nil {
+		t.Fatal("精确时刻包含左端点", ok, err)
+	}
+}
+
+func TestAvailabilityAcrossLocalDays(t *testing.T) {
+	v := model.VersionTimes{Published: model.Publication{Day: "2024-11-03", Zone: "Asia/Shanghai"}}
+	source := model.Publication{Day: "2024-11-03", Zone: "America/New_York"}
+	for _, tc := range []struct {
+		asOf string
+		ok   bool
+		err  error
+	}{
+		{"2024-11-03T03:59:59Z", false, nil}, // 上海当日，纽约仍在前一日。
+		{"2024-11-03T16:00:00Z", false, model.ErrTimeUncertain},
+		{"2024-11-04T04:59:59Z", false, model.ErrTimeUncertain},
+		{"2024-11-04T05:00:00Z", true, nil}, // 纽约这一天有 25 个小时。
+	} {
+		if ok, err := v.AvailableAt(moment(t, tc.asOf).Time(), source); ok != tc.ok || !errors.Is(err, tc.err) {
+			t.Errorf("%s: %t, %v", tc.asOf, ok, err)
+		}
+	}
+}

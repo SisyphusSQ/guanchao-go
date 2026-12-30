@@ -201,3 +201,42 @@ func TestFundSharesDistinctFromStock(t *testing.T) {
 		}
 	}
 }
+
+func TestExternalConversionEvidence(t *testing.T) {
+	value := func(raw string, unit model.Unit, currency model.Currency) model.Value {
+		t.Helper()
+		v, err := model.ParseValue(raw, unit, currency, "--")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	lots := value("2.50", model.UnitLot, "")
+	shares := value("500", model.UnitShare, "")
+	spec := &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(200)}
+	cents := value("1230", model.UnitCent, "CNY")
+	missing := value("--", model.UnitCurrency, "CNY")
+	for _, tc := range []struct {
+		name            string
+		raw, normalized model.Value
+		spec            *model.QuantitySpec
+		err             error
+	}{
+		{"明示股手规格", lots, shares, spec, nil},
+		{"缺倍率", lots, shares, nil, model.ErrMissingMultiplier},
+		{"错误倍率", lots, value("250", model.UnitShare, ""), spec, model.ErrInvalidValue},
+		{"尾零不同", cents, value("12.300", model.UnitCurrency, "CNY"), nil, nil},
+		{"不自动换汇", cents, value("12.30", model.UnitCurrency, "USD"), nil, model.ErrUnitMismatch},
+		{"不使用额外倍率", cents, value("12.30", model.UnitCurrency, "CNY"), spec, model.ErrUnitMismatch},
+		{"真实零", value("0", model.UnitCent, "CNY"), value("0.00", model.UnitCurrency, "CNY"), nil, nil},
+		{"缺数补零", missing, value("0", model.UnitCurrency, "CNY"), nil, model.ErrInvalidValue},
+		{"改变缺数原因", missing, value("", model.UnitCurrency, "CNY"), nil, model.ErrInvalidValue},
+		{"保留占位符", missing, value("--", model.UnitCent, "CNY"), nil, nil},
+		{"未知来源单位", model.Value{Number: shares.Number, Unit: "unknown"}, shares, nil, model.ErrInvalidUnit},
+	} {
+		data := model.Conversion{Source: tc.raw, Normalized: tc.normalized, Spec: tc.spec}
+		if err := data.Validate(); !errors.Is(err, tc.err) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+}

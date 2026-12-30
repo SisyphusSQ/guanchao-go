@@ -155,6 +155,29 @@ func (v VersionTimes) VisibleAt(asOf time.Time) (bool, error) {
 	return w.visible(asOf)
 }
 
+// AvailableAt 判断截至 asOf，这一版是否既已公开，又已在指定来源可用。
+// firstAvailable 是该来源首次提供该版本的时间证据，支持精确时刻或来源当地日期。
+// 修订版需要自己的可用时间。缺少证据返回 ErrTimeUncertain，不使用 Collected 补值。
+// 可用不证明当前用户已获权或已经取得该记录。
+func (v VersionTimes) AvailableAt(asOf time.Time, firstAvailable Publication) (bool, error) {
+	release, err := v.release()
+	if err != nil {
+		return false, err
+	}
+	source, err := firstAvailable.window()
+	if err != nil {
+		return false, err
+	}
+	// 取两个事件中较晚者的可能时间范围。任一事件尚未发生，便可确定不可用。
+	if source.start.After(release.start) {
+		release.start = source.start
+	}
+	if source.end.After(release.end) {
+		release.end = source.end
+	}
+	return release.visible(asOf)
+}
+
 // LatestKnown 返回同一事实各版本中截止时刻最新可知版本的下标，无已知版本时为 -1, nil。
 // 调用方按业务键分组并消除完全重复记录。不同精度导致最新版本无法排序时返回错误。
 func LatestKnown(versions []VersionTimes, asOf time.Time) (int, error) {

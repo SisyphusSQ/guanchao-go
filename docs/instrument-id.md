@@ -71,3 +71,9 @@ type SourceSecurity struct {
 | `model.ErrCodeNotFound` | 给定候选中没有精确匹配项，不能据此推断市场上不存在该证券 |
 
 [身份测试](../model/instrument_test.go) 覆盖表中样本、大小写、歧义、无效组合和 JSON 键往返。[独立消费示例](../examples/consumer/main.go) 演示从根包构造，再把 JSON 读回公开类型。可按 [README](../README.md#开发验证) 在本地复现。
+
+## 跨来源与不同份额
+
+[跨市场示例](../examples/markets/main.go)保留 `source` 和 `raw_code`。两家合成来源把同一证券分别写作 `001234.SZ` 和 `SZ001234`，已核实的规范标识都是 `CN:XSHE:stock:001234`。同一来源中的 `001234.N` 归入另一市场和场所。核对时先检查[目录](directory.md)在业务日及历史截止点的映射，再按[来源实际可用时间](time.md#按来源判断可用时间)选版本，不能直接去前后缀合并。
+
+基金场内交易标识不能替代份额身份。使用 [fund.ShareKey](../fund/identity.go) 的 `Market`、`Product`、`Share` 联合区分。同一产品的 A、C 份额分开，不同产品的同名字母也分开。跨目录前还须核实两边使用相同的稳定身份体系。若来源只给产品层汇总，保留该层级，不能把数值逐份额复制。

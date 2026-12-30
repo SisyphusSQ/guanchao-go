@@ -225,6 +225,26 @@ type Conversion struct {
 	Spec       *QuantitySpec `json:"spec,omitempty"`
 }
 
+// Validate 按原始值和实际使用的数量规格复核换算记录，供消费外部适配器的结果时使用。
+// 归一值可有不同的末尾零。不得换币、改变缺失原因、补零或使用未经声明的倍率。
+func (c Conversion) Validate() error {
+	got := c.Normalized
+	if err := got.Validate(); err != nil {
+		return err
+	}
+	want, err := c.Source.Convert(got.Unit, c.Spec)
+	if err != nil {
+		return err
+	}
+	if want.Normalized.Currency != got.Currency || c.Spec != nil && want.Spec == nil {
+		return ErrUnitMismatch
+	}
+	if want.Normalized.Missing != got.Missing || got.Number != nil && got.Number.Cmp(*want.Normalized.Number) != 0 {
+		return ErrInvalidValue
+	}
+	return nil
+}
+
 // Convert 在同一币种、同一比例体系或明确的数量规格内精确换算。
 // 金额、比例、人数、股数和基金份额的十进制换算无需 spec。手和合约需要正乘数。无限循环小数返回 ErrInexact。
 func (v Value) Convert(to Unit, spec *QuantitySpec) (Conversion, error) {
