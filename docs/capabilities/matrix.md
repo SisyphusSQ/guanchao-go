@@ -2,7 +2,7 @@
 
 先查 [用户任务表](tasks.csv) 的 `goal` 和 `scope`，再按 `id` 查 [参考入口表](references.csv) 的 `task` 和 `related`。反向查找时从入口的 `task` 找到唯一主责卡和验收条件。两个 CSV 都是 UTF-8，首行为列名，多值字段用 `|` 分隔。
 
-[跨领域验收记录](../acceptance.md)分别列出[基线任务表](https://github.com/SisyphusSQ/guanchao-go/blob/c6d5e17ffedfb4614703c15e086a3a5aa2fee5f9/docs/capabilities/tasks.csv)的开发验证及后续补验。读取 `version` 和 `evidence` 时，按每一行的提交、用途和样本区间判断。基线结果不自动覆盖后续修订。
+[跨领域验收记录](../acceptance.md)分别列出[基线任务表](https://github.com/SisyphusSQ/guanchao-go/blob/c6d5e17ffedfb4614703c15e086a3a5aa2fee5f9/docs/capabilities/tasks.csv)的开发验证、后续补验和[用户直连的独立消费结果](../acceptance.md#用户直连整合后的独立消费)。读取 `version` 和 `evidence` 时，按每一行的提交、用途和样本区间判断。基线结果不自动覆盖后续修订。
 
 **按路径核对支持范围。** `supported=yes` 的具体范围见任务表的 `scope` 列。公共类型使用合成输入验证，构建结果区分原生执行与交叉编译。任何工程能力通过都不能作为金融数据真实验收的证据。
 
