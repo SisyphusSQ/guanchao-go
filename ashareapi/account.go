@@ -117,6 +117,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case StockNews:
 			paths[origin+"/v1/news"] = true
 			err = a.registerNews(c)
+		case IndexMinute:
+			paths[origin+"/v1/minute"] = true
+			err = a.registerIndexMinute(c)
 		case LargeTrades:
 			paths[origin+"/v1/bigorder-flow"] = true
 			err = a.registerLargeTrades(c)

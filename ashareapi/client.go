@@ -60,6 +60,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	p := &provider{gate: make(chan struct{}, 1)}
 	for _, product := range cfg.Products {
 		switch product {
+		case IndexRollingDays:
+			if err := p.registerIndexRolling(c); err != nil {
+				return nil, err
+			}
 		case CommodityBar:
 			if err := p.registerCommodity(c); err != nil {
 				return nil, err
