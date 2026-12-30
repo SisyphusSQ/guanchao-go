@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/fundseries"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -18,15 +19,8 @@ type NAVQuery struct {
 }
 
 func navDays(days []model.Date) bool {
-	if len(days) == 0 {
-		return false
-	}
-	for i, d := range days {
-		if d.Validate() != nil || i > 0 && d <= days[i-1] {
-			return false
-		}
-	}
-	return true
+	_, err := fundseries.Range(days)
+	return err == nil
 }
 
 func (q NAVQuery) describe() (guanchao.Scope, error) {

@@ -89,6 +89,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case ETFNetValues:
+			err = registerETFDaily(c, ETFNAVEndpoint(), fetchETFNAV)
 		case ETFs:
 			err = registerETFs(c)
 		case IndexDaily:

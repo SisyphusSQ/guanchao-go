@@ -2,11 +2,11 @@ package etf
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/fund"
+	"github.com/SisyphusSQ/guanchao-go/internal/fundseries"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
 )
@@ -19,24 +19,16 @@ type QuoteRequest struct {
 
 // Validate 核对场所、资产类别及候选代码段。代码段本身不足以证明这是 ETF。
 func (q QuoteRequest) Validate() error {
-	id := q.ID
-	if id.Validate() != nil || len(id.Code) != 6 || strings.Trim(id.Code, "0123456789") != "" || q.Currency.Validate() != nil {
+	if q.Currency.Validate() != nil {
 		return model.ErrInvalidRequest
 	}
-	if id.Market != model.MarketCN || id.Asset != model.AssetETF || q.Currency != model.CurrencyCNY {
+	if err := fundseries.Candidate(q.ID); err != nil {
+		return err
+	}
+	if q.Currency != model.CurrencyCNY {
 		return model.ErrUnsupported
 	}
-	switch id.Venue {
-	case model.VenueXSHG:
-		if strings.HasPrefix(id.Code, "5") {
-			return nil
-		}
-	case model.VenueXSHE:
-		if strings.HasPrefix(id.Code, "15") || strings.HasPrefix(id.Code, "16") || strings.HasPrefix(id.Code, "18") {
-			return nil
-		}
-	}
-	return model.ErrUnsupported
+	return nil
 }
 
 // ReportedQuote 是交易所二级市场报价原报。At 仅限明确的来源报价时刻，

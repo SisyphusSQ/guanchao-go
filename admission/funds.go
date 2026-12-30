@@ -14,7 +14,24 @@ func addFunds(add func(Declaration)) {
 			Evidence:   "docs/fund-reference.md#lixinger",
 		})
 	}
+	for _, spec := range []struct{ capability, name string }{
+		{"fund.reported_unit", "单位净值"},
+		{"fund.reported_cumulative", "累计净值"},
+	} {
+		add(Declaration{
+			Path: Path{Source: "lixinger", Market: model.MarketCN, Asset: model.AssetFund, Capability: spec.capability, Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.73",
+			Conditions: "本人持有理杏仁开放平台公募基金" + spec.name + "产品及个人脚本运行环境、额度许可，仅供本人非商业研究，不代开通或转发",
+			Evidence:   "docs/reported-nav.md#lixinger",
+		})
+	}
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		add(Declaration{
+			Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.reported_nav", Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.73",
+			Conditions: "本人持有沪深 ETF 净值产品 nav 的 PRO 档权限及个人脚本运行环境、额度许可，仅限个人非商业研究，不代购、共享或转发",
+			Evidence:   "docs/reported-nav.md#quantsonar",
+		})
 		for _, spec := range []struct{ source, capability, grain, condition string }{
 			{"ashareapi", "etf.reported_quote", "snapshot", "接受服务条款后按匿名出口脚本限制逐只核实 ETF 延迟快照"},
 			{"ashareapi", "etf.reported_minute", "minute", "标准及以上本人账户明确获权相应 ETF 分时，核实时段及逐行预算"},

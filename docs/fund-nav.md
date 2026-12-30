@@ -4,7 +4,7 @@
 
 ## 输入和查询
 
-先建[基金目录](funds.md)，用 `fund.NewNAV(source, directory, records)` 录入同一来源的自备 `[]fund.NAVRecord`。需要可核实的份额身份和分类。来源填自有公开标识。SDK 不下载基金净值表、不执行申赎。
+先建[基金目录](funds.md)，用 `fund.NewNAV(source, directory, records)` 录入同一来源的自备 `[]fund.NAVRecord`。需要可核实的份额身份和分类。来源填自有公开标识。[获权直连](reported-nav.md)可另取来源净值，再按独立证据确认披露版本。目录和净值账本按调用方输入工作，不执行申赎。
 
 | 字段 | 约定 |
 | --- | --- |
