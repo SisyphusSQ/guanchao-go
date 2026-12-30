@@ -80,6 +80,11 @@ type watchKey struct {
 
 // Lookup 以公告身份去重并关联可见解除依据。较早时点不会泄露后来的解除文件。
 func (list WatchList) Lookup(ctx context.Context, q WatchQuery) (WatchReport, error) {
+	return list.lookup(ctx, q, false)
+}
+
+// indexed 时由文件的覆盖声明判断空集，仍保留所有公开时点不确定的记录缺口。
+func (list WatchList) lookup(ctx context.Context, q WatchQuery, indexed bool) (WatchReport, error) {
 	if q.Day.Validate() != nil || q.AsOf.IsZero() || q.Stock != nil && !q.Stock.valid() || q.Kind != WatchPriority && q.Kind != WatchRisk {
 		return WatchReport{}, model.ErrInvalidRequest
 	}
@@ -160,7 +165,7 @@ func (list WatchList) Lookup(ctx context.Context, q WatchQuery) (WatchReport, er
 			out.Active = append(out.Active, i)
 		}
 	}
-	out.Unknown = out.Unknown || len(out.Details) == 0
+	out.Unknown = out.Unknown || !indexed && len(out.Details) == 0
 	return out, ctx.Err()
 }
 

@@ -8,6 +8,8 @@ func reviewedDisclosedTrading(p Path) bool {
 		return false
 	}
 	switch p.Capability {
+	case "signal.reported_monitor":
+		return p.Source == "meoz" && shsz
 	case "flow.reported_listing", "flow.reported_seat", "flow.reported_block":
 		return p.Source == "asharehub" && shsz || p.Source == "quantsonar" && (shsz || p.Venue == model.VenueBJSE)
 	}

@@ -4,6 +4,14 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addDisclosedTrading(add func(Declaration)) {
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
+		if venue != model.VenueBJSE {
+			add(Declaration{
+				Path: Path{Source: "meoz", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "signal.reported_monitor", Granularity: "day", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.87",
+				Conditions: "本人已核日内交易监管产品、沪深单券、个人服务器条件和共享预算。风险提示及严重异常波动原报，正式监管认定另核。不含留存、展示或分发权",
+				Evidence:   "docs/moves.md#meoz",
+			})
+		}
 		for _, source := range []string{"asharehub", "quantsonar"} {
 			if source == "asharehub" && venue == model.VenueBJSE {
 				continue
