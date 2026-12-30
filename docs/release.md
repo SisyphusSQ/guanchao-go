@@ -44,6 +44,10 @@ go mod download "$module"
 src=$(go list -mod=readonly -m -f '{{.Dir}}' "$module")
 cp "$src"/examples/customdaily/*.go .
 go mod tidy
+go mod download all
+go list -mod=readonly -m all > build-list.txt
+export GOPROXY=off GONOPROXY=none
+go mod verify
 go list -mod=readonly -m -json "$module"
 go list -mod=readonly -m -f '{{if .Replace}}{{.Path}} replaced{{end}}' all
 go build -trimpath -buildvcs=false -mod=readonly -o client .
@@ -54,7 +58,11 @@ mkdir empty
 
 核对消费工程没有 `replace`，各依赖未被替换，选择的模块路径、版本和摘要与下载结果相同。示例给出两天自有日线和第三天的缺口，另有完整空集、未支持的分钟请求与取消。对照[日线示例](custom-daily.md)。检查空目录没有新增文件。以上为开发期消费验证，首次准备依赖可能需要网络。`go.work`、本地替换或直接运行源码的结果只能用于相应的开发场景。
 
+如需断网消费，在联网准备期间先复制本次实际使用的所有示例和调用代码，再做 `tidy`、完整依赖下载与模块列表解析。只预取根包可能缺少依赖测试用的校验资料。Go 校验数据库和模块代理各有用途，`GOPROXY=off` 不等于系统网络隔离。准备完成后在独立运行环境限制外网。访问数据源的示例按相应权限另行执行。
+
 ### 开发提交的复核记录
+
+2026-12-30，在空模块缓存中用 Go 1.25.0 直接从 Git 解析 [794a9f9](https://github.com/SisyphusSQ/guanchao-go/tree/794a9f90c05131567192165e51a9b00ecfc8ef4f)。版本为 `v0.0.0-20261230071906-794a9f90c051`，`Sum` 为 `h1:BbRzEjUF3C9EB4f4nBYzubNpEe3JiFZUFgA+RopzPJg=`，`GoModSum` 为 `h1:arwxAOnRe1FCbi7zo4lEw8pJUH9UsIYINwUUZ+6RnsE=`。完整来源提交、文件清单、Go 校验数据库与消费工程构建信息一致。无 `replace`。独立工程复核了 73 个示例目录、37 个既有外部案例及六个实样场景。范围及未核项见[用户直连整合后的独立消费](acceptance.md#用户直连整合后的独立消费)。
 
 此前按 [ad1cada](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) 从 Git 直接下载。当时最低 Go 1.23.0、关闭 CGO、全新模块缓存、无本地替换。选中 `v0.0.0-20261230032917-ad1cada3f90b`，Go 模块摘要为 `h1:mkl4TpLDv2iXZLO9lLhXzeYL4xMnKdMv2zPUAoQx6Ic=`。将上述复制路径分别改为 `examples/publicdaily` 和 `examples/publicbars`，在不同目录构建。未确认用途时只提示用法，[验收记录](acceptance.md#免注册路径的独立消费)列明授权后的实际行为及中断情况。
 
@@ -99,6 +107,15 @@ export PATH="$tools:$PATH"
 检查 `commit`、`tools` 和 `packages`。逐项审查 `removed`、`added` 和共有包的 `changes`。退出成功只说明导出和比较命令完成。首次发行保留首个获准提交的结果，以后对比上一个实际发行版本。若旧版没有脚本，可把新脚本复制到旧版独立工作树的 `scripts/` 目录后使用，保留旧版 Go 文件不变。
 
 开发期在 Darwin/arm64 上对照 [4da20b6](https://github.com/SisyphusSQ/guanchao-go/tree/4da20b614fb589e4d674650be4cb5196c56b5018) 和 [ffe668e](https://github.com/SisyphusSQ/guanchao-go/tree/ffe668ec08fe365bf062ce7cd1865fde6201466f)。两边均为 35 个公开包，包名无增删，工具只报告新增 `model.Publication.SameEvidence`。分页截断、回购累计和收市边界修正会影响已有调用的结果，见[变更记录](../CHANGELOG.md)。该比较不覆盖更早的开发历史。
+
+本轮使用同一份 `apidiff`，以 Go 1.27.5、Darwin/arm64、`CGO_ENABLED=0` 从三个 Git 提交分别导出声明。对照 [794a9f9](https://github.com/SisyphusSQ/guanchao-go/tree/794a9f90c05131567192165e51a9b00ecfc8ef4f) 的 41 个公开包，未发现包移除或工具报告的签名不兼容。
+
+| 开发基准 | 共有包 | 新包 | 共有包中新增的公开声明 |
+| --- | ---: | --- | --- |
+| [76e231b](https://github.com/SisyphusSQ/guanchao-go/tree/76e231b2459448be776319d549e86d8df11bacec) | 39 | `ashareminute`、`stock/tradecsv` | 13 项。根包 `QueryWithTotal`，`pcf` 的 8 个交易所与管理人入口、类型和常量，`stock` 的 4 个同窗量额比较声明 |
+| [ad1cada](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) | 38 | 上述两个包和 `stock/minutecsv` | 16 项。另有 `pcf.RegisterExchangeFile`、`SSESource`、`SZSESource` |
+
+公开声明对照不覆盖最低 Go 版本、准入条件和行为变化。[重复记录与截断检查](stock-intraday.md#翻页和缺口)会把唯一条数不足的响应标为部分结果，调用方须处理 `ErrTruncated`。来源条款和可用性另按[准入清单](sources/admission.md)复核。
 
 ## 兼容性、升级和回退
 
