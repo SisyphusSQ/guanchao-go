@@ -84,3 +84,7 @@
 ## 财务指标与每日估值
 
 `Indicators` 与 `Fundamentals` 为不同 PRO 产品，需分别核实权益和个人服务环境。按 [OpenAPI](https://quantsonar.com/openapi.json) 的 `/v1/financials/indicators` 与 `/v1/market/fundamentals` 读取单股单期末或单日。没有账户时不发请求。两种原报分别以上限 20000 和 6000 行判可能截断，未提供连续覆盖保证。详见[指标和估值的范围](../valuation.md#reported-metrics)。
+
+## 股东户数
+
+`HolderCounts` 仅用于本人已获 PRO 及以上股东户数产品及运行环境权限。[单股单日查询](../flow-holders.md#个人账户的股东原报)使用 `/v1/market/shareholders`。区分统计截止日和公告日，空数组保留未覆盖，6000 行起标可能截断，不推断持股榜单或账户合并方式。当前无账户实测。
