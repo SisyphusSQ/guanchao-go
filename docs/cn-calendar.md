@@ -73,4 +73,35 @@ GOWORK=off CGO_ENABLED=0 go test ./calendar/...
 
 2026-12-30 在 Darwin arm64 用独立 Go 1.25.0 工程、本地模块替换、关闭 CGO 和模块代理、限制进程外网，宿主时区设为洛杉矶。按三所逐年通知分别提取 81 组休市和复市日期，另用 Python 公历和时区库按规则复算，核对 4,383 个场所日、2,910 个计划开市日及 12,372 段计划时段，日期、状态、版本依据、时段和偏移均相符。独立工程另用 `Server | Scheduled | Offline` 验证分派，公开示例仅指定 `Offline`。临时变更用例为合成。另查[沪市统计年鉴](https://www.sse.com.cn/aboutus/publication/yearly/documents/c/10840350/files/df13c56c39b14f8f8c3f89b6cadd7f13.pdf#page=30)和深市[2024](https://docs.static.szse.cn/www/market/periodical/month/W020250106352902485975.html)、[2025](https://docs.static.szse.cn/www/market/periodical/month/W020260107516671268509.html) 年度交易日数，沪深这两年的总数与复算一致，未核北市同口径年度统计。总数相同无法逐日证明实际开市。
 
-**在线日历、临时变更订阅和个人服务器 L4 实测仍未完成。** 按[用途调查](sources/m2-server.md)，沪深普通休市文件仅有本人非商业手动取得依据，北市程序入口未核。[TickFlow 免费说明](https://docs.tickflow.org/zh-Hans/quickstart)列出交易所查询，但[交易所列表](https://docs.tickflow.org/zh-hans/api-reference/交易所/获取交易所列表)只有交易所、地区和标的数，[标的接口](https://docs.tickflow.org/zh-hans/api-reference/交易所/获取交易所的标的列表)能识别三所也不能证明有逐日开休市、时段和修订。其他候选的资格或市场限制见[权限表](sources/m2-access.csv)。取得相应场所允许本人后台取数的正式接口及必要凭据后，须按获权的粒度、交易周、节假日、跨年、临时调整和未覆盖情形，从无本地替换的独立工程重新核对。
+**三所各自的在线日历、临时变更订阅和交易时段 L4 仍待验。** 按[用途调查](sources/m2-server.md)，沪深普通休市文件仅有本人非商业手动取得依据，北市程序入口未核。[TickFlow 免费说明](https://docs.tickflow.org/zh-Hans/quickstart)列出交易所查询，但[交易所列表](https://docs.tickflow.org/zh-hans/api-reference/交易所/获取交易所列表)只有交易所、地区和标的数，[标的接口](https://docs.tickflow.org/zh-hans/api-reference/交易所/获取交易所的标的列表)能识别三所也不能证明有逐日开休市、时段和修订。其他候选的资格或市场限制见[权限表](sources/m2-access.csv)。取得相应场所允许本人后台取数的正式接口及必要凭据后，须按获权的粒度、交易周、节假日、跨年、临时调整和未覆盖情形，从无本地替换的独立工程重新核对。
+
+<a id="ashareapi"></a>
+## AShareAPI 统一日历对照
+
+[匿名交易日历](https://ashareapi.com/docs/endpoints/trade-calendar/)提供 A 股统一的日期级开休市原报。它没有交易所、时段、公告日期、历史版本或修订链。用它交叉核对三所已公布范围内的日期。不能据此更新上述场所计划、推断盘中阶段、证明当时已知或确认未来实际开市。逐场所时段仍应按当年已公开的通知和生效规则判断，未公布年度、临时变更和来源缺日分别处理。
+
+本人自行接受[条款](https://ashareapi.com/terms/)且核实剩余额度后，才可用本人设备或个人服务器进行非商业研究。不向第三方展示、转发或建库。匿名脚本无需 Key。遵守[文档和限制](https://ashareapi.com/docs/)与[共享客户端](reported-quote.md#ashareapi)的较严口径，同一出口每分钟最多 2 次，单次最多 30 行，每日次数与条数都不超过 2,000。单客户端串行、至少间隔 35 秒，滚动 24 小时先预留 30 行，合格的非空数组按实收行计，失败保留预留。多进程、跨重启和其他流量另行统筹。遇拒权或限流停止，不挑战提额、不换源。
+
+[调用示例](../examples/tradecalendar/main.go)默认仅显示帮助。下例显式选择 Server，每次运行发一次请求，无自动续查。Local 省略 `-server`。已有本人后台使用权的外部任务也可自行设置 `Server | Scheduled`，SDK 不创建任务。
+
+```sh
+go run ./examples/tradecalendar -personal-research -server -start 2026-12-23 -end 2027-01-08
+```
+
+用 `ashareapi.NewClient` 选择 `ashareapi.TradeCalendar`，用途 `admission.PersonalResearch`。调用 `ashareapi.TradeCalendarEndpoint()` 传入 `model.DateRange`，两端都包含，最多 30 个上海公历日。请求为 `GET /v1/trade-calendar`，传 `start`、`end`，按请求天数指定 `limit`。不用只返回交易日的筛选。端点 `calendar.trade_dates` 和场所时段 `calendar.sessions` 相互独立。
+
+- 只用 `structured` 对象数组的“日期”“是否交易日”两列，后者只接受“是”或“否”。按日排序，保留已报休市日。未读取周、月、季、年末标记。报价等产品仍读各自约定的 `data` 数组。
+- `TradeDate` 保留日期、开休市、上海时区和上游标识。实际接收时刻为 `Meta.Collected`。服务缓存标旧、降级、缓存年龄和建议等待见 `ServiceStale`、`Degraded`、`ServiceAge`、`RetryAfter`。服务降级或标旧时同时报 `calendar.availability`。按服务退避要求暂停共享客户端的后续取数。
+- 完整返回每个公历日才确认日期覆盖，完整的 30 行也可成功。空数组或来源无数据为未覆盖。错值、越界和重复分别检查 `calendar.status`、`calendar.row.*`、`calendar.conflict`。连续缺报合并为 `calendar.gap` 闭区间，可匹配 `calendar.ErrGap`。已到请求行数仍缺日期时另报可能截断 `guanchao.ErrTruncated`。短页不能断言缺失原因。部分成功保留有效记录和 `Failures`，示例返回非零退出状态。
+
+### 本人服务器对照记录
+
+2026-12-30（上海）在本人 Mac 的无本地替换独立 Go 1.25.0 工程中，用 `b3caed47958f`、Darwin arm64、关闭 CGO，按 `Server | Scheduled | Offline` 取得三所计划。另由独立 Go 程序非交互直连统一日历，未通过新的 SDK 在线端点。三次请求合计 48/56 个日期，逐个已收到日期与当时已公布的沪深北安排核对，144 个场所日全部一致。没有重复、非法状态或区间外日期。计数只涵盖已回的日期，不证明未来或具体证券实际开市。
+
+| 上海请求时刻 | 请求日期 | 已回 / 应回 | 标记开市 |
+| --- | --- | ---: | ---: |
+| 23:55:53 | 2024-12-23 至 2025-01-08 | 17 / 17 | 12 |
+| 23:56:30 | 2026-09-21 至 2026-10-12 | 22 / 22 | 10 |
+| 23:57:07 | 2026-12-23 至 2027-01-08 | 9 / 17 | 7 |
+
+首轮只记录缺口数量。2026-12-31 00:11:17 单独复查最后一段，仍回 9 天，本次明确缺 2027-01-01 至 01-08。即便 2027 年三所计划已经公布，统一来源此处仍未覆盖。保留两项证据各自的范围。线上 SDK 端点须在合入后，用无本地替换独立工程另核授权、筛选和缺日行为，不用独立直连证据代替。
