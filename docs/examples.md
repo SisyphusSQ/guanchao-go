@@ -99,8 +99,7 @@
 | 命令 | 预期与边界 |
 | --- | --- |
 | [`go run ./examples/contracts`](../examples/contracts/main.go) | [合约与夜盘](contracts.md)定位周末跨午夜的场次和适用规则。 |
-| [`go run ./examples/futures`](../examples/futures/main.go) | [期货日行情和会员排名](futures.md)核对收盘、结算和缺榜。 |
-| [`go run ./examples/continuous`](../examples/continuous/main.go) | [期货快照与连续价格](continuous.md)按开市前可知信息选择合约并保留换月价差。 |
+| [`go run ./examples/futures`](../examples/futures/main.go) | [期货快照、日行情和会员排名](futures.md)核对场次、原码、收盘、结算和缺榜。 |
 | [`go run ./examples/metals`](../examples/metals/main.go) | [贵金属](metals.md)区分现货与延期，核对成交重量与计价单位。 |
 | [`go run ./examples/options`](../examples/options/main.go) | [期权链与两侧报价](options.md)按调整系列和精确行权价配对，查看缺少的一侧及看涨报价附带的 IV 和时刻。 |
 

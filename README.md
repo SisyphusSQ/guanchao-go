@@ -90,7 +90,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 债券与曲线 | 从[条款和兑付日历](docs/bonds.md)区分净价、全价与应计利息。对[国债与信用债曲线](docs/curves.md)检查观测日，再算利差。 |
 | 可转债 | 查[转股价和条款事件](docs/convertibles.md)，用同日正股原价和债券全价[复算转股价值及溢价率](docs/conversion-value.md)。 |
 | 合约、夜盘与期货日行情 | 用[合约目录和场次](docs/contracts.md)确认乘数、最小价位和跨午夜交易日。读[期货日表和会员榜](docs/futures.md)时分别核对收盘、结算及各榜的披露范围。 |
-| 期货与贵金属 | [快照与换月](docs/continuous.md)按开市前已知的合约资料选择主力。用[贵金属日表](docs/metals.md)区分现货、延期和重量单位。 |
+| 期货与贵金属 | 按合约月和实际交易场次读取[盘中快照](docs/futures.md#具体合约快照)。用[贵金属日表](docs/metals.md)区分现货、延期和重量单位。 |
 | 期权行情与风险字段 | 在[期权链](docs/options.md)定位缺侧和缺档，分别读取快照与日表披露的 IV、Greeks 和原始单位。 |
 
 ### 离线计算和数据接入

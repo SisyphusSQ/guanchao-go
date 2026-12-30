@@ -168,8 +168,11 @@ func (b *Options) fillDaily(v *OptionLeg, q OptionQuery) error {
 		if day.Status != calendar.Open {
 			return calendar.ErrOutsideSession
 		}
-		if len(day.Sessions) > 0 && (q.AsOf.Before(sessionEnd(day)) || d.Published.At != nil && d.Published.At.Time().Before(sessionEnd(day))) {
-			return model.ErrInvalidTime
+		if len(day.Sessions) > 0 {
+			end := day.Sessions[len(day.Sessions)-1].Period.End
+			if q.AsOf.Before(end) || d.Published.At != nil && d.Published.At.Time().Before(end) {
+				return model.ErrInvalidTime
+			}
 		}
 	}
 	daily := d.clone()

@@ -1,4 +1,4 @@
-// 从两张自建 CSV 读取期货日表和一个合约的会员披露，不使用交易所文件或联网服务。
+// 用自制报价、场次与两张 CSV 核对同一期货合约的快照、日表和会员披露。
 package main
 
 import (
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/derivative"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/table"
@@ -35,12 +36,22 @@ func run() error {
 	r := derivative.Rule{Key: key, Published: start, Version: "v1", Reference: "demo-rule",
 		Valid: model.DateRange{Start: c.Listed, End: c.LastTrading}, Multiplier: model.DecimalFromInt(10), MultiplierUnit: "吨/手",
 		Tick: model.DecimalFromInt(1), PriceUnit: "元/吨", Currency: model.CurrencyCNY, OpenInterest: "单边", Settlement: "实物交割"}
-	catalog, err := derivative.NewCatalog("my-specs", derivative.Data{Contracts: []derivative.Contract{c}, Rules: []derivative.Rule{r}})
+	day := derivative.FutureDay{Venue: id.Venue, Product: key.Product, Date: "2024-06-17"}
+	afternoon := calendar.Session{Kind: calendar.Continuous, Period: model.TimeRange{
+		Start: time.Date(2024, 6, 17, 5, 30, 0, 0, time.UTC), End: time.Date(2024, 6, 17, 7, 0, 0, 0, time.UTC)}}
+	schedule := derivative.Schedule{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Product: key.Product, Zone: start.Zone,
+		Dates: model.DateRange{Start: day.Date, End: day.Date}, Days: []derivative.SessionDay{{Day: calendar.Day{
+			Date: day.Date, Version: "demo", Published: start, Status: calendar.Open, Sessions: []calendar.Session{afternoon},
+		}}}}
+	catalog, err := derivative.NewCatalog("my-specs", derivative.Data{Contracts: []derivative.Contract{c}, Rules: []derivative.Rule{r}, Schedules: []derivative.Schedule{schedule}})
 	if err != nil {
 		return err
 	}
 
-	day := derivative.FutureDay{Venue: id.Venue, Product: key.Product, Date: "2024-06-17"}
+	if err := showSnapshot(ctx, catalog, key); err != nil {
+		return err
+	}
+
 	report := derivative.FutureReport{FutureDay: day, Version: "daily-v1", Reference: "demo-daily",
 		Published:   model.Publication{Day: day.Date, Zone: "Asia/Shanghai"},
 		VolumeBasis: derivative.SingleSided, PositionBasis: derivative.SingleSided}
@@ -72,7 +83,7 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		fmt.Println(v.Spec.ID.Code, v.Date, "收盘", v.Close, "结算", v.Settlement, v.Spec.Rule.PriceUnit, "成交额", amount.Normalized.Number, "元")
+		fmt.Println(v.Spec.ID.Code, v.Date, "原码", v.RawCode, "收盘", v.Close, "结算", v.Settlement, v.Spec.Rule.PriceUnit, "成交额", amount.Normalized.Number, "元")
 	}
 	lists, err := guanchao.Query(ctx, client, derivative.FutureMembersEndpoint(), sel, derivative.MembersQuery{FutureDay: day, Scope: group, AsOf: asOf})
 	if err != nil && !errors.Is(err, model.ErrPartial) {
@@ -91,6 +102,31 @@ func run() error {
 			fmt.Println(m.Total.Scope, m.Total.Quantity.Number, "手")
 		}
 	}
+	return nil
+}
+
+func showSnapshot(ctx context.Context, catalog *derivative.Catalog, key derivative.Key) error {
+	at, err := model.ParseInstant("2024-06-17T14:00:00.000+08:00")
+	if err != nil {
+		return err
+	}
+	available, err := model.ParseInstant("2024-06-17T14:00:02+08:00")
+	if err != nil {
+		return err
+	}
+	bid, ask := model.DecimalFromInt(102), model.DecimalFromInt(104)
+	b, err := derivative.NewFutureSnapshots("own-ticks", catalog, []derivative.FutureTick{
+		{Key: key, At: at, Available: available, Reference: "demo-quote", PriceUnit: "元/吨", Bid: &bid, Ask: &ask},
+	})
+	if err != nil {
+		return err
+	}
+	r, err := b.Snapshot(ctx, derivative.SnapshotQuery{Key: key, AsOf: available.Time().Add(time.Second), MaxAge: 5 * time.Second})
+	if err != nil {
+		return err
+	}
+	v := r.Records[0].Value
+	fmt.Println(v.Tick.Key.ID.Code, v.Session.Time.TradingDay, v.Session.Period.Kind, "买一", v.Tick.Bid, "卖一", v.Tick.Ask, "延迟", *r.Meta.Delay, "报价年龄", v.Age)
 	return nil
 }
 
