@@ -93,6 +93,9 @@ func (t *httpTarget) execute(ctx context.Context, in HTTPRequest) (HTTPResponse,
 			event.Attempts++
 		}
 		if err == nil {
+			if !schedule.retryAt.IsZero() {
+				event.RetryAfter = max(0, schedule.retryAt.Sub(t.Clock.Now()))
+			}
 			return response, event, nil
 		}
 
