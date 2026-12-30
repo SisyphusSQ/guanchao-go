@@ -1,4 +1,5 @@
-// Package pcf 离线读取用户有权使用的沪深 ETF 申购赎回清单。
+// Package pcf 读取用户有权使用的沪深 ETF 申购赎回清单。
+// Read 和文件适配器离线运行。只有显式选择交易所在线端点才会下载单份公告。
 // 它按文件还原单个篮子的披露值，不发送申赎委托，不判断当日是否可交易。
 package pcf
 
@@ -146,11 +147,12 @@ func Read(ctx context.Context, q Query) (Basket, error) {
 	return read(ctx, q)
 }
 
+const maxBytes = 16 << 20
+
 func read(ctx context.Context, q Query) (Basket, error) {
 	if err := ctx.Err(); err != nil {
 		return Basket{}, err
 	}
-	const maxBytes = 16 << 20
 	raw, err := io.ReadAll(io.LimitReader(q.Input, maxBytes+1))
 	if err != nil {
 		return Basket{}, model.NewError(model.ErrParse, err)
@@ -158,11 +160,17 @@ func read(ctx context.Context, q Query) (Basket, error) {
 	if len(raw) > maxBytes {
 		return Basket{}, &Error{Kind: model.ErrParse, Field: "file", Problem: "文件超过 16 MiB"}
 	}
+	return parse(ctx, q, raw)
+}
+
+// 文件和单份网络响应在各自的读入边界限制大小，共用同一套结构和业务校验。
+func parse(ctx context.Context, q Query, raw []byte) (Basket, error) {
 	if err := ctx.Err(); err != nil {
 		return Basket{}, err
 	}
 
 	doc := document{header: newRow(1, 0)}
+	var err error
 	if q.Format == SSE21 {
 		err = doc.text(ctx, raw, q.Encoding)
 	} else {

@@ -19,13 +19,17 @@ func scope(venue model.Venue) guanchao.Scope {
 	return guanchao.Scope{Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Granularity: "day"}
 }
 
+func dayScope(venue model.Venue, day model.Date) guanchao.Scope {
+	s := scope(venue)
+	s.Dates = &model.DateRange{Start: day, End: day}
+	return s
+}
+
 var endpoint = guanchao.NewEndpoint[Query, Basket]("etf.basket", func(q Query) (guanchao.Scope, error) {
 	if err := q.validate(); err != nil {
 		return guanchao.Scope{}, err
 	}
-	s := scope(q.ETF.Venue)
-	s.Dates = &model.DateRange{Start: q.Day, End: q.Day}
-	return s, nil
+	return dayScope(q.ETF.Venue, q.Day), nil
 })
 
 // Endpoint 返回用户自备清单端点，先用 Register 或 RegisterExchangeFile 登记本地文件来源。
@@ -43,17 +47,22 @@ func Register(c *guanchao.Client, source string) error {
 // 由调用方手动取得文件并确认有权用于个人非商业研究。查询须指定 admission.PersonalResearch。
 // 不访问交易所，也不验证文件的发布者身份。
 func RegisterExchangeFile(c *guanchao.Client, source string) error {
-	var venue model.Venue
-	switch source {
-	case SSESource:
-		venue = model.VenueXSHG
-	case SZSESource:
-		venue = model.VenueXSHE
-	default:
+	venue := exchangeVenue(source)
+	if venue == "" {
 		return model.ErrUnsupported
 	}
 	bound := builtin.Bind(source, model.MethodFile, provider(source).FetchPage)
 	return guanchao.Register(c, endpoint, source, model.MethodFile, []guanchao.Scope{scope(venue)}, bound)
+}
+
+func exchangeVenue(source string) model.Venue {
+	switch source {
+	case SSESource:
+		return model.VenueXSHG
+	case SZSESource:
+		return model.VenueXSHE
+	}
+	return ""
 }
 
 type provider string
@@ -69,9 +78,13 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 	if err != nil {
 		return guanchao.Page[Basket]{}, err
 	}
-	meta := model.Provenance{Source: string(p), Method: model.MethodFile, Origin: model.OriginRaw, Precision: model.PrecisionDate,
+	return basketPage(b, string(p), model.MethodFile, nil), nil
+}
+
+func basketPage(b Basket, source string, method model.Method, collected *model.Instant) guanchao.Page[Basket] {
+	meta := model.Provenance{Source: source, Method: method, Collected: collected, Origin: model.OriginRaw, Precision: model.PrecisionDate,
 		Coverage: model.Coverage{Market: b.ETF.Market, Dates: &model.DateRange{Start: b.Day, End: b.Day}}}
 	return guanchao.Page[Basket]{Result: model.Result[Basket]{
 		Meta: meta, Completeness: model.Complete, Records: []model.Record[Basket]{{Value: b}},
-	}}, nil
+	}}
 }
