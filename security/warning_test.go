@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
 )
@@ -139,5 +140,132 @@ func TestWarningEvidence(t *testing.T) {
 	cancel()
 	if _, err := b.Lookup(ctx, q); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
+	}
+}
+
+func TestWarningRepeatedReceipt(t *testing.T) {
+	const day model.Date = "2024-02-21"
+	base := warning("audit", security.OtherWarning, security.WarningApplied, "audit", day, day)
+	other := warning("none", security.DelistingWarning, security.WarningAbsent, "", day, day)
+	for _, precision := range []string{"day", "instant"} {
+		t.Run(precision, func(t *testing.T) {
+			first := base
+			if precision == "instant" {
+				first.Published = model.Publication{At: moment(t, "2024-02-20T15:30:00")}
+			}
+			later := first
+			later.Value.Collected = *moment(t, "2024-02-26T09:00:00")
+			book, err := security.NewWarningBook("sample", []security.Period[security.Warning]{later, other, first})
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := book.Lookup(t.Context(), security.HistoryQuery{Scope: sz, ID: "one", Day: day, AsOf: cutoff})
+			if err != nil {
+				t.Fatalf("同一公告重复取得，时间未定=%t 版本冲突=%t 历史冲突=%t，得到 %v", errors.Is(err, model.ErrTimeUncertain), errors.Is(err, model.ErrVersionConflict), errors.Is(err, security.ErrHistoryConflict), err)
+			}
+			if len(r.Records) != 1 {
+				t.Fatal("缺少警示记录")
+			}
+			v := r.Records[0].Value
+			if v.Risk != security.OtherWarning || len(v.Current) != 2 {
+				t.Fatal("重复取得不应增加事项", v)
+			}
+			for _, event := range v.Current {
+				if event.Key == first.Key && event.Value.Collected != first.Value.Collected {
+					t.Fatal("没有保留最早取得时刻", event)
+				}
+			}
+		})
+	}
+}
+
+func TestWarningReceiptDoesNotMergeDifferentEvidence(t *testing.T) {
+	const day model.Date = "2024-02-21"
+	base := warning("audit", security.OtherWarning, security.WarningApplied, "audit", day, day)
+	base.Published = model.Publication{At: moment(t, "2024-02-20T15:30:00")}
+	other := warning("none", security.DelistingWarning, security.WarningAbsent, "", day, day)
+	check := func(extra security.Period[security.Warning], want error) security.WarningState {
+		t.Helper()
+		book, err := security.NewWarningBook("sample", []security.Period[security.Warning]{base, other, extra})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return warningAt(t, book, day, cutoff, want)
+	}
+	variant := base
+	variant.Value.Collected = *moment(t, "2024-02-26T09:00:00")
+	variant.Key = "second"
+	if v := check(variant, nil); len(v.Current) != 3 {
+		t.Fatal("不同事件须分别保留", v)
+	}
+	variant.Key = base.Key
+	variant.Reference = "sample.other"
+	if v := check(variant, security.ErrHistoryConflict); v.Other != nil || v.Delisting == nil {
+		t.Fatal("同一时刻不同依据应保留冲突及另一类警示", v)
+	}
+	variant.Reference = base.Reference
+	variant.Value.Reported = "另外一份原报"
+	check(variant, model.ErrVersionConflict)
+}
+
+func TestWarningEnvironments(t *testing.T) {
+	const env = guanchao.Server | guanchao.Scheduled
+	const day model.Date = "2024-02-21"
+	book, err := security.NewWarningBook("sample-history", []security.Period[security.Warning]{
+		warning("audit", security.OtherWarning, security.WarningApplied, "audit", day, day),
+		warning("none", security.DelistingWarning, security.WarningAbsent, "", day, day),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	combined := history(t, security.Timeline{Scope: sz, ID: "one", Risks: []security.Period[security.Risk]{
+		period("record", security.OtherWarning, day, day),
+	}})
+	q := security.HistoryQuery{Scope: sz, ID: "one", Day: day, AsOf: cutoff}
+	events := guanchao.Selection{Source: "sample-history", Method: model.MethodCompute}
+	risk := guanchao.Selection{Source: "sample-history", Method: model.MethodCustom}
+	local := guanchao.NewClient()
+	if err := book.Register(local); err != nil {
+		t.Fatal(err)
+	}
+	if err := guanchao.Check(local, security.WarningEndpoint(), events, q); err != nil {
+		t.Fatal(err)
+	}
+	for _, allowed := range []guanchao.Environment{guanchao.Local, guanchao.Server, guanchao.Scheduled} {
+		client := guanchao.NewClient(guanchao.WithEnvironment(env))
+		if err := combined.RegisterRiskFor(client, env); err != nil {
+			t.Fatal(err)
+		}
+		if err := book.RegisterFor(client, allowed); err != nil {
+			t.Fatal(err)
+		}
+		if err := guanchao.Check(client, security.WarningEndpoint(), events, q); !errors.Is(err, model.ErrUnsupported) {
+			t.Fatal("组合风险权限不放开原报事项", allowed, err)
+		}
+	}
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := book.RegisterFor(client, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := combined.RegisterRisk(client); err != nil {
+		t.Fatal(err)
+	}
+	if err := guanchao.Check(client, security.RiskEndpoint(), risk, q); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal("原报事项权限不能借给组合风险", err)
+	}
+	other := q
+	other.Scope.Venue = model.VenueBJSE
+	if err := guanchao.Check(client, security.WarningEndpoint(), events, other); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal("没有北市资料，不能声明覆盖", err)
+	}
+	r, err := guanchao.Query(t.Context(), client, security.WarningEndpoint(), events, q)
+	if err != nil || len(r.Records) != 1 || r.Records[0].Value.Risk != security.OtherWarning || len(r.Records[0].Value.Current) != 2 {
+		t.Fatal("同一输入的两项警示依据", r, err)
+	}
+	q.Day = "2024-02-22"
+	r, err = guanchao.Query(t.Context(), client, security.WarningEndpoint(), events, q)
+	if !errors.Is(err, model.ErrPartial) || !errors.Is(err, model.ErrNotCovered) || len(r.Records) != 1 ||
+		r.Records[0].Value.Risk != "" || len(r.Records[0].Value.Past) != 2 {
+		t.Fatal("次日无直接依据，只保留已结束事项", err)
 	}
 }

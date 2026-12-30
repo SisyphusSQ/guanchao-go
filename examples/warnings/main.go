@@ -4,14 +4,16 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
 )
 
-func run(ctx context.Context) error {
+func run(ctx context.Context, env guanchao.Environment) error {
 	at, err := model.ParseInstant("2025-06-10T12:00:00+08:00")
 	if err != nil {
 		return err
@@ -41,9 +43,14 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := book.RegisterFor(client, env); err != nil {
+		return err
+	}
+	sel := guanchao.Selection{Source: "my-notices", Method: model.MethodCompute}
 	for _, d := range []model.Date{"2025-06-03", "2025-06-04", "2025-06-05", "2025-06-06"} {
 		q.Day = d
-		r, err := book.Lookup(ctx, q)
+		r, err := guanchao.Query(ctx, client, security.WarningEndpoint(), sel, q)
 		if err != nil && !errors.Is(err, model.ErrPartial) {
 			return err
 		}
@@ -58,8 +65,15 @@ func run(ctx context.Context) error {
 	}
 	return nil
 }
+
 func main() {
-	if err := run(context.Background()); err != nil {
+	server := flag.Bool("server", false, "按本人服务器定时用途查询合成警示资料，不启动任务")
+	flag.Parse()
+	env := guanchao.Local
+	if *server {
+		env = guanchao.Server | guanchao.Scheduled
+	}
+	if err := run(context.Background(), env); err != nil {
 		log.Fatal(err)
 	}
 }
