@@ -9,6 +9,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/content"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/research"
@@ -60,15 +61,22 @@ func main() {
 	book := must(research.NewForecasts("forecasts", index, []research.Forecast{
 		first, row(b, "", "", estimate(fy, "2.00")), row(revision, "增持", "上调", estimate(fy, "1.60")),
 	}))
+	// 仅使用自建示例资料，明确声明两个端点分别允许的用途。
+	const use = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(use))
+	if err := book.RegisterFor(c, use); err != nil {
+		log.Fatal(err)
+	}
+	forecast := guanchao.Selection{Source: "forecasts", Method: model.MethodCustom}
 	q := research.Query{Catalog: catalog, Dates: days, Security: "A", AsOf: early}
-	found := must(book.Lookup(ctx, research.ForecastQuery{Reports: q, FiscalYear: &next}))
+	found := must(guanchao.Query(ctx, c, research.ForecastEndpoint(), forecast, research.ForecastQuery{Reports: q, FiscalYear: &next}))
 	for _, r := range found.Records {
 		v := r.Value
 		fmt.Println(v.Metadata.Institution.ID, v.Rating.Label, "目标价", v.TargetPrice.Number, "下一财年 EPS", v.Estimates[0].EPS.Number)
 	}
 	for _, cut := range []time.Time{early, late} {
 		q.AsOf = cut
-		rows := must(book.Lookup(ctx, research.ForecastQuery{Reports: q, FiscalYear: &fy}))
+		rows := must(guanchao.Query(ctx, c, research.ForecastEndpoint(), forecast, research.ForecastQuery{Reports: q, FiscalYear: &fy}))
 		for _, r := range rows.Records {
 			v := r.Value
 			fmt.Println(cut.Format(time.DateOnly), v.Metadata.Institution.ID, "版本", v.Report.ID.Version, "本财年 EPS", v.Estimates[0].EPS.Number)
@@ -80,7 +88,11 @@ func main() {
 		Origin: content.Origin{ID: content.ID{Namespace: "vendor", Value: "annual", Version: "1"}, Publisher: "示例供应商", Published: model.Publication{Day: days.End, Zone: "Asia/Shanghai"}},
 		Market: stock.Market, Security: q.Security, Estimate: estimate(fy, "1.75"), Statistic: "中位数",
 	}}))
-	result := must(published.Lookup(ctx, research.ConsensusQuery{Market: stock.Market, Security: q.Security, FiscalYear: fy, AsOf: late}))
+	if err := published.RegisterFor(c, use); err != nil {
+		log.Fatal(err)
+	}
+	consensus := guanchao.Selection{Source: "published", Method: model.MethodCustom}
+	result := must(guanchao.Query(ctx, c, research.ConsensusEndpoint(), consensus, research.ConsensusQuery{Market: stock.Market, Security: q.Security, FiscalYear: fy, AsOf: late}))
 	for _, r := range result.Records {
 		fmt.Println("供应商"+r.Value.Statistic, r.Value.Estimate.EPS.Number, "样本量未知", r.Value.SampleSize == nil)
 	}

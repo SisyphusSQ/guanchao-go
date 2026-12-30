@@ -31,7 +31,8 @@
 
 - 精确发布时间包含该时刻。仅有日期和时区时，当地当日内返回 `model.ErrTimeUncertain`，从次日开始可确认。没有时间证据时也报告不确定。原报回查保留输入顺序，不按版本字符串大小或数组位置推定最新。
 - `Lookup` 成功只说明提交的数据中确有可见记录。无命中返回 `model.ErrNotCovered`，不能据此断定市场上没有预测。存在可见记录和无法核实的行时同时返回记录、`Failures` 和 `model.ErrPartial`。研报目录的整体覆盖另查 `Index.Search`，不能据研报数量推断预测资料的完整性。
-- 两个原报索引可各自 `Register(client)`。使用 [ForecastEndpoint 和 ConsensusEndpoint](../research/forecast_client.go)、`guanchao.Selection{Source: source, Method: model.MethodCustom}` 经 `guanchao.Query` 查询。两者均保留 `model.OriginRaw`。覆盖区间分别是报告发布日和供应商原报的目标财年。
+- 两个原报索引可各自 `Register(client)`，默认仅本机。本人服务器定时读取获准自备的资料时，分别调用 `Forecasts.RegisterFor` 和 `ConsensusIndex.RegisterFor`。只为获准端点声明所需环境，单独许可服务器使用不含定时使用。见[离线示例](../examples/forecasts/main.go)。使用机构预测时还须有权处理关联的目录及报告元数据。注册预测不直接开放目录检索、原文或一致预期。恢复到本机可改回原注册方法。
+- 使用 [ForecastEndpoint 和 ConsensusEndpoint](../research/forecast_client.go)、`guanchao.Selection{Source: source, Method: model.MethodCustom}` 经 `guanchao.Query` 查询。两者均保留 `model.OriginRaw`。覆盖区间分别是报告发布日和供应商原报的目标财年。
 
 ## 供应商原报
 

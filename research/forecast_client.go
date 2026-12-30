@@ -47,18 +47,28 @@ func stockScopes(markets map[model.Market]bool, grain string) []guanchao.Scope {
 
 // Register 按已提交市场注册自备机构预测。
 func (f *Forecasts) Register(c *guanchao.Client) error {
+	return f.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 仅为明确获准的环境注册自备机构预测及评级。
+func (f *Forecasts) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	markets := map[model.Market]bool{}
 	for catalog := range f.rows {
 		markets[catalog.Market] = true
 	}
-	return guanchao.Register(c, forecastEndpoint, f.source, model.MethodCustom, stockScopes(markets, "report"), lookup[ForecastQuery, ForecastItem](f.Lookup))
+	return guanchao.RegisterFor(c, forecastEndpoint, f.source, model.MethodCustom, stockScopes(markets, "report"), lookup[ForecastQuery, ForecastItem](f.Lookup), env)
 }
 
 // Register 按已提交市场注册供应商原报。
 func (idx *ConsensusIndex) Register(c *guanchao.Client) error {
+	return idx.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 仅为明确获准的环境注册自备供应商原报一致预期。
+func (idx *ConsensusIndex) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	markets := map[model.Market]bool{}
 	for k := range idx.rows {
 		markets[k.market] = true
 	}
-	return guanchao.Register(c, consensusEndpoint, idx.source, model.MethodCustom, stockScopes(markets, "fiscal-year"), lookup[ConsensusQuery, Consensus](idx.Lookup))
+	return guanchao.RegisterFor(c, consensusEndpoint, idx.source, model.MethodCustom, stockScopes(markets, "fiscal-year"), lookup[ConsensusQuery, Consensus](idx.Lookup), env)
 }

@@ -169,6 +169,40 @@ func TestForecastOnlyRequiresTheSelectedStock(t *testing.T) {
 	}
 }
 
+func TestReportEnvironment(t *testing.T) {
+	const use = guanchao.Server | guanchao.Scheduled
+	r := report("A")
+	f, err := research.NewForecasts("own", open(t, archive(r)), []research.Forecast{prediction(t, r, "1.30")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vendor, err := research.NewConsensusIndex("own", []research.Consensus{{
+		Origin: content.Origin{ID: content.ID{Namespace: "vendor", Value: "annual", Version: "1"}, Publisher: "供应商", Published: model.Publication{Day: days.Start, Zone: "Asia/Shanghai"}},
+		Market: "CN", Security: "CN", Estimate: research.Estimate{FiscalYear: fy25, Basis: "合并基本", EPS: perShare(t, "1.79", "CNY")},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := guanchao.NewClient(guanchao.WithEnvironment(use))
+	if err := f.RegisterFor(c, use); err != nil {
+		t.Fatal(err)
+	}
+	if err := vendor.RegisterFor(c, guanchao.Server); err != nil {
+		t.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: "own", Method: model.MethodCustom}
+	q := research.ForecastQuery{Reports: query, FiscalYear: &fy25}
+	q.Reports.Security = "CN"
+	res, err := guanchao.Query(t.Context(), c, research.ForecastEndpoint(), sel, q)
+	if err != nil || len(res.Records) != 1 {
+		t.Fatal(res, err)
+	}
+	cq := research.ConsensusQuery{Market: "CN", Security: "CN", FiscalYear: fy25, AsOf: cutoff}
+	if err := guanchao.Check(c, research.ConsensusEndpoint(), sel, cq); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatalf("一致预期未获准定时查询 %v", err)
+	}
+}
+
 func TestConsensusAsPublished(t *testing.T) {
 	ctx := context.Background()
 	x := research.Consensus{
