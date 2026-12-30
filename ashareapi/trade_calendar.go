@@ -68,7 +68,7 @@ func (p *provider) tradeCalendar(ctx context.Context, dates model.DateRange, cur
 	params := url.Values{"start": {string(dates.Start)}, "end": {string(dates.End)}, "limit": {strconv.Itoa(len(days))}}
 	raw, err := p.read(ctx, tradeCalendarPath, params)
 	meta := model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate, Coverage: model.Coverage{Market: model.MarketCN, Dates: &dates}}
-	if errors.Is(err, model.ErrNotCovered) {
+	if errors.Is(err, model.ErrNotCovered) && !errors.Is(err, model.ErrRateLimited) {
 		page.Result = model.Result[TradeDate]{Meta: meta, Completeness: model.NotCovered}
 		return page, nil
 	}

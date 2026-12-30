@@ -11,14 +11,13 @@ import (
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
 	"github.com/SisyphusSQ/guanchao-go/tickflow/realtime"
 )
 
 const (
-	// QuoteVersion 标识 REST 单券报价协议，与推送和历史行情分开。
+	// QuoteVersion 标识 REST 报价协议，与推送和历史行情分开。
 	QuoteVersion = "tickflow-v1.quotes"
 	quoteOrigin  = "https://api.tickflow.org"
 	quotePath    = quoteOrigin + "/v1/quotes?symbols="
@@ -40,8 +39,8 @@ func (QuoteConfig) String() string { return "tickflow.QuoteConfig" }
 // GoString 不展开请求配置。
 func (c QuoteConfig) GoString() string { return c.String() }
 
-// NewQuoteClient 注册受账号及市场权益约束的单券 REST 报价。不读取环境变量，不自动开通。
-// 单并发，每分钟至多十次，一次一只，使用者须与该账号的其他客户端合计。
+// NewQuoteClient 注册受账号及市场权益约束的单券与批量 REST 报价。不读取环境变量，不自动开通。
+// 单并发，每分钟至多十次，一次至多五只，使用者须与该账号的其他客户端合计。
 func NewQuoteClient(cfg QuoteConfig, opts ...guanchao.Option) (*guanchao.Client, error) {
 	p := quoteProvider{symbols: map[model.InstrumentID]string{}, units: realtime.Units{Volume: cfg.VolumeUnit, Amount: cfg.AmountUnit}}
 	if cfg.Transport == nil || len(cfg.ConfirmedCNY) == 0 || p.units.Validate() != nil {
@@ -81,6 +80,11 @@ func NewQuoteClient(cfg QuoteConfig, opts ...guanchao.Option) (*guanchao.Client,
 		builtin.Bind(Source, model.MethodOnline, p.quote), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}
+	scope := guanchao.Scope{Market: model.MarketCN, Asset: model.AssetStock, Granularity: "snapshot"}
+	if err := guanchao.RegisterFor(c, stock.ReportedBatchEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope},
+		builtin.Bind(Source, model.MethodOnline, p.batch), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 
@@ -95,24 +99,23 @@ func (p quoteProvider) quote(ctx context.Context, id model.InstrumentID, cursor 
 	if sym == "" || cursor != "" {
 		return empty, model.ErrUnsupported
 	}
-	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: quotePath + url.QueryEscape(sym), RequireAuth: true})
+	rows, received, err := readQuotes(ctx, quotePath+url.QueryEscape(sym))
 	if err != nil {
 		return empty, err
 	}
-	received, err := quotereport.Received(resp)
-	if err != nil {
-		return empty, err
-	}
-	var body struct {
-		Data []json.RawMessage `json:"data"`
-	}
-	if strictjson.Decode(resp.Body, &body) != nil || body.Data == nil || len(body.Data) > 1 {
-		return empty, model.ErrProtocol
-	}
-	if len(body.Data) == 0 {
+	if len(rows) == 0 {
 		return empty, model.ErrNotCovered
 	}
-	msg, err := realtime.Decode("quotes", body.Data[0], p.units)
+	if len(rows) != 1 {
+		return empty, model.ErrProtocol
+	}
+	return p.decodeQuote(rows[0], id, received)
+}
+
+func (p quoteProvider) decodeQuote(raw json.RawMessage, id model.InstrumentID, received model.Instant) (guanchao.Page[stock.ReportedQuote], error) {
+	var empty guanchao.Page[stock.ReportedQuote]
+	sym := p.symbols[id]
+	msg, err := realtime.Decode("quotes", raw, p.units)
 	if err != nil {
 		return empty, err
 	}
@@ -122,7 +125,7 @@ func (p quoteProvider) quote(ctx context.Context, id model.InstrumentID, cursor 
 	var state struct {
 		Session string `json:"session"`
 	}
-	if json.Unmarshal(body.Data[0], &state) != nil {
+	if json.Unmarshal(raw, &state) != nil {
 		return empty, model.ErrProtocol
 	}
 	switch state.Session {

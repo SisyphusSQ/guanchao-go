@@ -127,7 +127,7 @@ func TestTradeCalendarSharedCooldown(t *testing.T) {
 			if !errors.Is(err, model.ErrPartial) || !v.ServiceStale || !v.Degraded || *v.ServiceAge != time.Minute || *v.RetryAfter != 90*time.Second || v.Reason != "other" {
 				t.Fatal(r, err)
 			}
-		} else if !errors.Is(err, model.ErrNotCovered) {
+		} else if !errors.Is(err, model.ErrNotCovered) || !errors.Is(err, model.ErrRateLimited) {
 			t.Fatal(err)
 		}
 		if _, err := gc.Query(t.Context(), c, stock.ReportedQuoteEndpoint(), selectQuote, sz); !errors.Is(err, model.ErrRateLimited) || *n != 1 {

@@ -1,6 +1,6 @@
 # 单只股票的报价时间和缺口
 
-`stock.ReportedQuoteEndpoint()` 接收一只完整的沪深北股票标识，返回 `model.Result[stock.ReportedQuote]`。来源各自声明获准的场所。与 v0.1.0 相比新增这个原报入口，已有 `stock.QueryQuote` 的未复权口径不变。当前两个在线产品均未证明可将报价作为未复权日线使用。
+`stock.ReportedQuoteEndpoint()` 接收一只完整的沪深北股票标识，返回 `model.Result[stock.ReportedQuote]`。来源各自声明获准的场所。多券请用[批量对账](reported-batches.md)。与 v0.1.0 相比新增这个原报入口，已有 `stock.QueryQuote` 的未复权口径不变。当前两个在线产品均未证明可将报价作为未复权日线使用。
 
 - 通过 `Date` 取交易日期，`Zone` 为上海时区，`At` 为来源实际行情时刻，`Received` 和 `Meta.Collected` 记录本次收到响应的时刻。使用 `v.AgeAt(v.Received.Time())` 计算收到时的报价年龄。只有日期时返回 `model.ErrTimeUncertain`，不能把接收时间、缓存年龄、刷新周期或本地开收盘时间当行情时间。
 - 用 `v.FreshnessAt(observed, maxAge)` 检查时效。同日有时刻、最新价有效、未降级且年龄未超过上限时为 `InWindow`。前日、来源标旧或超过上限为 `Stale`，不能确定时为 `FreshnessUnknown`。时效不能证明当前正在交易。
@@ -21,7 +21,7 @@ go run ./examples/reportedquote -personal-research
 
 `GET /v1/quote?code=sz000001` 取数组首行，其他行不补昨收。检查响应产品、层级、最新日期及可见的代码。未回显代码时 `Echoed=false`，身份仅依据单票请求关联。上游标识 `multi` 不能证明数据血缘、长期稳定或独立来源。量为手，每手 100 股，额为元，`turnover` 为百分数。
 
-匿名档盘中约五分钟刷新，使用 `Delayed` 及 `RefreshInterval`，实际延迟未知。服务缓存过期与上次成功取数年龄分别记在 `ServiceStale`、`ServiceAge`。上游降级、原因类别和建议等待见 `Degraded`、`Reason`、`RetryAfter`，未知原因仅记 other。按[错误码](https://ashareapi.com/docs/errors/)处理 HTTP 200 且 `ok=false` 或空数组为未覆盖，无数据不能证明当日无报价。明确的限流原因返回限流错误，空结果也遵守服务提供的等待窗口。HTTP 429 既可能为频率限制也可能为日额不足，停止并核查额度。
+匿名档盘中约五分钟刷新，使用 `Delayed` 及 `RefreshInterval`，实际延迟未知。服务缓存过期与上次成功取数年龄分别记在 `ServiceStale`、`ServiceAge`。上游降级、原因类别和建议等待见 `Degraded`、`Reason`、`RetryAfter`，未知原因仅记 other。按[错误码](https://ashareapi.com/docs/errors/)处理 HTTP 200 且 `ok=false` 或空数组为未覆盖，无数据不能证明当日无报价。空结果要求等待时同时匹配 `model.ErrRateLimited` 和 `model.ErrNotCovered`，后续批次不再分派。明确的限流原因返回限流错误，空结果也遵守服务提供的等待窗口。HTTP 429 既可能为频率限制也可能为日额不足，停止并核查额度。
 
 <a id="tickflow"></a>
 ## TickFlow 账号 REST

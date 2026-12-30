@@ -193,6 +193,10 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 		return envelope{}, model.ErrProtocol
 	}
 	if !*out.OK || len(out.Data) == 0 {
+		// 本次缺报且必须等待。批量调用在这里停下，不能再分派下一项。
+		if out.Retry != nil && *out.Retry > 0 {
+			return envelope{}, model.NewError(model.ErrRateLimited, model.ErrNotCovered)
+		}
 		if out.Reason == "rate_limited" || out.Reason == "upstream_rate_limited" {
 			return envelope{}, model.ErrRateLimited
 		}
