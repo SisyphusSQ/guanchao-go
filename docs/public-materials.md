@@ -79,7 +79,7 @@
 | 资讯引用 | [快报索引](news.md)按 [Eurostat 说明](https://ec.europa.eu/eurostat/help/copyright-notice)补充原题名、发布日、访问日期及链接。未转载原始序列、图片或第三方正文 |
 | 宏观、外汇与固收 | 见[宏观](macro.md)、[事件](macro-calendar.md)、[外汇](fx.md)、[债券](bonds.md)中的具体出处。对照[国家统计局网站条款](https://www.stats.gov.cn/wzgl/202302/t20230217_1912857.html)和[波兰汇率表使用说明](https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf#page=1)补充来源、网站、复核及加工说明，不随附数据库或汇率表 |
 
-[来源审查](sources/access.md)逐项记录 37 个基线来源、额外产品路径和新增日线候选。[准入清单](sources/admission.md)覆盖 285 条精确路径，18 条有条件准入、151 条待核、116 条暂停。获准范围包括 MoneyTree 和 TickFlow 合计 8 条匿名在线路径、4 条用户文件和 6 条本地计算。新增 SH1 Day 只接收合法自备文件。联网及文件日线均限有权使用的个人非商业研究，不打包或转发原件，临时签名与原始价格不得写入公开材料。自定义来源由使用者核实访问资格。
+[来源审查](sources/access.md)逐项记录 37 个基线来源、额外产品路径和新增日线候选。[准入清单](sources/admission.md)覆盖 285 条精确路径，20 条有条件准入、149 条待核、116 条暂停。获准范围包括 MoneyTree 和 TickFlow 合计 8 条匿名在线路径、6 条用户文件和 6 条本地计算。SH1 Day 和沪深 [ETF 公告 XML](pcf.md#交易所正式公告抽查)只接收本人合法取得且有权用于个人非商业研究的文件。联网及文件日线均限有权使用的个人非商业研究，不打包或转发原件，临时签名与原始价格不得写入公开材料。自定义来源由使用者核实访问资格。
 
 - 可选扩展 [Longbridge](longbridge.md) 待核账号、区域、具体行情权益和实际量额单位。[通达信](tdx.md)待核外部读档权限与文件格式。文件、连接和[双源核对](reconciliation.md)分别记录，不能以其中一项代替其他验收。
 - [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。仍缺获权原生分钟、原生分笔与 ETF 禁止替代原件。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
