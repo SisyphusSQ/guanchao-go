@@ -82,6 +82,7 @@ func TestReportText(t *testing.T) {
 		{200, `"# 样例原报"`, ashareapi.ErrReportVersion},
 		{200, `""`, content.ErrUnavailable},
 		{200, `"<html>login</html>"`, content.ErrHTML},
+		{200, `"a\ud800"`, content.ErrMediaType},
 		{200, `{"text":"猜测字段"}`, model.ErrProtocol},
 		{403, "null", model.ErrUnauthorized},
 		{429, "null", model.ErrRateLimited},
