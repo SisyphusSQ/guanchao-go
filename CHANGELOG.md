@@ -3,6 +3,8 @@
 ### Unreleased
 
 - feature
+  - [分页查询](docs/pagination.md)新增 `QueryWithTotal`。盘口和成交按来源序号检查重放后的唯一条数。上游查询失败时，全天核对不再误报为仅缺金额。
+  - [分笔成交](docs/stock-intraday.md#本地分笔-csv)支持通过 `stock/tradecsv` 离线读入时间片和非定时合并记录。`stock.CompareTradeWindow` 比较同一时间段的独立条数或已核连续编号、股数与成交额。金额缺失时只返回可比结果和缺失原因。
   - [ETF 清单直读](docs/pcf.md#直读单份公开公告)支持在本机按代码和业务日获取单份沪深交易所 XML。命令行需同时指定 `-online` 和 `-research`。日期不符、无文件或拒权均不会自动换日或换源。
   - [准入清单](docs/sources/admission.md)按用户直连方式分别审查单份沪深 ETF 公告和单只股票的历史分钟快照。可按场所停用在线路径，保留独立文件入口。
   - [股票分钟 CSV](docs/minute-csv.md)支持离线读取中文、英文表头和无表头文件。用单日 1 分钟输入逐段核对 5、15、30、60 分钟的开高低收和成交量额，保留原始单位与额外字段。

@@ -29,6 +29,7 @@
 | [`go run ./examples/minutebars`](../examples/minutebars/main.go) | 默认显示提示。确认[单日分钟 CSV 口径](minute-csv.md)后，从标准输入读取自备记录，分别核对午休两侧的 48、16、8、4 根合成线。 |
 | [`go run ./examples/quotes`](../examples/quotes/main.go) | [自有行情截面](stock-quotes.md)同时保留延迟、过期、未报价、未覆盖市场和缺失跌停价。 |
 | [`go run ./examples/intraday`](../examples/intraday/main.go) | [盘口与成交](stock-intraday.md)处理单侧五档、同秒两笔和未知方向，核对合成日线量额。 |
+| [`go run ./examples/tradecsv`](../examples/tradecsv/main.go) | [自备分笔 CSV](stock-intraday.md#本地分笔-csv) 演示同秒两条合并记录，按来源序号分页，同窗股数相同、成交额少 1 元。全部使用合成输入。 |
 
 ### 财务报表、股本和估值
 
