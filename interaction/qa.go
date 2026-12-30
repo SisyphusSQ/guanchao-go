@@ -27,6 +27,8 @@ type Version struct {
 	Previous content.ID
 	Access   Access
 	Text     string `json:",omitempty"`
+	// Withdrawn 仅在有来源编号、明确上版和原始撤回依据时填写。本次撤回不携带正文。
+	Withdrawn bool `json:",omitempty"`
 }
 
 // String 不把文字、原始标识或链接写入常规诊断。
@@ -41,6 +43,11 @@ type Message struct {
 	Sent     model.Publication
 	ReplyTo  content.ID
 	Versions []Version
+}
+
+// Withdrawn 判断当前可见序列的最后一版是否为明确撤回。历史版本仍可回查。
+func (m Message) Withdrawn() bool {
+	return len(m.Versions) > 0 && m.Versions[len(m.Versions)-1].Withdrawn
 }
 
 // Question 按渠道记录单个问题及答复范围。每个回复独立保留其版本序列。
@@ -62,9 +69,11 @@ func (q Question) key() string {
 type AnswerState string
 
 const (
-	Answered   AnswerState = "answered"   // 至少一次答复已经公开，未必取得所有答复。
-	Unanswered AnswerState = "unanswered" // 已确认答复范围完整，尚未见答复。
-	Unknown    AnswerState = "unknown"    // 证据不足，不能认定尚未答复。
+	Answered          AnswerState = "answered"           // 至少一次可见答复未见撤回，未必取得所有答复。
+	Unanswered        AnswerState = "unanswered"         // 已确认答复范围完整，尚未见答复。
+	Unknown           AnswerState = "unknown"            // 证据不足，不能认定尚未答复。
+	QuestionWithdrawn AnswerState = "question_withdrawn" // 提问已明确撤回。
+	RepliesWithdrawn  AnswerState = "replies_withdrawn"  // 已见的答复均有明确撤回版本。
 )
 
 // Thread 只保留查询时点可见的问题、答复及其修订。
@@ -134,6 +143,9 @@ func (m Message) validate(source string, text bool, seen map[content.ID]model.Pu
 		}
 		if err := validateVersion(source, v.Origin, v.Previous, last); err != nil {
 			return err
+		}
+		if v.Withdrawn && (v.Previous == (content.ID{}) || v.Access != Metadata) {
+			return model.ErrData
 		}
 		switch v.Access {
 		case Provided:
@@ -230,9 +242,14 @@ func (v *view) thread(q Question, id security.ID) Thread {
 		}
 		t.Replies = append(t.Replies, reply)
 	}
-	if len(t.Replies) > 0 {
+	switch {
+	case ask.Withdrawn():
+		t.State = QuestionWithdrawn
+	case slices.ContainsFunc(t.Replies, func(m Message) bool { return !m.Withdrawn() }):
 		t.State = Answered
-	} else if complete {
+	case len(t.Replies) > 0:
+		t.State = RepliesWithdrawn
+	case complete:
 		t.State = Unanswered
 	}
 	return t
