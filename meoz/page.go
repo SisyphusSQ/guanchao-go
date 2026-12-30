@@ -1,4 +1,4 @@
-// Package meoz 离线读取调用方已获权取得的猫爪数据响应。包内不请求远端或管理凭据。
+// Package meoz 读取调用方已获权的猫爪数据。离线读取与显式选用的历史库在线产品相互独立。
 package meoz
 
 import (
