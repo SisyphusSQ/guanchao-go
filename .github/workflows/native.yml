@@ -1,0 +1,46 @@
+name: 主线独立消费
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    if: github.ref == 'refs/heads/main'
+    name: 安装与运行 · Linux/${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    env:
+      GOWORK: 'off'
+      GOENV: 'off'
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.2'
+          cache: false
+      - name: 从公开仓库解析本次 main 提交并准备独立模块
+        run: |
+          uname -srm
+          go version
+          test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = 'linux/${{ matrix.arch }}'
+          test "$(go env GOVERSION)" = go1.27.2
+          mkdir "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          GOMODCACHE="$RUNNER_TEMP/modules" "$GITHUB_WORKSPACE/scripts/verify-consumer.sh" prepare "$GITHUB_SHA"
+      - name: 脱离源码工作区断网构建、查询和退出
+        run: |
+          cd "$RUNNER_TEMP/consumer"
+          GOMODCACHE="$RUNNER_TEMP/modules" "$GITHUB_WORKSPACE/scripts/linux-offline.sh" \
+            "$GITHUB_WORKSPACE/scripts/verify-consumer.sh" run
