@@ -48,4 +48,33 @@ go run ./examples/blocks
 
 独立消费模块手工核对了营业部、单笔万股和万元换算、原价乘股数及两笔合计。以同日收盘为基准，复算折价按报道一位小数的百分数精度核对一致。保留局部覆盖，日期级披露当天不可提前使用，次日单票与场所筛选一致。临时材料未保留。[合成测试](../flow/blocks_test.go)另覆盖重放、冲突、缺基准和不可比情形。
 
-[来源准入](sources/access.md)保持原状。公开资料抽查不授予整表获取、保存或转发权限。内置在线大宗交易路径未接入、未验收。
+公开资料抽查不授予整表获取、保存或转发权限。内置产品按下列条件选用，真实账户仍待核验。
+
+## 单券单日账户原报
+
+[示例](../examples/disclosedleaders/main.go)与[龙虎榜](flow-seats.md)共用客户端和账户限额。每次只选一款产品，默认不读取凭据、不联网。
+
+```sh
+go run ./examples/disclosedleaders -blocks
+go run ./examples/disclosedleaders -blocks -source quantsonar
+```
+
+还需确认本人持有大宗交易产品、个人服务器研究和该日证券的权限与预算，才能追加 `-online`。没有免费自动试用、自动重试、订阅、保存或展示。示例只输出条数、缺口数和错误类别。单券为 `000001.SZ`，交易日为 2025-11-13。其他日期和证券按实际授权修改 `flow.TradingDayQuery`，核实当时的标识及人民币计价后设置 `ConfirmedCNY`。
+
+两个产品分别注册 `flow.ReportedBlockEndpoint()`。空数组为未覆盖。非空响应只有原报行与采集时刻，没有可跨版本核对的成交号和公告时间，所以返回 `flow.ErrBlockCoverage` 和部分错误，示例以非零状态退出。按 `Records` 和 `Failures` 分开检查，不能当作当日全集。日期、证券或数值格式有误的行单列失败。方向沿用买方 `Buyer`、卖方 `Seller` 原报。未披露营业部不推断，数值缺键为 nil，显式 null 标为 `MissingEmpty`。
+
+### <a id="asharehub"></a>AShareHub
+
+2026-12-31 上海核对 [V2 字段说明](https://asharehub.com/zh/docs/block-trade)和[示例](https://asharehub.com/en/docs/block-trade)。沪深 [AShareHub 账户](sources/asharehub.md#asharehub)选 `asharehub.BlockTrades`，提供 `ASHAREHUB_API_KEY`。`/v2/market/block-trade` 按单并发和 100 次滚动 24 小时与其他已选产品共用额度。成交价为每股元，量为万股，金额为万元。公开样例中有金额与乘积相差几十元的情况，应保留原数和差额。
+
+### <a id="quantsonar"></a>QuantSonar
+
+同日核对 [OpenAPI](https://quantsonar.com/openapi.json)和[调用规则](https://quantsonar.com/docs)。沪深北 [QuantSonar PRO](sources/quantsonar.md#quantsonar)选 `quantsonar.BlockTrades`，提供 `QUANTSONAR_API_KEY`。`/v1/market/block-trade` 共用 200 次/分钟的间隔，含 FREE 产品时按更紧的额度。6000 行起提示可能截断。量注明万股，价格和金额未在该产品字段中标明数量级，`Unit` 保持空，不能套用另一家单位。
+
+### 从原报复核成交
+
+1. 依据有权使用的原件核对每笔交易和披露版本。为每条 `flow.ReportedBlock` 提供 `flow.BlockProof`，其 `BlockDay` 必须与返回的证券、交易日一致。填写实际 `Published`、价格口径 `Basis` 与交易状态 `Trading`。独立确认来源未明示的 `PriceUnit` 与 `AmountUnit`，缺少单位时报 `model.ErrInvalidUnit`，不能覆盖原报明示的单位。
+2. 将原成交号 `TradeID` 或稳定的原件位置 `Evidence` 与该行对应，不能使用当次 `Row`。调 `row.BlockInput(proof)` 取得输入，无法核实身份时留空，后续不计入确定笔数。不同版本分开处理，未证实全覆盖时 `Complete` 保持 false。
+3. 依上文创建自备资料源。`Register` 仅注册本地。已获准的后台离线处理可用 `RegisterFor(client, guanchao.Server|guanchao.Scheduled|guanchao.Offline)`，客户端须声明对应环境。按真实 `AsOf` 运行 `QueryBlocks`，用独立的同日定稿收盘价核算折溢价。缺参考价仍保留成交与量额差异。
+
+[受控测试](../internal/tradereport/blocks_test.go)验证持权入口、跨日公告、分页、同价多笔及错日参照。真实账号恢复后，还需在个人服务器用无替换的独立模块分市场、跨日期核查原报、同日多笔、计量、折溢价、缺报与额度，不能凭公开材料或受控回放判定在线通过。

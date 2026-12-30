@@ -8,6 +8,12 @@ func addDisclosedTrading(add func(Declaration)) {
 			if source == "asharehub" && venue == model.VenueBJSE {
 				continue
 			}
+			add(Declaration{
+				Path: Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "flow.reported_block", Granularity: "day", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.84",
+				Conditions: "本人已确认大宗交易产品、个人服务器用途及共享预算。单券单日原报，计量、逐笔身份、公开时间及收盘参照须分别确认。不含留存、展示或分发授权",
+				Evidence:   "docs/flow-blocks.md#" + source,
+			})
 			for _, task := range []string{"flow.reported_listing", "flow.reported_seat"} {
 				add(Declaration{
 					Path: Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: task, Granularity: "day", Mode: Online},

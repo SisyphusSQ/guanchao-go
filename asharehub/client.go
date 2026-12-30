@@ -30,6 +30,8 @@ const (
 	TopList Product = "top-list"
 	// TopInst 为上榜的营业部与机构席位明细。
 	TopInst Product = "top-inst"
+	// BlockTrades 为大宗交易当日披露原报。
+	BlockTrades Product = "block-trade"
 )
 
 const (
@@ -45,7 +47,7 @@ func (p Product) url() string {
 		return origin + "/v2/etf/basket/sh"
 	case ShenzhenBasket:
 		return origin + "/v2/etf/basket/sz"
-	case TopList, TopInst:
+	case TopList, TopInst, BlockTrades:
 		return origin + "/v2/market/" + string(p)
 	default:
 		return origin + "/v2/research/" + string(p)
@@ -101,6 +103,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 		switch p {
 		case TopList:
 			err = register(c, flow.ReportedListingEndpoint(), tradereport.Listings(Source, TopList.url()))
+		case BlockTrades:
+			err = register(c, flow.ReportedBlockEndpoint(), tradereport.Blocks(Source, BlockTrades.url()))
 		case TopInst:
 			err = register(c, flow.ReportedSeatEndpoint(), tradereport.Seats(Source, TopInst.url()))
 		case InstitutionalSurveys:
