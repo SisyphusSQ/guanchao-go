@@ -5,6 +5,9 @@ import (
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/stock/sh1"
+	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/tdx"
 )
 
 // 仅对已排除范围故障、缺失和冲突的一个交易日建立完整观测，保留外层批次原有状态。
@@ -37,8 +40,20 @@ func (r *Report) compare(d *Day) error {
 		mismatch[diff.Left.Raw.Field] = diff.ValueMismatch
 	}
 	a, b := values(d.Online.Record.Value), values(d.File.Record.Value)
+	var deltas [len(names)]model.Decimal
+	if r.Snapshot {
+		for i := range names {
+			deltas[i], err = a[i].Normalized.Number.Sub(*b[i].Normalized.Number)
+			if err != nil {
+				return err
+			}
+		}
+	}
 	for i, name := range names {
 		f := Field{Name: name, Online: a[i], File: b[i]}
+		if r.Snapshot {
+			f.Delta = &deltas[i]
+		}
 		f.Converted = a[i].Source.Unit != a[i].Normalized.Unit || b[i].Source.Unit != b[i].Normalized.Unit
 		if f.Converted {
 			r.Converted++
@@ -47,9 +62,12 @@ func (r *Report) compare(d *Day) error {
 		case !mismatch[name]:
 			f.Verdict = Equal
 			r.Equal++
-		case name == "amount" && reproduces(*a[i].Normalized.Number, d.Records[0].Raw.AmountBits):
+		case r.Layout == tdx.AShareDay32LE && name == "amount" && reproduces(*a[i].Normalized.Number, d.Records[0].Raw.AmountBits):
 			f.Verdict = Binary32
 			r.Binary32++
+		case r.Snapshot && i < 4 && d.File.Version == sh1.Version(table.XLSX, d.Date) && excelPrice(*a[i].Normalized.Number, *b[i].Normalized.Number):
+			f.Verdict = Excel64
+			r.Excel64++
 		default:
 			f.Verdict = Different
 			r.Different++
