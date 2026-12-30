@@ -4,7 +4,7 @@
 
 运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/sectors`。在[合成示例](../examples/sectors/main.go)中，证券 6 月 6 日仍在甲行业，9 日切入乙行业。按甲行业反查，成员数从 1 变为 0。10 日分类改版后名称仍为乙，但代码从旧版 B 变为新版 C，结果保留两套版本。
 
-[行业数据来源与版本](industry.md)说明当前申万分类、历史季度结果和取数边界。
+[行业数据来源与版本](industry.md)说明当前申万分类、历史季度结果和取数边界。[概念板块和成分股](concepts.md)说明单日双向查询及如何用 `View.Withdrawals` 区分明确调出和缺席。
 
 ## 自备输入
 
