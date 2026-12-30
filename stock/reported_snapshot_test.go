@@ -89,6 +89,24 @@ func TestMarketPoolCoverage(t *testing.T) {
 	}
 }
 
+func TestMarketPoolQuoteDay(t *testing.T) {
+	a, b, j := stockID("XSHG", "sh"), stockID("XSHE", "sz"), stockID("BJSE", "bj")
+	p := &reportedPool{rows: []stock.ReportedQuote{report(t, a, "10:29", "10:30"), report(t, b, "10:29", "10:30"), report(t, j, "10:29", "10:30")}}
+	yesterday := moment(t, "2000-01-30", "10:30")
+	p.rows[0].At = &yesterday
+	c := guanchao.NewClient()
+	scopes := []guanchao.Scope{{Market: model.MarketCN, Asset: model.AssetStock, Granularity: "snapshot"}}
+	if err := guanchao.Register(c, stock.ReportedMarketEndpoint(), reportSelection.Source, reportSelection.Method, scopes, p); err != nil {
+		t.Fatal(err)
+	}
+	// 即使允许 24 小时跨度，和业务日矛盾的时刻也不能作为今日时效证据。
+	q := stock.ReportedSnapshotRequest{Universe: quoteUniverse(t, a, b, j), MembershipAt: quoteWindow(t).AsOf, Mode: stock.MarketPool, MaxAge: 24 * time.Hour, MaxSpan: 24 * time.Hour}
+	r, err := stock.QueryReportedSnapshot(t.Context(), c, reportSelection, q)
+	if err != nil || r.Completeness != model.Complete || r.WithinWindow || r.FreshnessUnknown != 1 || r.Venues[0].WithinWindow || !r.Venues[1].WithinWindow || !r.Venues[2].WithinWindow {
+		t.Fatal(err, r.ReportedCoverage)
+	}
+}
+
 func TestMarketBatchDeadlineAndSkew(t *testing.T) {
 	a, b, j := stockID("XSHG", "sh"), stockID("XSHE", "sz"), stockID("BJSE", "bj")
 	c := guanchao.NewClient()

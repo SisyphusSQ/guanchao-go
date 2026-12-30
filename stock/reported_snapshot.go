@@ -247,18 +247,11 @@ func measureReports(items []ReportedItem, trading map[model.InstrumentID]securit
 		if r == nil {
 			continue
 		}
-		switch {
-		case r.Date < day:
+		switch r.freshnessAt(observed, q.MaxAge, day) {
+		case Stale:
 			v.Stale++
-		case r.Date != day || r.Received.Time().IsZero() || r.At != nil && r.At.Time().After(r.Received.Time()):
+		case FreshnessUnknown:
 			v.FreshnessUnknown++
-		default:
-			switch r.FreshnessAt(observed, q.MaxAge) {
-			case Stale:
-				v.Stale++
-			case FreshnessUnknown:
-				v.FreshnessUnknown++
-			}
 		}
 	}
 	switch {

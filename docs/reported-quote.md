@@ -3,7 +3,8 @@
 `stock.ReportedQuoteEndpoint()` 接收一只完整的沪深北股票标识，返回 `model.Result[stock.ReportedQuote]`。来源各自声明获准的场所。多券请用[批量对账](reported-batches.md)。与 v0.1.0 相比新增这个原报入口，已有 `stock.QueryQuote` 的未复权口径不变。当前两个在线产品均未证明可将报价作为未复权日线使用。
 
 - 通过 `Date` 取交易日期，`Zone` 为上海时区，`At` 为来源实际行情时刻，`Received` 和 `Meta.Collected` 记录本次收到响应的时刻。使用 `v.AgeAt(v.Received.Time())` 计算收到时的报价年龄。只有日期时返回 `model.ErrTimeUncertain`，不能把接收时间、缓存年龄、刷新周期或本地开收盘时间当行情时间。
-- 用 `v.FreshnessAt(observed, maxAge)` 检查时效。同日有时刻、最新价有效、未降级且年龄未超过上限时为 `InWindow`。前日、来源标旧或超过上限为 `Stale`，不能确定时为 `FreshnessUnknown`。时效不能证明当前正在交易。
+- `AgeAt` 只算时差。用 `v.FreshnessAt(observed, maxAge)` 判断观察时是否已收到并满足窗口。接收时刻缺失、晚于观察时刻，或行情时刻晚于接收、换算成上海日期后与业务日不符时，均为 `FreshnessUnknown`。例如 09:30 的报价 10:00 才收到，09:31 回放可算出一分钟时差，不能据此判定当时已有报价。
+- 已收到且时间证据相符时，前日、来源标旧或超过年龄上限为 `Stale`。当日只有日期且未标旧时仍为 `FreshnessUnknown`。同日有行情时刻、最新价有效、未降级且年龄在上限以内（含上限）才为 `InWindow`，不能据此推定正在交易。
 - `Fields` 保留原报。缺列为 nil，空值保留 `Missing`，真实零仍是零。正价格、零成交、停牌和闭市可分别出现。检查 `Session` 的实际标记，缺失时结合[场所日历](cn-calendar.md)和已获权的停复牌依据判断。不得用零成交量或无数据推断停牌。
 - 来源不提供时间、昨收等字段或量额单位未知时，核实 `Failures` 和 `model.ErrPartial` 后仍可分析其余字段。原始价格为每股人民币元。按手转股调用 `v.Fields.Volume.Convert(model.UnitShare, v.Lot)`，须先检查字段及单位依据。单笔报告不可用于推断全市场覆盖。
 - 只用本人获权的受控设备或个人服务器进行非商业研究，不转发或对外展示，不自动留存。拒权、限流或配额耗尽即停止，不更换来源。多客户端、多进程按同一账号或出口合计。SDK 不启动轮询。

@@ -15,6 +15,9 @@ func TestReportedListing(t *testing.T) {
 	id := model.InstrumentID{Market: "CN", Venue: "XSHG", Asset: "etf", Code: "510300"}
 	received := at("2025-06-10T00:10:00+08:00")
 	v := etf.ReportedQuote{ReportedQuote: stock.ReportedQuote{ID: id, Date: day, Received: *received}}
+	if v.FreshnessAt(received.Time().Add(-time.Second), time.Minute) != stock.FreshnessUnknown || v.FreshnessAt(received.Time(), time.Minute) != stock.Stale {
+		t.Fatal("次日收到的日期级报价应在取得后才可判旧")
+	}
 	q := etf.Listing{Instrument: id, Key: fund.ShareKey{Market: "CN", Product: "on-exchange", Share: "listed"}}
 	d := directory(t, q)
 	if _, err := v.ResolveListing(t.Context(), d, received.Time().Add(-time.Second)); !errors.Is(err, model.ErrTimeUncertain) {

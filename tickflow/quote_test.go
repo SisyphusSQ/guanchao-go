@@ -57,7 +57,7 @@ func TestQuoteREST(t *testing.T) {
 		}
 		later := v.At.Time().Add(2 * time.Second)
 		age, e := v.AgeAt(later)
-		if e != nil || age != 2*time.Second || v.FreshnessAt(later, age) != stock.InWindow || v.FreshnessAt(later, time.Second) != stock.Stale {
+		if e != nil || age != 2*time.Second || v.FreshnessAt(later, age) != stock.FreshnessUnknown || v.FreshnessAt(v.Received.Time(), time.Second) != stock.Stale {
 			t.Fatal(age, e)
 		}
 		if !tc.known {

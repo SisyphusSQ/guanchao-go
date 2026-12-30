@@ -50,7 +50,8 @@ r, err := stock.QueryReportedSnapshot(ctx, client, sel, stock.ReportedSnapshotRe
 - 全部及各地均满足 `Expected = Reported + Missing + Uncovered + Failed`。上报中无有效最新价计入 `NoLast`，与未返回该券的 `Missing` 分开。来源未明示无报价时不能据空值推断全天未报价。`Conflicts` 为存在冲突的证券数，`Skipped` 为未分派证券数，两者都包含在 `Failed`。`Repeats` 计额外重复行。
 - `Halted` 来自对应时点独立停牌资料，`ReportedHalted` 来自所收到的报价阶段 `halted`。两者可能时点不同，需按证券核对。`ZeroVolume` 只计同日报告的零成交量，不据此推断停牌、未报价或未覆盖。
 - `QuoteTimes` 与 `CollectionTimes` 分别保留行情与接收的最早、最晚及有有效时刻的行数，含重复和冲突。分别计算 `QuoteSpan` 和 `CollectionSpan`。任一跨度大于 `MaxSpan` 则 `ExceedsSpan` 为真。单个接收时刻也可能对应多个行情时刻。
-- `MaxAge` 在全市场最后接收时刻对所有场所统一判断。过期、未知时效及来源明示延迟分别见 `Stale`、`FreshnessUnknown` 和 `Delayed`。零上限要求时间相同。只有非空全量、完整、最新价和时效可核且跨度都达标，`WithinWindow` 才为真。这只说明符合所给容忍范围，不能证明零延迟或撮合层同一时点。覆盖完整仍可能不满足时间窗口。
+- `MaxAge` 在全市场最后接收时刻对所有场所统一判断。逐券按[单只报价](reported-quote.md)核对接收与行情时刻，再核对名单日。时间证据相符的旧日报价计入 `Stale`。若行情时刻与业务日矛盾，保留原报，计入 `FreshnessUnknown`，该场所和总表均不能通过时间窗口。来源明示的延迟另计入 `Delayed`。
+- 零上限要求时间相同。只有非空全量、完整、最新价和时效可核且跨度都达标，`WithinWindow` 才为真。这只说明符合所给容忍范围，不能证明零延迟或撮合层同一时点。覆盖完整仍可能不满足时间窗口。
 
 ## 验证边界
 
