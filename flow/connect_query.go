@@ -56,7 +56,7 @@ func (q ConnectQuery) normalize(v ConnectInput) (ConnectRow, error) {
 		return row, nil
 	}
 	// 不从日历推算发布时间。无通道日历时只能排除不足五个自然日的明显矛盾。
-	earliest, err := v.Point.Date.AddDays(5)
+	earliest, err := v.Point.Date.AddDays(northPublicationTradingDay)
 	if err != nil {
 		return ConnectRow{}, err
 	}
@@ -70,7 +70,7 @@ func (q ConnectQuery) normalize(v ConnectInput) (ConnectRow, error) {
 	}
 	if c := q.NorthCalendar; c != nil {
 		cutoff, _ := v.Point.Date.AddDays(1)
-		for i := range 5 {
+		for i := range northPublicationTradingDay {
 			day, err := c.Next(cutoff, i == 0, q.AsOf)
 			if err != nil {
 				return ConnectRow{}, err

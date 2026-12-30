@@ -39,6 +39,8 @@ go run ./examples/flow
 
 ## 互联互通
 
+[分通道制度与互联互通原报](connect-reports.md)说明个人服务器自有档案的显式注册、资金原数和持仓截面的查询边界。
+
 `flow.QueryConnect(ctx, client, selection, query)` 一次查询 `ConnectSeries` 的一个通道、字段、原生频率与证据类型。`ID` 留空查询通道整体，个券只传目标市场的完整身份。`Observation` 和 `Estimate` 必须明确 `Method`，应有可回查的独立使用和计算依据。公开披露缺失不会改查另两类，通道之间也不补数。
 
 按[沪港通启动记录](https://www.locpg.gov.cn/jsdt/2020-11/18/c_1210891801.htm)、[深港通启动记录](https://commerce.sz.gov.cn/tzsz/yshjjc/content/post_13099420.html)和[港交所 ETF 纳入说明](https://www.hkex.com.hk/-/media/HKEX-Market/Mutual-Market/Stock-Connect/Reference-Materials/Resources/HKEX-Connect-Story.pdf#page=8)，业务起点见下表。ETF 另须不早于 2022 年 7 月 4 日，实际名单与调入调出仍需核对。**业务起点不能证明任何字段的可查历史深度**。
