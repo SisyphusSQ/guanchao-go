@@ -196,6 +196,8 @@ func reviewedOnline(p Path) bool {
 	case "sector.reported_quote", "sector.reported_daily", "sector.reported_minute":
 		grain := map[string]string{"sector.reported_quote": "snapshot", "sector.reported_daily": "day", "sector.reported_minute": "minute"}
 		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == "" && p.Granularity == grain[p.Capability]
+	case "sector.industry_flows", "sector.concept_flows":
+		return p.Venue == "" && p.Asset == "" && p.Granularity == "day" && p.Source == "top369"
 	case "sector.concepts", "sector.reported_metrics":
 		return p.Venue == "" && p.Asset == "" && p.Granularity == "day" && p.Source == "quantsonar"
 	case "sector.concept_members":
