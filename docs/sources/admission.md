@@ -1,14 +1,15 @@
 # 内置来源的准入与暂停
 
-`admission` 负责联网或读文件之前的离线判断。清单原有条目沿用 `2026-12-29.2`，新增日线路径版本为 `2026-12-30.1`，对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
+`admission` 负责联网或读文件之前的离线判断。清单原有条目沿用 `2026-12-29.2`，MoneyTree 与 SH1 版本为 `2026-12-30.1`，TickFlow 为 `2026-12-30.2`，对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
 
 ## 当前范围
 
-[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 279 条，12 条有条件准入、151 条待核、116 条暂停。**在线仅允许显式选择 MoneyTree 的两个日线路径。** 通过准入只说明所列用途可以进入下一步，实际解析、计算和真实验收进度见 [能力矩阵](../capabilities/matrix.md)。
+[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 285 条，18 条有条件准入、151 条待核、116 条暂停。**在线仅允许显式选择 MoneyTree 日线或 TickFlow 日、周、月线，共 8 条路径。** 通过准入只说明所列用途可以进入下一步，实际解析、计算和真实验收进度见 [能力矩阵](../capabilities/matrix.md)。
 
 | 来源与场所 | 能力及粒度 | 准入条件 | 限制 |
 | --- | --- | --- | --- |
 | [MoneyTree](access.md#moneytree) · XSHG、XSHE | `stock.daily` · day | Online，PersonalResearch | 仅限本人有权用于非商业学习研究的人民币 A 股未复权日线，按匿名额度直连，禁止转发。 |
+| [TickFlow](access.md#tickflow) · XSHG、XSHE | `stock.daily` · day，`stock.bars` · week / month | Online，PersonalResearch | 仅限本人有权在本机非商业研究的人民币 A 股，2024 年起已结束的未复权日线及完整自然周月线，禁止对外提供行情。 |
 | [SH1 Day](access.md#sh1) · XSHG | `stock.daily` · day | File，PersonalResearch | 合法自备的沪市主板 A 股日终文件，本人非商业学习研究，不自动下载。 |
 | [s14 上交所](access.md#s14) · XSHG | `calendar.sessions` · day | File，PersonalCalendar | 本人依法手动取得的普通休市通知，非商业自用，无额外限制。不能推定已覆盖整月。 |
 | [s15 深交所](access.md#s15) · XSHE | `calendar.sessions` · day | File，PersonalCalendar | 同样条件下的普通交易日历、休市安排，或用[正式通知和独立日数](../szse.md)复核已结束月份的交易日。不能自动下载、提取行情或分发原件。 |

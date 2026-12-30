@@ -87,6 +87,8 @@ func TestPersonalResearchIsLimitedToSpecificDailyPaths(t *testing.T) {
 	}{
 		{"moneytree", admission.Online, model.VenueXSHE},
 		{"moneytree", admission.Online, model.VenueXSHG},
+		{"tickflow", admission.Online, model.VenueXSHE},
+		{"tickflow", admission.Online, model.VenueXSHG},
 		{"sh1", admission.File, model.VenueXSHG},
 	} {
 		p.Source, p.Mode, p.Venue = tc.source, tc.mode, tc.venue
@@ -106,6 +108,25 @@ func TestPersonalResearchIsLimitedToSpecificDailyPaths(t *testing.T) {
 	p.Venue, p.Mode = model.VenueXSHG, admission.Online
 	if _, err := c.Check(p, admission.PersonalResearch); !errors.Is(err, admission.ErrUnregistered) {
 		t.Errorf("unexpected file download: %v", err)
+	}
+}
+
+func TestNativeResearchBars(t *testing.T) {
+	c := admission.Builtin()
+	p := admission.Path{Source: "tickflow", Market: model.MarketCN, Asset: model.AssetStock, Capability: "stock.bars", Mode: admission.Online}
+	for _, p.Venue = range []model.Venue{model.VenueXSHE, model.VenueXSHG} {
+		for _, p.Granularity = range []string{"week", "month"} {
+			if _, err := c.Check(p, admission.PersonalResearch); err != nil {
+				t.Errorf("%v: %v", p, err)
+			}
+			if _, err := c.Check(p, ""); !errors.Is(err, admission.ErrConditions) {
+				t.Errorf("unconfirmed %v: %v", p, err)
+			}
+		}
+		p.Granularity = "1m"
+		if _, err := c.Check(p, admission.PersonalResearch); !errors.Is(err, admission.ErrUnregistered) {
+			t.Errorf("unexpected minute data: %v", err)
+		}
 	}
 }
 

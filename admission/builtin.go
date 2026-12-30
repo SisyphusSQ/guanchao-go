@@ -68,6 +68,15 @@ func declarations() []Declaration {
 			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.1",
 			Conditions: "限有权使用的个人非商业学习研究，按匿名额度直连公开未复权日线，在本机核对，不转发或建库",
 		})
+		for _, x := range []struct{ capability, grain string }{
+			{"stock.daily", "day"}, {"stock.bars", "week"}, {"stock.bars", "month"},
+		} {
+			add(Declaration{
+				Path: Path{Source: "tickflow", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: x.capability, Granularity: x.grain, Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.2",
+				Conditions: "仅限本人有权在本机非商业研究的沪深人民币 A 股，2024 年起已结束的未复权日线和完整自然周月线，直连免费研究接口，禁止对外提供查询或分发",
+			})
+		}
 	}
 	add(Declaration{
 		Path: Path{Source: "sh1", Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: File},
