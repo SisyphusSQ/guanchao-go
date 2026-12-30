@@ -37,13 +37,19 @@ var endpoint = guanchao.NewEndpoint[Resource, payload]("content.remote", func(r 
 	return guanchao.Scope{Market: r.Market, Granularity: string(r.Kind)}, r.Validate()
 })
 
-// RegisterRemote 在自定义来源下绑定一种原件及一个市场的授权规则。须另行配置 WithHTTP。
+// RegisterRemote 只登记本机主动直取的授权规则。须另行配置 WithHTTP。
 // 登记不联网。只有显式 OpenRemote 会核对权限、取得目标并按单跳策略直接读取。
 func RegisterRemote(c *guanchao.Client, source string, market model.Market, kind Kind, authorize Authorize) error {
+	return RegisterRemoteFor(c, source, market, kind, authorize, guanchao.Local)
+}
+
+// RegisterRemoteFor 为一个自定义来源、市场和原件类型登记获准的在线用途。
+// 只有客户端所需用途全部获准才会调用 authorize。每次 OpenRemote 仍须逐件授权。
+func RegisterRemoteFor(c *guanchao.Client, source string, market model.Market, kind Kind, authorize Authorize, env guanchao.Environment) error {
 	if authorize == nil || kind != PDF && kind != Transcript {
 		return model.ErrInvalidRequest
 	}
-	return guanchao.Register(c, endpoint, source, model.MethodOnline, []guanchao.Scope{{Market: market, Granularity: string(kind)}}, remote{source, authorize})
+	return guanchao.RegisterFor(c, endpoint, source, model.MethodOnline, []guanchao.Scope{{Market: market, Granularity: string(kind)}}, remote{source, authorize}, env)
 }
 
 // OpenRemote 只取指定来源的这一件内容。读取上限为该来源的 HTTPConfig.MaxResponseBytes。

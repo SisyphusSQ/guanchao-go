@@ -34,18 +34,24 @@ func TestDisclosureAttachment(t *testing.T) {
 		_, _ = w.Write(file)
 	}))
 	defer server.Close()
-	c := guanchao.NewClient(guanchao.WithHTTP(guanchao.HTTPConfig{Source: source, Origin: server.URL, Transport: server.Client().Transport, MaxResponseBytes: 1024}))
-	err = content.RegisterRemote(c, source, model.MarketCN, content.PDF, func(ctx context.Context, r content.Resource) (content.Target, error) {
+	const use = guanchao.Server | guanchao.Scheduled
+	c := guanchao.NewClient(guanchao.WithEnvironment(use), guanchao.WithHTTP(guanchao.HTTPConfig{Source: source, Origin: server.URL, Transport: server.Client().Transport, MaxResponseBytes: 1024}))
+	err = content.RegisterRemoteFor(c, source, model.MarketCN, content.PDF, func(ctx context.Context, r content.Resource) (content.Target, error) {
 		if r.Origin.ID != q.Source || r.Part != q.Part {
 			return content.Target{}, model.ErrUnauthorized
 		}
 		return content.Target{URL: server.URL + "/private?signature=private"}, nil
-	})
+	}, use)
 	if err != nil {
 		t.Fatal(err)
 	}
 	other := res
 	other.Part = "attachment-2"
+	if _, err := content.OpenRemote(ctx, c, source, other); !errors.Is(err, model.ErrUnauthorized) || sent.Load() != 0 {
+		t.Fatal(err)
+	}
+	other = res
+	other.Origin.ID.Version = "another"
 	if _, err := content.OpenRemote(ctx, c, source, other); !errors.Is(err, model.ErrUnauthorized) || sent.Load() != 0 {
 		t.Fatal(err)
 	}
@@ -59,5 +65,38 @@ func TestDisclosureAttachment(t *testing.T) {
 	}
 	if _, err := content.OpenFile(ctx, res, io.NopCloser(bytes.NewReader(file[:len(file)-1])), 1024); !errors.Is(err, content.ErrInterrupted) {
 		t.Fatal(err)
+	}
+}
+
+func TestRemoteNeedsEveryOnlineUse(t *testing.T) {
+	const active = guanchao.Server | guanchao.Scheduled
+	approved := 0
+	approve := func(context.Context, content.Resource) (content.Target, error) {
+		approved++
+		return content.Target{}, model.ErrUnauthorized
+	}
+	r := request(content.PDF, "original")
+	for _, usage := range []guanchao.Environment{0, guanchao.Offline, active | guanchao.Offline, active | 128} {
+		c := guanchao.NewClient()
+		if err := content.RegisterRemoteFor(c, source, r.Market, r.Kind, approve, usage); !errors.Is(err, model.ErrInvalidRequest) {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct{ need, grant guanchao.Environment }{
+		{active, guanchao.Local}, {active, guanchao.Server}, {active, guanchao.Scheduled}, {active | guanchao.Offline, active},
+	} {
+		c := guanchao.NewClient(guanchao.WithEnvironment(tc.need))
+		var err error
+		if tc.grant == guanchao.Local {
+			err = content.RegisterRemote(c, source, r.Market, r.Kind, approve)
+		} else {
+			err = content.RegisterRemoteFor(c, source, r.Market, r.Kind, approve, tc.grant)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := content.OpenRemote(t.Context(), c, source, r); !errors.Is(err, model.ErrUnsupported) || approved != 0 {
+			t.Fatal(err, approved)
+		}
 	}
 }

@@ -44,17 +44,18 @@ func run() error {
 	}))
 	defer server.Close()
 	const source = "own-server"
-	client := guanchao.NewClient(guanchao.WithHTTP(guanchao.HTTPConfig{
+	const use = guanchao.Server | guanchao.Scheduled
+	client := guanchao.NewClient(guanchao.WithEnvironment(use), guanchao.WithHTTP(guanchao.HTTPConfig{
 		Source: source, Origin: server.URL, Transport: server.Client().Transport, MaxResponseBytes: 4096,
 	}))
-	err := content.RegisterRemote(client, source, r.Market, r.Kind, func(ctx context.Context, q content.Resource) (content.Target, error) {
+	authorize := func(ctx context.Context, q content.Resource) (content.Target, error) {
 		// 自有服务只开放这份自编材料。实际接入须核实当前账号的逐件权限。
-		if q.Origin.ID != r.Origin.ID || q.Part != r.Part {
+		if q.Market != r.Market || q.Kind != r.Kind || q.Origin.ID != r.Origin.ID || q.Part != r.Part {
 			return content.Target{}, model.ErrUnauthorized
 		}
 		return content.Target{URL: server.URL + "/show/1/zh"}, nil
-	})
-	if err != nil {
+	}
+	if err := content.RegisterRemoteFor(client, source, r.Market, r.Kind, authorize, use); err != nil {
 		return err
 	}
 	if _, err := r.Link(); err != nil {
