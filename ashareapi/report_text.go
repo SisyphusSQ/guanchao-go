@@ -104,7 +104,7 @@ func (a *account) reportText(ctx context.Context, q ReportTextQuery, cursor stri
 	case strings.TrimSpace(text) == "":
 		fail("text", model.ErrNotCovered, content.ErrUnavailable)
 	default:
-		if err := content.CheckTranscript([]byte(text), q.ExpectedBytes); err != nil {
+		if err := checkText(raw.Data, text, q.ExpectedBytes); err != nil {
 			fail("text", failureKind(err), err)
 		} else {
 			fail("version", model.ErrNotCovered, ErrReportVersion)

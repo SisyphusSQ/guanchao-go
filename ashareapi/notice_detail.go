@@ -143,7 +143,7 @@ func (a *account) noticeDetail(ctx context.Context, q NoticeDetailQuery, cursor 
 	if text == "" {
 		fail("text", model.ErrNotCovered, content.ErrUnavailable)
 	} else {
-		if err := content.CheckTranscript([]byte(text), q.ExpectedBytes); err != nil {
+		if err := checkText(wire.Text, text, q.ExpectedBytes); err != nil {
 			fail("text", failureKind(err), err)
 		} else {
 			v.text = text

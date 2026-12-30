@@ -74,6 +74,7 @@ func TestNoticeDetailLimits(t *testing.T) {
 		{"unknown", noticeHead + `"data":{"data":[]}}`, model.ErrProtocol, false},
 		{"login", detailHead + `"text":"<html>private</html>"}}`, content.ErrHTML, true},
 		{"short", base, content.ErrInterrupted, true},
+		{"bad byte", detailHead + `"text":"` + "\xff" + `"}}`, model.ErrParse, false},
 		{"trial", strings.Replace(base, "standard", "trial", 1), model.ErrUnauthorized, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -106,5 +107,33 @@ func TestNoticeProductsSeparate(t *testing.T) {
 	q.ID = "https://example.invalid?sig=private"
 	if _, err := guanchao.Query(t.Context(), c, ashareapi.NoticeDetailEndpoint(), newsSelection, q); !errors.Is(err, model.ErrInvalidRequest) {
 		t.Fatal(err)
+	}
+}
+
+func TestNoticeDetailEncoding(t *testing.T) {
+	for _, tc := range []struct{ name, raw, want string }{
+		{"lone high", `a\uD800`, ""},
+		{"lone low", `a\udc00`, ""},
+		{"split pair", `\ud800a\udc00`, ""},
+		{"valid", `\ud83d\udcdd\uFFFD�\\uD800`, `📝��\uD800`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := detailHead + `"text":"` + tc.raw + `","url":"https://example.invalid/file"}}`
+			c := fixtureAccount(t, ashareapi.NoticeDetails, accountReply{detailRequest, 200, body})
+			q := ashareapi.NoticeDetailQuery{Stock: newsSH, ID: "nos1001"}
+			r, err := guanchao.Query(t.Context(), c, ashareapi.NoticeDetailEndpoint(), newsSelection, q)
+			if len(r.Records) != 1 || !r.Records[0].Value.HasLink || r.Records[0].Value.ID != q.ID {
+				t.Fatal("应保留索引与链接标记", err)
+			}
+			v := r.Records[0].Value
+			text, readErr := v.Text()
+			if tc.want == "" {
+				if !errors.Is(err, content.ErrMediaType) || !errors.Is(readErr, content.ErrUnavailable) || v.TextBytes != 0 {
+					t.Fatal("损坏的编码不应变成可读正文", err, readErr)
+				}
+			} else if readErr != nil || text != tc.want {
+				t.Fatal("合法原文不得变更", readErr)
+			}
+		})
 	}
 }

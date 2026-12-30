@@ -1,6 +1,6 @@
 # 公告、研报和节目文字稿的访问范围
 
-运行 `CGO_ENABLED=0 go run ./examples/content`。[自编示例](../examples/content/main.go)先取永久链接，再读自备文字稿，最后才显式调用自己的临时 TLS 服务。三步累计正文请求数依次为 0、0、1。示例只显示请求数和字节数，退出时关闭服务。
+运行 `CGO_ENABLED=0 go run ./examples/content`。[自编示例](../examples/content/main.go)先取永久链接，再读自备文字稿，最后在 `Server | Scheduled` 用途中显式调用自己的临时 TLS 服务。三步累计正文请求数依次为 0、0、1。示例只显示请求数和字节数，退出时关闭服务。
 
 ## 访问矩阵
 
@@ -44,7 +44,10 @@ return err
 
 ## 显式直取与隐私
 
-通过 [WithHTTP](transport.md) 把自定义来源绑定到唯一 HTTPS 目标和单跳传输，按账号和来源隔离连接与凭据。用 `RegisterRemote(client, source, market, kind, authorize)` 分别登记各市场和类型的 `content.remote` 能力。登记不访问外部服务。若要消费，用 `content.OpenRemote(ctx, client, source, resource)` 取得流。
+通过 [WithHTTP](transport.md) 把自定义来源绑定到唯一 HTTPS 目标和单跳传输，按账号和来源隔离连接与凭据。原有 `RegisterRemote(client, source, market, kind, authorize)` 只登记本机主动使用。已确认后台定时直取授权时，客户端声明 `WithEnvironment(Server | Scheduled)`，分别用 `content.RegisterRemoteFor(client, source, market, kind, authorize, Server | Scheduled)` 为获准的来源、市场和类型登记。登记不访问外部服务。实际读取用 `content.OpenRemote(ctx, client, source, resource)` 取得流。
+
+- 原件直取是在线能力。登记时不得包含 `Offline`。若客户端要求离线或其他未登记用途，查询在授权回调、凭据读取和网络访问之前停止。获权的自备离线文件用 `OpenFile`。查询自备目录的许可不能替代原件授权。
+- 对每个原件预先记录已核准的渠道、原编号、版次、`Kind`、`Part`、用途与适用期限。每次调用按该记录和当前权益核对。例如同一公告的主 PDF、附表 PDF 和正文须分别获准。缺少一项、换版或已撤销时拒绝对应目标，不能沿用上次授权。
 
 - 调用方的 `Authorize` 按当前用户、渠道、版本、附件和目的核对真实权限。只有获准才把受信映射中的直取地址交给 `Target.URL`。不要依据索引中任意链接或拼接用户文本生成目标。无权限返回空目标或 `model.ErrUnauthorized`。只有 `RequireAuth` 为真才使用该来源的凭据回调。授权回调、凭据和自定义传输都在使用者的信任范围内。
 - 使用单次 GET。拒绝异源初始地址和全部 3xx 跳转，包括同源跳转，不把凭据发送到新目标。不跟随登录页或解析页面脚本，不回退其他来源。需更换目标时重新核准并单独配置。
