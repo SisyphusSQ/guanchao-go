@@ -16,6 +16,13 @@ func TestExchange(t *testing.T) {
 	if err := exchange(args, input, &out); err == nil || input.Len() != len(sample) {
 		t.Fatal("未确认用途时不应读取清单")
 	}
+	if err := exchange(append(args, "-online"), input, &out); err == nil || input.Len() != len(sample) || out.Len() != 0 {
+		t.Fatal("指定在线方式不能替代研究用途确认")
+	}
+	if err := exchange([]string{"-online", "-research", "-symbol", "159999.SH", "-day", "2025-07-07"}, input, &out); err == nil ||
+		input.Len() != len(sample) || out.Len() != 0 {
+		t.Fatal("在线请求市场与代码不符时应停止，不可回退到标准输入")
+	}
 	args = append(args, "-research")
 	if err := exchange(args, input, &out); err != nil || !strings.Contains(out.String(), "禁止 1 允许 0 必须 0 退补 1") ||
 		strings.Contains(out.String(), "600077") {
