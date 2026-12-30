@@ -67,23 +67,15 @@ func NewMarketQuoteClient(cfg MarketQuoteConfig, opts ...guanchao.Option) (*guan
 }
 
 func newQuoteClient(cfg QuoteConfig, marketInterval time.Duration, opts []guanchao.Option) (*guanchao.Client, error) {
-	p := quoteProvider{symbols: map[model.InstrumentID]string{}, units: realtime.Units{Volume: cfg.VolumeUnit, Amount: cfg.AmountUnit}}
-	if cfg.Transport == nil || len(cfg.ConfirmedCNY) == 0 || p.units.Validate() != nil {
+	p := quoteProvider{units: realtime.Units{Volume: cfg.VolumeUnit, Amount: cfg.AmountUnit}}
+	if cfg.Transport == nil || p.units.Validate() != nil {
 		return nil, model.ErrInvalidRequest
 	}
-	var scopes []guanchao.Scope
-	seen := map[model.Venue]bool{}
-	for _, id := range cfg.ConfirmedCNY {
-		sym, err := realtime.Symbol(id)
-		if err != nil {
-			return nil, err
-		}
-		p.symbols[id] = sym
-		if !seen[id.Venue] {
-			seen[id.Venue] = true
-			scopes = append(scopes, guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: "snapshot"})
-		}
+	symbols, scopes, err := stockSymbols(cfg.ConfirmedCNY, "snapshot")
+	if err != nil {
+		return nil, err
 	}
+	p.symbols = symbols
 	market := marketInterval > 0
 	c := newRESTClient(cfg, marketInterval, opts)
 	scope := guanchao.Scope{Market: model.MarketCN, Asset: model.AssetStock, Granularity: "snapshot"}
@@ -194,11 +186,41 @@ func newRESTClient(cfg QuoteConfig, marketInterval time.Duration, opts []guancha
 	if market {
 		maxBytes = 8 << 20
 	}
+	return restClient(cfg, marketInterval, maxBytes, func(target string) bool {
+		if market {
+			return target == marketQuotePath
+		}
+		return strings.HasPrefix(target, quotePath)
+	}, opts)
+}
+
+func stockSymbols(ids []model.InstrumentID, grain string) (map[model.InstrumentID]string, []guanchao.Scope, error) {
+	if len(ids) == 0 {
+		return nil, nil, model.ErrInvalidRequest
+	}
+	symbols := make(map[model.InstrumentID]string, len(ids))
+	var scopes []guanchao.Scope
+	seen := map[model.Venue]bool{}
+	for _, id := range ids {
+		sym, err := realtime.Symbol(id)
+		if err != nil {
+			return nil, nil, err
+		}
+		symbols[id] = sym
+		if !seen[id.Venue] {
+			seen[id.Venue] = true
+			scopes = append(scopes, guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: grain})
+		}
+	}
+	return symbols, scopes, nil
+}
+
+func restClient(cfg QuoteConfig, interval time.Duration, maxBytes int64, allowed func(string) bool, opts []guanchao.Option) *guanchao.Client {
 	token := cfg.Token
 	h := guanchao.HTTPConfig{Source: Source, Origin: quoteOrigin, Transport: cfg.Transport, Diagnose: cfg.Diagnose, MaxResponseBytes: maxBytes,
-		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: max(6*time.Second, marketInterval)},
+		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: max(6*time.Second, interval)},
 		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
-			if r.Method != http.MethodGet || market && r.URL != marketQuotePath || !market && !strings.HasPrefix(r.URL, quotePath) {
+			if r.Method != http.MethodGet || !allowed(r.URL) {
 				return nil, model.ErrUnauthorized
 			}
 			key, err := token.Token(ctx)

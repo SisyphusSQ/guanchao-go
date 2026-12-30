@@ -1,0 +1,19 @@
+package admission
+
+import "github.com/SisyphusSQ/guanchao-go/model"
+
+func addIntraday(add func(Declaration)) {
+	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
+		for _, product := range []struct{ source, terms string }{
+			{"ashareapi", "标准或以上账户有权获取对应市场的单股分时，确认条数计费和当日或五日档"},
+			{"tickflow", "本人已获对应 A 股市场日内分时权限和额度，单只最新交易日一分钟，不含推送"},
+		} {
+			add(Declaration{
+				Path: Path{Source: product.source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.reported_intraday", Granularity: "minute", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.61",
+				Conditions: product.terms + "，限本人设备或本人服务器个人非商业研究，不代开通、共享或转发",
+				Evidence:   "docs/stock-minutes.md#" + product.source,
+			})
+		}
+	}
+}

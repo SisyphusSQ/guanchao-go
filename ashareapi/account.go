@@ -105,6 +105,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case SectorMinute:
 			paths[origin+"/v1/minute"] = true
 			err = a.registerSectorMinute(c)
+		case StockMinute:
+			paths[origin+"/v1/minute"] = true
+			err = a.registerStockMinute(c)
 		default:
 			return nil, model.ErrUnsupported
 		}
