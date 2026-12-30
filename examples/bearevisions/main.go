@@ -9,6 +9,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/macro"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -82,10 +83,17 @@ func replay(cat *macro.Catalog, event macro.Event, cutoffs ...string) {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// 自备示例已核定个人服务器定时离线回放用途。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := cal.RegisterFor(client, env); err != nil {
+		log.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: "us-gdp-notices", Method: model.MethodCustom}
 	q := macro.CalendarQuery{Zone: "Asia/Shanghai", Dates: model.DateRange{Start: "2025-10-01", End: "2026-02-28"}}
 	for _, cut := range cutoffs {
 		q.AsOf = at(cut).At.Time()
-		r, err := cal.Lookup(context.Background(), q)
+		r, err := guanchao.Query(context.Background(), client, macro.CalendarEndpoint(), sel, q)
 		if err != nil {
 			if errors.Is(err, model.ErrTimeUncertain) {
 				fmt.Println(cut, event.ID, "当日公告时刻不明")
