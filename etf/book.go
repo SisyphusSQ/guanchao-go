@@ -24,52 +24,83 @@ type Book struct {
 
 type series[T interface{ stamp() Stamp }] map[Listing]*stream[T]
 
+// NotReceived 表示没有在截止时刻前收到该项资料。
+const NotReceived Issue = "not_received"
+
+type entry[T any] struct {
+	value    T
+	received *model.Instant
+}
+
 type stream[T any] struct {
 	source     string
 	latestOnly bool
-	days       map[model.Date][]T
+	days       map[model.Date][]entry[T]
 }
 
-func (s series[T]) add(row T) error {
+func (s series[T]) add(row T, acquired func(Stamp) (model.Instant, error)) error {
 	st := row.stamp()
 	h := s[st.Listing]
 	if h == nil {
-		h = &stream[T]{source: st.Source, latestOnly: st.LatestOnly, days: map[model.Date][]T{}}
+		h = &stream[T]{source: st.Source, latestOnly: st.LatestOnly, days: map[model.Date][]entry[T]{}}
 		s[st.Listing] = h
 	}
 	rows := h.days[st.Day]
 	if h.source != st.Source || h.latestOnly != st.LatestOnly || h.latestOnly && len(h.days) > 0 && len(rows) == 0 {
 		return model.ErrVersionConflict
 	}
-	if h.latestOnly && len(rows) > 0 && st.At != nil && !rows[0].stamp().At.Time().Equal(st.At.Time()) {
+	if h.latestOnly && len(rows) > 0 && st.At != nil && !rows[0].value.stamp().At.Time().Equal(st.At.Time()) {
 		return model.ErrVersionConflict
 	}
-	if !slices.ContainsFunc(rows, func(old T) bool { return reflect.DeepEqual(old, row) }) {
-		h.days[st.Day] = append(rows, row)
+	item := entry[T]{value: row}
+	if acquired != nil {
+		at, err := acquired(st.clone())
+		if err != nil {
+			return err
+		}
+		if at.String() == "" {
+			return model.ErrTimeUncertain
+		}
+		visible, err := st.Published.VisibleAt(at.Time())
+		if !visible && !errors.Is(err, model.ErrTimeUncertain) {
+			return model.ErrInvalidTime
+		}
+		item.received = &at
+	}
+	i := slices.IndexFunc(rows, func(old entry[T]) bool { return reflect.DeepEqual(old.value, row) })
+	if i < 0 {
+		h.days[st.Day] = append(rows, item)
+	} else if item.received != nil && item.received.Time().Before(rows[i].received.Time()) {
+		rows[i].received = item.received
 	}
 	return nil
 }
 
 // 同一时点按公开时间选整行修订。盘中只在可知的报价中按实际观察时刻取最新值，
 // 晚到的旧报价不覆盖新报价。
-func (s series[T]) get(l Listing, day model.Date, asOf time.Time) (T, error) {
+func (s series[T]) get(l Listing, day model.Date, asOf time.Time) (T, *model.Instant, error) {
 	var zero T
 	h := s[l]
 	if h == nil {
-		return zero, model.ErrNotCovered
+		return zero, nil, model.ErrNotCovered
 	}
 	rows := h.days[day]
 	if len(rows) == 0 {
 		if h.latestOnly {
-			return zero, OnlyLatest
+			return zero, nil, OnlyLatest
 		}
-		return zero, model.ErrNotCovered
+		return zero, nil, model.ErrNotCovered
 	}
 	var latest time.Time
 	var indices []int
 	var times []model.VersionTimes
+	receivedLater := false
 	for i, row := range rows {
-		st := row.stamp()
+		if row.received != nil && row.received.Time().After(asOf) {
+			receivedLater = true
+			continue
+		}
+		st := row.value.stamp()
 		if st.At != nil {
 			at := st.At.Time()
 			if st.Published.At.Time().After(asOf) || at.Before(latest) {
@@ -86,19 +117,37 @@ func (s series[T]) get(l Listing, day model.Date, asOf time.Time) (T, error) {
 	}
 	i, err := model.LatestKnown(times, asOf)
 	if err != nil {
-		return zero, err
+		return zero, nil, err
 	}
 	if i < 0 {
-		return zero, Unpublished
+		if receivedLater {
+			return zero, nil, NotReceived
+		}
+		return zero, nil, Unpublished
 	}
-	return rows[indices[i]], nil
+	row := rows[indices[i]]
+	return row.value, copyOf(row.received), nil
 }
 
 // New 接收沪深 ETF 资料。每个标的的日线、盘中快照、IOPV、份额四组序列分别独立，
 // 每组使用一个来源。只有最新值时不得在同组中混入其他日期。
 func New(source string, directory *fund.Directory, data Data) (*Book, error) {
+	return newBook(source, directory, data, nil)
+}
+
+// NewCaptured 在公开时间之外，逐条绑定本人实际接收时间。acquired 在构造时读取
+// 该来源、份额、观察时刻和版本的取件记录，不得以采集时刻改写版本公开时间。
+// 查询排除截至当时尚未取得的资料，仍按公开时间选择更正，不按到达顺序覆盖。
+func NewCaptured(source string, directory *fund.Directory, data Data, acquired func(Stamp) (model.Instant, error)) (*Book, error) {
+	if acquired == nil {
+		return nil, model.ErrInvalidRequest
+	}
+	return newBook(source, directory, data, acquired)
+}
+
+func newBook(source string, directory *fund.Directory, data Data, acquired func(Stamp) (model.Instant, error)) (*Book, error) {
 	b := &Book{source: source, directory: directory, prices: map[Kind]series[Quote]{Daily: {}, Snapshot: {}}, shares: series[Shares]{}, references: series[IOPV]{}}
-	if directory == nil || len(data.Quotes)+len(data.Shares) == 0 || b.meta(nil).Validate() != nil {
+	if directory == nil || len(data.Quotes)+len(data.Shares)+len(data.References) == 0 || b.meta(nil).Validate() != nil {
 		return nil, model.ErrInvalidRequest
 	}
 	bad := func(section string, i int, cause error) error {
@@ -109,7 +158,7 @@ func New(source string, directory *fund.Directory, data Data) (*Book, error) {
 		if err != nil {
 			return nil, bad("quote", i, err)
 		}
-		if err := b.prices[q.Kind].add(q); err != nil {
+		if err := b.prices[q.Kind].add(q, acquired); err != nil {
 			return nil, bad("quote", i, err)
 		}
 	}
@@ -124,7 +173,7 @@ func New(source string, directory *fund.Directory, data Data) (*Book, error) {
 		if err != nil {
 			return nil, bad("shares", i, err)
 		}
-		if err := b.shares.add(Shares{Stamp: row.Stamp.clone(), Quantity: v, Frequency: row.Frequency}); err != nil {
+		if err := b.shares.add(Shares{Stamp: row.Stamp.clone(), Quantity: v, Frequency: row.Frequency}, acquired); err != nil {
 			return nil, bad("shares", i, err)
 		}
 	}
@@ -136,7 +185,7 @@ func New(source string, directory *fund.Directory, data Data) (*Book, error) {
 		if err != nil {
 			return nil, bad("iopv", i, err)
 		}
-		if err := b.references.add(IOPV{Stamp: row.Stamp.clone(), Value: v}); err != nil {
+		if err := b.references.add(IOPV{Stamp: row.Stamp.clone(), Value: v}, acquired); err != nil {
 			return nil, bad("iopv", i, err)
 		}
 	}

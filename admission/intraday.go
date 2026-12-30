@@ -18,6 +18,18 @@ func addIntraday(add func(Declaration)) {
 				})
 			}
 		}
+		for _, mode := range []struct{ grain, terms string }{
+			{"minute", "当日开盘竞价分时，按次"},
+			{"second", "指定交易日开盘竞价回放，按条"},
+			{"snapshot", "开盘竞价量额，按次"},
+		} {
+			add(Declaration{
+				Path: Path{Source: "ashareapi", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.opening_auction", Granularity: mode.grain, Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.64",
+				Conditions: "专业版或以上本人已获" + mode.terms + "计费，限本人设备和服务器个人非商业研究，不共享或转发",
+				Evidence:   "docs/opening-auction.md#ashareapi",
+			})
+		}
 		book := func(source, terms string) {
 			add(Declaration{
 				Path: Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.reported_book", Granularity: "snapshot", Mode: Online},
@@ -39,6 +51,20 @@ func addIntraday(add func(Declaration)) {
 				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.61",
 				Conditions: product.terms + "，限本人设备或本人服务器个人非商业研究，不代开通、共享或转发",
 				Evidence:   "docs/stock-minutes.md#" + product.source,
+			})
+		}
+		add(Declaration{
+			Path: Path{Source: "moomoo", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.latest_trades", Granularity: "tick", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.63",
+			Conditions: "本人已获所在地区、运行环境、证券市场实时成交明细及行情读取授权，限本人研究，按账户和 IP 限频，不共享或转发",
+			Evidence:   "docs/reported-trades.md#moomoo",
+		})
+		if venue != model.VenueBJSE {
+			add(Declaration{
+				Path: Path{Source: "ashareapi", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.large_trades", Granularity: "trade", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.63",
+				Conditions: "本人机构版已获沪深单股分档大单明细权限，须核实页数及按条额度，限本人设备和服务器个人非商业研究，不共享或转发",
+				Evidence:   "docs/reported-trades.md#ashareapi",
 			})
 		}
 	}

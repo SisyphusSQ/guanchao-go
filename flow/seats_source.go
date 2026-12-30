@@ -126,6 +126,12 @@ func (b BoardInput) clone() BoardInput {
 
 // Register 在查询前为每个场所注册两条自备资料路径。
 func (s *LeaderSource) Register(c *guanchao.Client) error {
+	return s.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 对本人确认可在指定环境处理的自备榜单显式声明使用范围。
+// 不执行网络请求，不授予资料获取、保存或分发许可。
+func (s *LeaderSource) RegisterFor(c *guanchao.Client, environments guanchao.Environment) error {
 	if s == nil || c == nil || len(s.series) == 0 {
 		return model.ErrInvalidRequest
 	}
@@ -145,10 +151,10 @@ func (s *LeaderSource) Register(c *guanchao.Client) error {
 		}
 		scopes = append(scopes, scope)
 	}
-	if err := guanchao.Register(c, SeatsEndpoint(), s.meta.Source, s.meta.Method, scopes, s); err != nil {
+	if err := guanchao.RegisterFor(c, SeatsEndpoint(), s.meta.Source, s.meta.Method, scopes, s, environments); err != nil {
 		return err
 	}
-	return guanchao.Register(c, LeadersEndpoint(), s.meta.Source, s.meta.Method, scopes, s)
+	return guanchao.RegisterFor(c, LeadersEndpoint(), s.meta.Source, s.meta.Method, scopes, s, environments)
 }
 
 // FetchPage 仅按标的和截止日选取原始行。遇到部分覆盖在最后一页报告，保留已读各页。

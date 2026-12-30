@@ -169,7 +169,7 @@ func TestDeclarations(t *testing.T) {
 }
 
 func reviewedOnline(p Path) bool {
-	if reviewedMacro(p) || reviewedInformation(p) {
+	if reviewedMacro(p) || reviewedInformation(p) || reviewedDisclosedTrading(p) {
 		return true
 	}
 	if p.Market != model.MarketCN {
@@ -183,6 +183,8 @@ func reviewedOnline(p Path) bool {
 		return p.Source == "quantsonar" && shsz && p.Asset == model.AssetETF && p.Granularity == "day"
 	case "fund.reference", "fund.profile", "fund.reported_managers":
 		return p.Source == "lixinger" && p.Venue == "" && p.Asset == model.AssetFund && p.Granularity == "snapshot"
+	case "etf.reported_close":
+		return p.Source == "tickflow" && shsz && p.Asset == model.AssetETF && p.Granularity == "day"
 	case "etf.reported_quote":
 		return (p.Source == "ashareapi" || p.Source == "tickflow") && shsz && p.Asset == model.AssetETF && p.Granularity == "snapshot"
 	case "etf.reported_minute":
@@ -202,7 +204,7 @@ func reviewedOnline(p Path) bool {
 		return (p.Venue == "" || shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "quantsonar"
 	case "security.stock_reference":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "quantsonar"
-	case "finance.reported_valuation":
+	case "finance.reported_valuation", "flow.reported_security":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "day" && p.Source == "quantsonar"
 	case "finance.reported_forecast", "finance.reported_express", "finance.reported_indicators", "holder.reported_households", "finance.main_business", "finance.income_statement", "finance.cash_flow", "finance.balance_sheet":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "quantsonar"
@@ -222,12 +224,20 @@ func reviewedOnline(p Path) bool {
 		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == "" && p.Granularity == "day"
 	case "stock.reported_intraday":
 		return p.Asset == model.AssetStock && p.Granularity == "minute" && (shsz || p.Venue == model.VenueBJSE) && (p.Source == "tickflow" || p.Source == "ashareapi")
+	case "stock.latest_trades":
+		return p.Asset == model.AssetStock && p.Granularity == "tick" && (shsz || p.Venue == model.VenueBJSE) && p.Source == "moomoo"
+	case "stock.large_trades":
+		return p.Asset == model.AssetStock && p.Granularity == "trade" && shsz && p.Source == "ashareapi"
+	case "stock.opening_auction":
+		return p.Asset == model.AssetStock && (shsz || p.Venue == model.VenueBJSE) && p.Source == "ashareapi" && (p.Granularity == "minute" || p.Granularity == "second" || p.Granularity == "snapshot")
 	case "stock.reported_quote", "stock.reported_book":
 		return p.Asset == model.AssetStock && p.Granularity == "snapshot" && ((shsz || p.Venue == model.VenueBJSE) && p.Source == "tickflow" || shsz && p.Source == "ashareapi")
 	case "equity.unlock_outlook":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "lixinger"
 	case "holder.reported_numbers", "holder.reported_major", "holder.reported_unrestricted":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "lixinger"
+	case "equity.reported_issuances":
+		return (shsz || p.Venue == model.VenueBJSE) && p.Granularity == "event" && p.Asset == model.AssetStock && p.Source == "sparkdata"
 	case "equity.reported_buybacks":
 		return shsz && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "moomoo"
 	case "equity.reported_major_changes", "equity.reported_executive_changes", "equity.reported_pledges", "equity.reported_allotments", "equity.capital_changes":

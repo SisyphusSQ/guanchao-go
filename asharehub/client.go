@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/flow"
 	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
 	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/internal/tradereport"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -24,13 +26,27 @@ const (
 type Product string
 
 const (
+	// TopList 为股票龙虎榜统计，不能代替席位或完整披露。
+	TopList Product = "top-list"
+	// TopInst 为上榜的营业部与机构席位明细。
+	TopInst Product = "top-inst"
+)
+
+const (
 	// InstitutionalSurveys 按接待日查活动。
 	InstitutionalSurveys Product = "institutional-surveys"
 	// SurveyParticipants 查单次原报关联的参与记录。
 	SurveyParticipants Product = "survey-participants"
 )
 
-func (p Product) url() string { return origin + "/v2/research/" + string(p) }
+func (p Product) url() string {
+	switch p {
+	case TopList, TopInst:
+		return origin + "/v2/market/" + string(p)
+	default:
+		return origin + "/v2/research/" + string(p)
+	}
+}
 
 // Config 的 Token 为本人专用 API Key。只传已核权的产品，正文阅读另选。
 // Transport 须可信、单跳且不记录请求或原文。Windows 只能收紧共享上限。
@@ -79,6 +95,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case TopList:
+			err = register(c, flow.ReportedListingEndpoint(), tradereport.Listings(Source, TopList.url()))
+		case TopInst:
+			err = register(c, flow.ReportedSeatEndpoint(), tradereport.Seats(Source, TopInst.url()))
 		case InstitutionalSurveys:
 			err = register(c, SurveyEndpoint(), func(ctx context.Context, q SurveyQuery, cursor string) (guanchao.Page[Survey], error) {
 				if q.IncludeContent && !minutes {

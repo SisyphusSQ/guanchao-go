@@ -1,4 +1,4 @@
-// Package moomoo 仅提供获权账户的沪深股票历史回购原报。
+// Package moomoo 提供逐项获权的股票回购与最新成交原报。
 // 不创建账户、不保存令牌，不访问交易或持仓接口。
 package moomoo
 
@@ -42,6 +42,18 @@ func (c Config) GoString() string { return c.String() }
 // NewClient 默认只取一页。确认整个查询预算后用 guanchao.WithPageLimit 显式调整。
 // 所有请求共享当前客户端的单并发、IP 上限和账户窗口。跨应用的实际配额须自行协调。
 func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
+	c, err := newClient(cfg, address, opts)
+	if err != nil {
+		return nil, err
+	}
+	err = guanchao.RegisterFor(c, BuybackEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope(model.VenueXSHG), scope(model.VenueXSHE)}, builtin.Bind(Source, model.MethodOnline, fetch), guanchao.Local|guanchao.Server|guanchao.Scheduled)
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+func newClient(cfg Config, allowed *regexp.Regexp, opts []guanchao.Option) (*guanchao.Client, error) {
 	if cfg.Transport == nil || len(cfg.Windows) == 0 {
 		return nil, model.ErrInvalidRequest
 	}
@@ -49,7 +61,7 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport, Diagnose: cfg.Diagnose, Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MaxAttempts: 1},
 		Credentials: func(ctx context.Context, req guanchao.HTTPRequest) (http.Header, error) {
 			target, _, _ := strings.Cut(req.URL, "?")
-			if req.Method != http.MethodGet || !address.MatchString(target) {
+			if req.Method != http.MethodGet || !allowed.MatchString(target) {
 				return nil, model.ErrUnauthorized
 			}
 			key, err := token.Token(ctx)
@@ -60,12 +72,7 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 		}}
 	windows := append([]guanchao.HTTPWindow{{Requests: 100, Period: time.Minute}}, cfg.Windows...)
 	setup := []guanchao.Option{guanchao.WithHTTP(h), guanchao.WithHTTPQuota(Source, windows...), guanchao.WithPageLimit(1)}
-	c := guanchao.NewClient(append(setup, opts...)...)
-	err := guanchao.RegisterFor(c, BuybackEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope(model.VenueXSHG), scope(model.VenueXSHE)}, builtin.Bind(Source, model.MethodOnline, fetch), guanchao.Local|guanchao.Server|guanchao.Scheduled)
-	if err != nil {
-		return nil, err
-	}
-	return c, nil
+	return guanchao.NewClient(append(setup, opts...)...), nil
 }
 
 func scope(venue model.Venue) guanchao.Scope {
