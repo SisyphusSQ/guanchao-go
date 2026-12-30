@@ -187,6 +187,8 @@ func reviewedOnline(p Path) bool {
 	}
 	shsz := p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE
 	switch p.Capability {
+	case "fx.reported_cny_fixing":
+		return p.Asset == "" && p.Venue == "" && p.Granularity == "day" && p.Source == "ricequant" && p.Mode == Online
 	case "security.reported_status_changes", "security.reported_warning_changes":
 		return shsz && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "ricequant" && p.Mode == Online
 	case "fund.reported_unit", "fund.reported_cumulative", "fund.reported_size", "fund.reported_holdings":
