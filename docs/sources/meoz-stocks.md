@@ -2,7 +2,7 @@
 
 <a id="meoz"></a>
 
-查单只境内股票当次的上市资料、曾用名及日级风险标记。各项原报均不能替代[已核准的证券沿革](../stock-history.md)。接入条件核对日为 2026-12-31，上海时间。
+查单只境内股票当次的上市资料、曾用名、日级风险标记和停复牌。各项原报均不能替代[已核准的证券沿革](../stock-history.md)。接入条件核对日为 2026-12-31，上海时间。
 
 ## 使用条件
 
@@ -45,6 +45,12 @@ go run ./examples/meoz/stocks -center sz -product stockbasic -venue BJSE -code 8
 [日级标记 v1.0.52](https://meoz.cn/docs/query/stock/st) 对应 `meoz.STFlags`、`meoz.STEndpoint()` 和 `ReportedST`。例如 `go run ./examples/meoz/stocks -product st -venue XSHG -code 600696 -day 2026-03-12` 仅预检请求。取得权益后，按[警示事件记录](../risk-history.md)分别核对实施前、实施后、撤销及多事项并存的日期。
 
 保留原报交易日、裸码、名称、类型和类型说明。类型只能取原报的 ST、*ST 或 nil。名称与类型分别保留，不能从简称推断警示类别。即使当天有多条也不自动合并。缺少正式实施日、独立原因、公告可见时间、撤销与修订链。有记录时返回部分结果及 `meoz.ErrStockHistory`，没有标记时为未覆盖，均不能据此认定当日可交易。
+
+## suspend
+
+[停复牌 v1.0.52](https://meoz.cn/docs/query/stock/suspend) 对应 `meoz.Suspensions`、`meoz.SuspensionEndpoint()` 和 `ReportedSuspension`。用 `go run ./examples/meoz/stocks -product suspend -venue XSHE -code 000959 -day 2026-03-12` 预检单券单日请求。它与日级 ST 标记分开授权，均须符合[交易日与裸码](#交易日与裸码)条件。
+
+逐行保留六位原码、交易日、S 或 R 与来源原文时段。同日多次临停如实列出。类型不明不推断，时段空缺不推断全天。类型 R 和时段终点均不能证明交易已实际恢复，不能据此补齐停牌原因、预计复牌、准确复牌时刻或修订信息。没有记录时未覆盖，有记录时保留 `meoz.ErrStockHistory`。使用[停复牌核对流程](../stock-suspensions.md)另以公告和场所日历核准开市、临时调整、复牌后再停牌与当天缺行情。真实服务仍需逐场所核对同日多行、预告、实际复牌及正常交易样本。
 
 ## 错误与实证
 

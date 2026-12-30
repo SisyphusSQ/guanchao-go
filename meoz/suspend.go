@@ -19,12 +19,14 @@ type Suspension struct {
 	Timing *string
 }
 
+const suspensionFields = "symbol,tradedate,suspend_type,suspend_timing"
+
 // ReadSuspensions 离线读取 suspend 默认四列。该产品未声明分页，Limit 和 Offset 应留零。
 // 空表返回 NotCovered。Complete 仅表示所给文件逐行字段齐备，不代表该日全市场覆盖。
 func ReadSuspensions(r io.Reader, p Page) (model.Result[Suspension], error) {
 	m := matrix[Suspension]{
 		source: "meoz.suspend",
-		fields: []string{"symbol", "tradedate", "suspend_type", "suspend_timing"},
+		fields: strings.Split(suspensionFields, ","),
 		decode: decodeSuspension,
 	}
 	return m.read(r, p)
