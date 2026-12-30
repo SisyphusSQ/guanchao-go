@@ -1,12 +1,12 @@
 # v0.1.0 到 M2 的公开 API 差异
 
-本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 b0fa57aa4e04](https://github.com/SisyphusSQ/guanchao-go/tree/b0fa57aa4e04da613b8c4a9ab934003d08f4f011)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
+本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 bfa9c6e5c28f](https://github.com/SisyphusSQ/guanchao-go/tree/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
 
 | 对照项 | v0.1.0 | 本次开发快照 |
 | --- | --- | --- |
-| 实际模块版本 | `v0.1.0` | `v0.1.1-0.20261230194436-b0fa57aa4e04` |
-| 模块摘要 | `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=` | `h1:0tmFuNkIc16w7Kds2gcGaQ5PqctqdXWaPSonaL29CjY=` |
-| 可导入公开包 | 42 | 60，保留全部原包，新增 18 个 |
+| 实际模块版本 | `v0.1.0` | `v0.1.1-0.20261230205115-bfa9c6e5c28f` |
+| 模块摘要 | `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=` | `h1:cc6lchHccvFp/Zz7vMWHe98QsyIUDOMub9Il08BTUNo=` |
+| 可导入公开包 | 42 | 64，保留全部原包，新增 22 个 |
 | 公开接口 | `Provider`、`ContractProvider`、`HTTPClock` | 三个接口的方法要求保持不变，另加可选的 `QualityProvider` |
 
 模块路径保持 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0。本次 `go.mod` 增加 `github.com/gorilla/websocket v1.5.3`，`golang.org/x/text` 从 v0.28.0 升到 v0.41.0。按实际消费工程确认所选版本。仅导入部分包的可执行文件可能不链接上述全部依赖。
@@ -17,14 +17,14 @@
 | --- | --- |
 | 移除接口 | [逐项迁移表](migration.md#逐项迁移)列出六组用途和全部 71 项删除。保留功能选择具体合约、当日统计、获权资料或供应商原报。移除的计算均无等价替代。 |
 | 结构体初始化 | 20 个原有类型新增 29 个直接字段，另一个类型 `signal.LimitStats` 移除 `Yesterday`。用字段名初始化，检查嵌入类型新增的同名选择器。 |
-| 方法集 | 既有接收者新增 36 个直接方法，`flow` 两种类型别名另可用 `RegisterFor`。检查自有嵌入类型的名称冲突和可选接口断言。没有给原有接口增加必需方法。 |
+| 方法集 | 既有接收者新增 40 个直接方法，`flow` 两种类型别名另可用 `RegisterFor`。检查自有嵌入类型的名称冲突和可选接口断言。没有给原有接口增加必需方法。 |
 | 错误 | 旧错误常量值保持不变，随功能删除的哨兵见[声明差异](migration.md#声明差异)。对错误链用 `errors.Is`，可用 `model.ErrorKinds` 汇总公共分类。鉴权、权限和配额错误要停止。错误文本及原始原因对象不能当持久化契约。 |
 | 来源与回退 | 按[传输说明](transport.md)处理账号、等待时间和停用条件。成功响应上的 `Retry-After` 也可能限制后续请求。仅在明确开启的[切换策略](fallback.md#核对时效)下使用候选。要求延迟上限后，候选证据不足可被 `RejectDelay` 拒绝，实际完整结果超限时保留结果并返回 `model.ErrData`。 |
 | 历史可见性 | `VisibleAt` 以公开时间判断。`VersionTimes.AvailableAt` 还要求来源可用时间。本人何时取得须另查该版采集证据。日期精度在当地当天通常无法判断先后，保留 `model.ErrTimeUncertain`。见[时间口径](time.md#按来源判断可用时间)。 |
 
 ### 旧程序还需要检查哪些行为
 
-- 外部适配器使用的来源名不可与内置来源重名，大小写不区分。与旧版相比，新增的 16 个保留名为 `alberta`、`ashareapi`、`asharehub`、`ecb`、`lixinger`、`meoz`、`moomoo`、`nbp`、`nbs-rss`、`nbu`、`quantsonar`、`sh2`、`sparkdata`、`top369`、`treasury`、`usgs-mcs`。原有 `s05` 虽已移除最后一条准入声明，名称继续保留。即使传入空目录，外部适配器使用这些名称注册也会得到 `model.ErrUnsupported`。改用独立标识，更新查询、配置、缓存和续点，并按[来源准入](sources/admission.md)核对用途。
+- 外部适配器使用的来源名不可与内置来源重名，大小写不区分。与旧版相比，新增的 19 个保留名为 `alberta`、`ashareapi`、`asharehub`、`bea`、`ecb`、`lixinger`、`massive`、`meoz`、`moomoo`、`nbp`、`nbs-rss`、`nbu`、`quantsonar`、`ricequant`、`sh2`、`sparkdata`、`top369`、`treasury`、`usgs-mcs`。原有 `s05` 虽已移除最后一条准入声明，名称继续保留。即使传入空目录，外部适配器使用这些名称注册也会得到 `model.ErrUnsupported`。改用独立标识，更新查询、配置、缓存和续点，并按[来源准入](sources/admission.md)核对用途。
 - 解析异常页仍须检查错误链。拒权、限流或取消可能与 `model.ErrProtocol` 同时出现。[两融查询](flow-margin.md)的某一路径遇拒权、限流、配额不足、取消或超时会停止后续分派。单个市场明细失败时，不能假定市场总数和核对结果已取得。
 - [TickFlow 日线](sources/daily.md)的空数据对象表示未覆盖。须将未覆盖与返回正确证券的完整空列分开。原始行数触达请求上限时须检查 `stock.ErrSourceLimit` 和 `guanchao.ErrTruncated`，不要把满页当作完整历史。使用[内置日线合成周期](stock-periods.md)时，区间末日必须早于截止时刻在上海的日期。
 
@@ -75,8 +75,8 @@
 使用 Go 1.27.5、Darwin/arm64、`CGO_ENABLED=0` 和 `GOWORK=off`，按照[公开 API 比较步骤](release.md#保存和比较公开-api)导出模块。用固定版本的 `apidiff` 作离线比较。旧标签重新导出的 42 个包与冻结基线逐包一致。在独立模块解析两端版本，用 `go list -deps -export` 的编译数据核对包级名称、接收者和值与指针方法集、接口、泛型约束、可比较性、常量值、字段类型及标签。保留的同名声明未见上述类型或标签变化。共有 8 个保留字段的位置发生变化，涉及 `equity.HoldingChange.After`、`equity.HoldingChange.Before`、`equity.HoldingChange.Direction`、`equity.Notice.Cutoff`、`equity.Notice.Start`、`sector.View.Issues`、`stock.Bar.Inputs`、`stock/adjust.ExDate.Rights`。请检查字段名映射，勿依赖位置和反射序号。
 
 - 删除共 71 项，含 30 个类型、17 个常量、15 个变量、4 个函数、原有接收者上的 4 个方法和 1 个字段。随类型删除的 `signal.LimitPool.Advancement` 和 `research.NaturalQuery` 的 `String`、`GoString`、`MarshalJSON` 已含在类型删除内。
-- 共有包新增 329 项直接声明和原类型字段。另有 23 个嵌入字段选择器，`flow` 通用接收者及两种实例的 `RegisterFor` 在工具里分列 3 行。`Page[T].Diagnose` 出现 4 次，计为一个方法。工具报告新增 358 行，去重为 355 项。
-- [逐包索引](api-changes-index.md)还列出新增类型的直接方法和新包声明。共有包新增类型另有 51 个方法。新包有 539 项包级声明和 80 个直接方法。索引共 999 项，未重复计入嵌入选择器、通用方法实例或新类型内部字段。
+- 共有包新增 342 项直接声明和原类型字段。另有 23 个嵌入字段选择器，`flow` 通用接收者及两种实例的 `RegisterFor` 在工具里分列 3 行。`Page[T].Diagnose` 出现 4 次，计为一个方法。工具报告新增 371 行，去重为 368 项。
+- [逐包索引](api-changes-index.md)还列出新增类型的直接方法和新包声明。共有包新增类型另有 54 个方法。新包有 637 项包级声明和 95 个直接方法。索引共 1128 项，未重复计入嵌入选择器、通用方法实例或新类型内部字段。
 
 ### 独立消费工程的观察结果
 
