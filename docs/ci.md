@@ -22,8 +22,8 @@
 
 需要核对公开仓库的实际消费路径时，在 [主线独立消费](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/native.yml) 手动选择 `main` 运行。[工作流](../.github/workflows/native.yml)只接受主线，分别在 amd64 和 arm64 原生 Linux 主机上使用 Go 1.27.5 和 `CGO_ENABLED=0`。不触发打标或发行。
 
-1. [消费脚本](../scripts/verify-consumer.sh)的 `prepare` 阶段在工作区外创建独立工程和模块缓存。按本次运行的完整 Git SHA 从公开仓库解析模块，核实 `Origin.Hash` 和两项模块摘要。使用解析出的确切版本，复制**下载模块内**的 [customdaily](custom-daily.md) 示例、契约测试和[独立资源回收测试](stability.md#lifecycle)，整理独立工程的依赖。无需行情账号。
-2. `run` 阶段使用同一网络隔离脚本，在回环环境关闭 Go 模块下载。核对模块、版本和摘要，确认所有依赖均无 `replace`。执行外部契约测试、[三轮容量测量](stability.md#capacity)和纯 Go 构建，打印 `go version -m`，在空目录启动消费程序，检查结果和正常退出，确认未生成文件。
+1. [消费脚本](../scripts/verify-consumer.sh)的 `prepare` 阶段在工作区外创建独立工程和模块缓存。按本次运行的完整 Git SHA 从公开仓库解析模块，核实 `Origin.Hash` 和两项模块摘要。使用解析出的确切版本，复制**下载模块内**的 [customdaily](custom-daily.md) 示例、契约测试、[独立资源回收测试](stability.md#lifecycle)、[自定义推送](../examples/subscription/)和[交易时段](trading-hours.md)示例及测试，整理独立工程的依赖。无需行情账号。
+2. `run` 阶段使用同一网络隔离脚本，在回环环境关闭 Go 模块下载。核对模块、版本和摘要，确认所有依赖均无 `replace`。使用受控发布端验证确认、断流和跨日接收，另在下载模块内核对真实 TLS 与 WebSocket 回环。没有使用行情账户。执行外部契约测试、[三轮容量测量](stability.md#capacity)和纯 Go 构建，打印 `go version -m`，在空目录启动消费程序，检查结果和正常退出，确认未生成文件。
 3. 合成输入应返回两条自有日线，第三日单列数据缺口。另一日期窗口返回完整空集，分钟请求未支持，取消请求不读取来源。完整说明见[独立日线](custom-daily.md)。手动分步复现见[按提交安装](release.md#从独立工程读取一份开发提交)。
 
 2026-12-30（上海），消费脚本在 Darwin 27.0.0/arm64、Go 1.27.2 上从空模块缓存取得主线 [69e33bb](https://github.com/SisyphusSQ/guanchao-go/tree/69e33bb6077ef465a544277cd91e60f113cf1167)，解析为 `v0.1.1-0.20261230141859-69e33bb6077e`。在禁止外连的本机沙箱中，契约测试和上述查询通过，程序正常退出。另在两个独立副本分别加入本地替换和不一致的模块摘要，均在构建前停止。此记录只覆盖脚本在本机的行为。Linux 独立消费以各架构对应的主线运行记录为准。
