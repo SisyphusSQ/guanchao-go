@@ -30,3 +30,5 @@ U.S. Geological Survey，《[Mineral commodity summaries 2026](https://pubs.usgs
 2026-12-31 上海 06:52 至 06:53，[1a7f8727ed56](https://github.com/SisyphusSQ/guanchao-go/tree/1a7f8727ed56746f4dd965fdd3ff0aac0f88f166) 的无替换独立工程收到书目，标注 16.8 MB。原件响应为 HTTP 200、`application/pdf`，声明长度 17,646,709 字节。旧客户端以 `ErrHTTPResponseTooLarge` 停止，不交付截断文件。
 
 调整上限后，06:54:56 至 06:56:04 在开发树以 Go 1.27.5、Darwin arm64、关闭 CGO 和 `Server` 用途读取同一版。校验后流读至结束，共 17,646,709 字节。另用合成容器核对该大小和 20 MiB 均可读，多一字节即拒绝。两组均不保存原件。本次行业样本不能证明券商研报、个股覆盖或第三方转载权限。
+
+合入后在[独立工程](../m2-verification.md#大文件与拒绝取件)按完整提交 [e8227f659686](https://github.com/SisyphusSQ/guanchao-go/tree/e8227f659686f98228c33cba7e0085b3bca01d74) 安装，全部依赖无替换。上海 2026-12-31 07:02:59 至 07:04:08，Go 1.27.5、Darwin/arm64、关闭 CGO，非交互使用 `Server | Scheduled`。目录指向 1.3 版，批准原件读取后校验、读完并关闭 17,646,709 字节的 PDF。另一路拒绝回调保留了目录，原件请求数为零。未留存文件。
