@@ -83,6 +83,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case StockNews:
 			paths[origin+"/v1/news"] = true
 			err = a.registerNews(c)
+		case ETFMinute:
+			paths[origin+"/v1/minute"] = true
+			err = a.registerETFMinute(c)
 		case SectorMinute:
 			paths[origin+"/v1/minute"] = true
 			err = a.registerSectorMinute(c)

@@ -2,9 +2,6 @@ package ashareapi
 
 import (
 	"context"
-	"errors"
-	"net/url"
-	"strconv"
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -56,83 +53,8 @@ func (a *account) registerSectorMinute(c *guanchao.Client) error {
 }
 
 func (a *account) sectorMinute(ctx context.Context, q SectorMinuteQuery, cursor string) (guanchao.Page[SectorPoint], error) {
-	var page guanchao.Page[SectorPoint]
-	if cursor != "" {
-		return page, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
-	}
-	out := &page.Result
-	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionMinute, Coverage: model.Coverage{Market: model.MarketCN}}
-	raw, err := a.read(ctx, "minute", url.Values{"code": {q.Code}, "days": {strconv.Itoa(q.Days)}})
-	if errors.Is(err, model.ErrNotCovered) && !errors.Is(err, model.ErrRateLimited) {
-		out.Completeness = model.NotCovered
-		return page, nil
-	}
-	if err != nil {
-		return page, err
-	}
-	rows, err := minuteRows(raw.Data, q.Code, q.Days, raw.Received.Time(), sectorZone)
-	if err != nil {
-		return page, err
-	}
-	out.Meta.Collected = &raw.Received
-	if raw.limited() {
-		sectorGap(out, "availability", model.ErrRateLimited, nil)
-	}
-	if len(rows) == 0 {
-		if len(out.Failures) > 0 {
-			out.Completeness = model.Failed
-		} else {
-			out.Completeness = model.NotCovered
-		}
-		return page, nil
-	}
-	if raw.ServiceStale || raw.Degraded {
-		sectorGap(out, "cache", model.ErrNotCovered, nil)
-	}
-	sectorGap(out, "basis", model.ErrNotCovered, ErrSectorBasis)
-	sectorGap(out, "minute_coverage", model.ErrNotCovered, nil)
-	undated := false
-	for i, r := range rows {
-		if err := ctx.Err(); err != nil {
-			return guanchao.Page[SectorPoint]{}, err
-		}
-		pos := "row." + strconv.Itoa(i+1)
-		if r.issue != nil {
-			out.Failures = append(out.Failures, model.Failure{Object: pos, Coverage: out.Meta.Coverage, Err: r.issue})
-			continue
-		}
-		v := SectorPoint{AccountDelivery: raw.AccountDelivery, Code: r.Code, Zone: sectorZone, Clock: r.Time, Date: r.Date}
-		meta := out.Meta
-		if r.Date != "" {
-			meta.Coverage.Dates = &model.DateRange{Start: r.Date, End: r.Date}
-		} else {
-			undated = true
-		}
-		for _, field := range []string{"price", "volume"} {
-			data, dst := r.Price, &v.Price
-			if field == "volume" {
-				data, dst = r.Volume, &v.RawCumulativeVolume
-			}
-			n, e := rawNumber(data)
-			if n != nil && (n.Sign() < 0 || field == "price" && n.Sign() == 0) {
-				e = model.NewError(model.ErrData, model.ErrInvalidValue)
-			}
-			if e != nil {
-				out.Failures = append(out.Failures, model.Failure{Object: pos + "." + field, Coverage: meta.Coverage, Err: e})
-				continue
-			}
-			*dst = n
-		}
-		if v.Price != nil || v.RawCumulativeVolume != nil {
-			out.Records = append(out.Records, model.Record[SectorPoint]{Value: v, Meta: &meta})
-		}
-	}
-	if undated {
-		sectorGap(out, "date", model.ErrNotCovered, model.ErrTimeUncertain)
-	}
-	out.Completeness = model.Partial
-	if len(out.Records) == 0 {
-		out.Completeness = model.Failed
-	}
-	return page, nil
+	req := minuteRequest{code: q.Code, days: q.Days, basis: "basis", reason: ErrSectorBasis}
+	return readMinutes(ctx, a, req, cursor, func(r observedMinute) SectorPoint {
+		return SectorPoint{AccountDelivery: r.delivery, Code: r.code, Zone: minuteZone, Date: r.day, Clock: r.clock, Price: r.price, RawCumulativeVolume: r.volume}
+	})
 }

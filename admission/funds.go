@@ -15,6 +15,18 @@ func addFunds(add func(Declaration)) {
 		})
 	}
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		for _, spec := range []struct{ source, capability, grain, condition string }{
+			{"ashareapi", "etf.reported_quote", "snapshot", "接受服务条款后按匿名出口脚本限制逐只核实 ETF 延迟快照"},
+			{"ashareapi", "etf.reported_minute", "minute", "标准及以上本人账户明确获权相应 ETF 分时，核实时段及逐行预算"},
+			{"tickflow", "etf.reported_quote", "snapshot", "本人账户明确获权相应市场和 ETF 实时报价，核实账户总额度，不含推送"},
+		} {
+			add(Declaration{
+				Path: Path{Source: spec.source, Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: spec.capability, Granularity: spec.grain, Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.72",
+				Conditions: spec.condition + "。仅本人设备或本人服务器上用于个人非商业研究，不转发、共享或代存原始数据",
+				Evidence:   "docs/etf-quotes.md#" + spec.source,
+			})
+		}
 		add(Declaration{
 			Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.reference", Granularity: "snapshot", Mode: Online},
 			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.71",
