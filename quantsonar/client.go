@@ -14,8 +14,10 @@ import (
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/finance"
+	"github.com/SisyphusSQ/guanchao-go/flow"
 	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
 	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/internal/tradereport"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/table"
 )
@@ -26,6 +28,13 @@ const origin = "https://quantsonar.com"
 
 // Product 表示调用方已核实本人使用范围、服务器条件和档位的单个产品。
 type Product string
+
+const (
+	// TopList 为股票龙虎榜统计，不能代替席位或完整披露。
+	TopList Product = "top-list"
+	// TopInst 为上榜的营业部与机构席位明细。
+	TopInst Product = "top-inst"
+)
 
 const (
 	// Dividends 为分红送股，不包含配股、增发或完整的历次方案。
@@ -89,6 +98,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case TopList:
+			err = registerStock(c, flow.ReportedListingEndpoint(), "day", tradereport.Listings(Source, origin+"/v1/market/top-list"))
+		case TopInst:
+			err = registerStock(c, flow.ReportedSeatEndpoint(), "day", tradereport.Seats(Source, origin+"/v1/market/top-inst"))
 		case ETFSizes:
 			err = registerETFDaily(c, ETFSizeEndpoint(), fetchETFSize)
 		case ETFNetValues:
