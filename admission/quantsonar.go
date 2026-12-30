@@ -41,4 +41,22 @@ func addQuantSonar(add func(Declaration)) {
 			Evidence:   "docs/sources/quantsonar.md#quantsonar",
 		})
 	}
+	for _, product := range []struct {
+		market            model.Market
+		venue             model.Venue
+		asset             model.AssetClass
+		capability, terms string
+	}{
+		{"CN_HK", "", "", "flow.connect_funds", "四通道资金原报，金额定义未核"},
+		{model.MarketCN, model.VenueXSHG, model.AssetStock, "flow.northbound_holdings", "单只沪股通持股，按实际披露频率"},
+		{model.MarketCN, model.VenueXSHE, model.AssetStock, "flow.northbound_holdings", "单只深股通持股，按实际披露频率"},
+		{"HK", "XHKG", model.AssetStock, "flow.southbound_holdings", "单只港股沪深两通道的持股，确认精确原码和 T+1 滞后"},
+	} {
+		add(Declaration{
+			Path: Path{Source: "quantsonar", Market: product.market, Venue: product.venue, Asset: product.asset, Capability: product.capability, Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.86",
+			Conditions: "本人已获 PRO 或以上 " + product.terms + " 及运行环境权限，仅本人非商业研究，不试用、不共享或转发",
+			Evidence:   "docs/connect-reports.md#quantsonar",
+		})
+	}
 }

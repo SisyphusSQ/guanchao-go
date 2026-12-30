@@ -104,6 +104,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 		switch p {
 		case LimitLists:
 			err = registerLimitList(c)
+		case ConnectFunds, NorthboundHoldings, SouthboundHoldings:
+			err = registerConnect(c, p)
 		case TopList:
 			err = registerStock(c, flow.ReportedListingEndpoint(), "day", tradereport.Listings(Source, origin+"/v1/market/top-list"))
 		case BlockTrades:

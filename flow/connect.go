@@ -36,6 +36,47 @@ func (c Channel) start() model.Date {
 	return "2016-12-05"
 }
 
+const (
+	northIntradayChange        model.Date = "2024-05-13"
+	connectDisclosureChange    model.Date = "2024-08-19"
+	northPublicationTradingDay            = 5
+)
+
+// ConnectDisclosure 描述指定日的正式披露机制边界，不能证明当天开市、证券入选、
+// 数据存在或实际发布时间。HoldingTradingDay 仅北向季报填下一季第几个通道交易日。
+type ConnectDisclosure struct {
+	Channel                        Channel
+	Day                            model.Date
+	Market                         model.Market
+	Venue                          model.Venue
+	Zone                           string
+	IntradayTurnover, DailyBuySell bool
+	HoldingFrequency               Frequency
+	HoldingTradingDay              int
+}
+
+// Disclosure 给出正式交易总额盘中快照、日买卖金额及个券持有量的披露范围。
+// 不将当前制度套用到历史，也不把供应商的交易日标签当成统计期或披露时间。
+func (c Channel) Disclosure(day model.Date) (ConnectDisclosure, error) {
+	market, venue, zone := c.target()
+	if market == "" || day.Validate() != nil {
+		return ConnectDisclosure{}, model.ErrInvalidRequest
+	}
+	if day < c.start() {
+		return ConnectDisclosure{}, ErrConnectField
+	}
+	rule := ConnectDisclosure{Channel: c, Day: day, Market: market, Venue: venue, Zone: zone, HoldingFrequency: Daily}
+	intraday := ConnectSeries{Channel: c, Kind: Official, Field: ConnectTurnover, Frequency: Snapshot}
+	daily := ConnectSeries{Channel: c, Kind: Official, Field: ConnectBuy, Frequency: Daily}
+	rule.IntradayTurnover = intraday.publishedField(day)
+	rule.DailyBuySell = daily.publishedField(day)
+	if c.north() && day >= connectDisclosureChange {
+		rule.HoldingFrequency = Quarterly
+		rule.HoldingTradingDay = northPublicationTradingDay
+	}
+	return rule, nil
+}
+
 // ConnectField 逐项查询，成交额、额度、持有数量和推断相互独立。
 type ConnectField string
 
@@ -180,19 +221,19 @@ func (s ConnectSeries) publishedField(date model.Date) bool {
 	case ConnectHoldingChange:
 		return false
 	case ConnectHolding:
-		if s.Channel.north() && date >= "2024-08-19" {
+		if s.Channel.north() && date >= connectDisclosureChange {
 			return s.Frequency == Quarterly
 		}
 		return s.Frequency == Daily
 	}
 	if intraday {
-		return s.Channel.north() && date < "2024-05-13" && s.Frequency == Snapshot && !s.single() &&
+		return s.Channel.north() && date < northIntradayChange && s.Frequency == Snapshot && !s.single() &&
 			(s.Field == ConnectBuy || s.Field == ConnectSell || s.Field == ConnectTurnover)
 	}
 	if s.Frequency != Daily && s.Frequency != Monthly && s.Frequency != Yearly {
 		return false
 	}
-	if date >= "2024-08-19" {
+	if date >= connectDisclosureChange {
 		if s.Channel.north() {
 			return s.Field == ConnectTurnover || s.Field == ConnectTrades || s.Field == ConnectETFTurnover
 		}

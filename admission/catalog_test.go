@@ -169,6 +169,16 @@ func TestDeclarations(t *testing.T) {
 }
 
 func reviewedOnline(p Path) bool {
+	if p.Source == "quantsonar" && p.Granularity == "day" {
+		switch p.Capability {
+		case "flow.connect_funds":
+			return p.Market == "CN_HK" && p.Venue == "" && p.Asset == ""
+		case "flow.northbound_holdings":
+			return p.Market == model.MarketCN && (p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE) && p.Asset == model.AssetStock
+		case "flow.southbound_holdings":
+			return p.Market == "HK" && p.Venue == "XHKG" && p.Asset == model.AssetStock
+		}
+	}
 	if reviewedMacro(p) || reviewedInformation(p) || reviewedDisclosedTrading(p) {
 		return true
 	}
