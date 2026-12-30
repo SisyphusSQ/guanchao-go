@@ -28,4 +28,12 @@ func addInformation(add func(Declaration)) {
 		Conditions: "仅本人已获公告详情和当前设备或服务器阅读权限的账户，按已核单券公告编号逐篇取文本或链接存在证据。不下载外站 PDF，不含转载、存档与展示",
 		Evidence:   "docs/sources/ashare-information.md#ashareapi",
 	})
+	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		add(Declaration{
+			Path: Path{Source: "meoz", Market: model.MarketCN, Venue: v, Asset: model.AssetStock, Capability: "interaction.reported_qa", Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.57",
+			Conditions: "仅本人已确认沪深历史互动问答、当前设备或后台权限、账户共享预算和单产品额度时查询。仅限个人研究，正文读取另核。不含留存、转载与展示",
+			Evidence:   "docs/sources/meoz-information.md#meoz",
+		})
+	}
 }

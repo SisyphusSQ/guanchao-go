@@ -26,11 +26,13 @@ type Product string
 // HistoryConfig 仅供本人已确认产品、运行环境及额度的账户。
 // Transport 须可信、单跳且不记录含凭据的请求体。Windows 可加严本客户端的共享限制。
 type HistoryConfig struct {
-	Token     guanchao.TokenSource `json:"-"`
-	Products  []Product
-	Windows   []guanchao.HTTPWindow
-	Transport http.RoundTripper             `json:"-"`
-	Diagnose  func(guanchao.HTTPDiagnostic) `json:"-"`
+	Token    guanchao.TokenSource `json:"-"`
+	Products []Product
+	Windows  []guanchao.HTTPWindow
+	// AllowQAText 仅在已确认本人有权读取互动问答正文时设置。每次查询还需显式选择正文。
+	AllowQAText bool
+	Transport   http.RoundTripper             `json:"-"`
+	Diagnose    func(guanchao.HTTPDiagnostic) `json:"-"`
 }
 
 // String 隐藏账户配置。
@@ -44,6 +46,7 @@ type historyRequest struct {
 	Fields  string  `json:"fields"`
 	Params  struct {
 		Date    string `json:"date"`
+		Symbols string `json:"symbols,omitempty"`
 		Version string `json:"version"`
 		Limit   int    `json:"limit"`
 		Offset  int    `json:"offset"`
@@ -66,7 +69,13 @@ func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Cli
 			return false
 		}
 		fields, ok := allowed[request.Product]
-		return ok && request.Fields == fields
+		if !ok {
+			return false
+		}
+		if request.Product == InteractiveQA {
+			return request.Params.Symbols != "" && (request.Fields == fields || cfg.AllowQAText && request.Fields == qaTextFields)
+		}
+		return request.Params.Symbols == "" && request.Fields == fields
 	})
 	limits := append([]guanchao.HTTPWindow{{Requests: 2, Period: time.Second}, {Requests: 100000, Period: 24 * time.Hour}}, cfg.Windows...)
 	c := guanchao.NewClient(append([]guanchao.Option{auth, guanchao.WithHTTPQuota(Source, limits...)}, opts...)...)
@@ -76,6 +85,9 @@ func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case CompanyAnnouncements:
 			allowed[product] = announcements.fields
 			err = announcements.register(c, AnnouncementEndpoint())
+		case InteractiveQA:
+			allowed[product] = qaFields
+			err = registerQA(c, cfg.AllowQAText)
 		default:
 			return nil, model.ErrUnsupported
 		}
@@ -100,12 +112,17 @@ func (h historyProduct[T]) register(c *guanchao.Client, ep *guanchao.Endpoint[Hi
 }
 
 func (h historyProduct[T]) fetch(ctx context.Context, q HistoryQuery, cursor string) (guanchao.Page[T], error) {
+	return h.fetchFor(ctx, q, cursor, "")
+}
+
+func (h historyProduct[T]) fetchFor(ctx context.Context, q HistoryQuery, cursor, symbol string) (guanchao.Page[T], error) {
 	if cursor != "" {
 		return guanchao.Page[T]{}, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
 	}
 	req := historyRequest{Product: h.product, Fields: h.fields}
 	req.Params.Date = strings.ReplaceAll(string(q.Day), "-", "")
 	req.Params.Version = "all"
+	req.Params.Symbols = symbol
 	req.Params.Limit = q.Limit
 	result := h.collect(ctx, q, model.MethodOnline, func(offset int) ([]byte, model.Instant, error) {
 		req.Params.Offset = offset
