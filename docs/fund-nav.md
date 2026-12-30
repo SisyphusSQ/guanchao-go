@@ -57,10 +57,12 @@ Days 需严格递增。逐日精确匹配，未公布和缺日分别可用 `erro
 
 `Performance.Reason` 给出首个排除原因，`On` 定位对应日期，`Established` 在已知时给出份额成立日，Place=0 为未参排。新成立、已知类别或币种不同、已确认的申赎限制等属于明确排除。未知份额、缺净值、未知分红或本金、缺少再投依据、缺失状态、版本冲突等同时标为部分结果。此时 `Failures` 用从 1 开始的请求序号及日期定位，未算收益用 nil。入选数可为零。
 
-| 能力 | 注册 | 端点 | 方式 |
-| --- | --- | --- | --- |
-| fund.nav | nav.RegisterNAV | fund.NAVEndpoint() | model.MethodCustom |
-| fund.rank | nav.RegisterRank | fund.RankEndpoint() | model.MethodCompute |
+| 能力 | 仅本机 | 指定已获准环境 | 端点 | 方式 |
+| --- | --- | --- | --- | --- |
+| fund.nav | nav.RegisterNAV | nav.RegisterNAVFor | fund.NAVEndpoint() | model.MethodCustom |
+| fund.rank | nav.RegisterRank | nav.RegisterRankFor | fund.RankEndpoint() | model.MethodCompute |
+
+两个端点分别注册。个人服务器定时调用时，令 `env := guanchao.Server | guanchao.Scheduled`，客户端用 `guanchao.WithEnvironment(env)`，按需要调用 `nav.RegisterNAVFor(client, env)` 或 `nav.RegisterRankFor(client, env)`。注册排行前应核实用于计算的目录和净值资料允许该用途。排行计算直接读取已提供的内存资料，不会自动开放目录或净值查询。不同环境的同一路径须一次列全，详见[客户端接入](client.md)。
 
 两者均为日粒度，使用同一已注册来源和 `model.AssetFund`，包括 ETF 份额。场内交易行情另用交易工具标识。
 

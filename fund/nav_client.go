@@ -49,12 +49,28 @@ func (p navProvider[Q, T]) FetchPage(ctx context.Context, q Q, cursor string) (g
 	return guanchao.Page[T]{Result: r}, err
 }
 
-// RegisterNAV 注册用户提供的净值和收益记录。
+// RegisterNAV 为本机注册用户提供的净值和收益记录。
 func (n *NAV) RegisterNAV(c *guanchao.Client) error {
-	return guanchao.Register(c, navEndpoint, n.source, model.MethodCustom, n.scopes(), navProvider[NAVQuery, NAVRecord](n.Lookup))
+	return n.RegisterNAVFor(c, guanchao.Local)
 }
 
-// RegisterRank 注册本地排行计算。
+// RegisterNAVFor 为指定环境注册净值和收益记录。不注册排行。
+func (n *NAV) RegisterNAVFor(c *guanchao.Client, env guanchao.Environment) error {
+	if n == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(c, navEndpoint, n.source, model.MethodCustom, n.scopes(), navProvider[NAVQuery, NAVRecord](n.Lookup), env)
+}
+
+// RegisterRank 为本机注册排行计算。
 func (n *NAV) RegisterRank(c *guanchao.Client) error {
-	return guanchao.Register(c, rankEndpoint, n.source, model.MethodCompute, n.scopes(), navProvider[RankQuery, Ranking](n.Rank))
+	return n.RegisterRankFor(c, guanchao.Local)
+}
+
+// RegisterRankFor 为指定环境注册排行计算。须另行核实计算所用的目录和净值资料授权，不开放两者的查询端点。
+func (n *NAV) RegisterRankFor(c *guanchao.Client, env guanchao.Environment) error {
+	if n == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(c, rankEndpoint, n.source, model.MethodCompute, n.scopes(), navProvider[RankQuery, Ranking](n.Rank), env)
 }

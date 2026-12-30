@@ -8,6 +8,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/fund"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -44,6 +45,13 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// 合成资料允许在个人服务器的定时任务中读取。实际接入前须逐项核实授权。
+	env := guanchao.Server | guanchao.Scheduled
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := index.RegisterFor(client, env); err != nil {
+		log.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: "demo-holdings", Method: model.MethodCustom}
 	q := fund.HoldingQuery{Market: report.Market, Product: report.Product, Shares: report.Covers,
 		Level: fund.ProductLevel, Kind: report.Kind, Period: report.Period}
 	for _, date := range []string{"2024-03-31", "2024-04-18", "2024-04-19"} {
@@ -51,7 +59,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		result, err := index.Lookup(context.Background(), q)
+		result, err := guanchao.Query(context.Background(), client, fund.HoldingsEndpoint(), sel, q)
 		fmt.Println(date, result.Completeness)
 		if errors.Is(err, model.ErrTimeUncertain) {
 			fmt.Println("当天披露时刻未知")

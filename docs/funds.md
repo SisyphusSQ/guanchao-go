@@ -20,6 +20,7 @@
 - `Contains` 在产品名、份额名和各类代码中按子串检索。即使只有一个候选也要再以精确条件定位。`Resolve(ctx, q)` 只在完整覆盖下返回唯一的精确匹配。份额内部编号 `Share` 要与 `Product` 一起给出。只有类别、场所等筛选条件时请使用 `Lookup`。
 - `candidate.Key()` 取稳定份额键。`candidate.Instrument(venue)` 取该候选的一个场内 `model.InstrumentID`。明确标为 `ETF` 的场内工具使用 `model.AssetETF`，其余已分类的场内基金工具使用 `model.AssetFund`。场所可省略，多个工具返回 `model.ErrAmbiguousCode`。只有场外资料、缺少产品分类或没有合适的场内标识时返回 `model.ErrNotCovered`。反查时给出 `Market`、`Venue` 和 `TradingCode`，并核对返回工具的资产类别。
 - 也可先 `directory.Register(client)`，用 `fund.DirectoryEndpoint()` 和 `guanchao.Selection{Source: source, Method: model.MethodCustom}` 走[统一客户端](client.md)。能力为 `fund.directory`，目录层统一使用 `model.AssetFund` 和 `snapshot` 粒度，涵盖 ETF 产品。注册会声明市场级查询与资料中出现的交易场所，日期及版本在实际查询时核实。
+- `Register` 默认限本机。自备目录允许在其他环境使用时改用 `directory.RegisterFor(client, env)`。例如个人服务器定时查询须在客户端和目录声明中同时包含 `guanchao.Server | guanchao.Scheduled`。仅开放目录查询，不会同时开放[净值、排行](fund-nav.md)或[定期持仓](fund-holdings.md)。
 
 ## 历史资料与覆盖
 

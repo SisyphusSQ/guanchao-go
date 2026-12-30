@@ -20,8 +20,16 @@ func DirectoryEndpoint() *guanchao.Endpoint[Query, Candidate] {
 	return &ep
 }
 
-// Register 注册用户自备基金目录。预期日期范围、资料完整性和版本可见性在查询时核对。
+// Register 为本机注册用户自备基金目录。预期日期范围、资料完整性和版本可见性在查询时核对。
 func (d *Directory) Register(c *guanchao.Client) error {
+	return d.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 仅为基金目录声明自备资料获准使用的环境，不注册净值、排行或持仓。
+func (d *Directory) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
+	if d == nil {
+		return model.ErrInvalidRequest
+	}
 	var scopes []guanchao.Scope
 	for market, batches := range d.data {
 		venues := map[model.Venue]bool{"": true}
@@ -38,7 +46,7 @@ func (d *Directory) Register(c *guanchao.Client) error {
 			scopes = append(scopes, guanchao.Scope{Market: market, Venue: venue, Asset: model.AssetFund, Granularity: "snapshot"})
 		}
 	}
-	return guanchao.Register(c, directoryEndpoint, d.source, model.MethodCustom, scopes, directoryProvider{d})
+	return guanchao.RegisterFor(c, directoryEndpoint, d.source, model.MethodCustom, scopes, directoryProvider{d}, env)
 }
 
 type directoryProvider struct{ d *Directory }
