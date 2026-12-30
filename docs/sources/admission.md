@@ -23,6 +23,7 @@
 | [国家统计局发布索引](nbs-rss.md) | `macro.releases` · event | Online，PersonalResearch | 版本 2026-12-30.9，仅订阅当前四类发布索引，无全文存档。 |
 | [TickFlow 逐证券推送](../tickflow-push.md) · XSHG、XSHE、BJSE | `subscription.quotes`、`subscription.depth` · event | Online，PersonalResearch | 版本 2026-12-30.12，仅本人已有按市场授权的推送，盘口另需深度授权，不自动开通。 |
 | [SH1 Day](access.md#sh1) · XSHG | `stock.daily` · day | File，PersonalResearch | 合法自备的沪市主板 A 股日终文件，本人非商业学习研究，不自动下载。 |
+| [SH2 成交](../sh2.md#sh2) · XSHG | `stock.trade_details` · trade_detail，`stock.ticks` · tick | File，PersonalResearch | 本机核对获权的沪市人民币 A 股成交表，限单日单通道。单位未证仅原列，盘后与竞价分开。无自动下载或再分发。 |
 | [s14 上交所](access.md#s14) · XSHG | `calendar.sessions` · day | File，PersonalCalendar | 本人依法手动取得的普通休市通知，非商业自用，无额外限制。不能推定已覆盖整月。 |
 | [s15 深交所](access.md#s15) · XSHE | `calendar.sessions` · day | File，PersonalCalendar | 同样条件下的普通交易日历、休市安排，或用[正式通知和独立日数](../szse.md)复核已结束月份的交易日。不能自动下载、提取行情或分发原件。 |
 | [s14 上交所](access.md#s14) · XSHG、[s15 深交所](access.md#s15) · XSHE | `etf.basket` · day | File，PersonalResearch | 手动取得的[交易所公告 XML](../pcf.md#免注册核对交易所公告)，仅限本人有权进行的非商业研究。不下载、转发或开通 ETF 份额统计。 |
