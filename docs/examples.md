@@ -141,6 +141,7 @@
 | [`go run ./examples/nbs/credit`](../examples/nbs/credit/main.go) | [公报信贷](sources/nbs-credit.md) | 核对公报项目 |
 | [`go run ./examples/treasury`](../examples/treasury/main.go) | [美国国债](sources/treasury.md) | 核对曲线请求 |
 | [`go run ./examples/ecb`](../examples/ecb/main.go) | [欧元参考汇率](sources/ecb.md) | 核对参考汇率请求 |
+| [`go run ./examples/rqfixing`](../examples/rqfixing/main.go) | [人民币中间价](sources/rq-fixing.md) | 核对百日元对人民币的即期中间价请求，账户和基准数据使用权各自确认 |
 | [`go run ./examples/ashareapi/overseas`](../examples/ashareapi/overseas/main.go) | [境外行情](sources/overseas.md) | 核对标的参数和准入 |
 | [`go run ./examples/ashareapi/commodities`](../examples/ashareapi/commodities/main.go) | [商品报价](sources/commodities.md) | 单品种请求 |
 | [`go run ./examples/nbu`](../examples/nbu/main.go) | [乌克兰央行](sources/commodities.md) | 核对参数及用途 |
