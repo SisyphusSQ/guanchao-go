@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/httpquota"
 	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -46,18 +47,12 @@ type LimitError struct{ RetryAfter time.Duration }
 func (*LimitError) Error() string { return "moneytree local signing limit" }
 
 func (p *provider) budget(now time.Time) error {
-	for len(p.issued) > 0 && now.Sub(p.issued[0]) >= 24*time.Hour {
-		p.issued = p.issued[1:]
-	}
 	var wait time.Duration
-	for _, limit := range []struct {
-		count  int
-		window time.Duration
-	}{{5, time.Minute}, {50, time.Hour}, {200, 24 * time.Hour}} {
-		if n := len(p.issued); n >= limit.count {
-			wait = max(wait, limit.window-now.Sub(p.issued[n-limit.count]))
-		}
-	}
+	p.issued, wait = httpquota.Delay(now, p.issued, []httpquota.Window{
+		{Requests: 5, Period: time.Minute},
+		{Requests: 50, Period: time.Hour},
+		{Requests: 200, Period: 24 * time.Hour},
+	})
 	if wait <= 0 {
 		return nil
 	}
