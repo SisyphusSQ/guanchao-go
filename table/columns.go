@@ -56,10 +56,15 @@ func (p *parser) bind(src []rawCell) error {
 
 func (p *parser) emit(src []rawCell) error {
 	p.pos.Column = 0
-	if p.width == 0 {
+	if p.headerless {
+		p.width = len(src)
+		p.index = p.index[:0]
+		for i := range src {
+			p.index = append(p.index, i)
+		}
+	} else if p.width == 0 {
 		return p.bind(src)
-	}
-	if len(src) > p.width || p.opts.Format == CSV && len(src) != p.width {
+	} else if len(src) > p.width || p.opts.Format == CSV && len(src) != p.width {
 		p.pos.Column = min(len(src), p.width) + 1
 		return ErrWidth
 	}
@@ -118,6 +123,11 @@ func (p *parser) convert(raw rawCell, kind Kind) (string, error) {
 		return n.String(), nil
 	}
 	return s, nil
+}
+
+// Decimal 按 Number 的规则解析 Raw，支持科学计数法。空格位不视为零。
+func (c Cell) Decimal() (model.Decimal, error) {
+	return decimal(c.Raw)
 }
 
 // 有些工作簿把小数写成科学计数法。移动小数点时不能经 float64。

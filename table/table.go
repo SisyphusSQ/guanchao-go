@@ -149,6 +149,7 @@ func (e *Error) Unwrap() error { return e.cause }
 
 type parser struct {
 	opts         Options
+	headerless   bool
 	out          Result
 	pos          Error
 	remaining    int64
@@ -161,10 +162,21 @@ type parser struct {
 // Read 从 r 当前游标开始读取一张带表头的表，不关闭 r，也不保留 r。
 // 只有 err == nil 才能使用完整结果。部分成功时 Rows 仅包含已确认的整行。
 func Read(r io.Reader, opts Options) (Result, error) {
-	p := parser{opts: opts, out: Result{Format: opts.Format, Member: opts.Member, Sheet: opts.Sheet},
+	return read(r, opts, false)
+}
+
+// ReadRows 读取无表头表格，首行也计入数据预算。Columns 必须为空。
+// Header 为空，各行保留实际宽度，调用方按文件协议校验行型和字段。
+// 空表返回零行。其余读取限制、错误坐标与 Read 相同。
+func ReadRows(r io.Reader, opts Options) (Result, error) {
+	return read(r, opts, true)
+}
+
+func read(r io.Reader, opts Options, headerless bool) (Result, error) {
+	p := parser{opts: opts, headerless: headerless, out: Result{Format: opts.Format, Member: opts.Member, Sheet: opts.Sheet},
 		pos: Error{Member: opts.Member, Sheet: opts.Sheet}}
 	err := p.read(r)
-	if err == nil && p.width == 0 {
+	if err == nil && !headerless && p.width == 0 {
 		err = ErrHeader
 	}
 	if err == nil {
@@ -191,6 +203,9 @@ func Read(r io.Reader, opts Options) (Result, error) {
 
 func (p *parser) configure() error {
 	o := &p.opts
+	if p.headerless && len(o.Columns) != 0 {
+		return model.ErrInvalidRequest
+	}
 	l := &o.Limits
 	l.InputBytes = cmp.Or(l.InputBytes, maxInput)
 	l.ExpandedBytes = cmp.Or(l.ExpandedBytes, maxExpanded)
