@@ -1,16 +1,17 @@
 # 内置来源的准入与暂停
 
-`admission` 负责联网或读文件之前的离线判断。清单原有条目沿用 `2026-12-29.2`，MoneyTree 与 SH1 版本为 `2026-12-30.1`，TickFlow 为 `2026-12-30.2`，沪深 ETF 申赎文件为 `2026-12-30.3`，[用户直连](access.md#用户直连准入)为 `2026-12-30.4`，腾讯、东财与新浪分笔及相关分钟路径的复核为 `2026-12-30.5`，易方达历史清单为 `2026-12-30.6`，对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
+`admission` 负责联网或读文件之前的离线判断。清单原有条目沿用 `2026-12-29.2`，MoneyTree 与 SH1 版本为 `2026-12-30.1`，TickFlow 为 `2026-12-30.2`，沪深 ETF 申赎文件为 `2026-12-30.3`，[用户直连](access.md#用户直连准入)为 `2026-12-30.4`，腾讯、东财与新浪分笔及相关分钟路径的复核为 `2026-12-30.5`，易方达历史清单为 `2026-12-30.6`，DolphinDB 教学明细为 `2026-12-30.7`，对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
 
 ## 当前范围
 
-[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 315 条，26 条有条件准入（14 条在线、6 条文件、6 条本地计算），161 条待核、128 条暂停。[腾讯分笔](access.md#s01)补核网站服务条款后由待核改为暂停。每条获准在线路径都要求使用者主动选择并确认个人非商业研究用途。清单只控制能否进入下一步，不安装客户端，也不宣称覆盖全部市场或时段。实现及实测范围另查[能力矩阵](../capabilities/matrix.md)。
+[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 317 条，28 条有条件准入（16 条在线、6 条文件、6 条本地计算），161 条待核、128 条暂停。[腾讯分笔](access.md#s01)补核网站服务条款后由待核改为暂停。每条获准在线路径都要求使用者主动选择并确认个人非商业研究用途。清单只控制能否进入下一步，不安装客户端，也不宣称覆盖全部市场或时段。实现及实测范围另查[能力矩阵](../capabilities/matrix.md)。
 
 | 来源与场所 | 能力及粒度 | 准入条件 | 限制 |
 | --- | --- | --- | --- |
 | [MoneyTree](access.md#moneytree) · XSHG、XSHE | `stock.daily` · day | Online，PersonalResearch | 仅限本人有权用于非商业学习研究的人民币 A 股未复权日线，按匿名额度直连，禁止转发。 |
 | [TickFlow](access.md#tickflow) · XSHG、XSHE | `stock.daily` · day，`stock.bars` · week / month | Online，PersonalResearch | 仅限本人有权在本机非商业研究的人民币 A 股，2024 年起已结束的未复权日线及完整自然周月线，禁止对外提供行情。 |
 | [ashareminute](access.md#ashareminute) · XSHG、XSHE、BJSE | `stock.bars` · 1m | Online，PersonalResearch | 固定公开历史快照，按已核版本和文件摘要下载单只股票，在本机核对。仅限本人有权研究的未复权输入，不开放实时行情或全库访问。 |
+| [ddbsample](access.md#ddbsample) · XSHG、XSHE | `stock.trade_details` · trade_detail | Online，PersonalResearch | 本人确认非商业学习权限后读取公开教材中 2013-01-04 的一只 A 股，保留原始字段与缺失标记。无逐笔、独立对账或全量声明。 |
 | [SH1 Day](access.md#sh1) · XSHG | `stock.daily` · day | File，PersonalResearch | 合法自备的沪市主板 A 股日终文件，本人非商业学习研究，不自动下载。 |
 | [s14 上交所](access.md#s14) · XSHG | `calendar.sessions` · day | File，PersonalCalendar | 本人依法手动取得的普通休市通知，非商业自用，无额外限制。不能推定已覆盖整月。 |
 | [s15 深交所](access.md#s15) · XSHE | `calendar.sessions` · day | File，PersonalCalendar | 同样条件下的普通交易日历、休市安排，或用[正式通知和独立日数](../szse.md)复核已结束月份的交易日。不能自动下载、提取行情或分发原件。 |

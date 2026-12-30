@@ -42,6 +42,12 @@ func TestExternalPublicMinutes(t *testing.T) {
 	testConsumer(t, "publicminutes", false, []string{"未联网", "-research", "-symbol"})
 }
 
+// TestExternalTradeDetails 检查无序号文件的消费结果和在线示例的默认行为。
+func TestExternalTradeDetails(t *testing.T) {
+	testConsumer(t, "tradedetails", false, []string{"共 4 行", "缺源序号 4 行", "缺成交量 1 行", "市场覆盖已验证 false", "独立汇总已核对 false"})
+	testConsumer(t, "publictrades", false, []string{"未联网", "-research", "-symbol"})
+}
+
 // TestExternalReconciliation 用仓库外模块核对合成字段，并单独确认可选扩展的预检结果。
 func TestExternalReconciliation(t *testing.T) {
 	testConsumer(t, "reconcile", true, []string{"合成输入", "synthetic-decimal", "synthetic-binary", "equal=5", "binary32=1"})

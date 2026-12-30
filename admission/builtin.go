@@ -72,6 +72,13 @@ func declarations() []Declaration {
 		Role: Primary, Status: Approved, RequiredUse: PublishedStatistics,
 		Conditions: "仅限按栏目条件手动取得的国家统计局自行发布的 PMI 资料，本地分析并保留来源和指标解释",
 	})
+	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		add(Declaration{
+			Path: Path{Source: "ddbsample", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.trade_details", Granularity: "trade_detail", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.7",
+			Conditions: "限本人有权开展的非商业学习，单次读取 DolphinDB 公开教材 2013-01-04 指定一只沪深人民币 A 股的原报明细，不批量、建库或转发",
+		})
+	}
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		add(Declaration{
 			Path: Path{Source: "ashareminute", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.bars", Granularity: "1m", Mode: Online},
