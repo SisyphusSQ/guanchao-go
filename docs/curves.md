@@ -40,6 +40,12 @@ CGO_ENABLED=0 go run ./examples/curves
 - 检查错误、`Result.Completeness` 和 `Failures`，再逐条读取可用字段。`ErrCurveBasis` 表示口径不匹配，`ErrCurveMissing`、`ErrNodeMissing` 和 `ErrCurveStale` 分别表示缺整版、缺节点或值、来源未更新。日期精度不足、版本冲突或缺早期版不会用录入顺序消解。
 - 统一客户端使用 `RegisterCurves` 配 `CurveEndpoint()` 和 `model.MethodFile`，`RegisterSpreads` 配 `SpreadEndpoint()` 和 `model.MethodCompute`。注册时的市场范围不保证每个日期及评级均有记录。
 
+### 个人服务器上的自备曲线
+
+原有两个注册方法只声明本机用途。用 `env := guanchao.Server | guanchao.Scheduled` 和 `client := guanchao.NewClient(guanchao.WithEnvironment(env))` 创建客户端后，按许可分别调用 `book.RegisterCurvesFor(client, env)` 和 `book.RegisterSpreadsFor(client, env)`。注册计算不开放原始查询，读取文件也不开放利差计算。利差结果中可能返回两侧的原数及引用，须确认都允许在该环境处理和返回。使用限制不同的曲线应分开建库。
+
+`go run ./examples/curves -server` 仅在内存里读取合成表，分别注册并查询两个端点。两侧同日实报时计算 60 个基点，次日信用曲线仍报上一交易日的观测时保留原值和缺口，不填利差。修订版如果删掉某期限，也不能从前一版补回。示例不启动定时任务，不调用外部数据服务。
+
 ## 独立核对
 
 [本地用例](../bond/curve_test.go)覆盖同一张表内不同观测日、混合单位、月末与闰年、修订、单边空缺、负值、零、同版冲突和错配。

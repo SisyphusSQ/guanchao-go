@@ -30,6 +30,12 @@ CGO_ENABLED=0 go run ./examples/rates
 - `Query.AsOf` 是绝对时刻。精确时间含该瞬间。资料只有发布日期时，同时给 `Day` 和 `Zone`，当天报 `model.ErrTimeUncertain`，该地次日才确定可见。只有修订版、可知时点处于初次公开与修订之间时报告原版缺失。结果按日期升序，同日按请求的期限顺序。
 - 通过根客户端时按产品分别调用 `RegisterLPR`、`RegisterShibor`、`RegisterRepo`，配套端点为 `LPREndpoint`、`ShiborEndpoint`、`RepoEndpoint`，方式为 `model.MethodCustom`。回购查询必须显式指定 FR 或 FDR。来源标识不能使用内置名称。
 
+### 个人服务器上的自备定盘
+
+原有三个注册方法只声明本机用途。本人服务器已获准定时处理时，使用 `env := guanchao.Server | guanchao.Scheduled` 和 `client := guanchao.NewClient(guanchao.WithEnvironment(env))`，按各自许可选择 `book.RegisterLPRFor(client, env)`、`book.RegisterShiborFor(client, env)`、`book.RegisterRepoFor(client, env)`。授权不足的端点会在查询时拒绝分派。某产品没有定义时，注册返回 `model.ErrNotCovered`。
+
+`go run ./examples/rates -server` 仅注册自编回购资料，执行一轮查询，不访问网络或启动定时任务。FR 与 FDR 共用回购端点，查找仍按品种、期限和日期分别进行。只提供 FDR007 不能填充 FR007 或 FDR014。若同一端点内各品种或期限的用途不同，应按许可分库。登记自备序列不会开通在线产品。
+
 ## 缺值和历史证据
 
 每项失败由 `Failures[i].Object` 给出产品和期限，`Coverage.Dates` 定位到一天。部分成功时保留已知数值，全无可用值时为 `model.Failed`。用 `errors.Is` 检查具体原因，按 `errors.As` 取得 `*rate.Unavailable` 可读取有证据的日程。这些细分原因仅在本进程可见，公共错误序列化使用[统一分类](../model/error.go)。

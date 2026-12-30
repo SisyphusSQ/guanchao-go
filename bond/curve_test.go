@@ -177,3 +177,44 @@ func TestCurveEditions(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestCurveEnvironments(t *testing.T) {
+	book := readCurves(t)
+	const env = gc.Server | gc.Scheduled
+	q := bond.CurveQuery{CurveKey: curveKey("AA"), Days: []m.Date{"2024-01-31"}, Tenor: "1M", AsOf: asOf("2024-02-03")}
+	diff := bond.SpreadQuery{CurveQuery: q, Subtract: curveKey("")}
+	file := gc.Selection{Source: "sample", Method: m.MethodFile}
+	compute := gc.Selection{Source: "sample", Method: m.MethodCompute}
+	client := gc.NewClient(gc.WithEnvironment(env))
+	if err := book.RegisterCurves(client); err != nil {
+		t.Fatal(err)
+	}
+	if err := book.RegisterSpreadsFor(client, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := gc.Check(client, bond.CurveEndpoint(), file, q); !errors.Is(err, m.ErrUnsupported) {
+		t.Fatal("利差不能开放原始节点", err)
+	}
+	r, err := gc.Query(t.Context(), client, bond.SpreadEndpoint(), compute, diff)
+	if !errors.Is(err, bond.ErrNodeMissing) || len(r.Records) != 1 {
+		t.Fatal("修订版已删除短端期限", err)
+	}
+	if v := r.Records[0].Value; v.Left.Node != nil || v.Right.Node == nil || v.BasisPoints != nil {
+		t.Fatal("保留国债节点，不从早期版填入信用债")
+	}
+	client = gc.NewClient(gc.WithEnvironment(env))
+	if err := book.RegisterCurvesFor(client, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := book.RegisterSpreadsFor(client, gc.Scheduled); err != nil {
+		t.Fatal(err)
+	}
+	if err := gc.Check(client, bond.SpreadEndpoint(), compute, diff); !errors.Is(err, m.ErrUnsupported) {
+		t.Fatal("读取文件不能开放利差计算", err)
+	}
+	q.AsOf = asOf("2024-02-02")
+	before, err := gc.Query(t.Context(), client, bond.CurveEndpoint(), file, q)
+	if err != nil || len(before.Records) != 1 || before.Records[0].Value.Node.Yield.Number.Sign() != 0 {
+		t.Fatal("修订前真实零值应保留", err)
+	}
+}

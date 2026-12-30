@@ -56,22 +56,44 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 	return guanchao.Page[Fixing]{}, err
 }
 
-func (b *Book) register(c *guanchao.Client, p Product, ep *guanchao.Endpoint[Query, Fixing]) error {
+func (b *Book) register(c *guanchao.Client, env guanchao.Environment, p Product, ep *guanchao.Endpoint[Query, Fixing]) error {
 	if b != nil {
 		for k := range b.series {
 			if k.product.capability() == p.capability() {
-				return guanchao.Register(c, ep, b.source, model.MethodCustom, []guanchao.Scope{{Market: model.MarketCN, Granularity: "day"}}, provider{b})
+				return guanchao.RegisterFor(c, ep, b.source, model.MethodCustom, []guanchao.Scope{{Market: model.MarketCN, Granularity: "day"}}, provider{b}, env)
 			}
 		}
 	}
 	return model.ErrNotCovered
 }
 
-// RegisterLPR 注册本库的 LPR 查询。
-func (b *Book) RegisterLPR(c *guanchao.Client) error { return b.register(c, LPR, lprEndpoint) }
+// RegisterLPR 仅为本机注册 LPR 查询。
+func (b *Book) RegisterLPR(c *guanchao.Client) error {
+	return b.RegisterLPRFor(c, guanchao.Local)
+}
 
-// RegisterShibor 注册本库的 Shibor 查询。
-func (b *Book) RegisterShibor(c *guanchao.Client) error { return b.register(c, Shibor, shiborEndpoint) }
+// RegisterLPRFor 为自备 LPR 资料单独声明已获准的使用环境。
+func (b *Book) RegisterLPRFor(c *guanchao.Client, env guanchao.Environment) error {
+	return b.register(c, env, LPR, lprEndpoint)
+}
 
-// RegisterRepo 注册本库的回购定盘查询。没有对应产品或期限时不会借用另一序列。
-func (b *Book) RegisterRepo(c *guanchao.Client) error { return b.register(c, FR, repoEndpoint) }
+// RegisterShibor 仅为本机注册 Shibor 查询。
+func (b *Book) RegisterShibor(c *guanchao.Client) error {
+	return b.RegisterShiborFor(c, guanchao.Local)
+}
+
+// RegisterShiborFor 为自备 Shibor 资料单独声明已获准的使用环境。
+func (b *Book) RegisterShiborFor(c *guanchao.Client, env guanchao.Environment) error {
+	return b.register(c, env, Shibor, shiborEndpoint)
+}
+
+// RegisterRepo 仅为本机注册回购定盘查询。
+func (b *Book) RegisterRepo(c *guanchao.Client) error {
+	return b.RegisterRepoFor(c, guanchao.Local)
+}
+
+// RegisterRepoFor 为自备回购定盘资料单独声明已获准的使用环境。
+// FR 和 FDR 共用此端点，权限不同时应分别建库。
+func (b *Book) RegisterRepoFor(c *guanchao.Client, env guanchao.Environment) error {
+	return b.register(c, env, FR, repoEndpoint)
+}
