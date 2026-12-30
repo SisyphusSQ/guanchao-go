@@ -9,12 +9,15 @@
 [质量表](m2-quality.csv)按 `path` 保留早期调查的 `observations` 和原编号。原表的“未测”指初查未测。更新看 `validation`、`observed_on`、`observed_at`、`observed_commit`、`go_version` 和 `observed_scope`。`source_notes` 从本表所在目录解析。表内多个版本按观察范围分别理解，不表示同一提交取得全部结果。按 `demand` 关联[需求记录](m2-data.csv)与[主线变更和独立模块](../capabilities/m2-receipts.csv)。下文保留各批取数时间，不能随本页更新日期推移样本时间。
 
 - 真实在线、真实文件、本机研究与受控回放分列。需账户的直连未取得本人相应服务实测，只有个人已获权时才可单独复核。来源未运行或拒权时不按空集处理。
+- [日线五券同窗](../reconciliation.md)在本人服务器按同一提交核 1505 对日线。四价共 6020 项相同，沪深成交量有 1188 日不同，成交额有 287 日不同，北市量额单位仍待核。与早期两股的观察窗口分列。
+- [BEA 订阅](bea.md)的 170 项是公开计划，其中 47 项仍在未来。取消、改期和公布按正式公告另做十个历史截点回放。未取得同一事件连续修订的订阅记录。
+- [基金持仓](../fund-holdings.md)分两次验证。沪深各一只 ETF 的季报和年报离线核六表 485 行，25 项季报与年报明细相符。159915 年报资产组合表股票金额比明细少 184,061.59 元，差额原因待核。后台、定时和离线注册以自编资料验证，未使用基金产品账户。
 - 指数名录跨上海自然日取得，名录业务时点未知。发布方、基日与更名按[发行资料](../index-directory.md)独立核对。三地目录与历史别名属于不同输入。
 - [境外报价](overseas.md)早期五票的 150 行中，11 月 26 日仅港股有行，12 月 24 日均有，12 月 25 日均无。以[港交所假期](https://www.hkex.com.hk/-/media/HKEX-Market/Services/Circulars-and-Notices/Participant-and-Members-Circulars/SEHK/2025/ce_SEHK_CT_075_2025.pdf)及[Nasdaq 交易日历](https://www.nasdaq.com/market-activity/stock-market-holiday-schedule)独立确认休市，不从缺行反推。按[NIST 夏令时分界](https://www.nist.gov/pml/time-and-frequency-division/popular-links/daylight-saving-time-dst)核常规时段，2026 年 3 月 6 日与 9 日的上海结束边界分别在次日 05:00 与 04:00，10 月 30 日与 11 月 2 日相反。时区、降级与半日市对照属离线验证。此次真实报价最早 11 月 17 日，未含夏令时。
 
 ## 如何读表
 
-以 `path` 一对一联查两份 CSV，覆盖 [137 条产品路径](m2-server.md)。先查用途和程序是否允许，之后才看价格和样本。相关任务按 `related_demand` 对应 `m2-data.csv` 的 `id`。例如 H01 先定位 `mt-history` 与 `tf-history`，H03 另查 `minute-file` 的窗口和覆盖缺口。
+以 `path` 一对一联查两份 CSV，覆盖 [154 条产品路径](m2-server.md)。先查用途和程序是否允许，之后才看价格和样本。相关任务按 `related_demand` 对应 `m2-data.csv` 的 `id`。例如 H01 先定位 `mt-history` 与 `tf-history`，H03 另查 `minute-file` 的窗口和覆盖缺口。
 
 | 字段 | 证据和用法 |
 | --- | --- |
