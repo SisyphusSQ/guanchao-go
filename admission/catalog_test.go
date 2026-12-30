@@ -96,14 +96,15 @@ func TestDeclarations(t *testing.T) {
 	}
 	evidence := map[string][]byte{}
 	seen := map[Path]bool{}
-	registered := map[route]bool{}
+	approved := map[route]bool{}
 	counts := map[Status]int{}
 	for _, d := range declarations() {
 		if seen[d.Path] {
 			t.Errorf("重复声明 %v", d.Path)
 		}
 		seen[d.Path] = true
-		registered[route{d.Source, d.Capability, d.Role}] = true
+		r := route{d.Source, d.Capability, d.Role}
+		approved[r] = approved[r] || d.Status == Approved
 		counts[d.Status]++
 		if d.Source == "" || d.Market == "" || d.Capability == "" || d.Granularity == "" || d.Revision == "" || d.ReviewedOn == "" || d.Evidence == "" {
 			t.Errorf("缺少范围或审查记录 %v", d)
@@ -146,14 +147,20 @@ func TestDeclarations(t *testing.T) {
 		}
 		return i
 	}
-	src, task, role := column("sources"), column("task"), column("role")
+	src, task, role, decision := column("sources"), column("task"), column("role"), column("decision")
 	for i, r := range rows[1:] {
 		want := Primary
 		if r[role] == "backup" {
 			want = Backup
 		}
 		for _, s := range strings.Split(r[src], "|") {
-			if !registered[route{s, r[task], want}] {
+			// 停用的历史编号可保留拒绝声明或直接移除，但不能通过准入。
+			allowed, registered := approved[route{s, r[task], want}]
+			if r[decision] == "disabled" {
+				if allowed {
+					t.Errorf("references.csv:%d 已停用却仍准入 %s %s %s", i+2, s, r[task], want)
+				}
+			} else if !registered {
 				t.Errorf("references.csv:%d 未登记 %s %s %s", i+2, s, r[task], want)
 			}
 		}
