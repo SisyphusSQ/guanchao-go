@@ -25,6 +25,25 @@
 - `Listed` 类型要求上市日、最后交易日、到期日分别给出。交易期限含上市当日与最后交易日。合约月份、到期日和最后交易日可不同。无固定期限的品种如有已知起止日也按其限制。未给日期表示资料没有声明该边界，不能由此证明此前已经上市。
 - `Continuous` 保留供应商标识和定义出处，记录标为 `OriginDerived`，没有具体合约规则或交易场次。这里只区分身份，不构造连续价格、换月记录或期权链。
 
+## 自备目录和交易时段的使用环境
+
+`RegisterContracts` 与 `RegisterSessions` 沿用本机 `Local` 范围，包括原有的期权资料。已核实个人服务器、定时读取和离线留存权限时，可像[合约示例](../examples/contracts/main.go)一样分开登记两项能力。
+
+```go
+const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+client := guanchao.NewClient(guanchao.WithEnvironment(env))
+if err := catalog.RegisterContractsFor(client, model.AssetFuture, env); err != nil {
+    return err
+}
+if err := catalog.RegisterSessionsFor(client, model.AssetFuture, env); err != nil {
+    return err
+}
+```
+
+两个端点均选用目录的来源标识和 `model.MethodCustom`。每次只登记一种资产，金属用 `model.AssetMetal` 另行登记，空资产和期权请求注册时返回 `model.ErrInvalidRequest`。混合目录中，即使场所、代码和月份相同，也不能从期货路径读取期权。目录覆盖该资产已载入的场所，时段仅覆盖有品种日历的场所。同一资产内不同品种、场所或版本的权限不一致时，先按实际许可拆分资料和来源标识。
+
+环境声明须包含客户端要求的全部用途。未登记的资产、端点或缺少用途，查询返回 `model.ErrUnsupported`。登记不会订阅行情、启动定时任务或替代上游授权。读取[期货](futures.md)或[金属](metals.md)行情时，调用方还需确认有权在同一环境使用配套目录、规则和场次。
+
 ## 查当日规则
 
 `ContractQuery` 必填 `Market`、`Venue`、`Asset`、交易日 `Date` 和信息截止时刻 `AsOf`。选填 `Product`、`Month`、`Kind`。`catalog.Contracts(ctx, q)` 返回满足条件的目录，传入 `Code` 时只接受唯一匹配。`catalog.Resolve(ctx, q)` 要求给出 `Code`，返回单一规格或错误。客户端可用 `RegisterContracts` 与 `ContractEndpoint()` 查询同一目录。

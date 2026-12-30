@@ -78,8 +78,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	client := guanchao.NewClient()
-	if err := b.RegisterHistory(client); err != nil {
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := b.RegisterHistoryFor(client, env); err != nil {
 		return err
 	}
 	sel := guanchao.Selection{Source: "own-files", Method: model.MethodFile}

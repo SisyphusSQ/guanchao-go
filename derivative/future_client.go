@@ -68,7 +68,12 @@ func (b *Futures) scopes(rankings bool) []guanchao.Scope {
 
 // RegisterDaily 注册已提供日表的场所，具体范围以查询返回的覆盖为准。
 func (b *Futures) RegisterDaily(client *guanchao.Client) error {
-	return guanchao.Register(client, FutureDailyEndpoint(), b.source, model.MethodFile, b.scopes(false), localReader[DailyQuery, FutureDaily](b.Daily))
+	return b.RegisterDailyFor(client, guanchao.Local)
+}
+
+// RegisterDailyFor 在获准的环境中登记自备期货日表，不登记会员排名。
+func (b *Futures) RegisterDailyFor(client *guanchao.Client, env guanchao.Environment) error {
+	return guanchao.RegisterFor(client, FutureDailyEndpoint(), b.source, model.MethodFile, b.scopes(false), localReader[DailyQuery, FutureDaily](b.Daily), env)
 }
 
 // RegisterMembers 注册已提供会员排名文件的场所，不启用交易所直连。

@@ -113,22 +113,48 @@ func precision(at model.Instant) model.TimePrecision {
 
 // RegisterContracts 注册本地自有合约目录，不启用交易所网络请求。
 func (c *Catalog) RegisterContracts(client *guanchao.Client) error {
+	return c.registerContracts(client, "", guanchao.Local)
+}
+
+// RegisterContractsFor 按资产和获准环境注册自备目录。仅接受期货或金属，不连带登记其他资产或交易时段。
+func (c *Catalog) RegisterContractsFor(client *guanchao.Client, asset model.AssetClass, env guanchao.Environment) error {
+	if asset != model.AssetFuture && asset != model.AssetMetal {
+		return model.ErrInvalidRequest
+	}
+	return c.registerContracts(client, asset, env)
+}
+
+func (c *Catalog) registerContracts(client *guanchao.Client, asset model.AssetClass, env guanchao.Environment) error {
 	var scopes []guanchao.Scope
 	for m := range c.byMarket {
-		scopes = append(scopes, m.scope("day"))
+		if asset == "" || m.asset == asset {
+			scopes = append(scopes, m.scope("day"))
+		}
 	}
-	return guanchao.Register(client, ContractEndpoint(), c.source, model.MethodCustom, scopes, localReader[ContractQuery, Specification](c.Contracts))
+	return guanchao.RegisterFor(client, ContractEndpoint(), c.source, model.MethodCustom, scopes, localReader[ContractQuery, Specification](c.Contracts), env)
 }
 
 // RegisterSessions 仅为已提供品种日历的市场、交易所和资产类别注册时刻查询。
 func (c *Catalog) RegisterSessions(client *guanchao.Client) error {
+	return c.registerSessions(client, "", guanchao.Local)
+}
+
+// RegisterSessionsFor 仅为指定资产已有的品种日历登记使用环境。期货和金属须分别注册。
+func (c *Catalog) RegisterSessionsFor(client *guanchao.Client, asset model.AssetClass, env guanchao.Environment) error {
+	if asset != model.AssetFuture && asset != model.AssetMetal {
+		return model.ErrInvalidRequest
+	}
+	return c.registerSessions(client, asset, env)
+}
+
+func (c *Catalog) registerSessions(client *guanchao.Client, asset model.AssetClass, env guanchao.Environment) error {
 	seen := make(map[marketKey]bool)
 	var scopes []guanchao.Scope
 	for k := range c.schedules {
-		if !seen[k.marketKey] {
+		if (asset == "" || k.asset == asset) && !seen[k.marketKey] {
 			scopes = append(scopes, k.scope("session"))
 			seen[k.marketKey] = true
 		}
 	}
-	return guanchao.Register(client, SessionEndpoint(), c.source, model.MethodCustom, scopes, sessions{c})
+	return guanchao.RegisterFor(client, SessionEndpoint(), c.source, model.MethodCustom, scopes, sessions{c}, env)
 }
