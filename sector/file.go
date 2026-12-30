@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"reflect"
 	"strings"
 
 	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
@@ -71,7 +72,8 @@ func Read(source string, input io.Reader, securities *security.Directory) (*Dire
 
 func (d *Directory) add(a Archive) error {
 	if !a.Key.valid() || a.Key.Version == "" || a.Dates.Validate() != nil || a.Snapshot && a.Dates.Start != a.Dates.End ||
-		strings.TrimSpace(a.Edition) == "" || strings.TrimSpace(a.Scope) == "" || len(a.Nodes) == 0 || a.Complete && a.Rows == nil || !validTime(a.Published) {
+		strings.TrimSpace(a.Edition) == "" || strings.TrimSpace(a.Scope) == "" || len(a.Nodes) == 0 || a.Complete && a.Rows == nil || !validTime(a.Published) ||
+		a.Collected != nil && a.Collected.String() == "" {
 		return ErrInvalidArchive
 	}
 	r := release{Header: a.Header, nodes: a.Nodes, byCode: make(map[string]Node, len(a.Nodes)), byID: map[security.ID][]numbered{}}
@@ -102,6 +104,21 @@ func (d *Directory) add(a Archive) error {
 		}
 		if a.Dates != w.dates || w.snapshot != a.Snapshot || a.Scope != w.releases[0].Scope {
 			return model.ErrVersionConflict
+		}
+		// 相同批次重复取得时保留最早已知时刻。字典、归属或公开信息改变仍须独立选版。
+		for j, old := range w.releases {
+			if old.Edition != r.Edition {
+				continue
+			}
+			old.Collected = r.Collected
+			if !reflect.DeepEqual(old, r) {
+				continue
+			}
+			at := w.releases[j].Collected
+			if r.Collected != nil && (at == nil || r.Collected.Time().Before(at.Time())) {
+				w.releases[j].Collected = r.Collected
+			}
+			return nil
 		}
 		w.releases = append(w.releases, r)
 		return nil

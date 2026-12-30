@@ -4,6 +4,8 @@
 
 运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/sectors`。在[合成示例](../examples/sectors/main.go)中，证券 6 月 6 日仍在甲行业，9 日切入乙行业。按甲行业反查，成员数从 1 变为 0。10 日分类改版后名称仍为乙，但代码从旧版 B 变为新版 C，结果保留两套版本。
 
+[行业数据来源与版本](industry.md)说明当前申万分类、历史季度结果和取数边界。
+
 ## 自备输入
 
 使用 `sector.Read(source, reader, securities)` 读取 UTF-8 JSON 数组 `[]sector.Archive`。每项是一段有证据的档案。匿名嵌入的 `Header` 字段在 JSON 中直接写在该项上。严格检查未知字段、重名键、尾随内容、日期区间及父子关系。自有标识 `source` 不放网址或凭据。
@@ -13,6 +15,7 @@
 | Key | Market、System、Version、Kind 四者共同区分分类。System 指分类体系，Version 是分类标准版本。Kind 取 `industry`、`concept` 或 `region`。同名、同码不跨体系或版本匹配。 |
 | Dates、Snapshot | 资料明确适用的闭区间。只有当前截面时填单日并设置 Snapshot。不能把当前资料的开始日提前到分类方法发布日期。 |
 | Published、Edition | Published 为这一批次的公开时间，Edition 为批次标识。同一分类、同一窗口、相同范围及快照性质的修订应整批提交。更换名称时保留旧档案，不向前覆盖。 |
+| Collected | 可选，实际取得该批资料的时间。按记录保留，不能代替 Published。同版重复取得保留最早已知时刻，晚于查询截止点时不返回该时间。 |
 | Scope、Complete | Scope 描述实际覆盖的证券范围。仅在该范围的字典与归属均确认齐全时声明 Complete。只核到一家公司、部分板块或截断文件时应保留 false。完整且确认为空的归属表须显式写 `Rows: []`，不接受缺表或 null。 |
 | Nodes | 分类字典。Code 在本档案内唯一，Name 可空。根节点 Level 为 1，Parent 留空。其余节点须引用本版上一级代码。没有中文名时保留空串。 |
 | Rows | 每条归属包含证券目录的稳定 ID、最具体的分类 Code、Enter 及可选 Leave。在自有名录中先按当时的市场、场所和证券代码确认 ID，不能依据名称猜测概念。 |

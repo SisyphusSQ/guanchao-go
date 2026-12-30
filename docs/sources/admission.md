@@ -11,6 +11,7 @@
 | [AShareAPI](../reported-quote.md#ashareapi) · XSHG、XSHE | `stock.reported_quote` · snapshot | Online，PersonalResearch | 个人设备按匿名脚本额度查单只沪深 A 股。仅日期级延迟参照，不展示或转发。 |
 | [TickFlow](../reported-quote.md#tickflow) · XSHG、XSHE、BJSE | `stock.reported_quote` · snapshot | Online，PersonalResearch | 本人有权访问的 REST 单票报价。账号与市场权限单独核实，量额单位无依据时不换算。 |
 | [QuantSonar](quantsonar.md#quantsonar) · XSHG、XSHE、BJSE | `equity.dividends` · event | Online，PersonalResearch | 本人已获分红产品及使用环境权益，逐只人民币 A 股查询。仅受控协议，实际账号待验。 |
+| [QuantSonar](quantsonar.md#quantsonar) · XSHG、XSHE、BJSE | `finance.disclosure_dates` · event | Online，PersonalResearch | 本人已获财报披露日历产品及使用环境权益，逐只A 股查询。仅受控协议，实际账号待验。 |
 | [MoneyTree](../daily-batch.md#moneytree) · XSHG、XSHE、BJSE | `stock.daily` · day | Online，PersonalResearch | 本机及本人服务器可按匿名额度取获权的人民币 A 股原价日线，北市默认限 2025-10-09 起有效的 920 代码，[历史入口](../historical-daily.md#moneytree)另按逐券核实的适用日期取个股文件或指定日期截面。仅个人非商业研究，禁止转发。 |
 | [TickFlow](../daily-batch.md#tickflow) · XSHG、XSHE | `stock.daily` · day，`stock.bars` · week / month | Online，PersonalResearch | 本人有权非商业研究的人民币 A 股，2024 年起已结束的原价日线和[完整自然周月线](../stock-periods.md#tickflow)可在本机及本人服务器查询。禁止对外提供行情。 |
 | [ashareminute](access.md#ashareminute) · XSHG、XSHE、BJSE | `stock.bars` · 1m | Online，PersonalResearch | 固定公开历史快照，按已核版本和文件摘要下载单只股票，在本机核对。仅限本人有权研究的未复权输入，不开放实时行情或全库访问。 |

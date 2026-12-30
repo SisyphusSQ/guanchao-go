@@ -28,4 +28,22 @@ func addMacro(add func(Declaration)) {
 		Conditions: "仅本人低频读取国家统计局数据发布 RSS 全国年度统计公报内的金融统计，限个人非商业研究，注明国家统计局发布和人民银行供数，保留口径，不抓网页、转载、建库或转发",
 		Evidence:   "docs/sources/nbs-credit.md#nbs-rss",
 	})
+	add(Declaration{
+		Path: Path{Source: "nbp", Market: "PL", Capability: "commodity.gold_reference", Granularity: "day", Mode: Online},
+		Role: Candidate, Status: Suspended, ReviewedOn: directReview, Revision: "2026-12-30.20",
+		Reason:   "黄金 API 首次匿名调用 HTTP 403，暂停联网，等来源确认访问条件",
+		Evidence: "docs/sources/commodities.md#nbp",
+	})
+	add(Declaration{
+		Path: Path{Source: "alberta", Market: "CA", Capability: "commodity.energy", Granularity: "month", Mode: Online},
+		Role: Candidate, Status: Suspended, ReviewedOn: directReview, Revision: "2026-12-30.21",
+		Reason:   "月度能源 CSV 首次匿名调用 HTTP 403，暂停联网，等来源确认访问条件",
+		Evidence: "docs/sources/commodities.md#alberta",
+	})
+	add(Declaration{
+		Path: Path{Source: "nbu", Market: "UA", Capability: "commodity.metals_reference", Granularity: "day", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.22",
+		Conditions: "仅本人低频使用乌克兰国家银行公开的贵金属记账价，保留来源、计价单位、日期和署名，明确摘取和格式转换，不代替市场报价或转发",
+		Evidence:   "docs/sources/commodities.md#nbu",
+	})
 }
