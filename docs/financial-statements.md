@@ -51,3 +51,11 @@
 会计期间和现金流列示可对照财政部[中期财务报告准则](https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46249.htm)和[现金流量表准则](https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46250.htm)。
 
 2026-12-29 在独立 Go 模块人工对照吉峰科技 2025 年一季度[更正说明第 2 页](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570883.PDF#page=2)及[更正后报告第 5 至 10 页](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570881.PDF#page=5)。按说明回到更正前，将合并三表的 17 个本期项目和 5 个比较项目在两个截止点分别核对。每版检查期末和比较日的资产负债平衡、三类现金流加汇率影响等于净增加额、期初加净增加额等于期末。44 次字段核对和 8 次勾稽均通过。更正日仅有日期依据，盘中回放明确报时点不确定。仅使用人工核对的单项事实，未验证自动解析文档或第三方在线覆盖。
+
+## 利润表对齐
+
+在[已获权的查询](sources/quantsonar.md#statements)中指定 `-product income`。`IncomeStatementEndpoint()` 将营业总收入、营业收入、营业利润、利润总额、净利润及归母净利润分开。少数股东损益没有单列时不逆推。基本和稀释每股收益保留原数，不能当作总额。母公司报表不使用归母净利润替代净利润。
+
+`report_type` 的 1 或 6 表示范围。使用 `ConfirmedSheet` 前必须核对该版实际披露、财年起点、合并边界和累计口径。只有独立确认了累计列，才能用 `Current`。仅有单季列时按[单季列规则](periods.md)另行登记，不能仅凭期末当作累计。不同的会计政策或不可比的修订基础须分开填 `ReportKey.Standard`。在同一截止时间使用 `Book.Periods` 查询 `Reported` 与 `Quarter`，前期缺失或口径变化时保留可用原值和失败项。各期的披露版本和加减项见 `Current.Inputs`。
+
+按上列吉峰科技更正后一季报至年报，2026-12-31 对照四期合并口径的营业收入、营业利润、净利润、归母净利润共 16 项。用独立有理数复算 16 处单季金额，再和[年报分季度表](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12090175&stockid=300022)披露的四季收入和归母净利润对照，8 项一致。仅验证原文事实与复算，PRO 取数仍待本人授权账户。

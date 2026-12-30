@@ -163,7 +163,7 @@ func (r Report) ConfirmedSheet(e finance.Edition, unit model.Unit) (finance.Shee
 	s := finance.Sheet{Filing: f}
 	for _, field := range r.Fields {
 		a := spec.accounts[field.Name]
-		if a == "" || k.Scope == finance.Parent && (a == finance.ParentEquity || a == finance.MinorityEquity) {
+		if a == "" || k.Scope == finance.Parent && (a == finance.ParentEquity || a == finance.MinorityEquity || a == finance.ParentProfit) {
 			continue
 		}
 		l := finance.Line{Label: field.Name, Mapping: Source + "/" + spec.path, Account: a, Column: finance.Current, Unit: unit, Currency: k.Currency}
@@ -181,6 +181,20 @@ func (r Report) ConfirmedSheet(e finance.Edition, unit model.Unit) (finance.Shee
 }
 
 var statements = map[finance.Kind]reportSpec{
+	finance.IncomeStatement: {kind: finance.IncomeStatement, path: "income", accounts: map[string]finance.Account{
+		"total_revenue":   finance.TotalRevenue,
+		"revenue":         finance.Revenue,
+		"oper_cost":       finance.Cost,
+		"sell_exp":        finance.SellingExpenses,
+		"admin_exp":       finance.AdminExpenses,
+		"fin_exp":         finance.FinanceExpenses,
+		"rd_exp":          finance.ResearchExpenses,
+		"operate_profit":  finance.OperatingProfit,
+		"total_profit":    finance.ProfitBeforeTax,
+		"income_tax":      finance.IncomeTax,
+		"n_income":        finance.NetProfit,
+		"n_income_attr_p": finance.ParentProfit,
+	}, extra: []string{"basic_eps", "diluted_eps", "total_cogs", "non_oper_income", "non_oper_exp", "ebit", "ebitda"}},
 	finance.BalanceSheet: {
 		kind: finance.BalanceSheet, path: "balance-sheet",
 		accounts: map[string]finance.Account{
@@ -202,5 +216,16 @@ var balanceSheetEndpoint = guanchao.NewEndpoint[ReportQuery, Report]("finance.ba
 // BalanceSheetEndpoint 返回指定期末的来源资产负债表。
 func BalanceSheetEndpoint() *guanchao.Endpoint[ReportQuery, Report] {
 	ep := *balanceSheetEndpoint
+	return &ep
+}
+
+// IncomeStatements 为 PRO 利润表，只注册本人有权查询的范围。
+const IncomeStatements Product = "income"
+
+var incomeStatementEndpoint = guanchao.NewEndpoint[ReportQuery, Report]("finance.income_statement", ReportQuery.describe)
+
+// IncomeStatementEndpoint 按证券、期末和报表范围取得原报。
+func IncomeStatementEndpoint() *guanchao.Endpoint[ReportQuery, Report] {
+	ep := *incomeStatementEndpoint
 	return &ep
 }

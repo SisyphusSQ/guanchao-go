@@ -17,7 +17,7 @@ import (
 )
 
 func main() {
-	product := flag.String("product", "", "本人已获 PRO 的产品 balance_sheet，默认离线")
+	product := flag.String("product", "", "本人已获 PRO 的产品 balance_sheet、income，默认离线")
 	id := flag.String("id", "CN:XSHE:stock:300022", "完整证券标识")
 	end := flag.String("end", "2025-12-31", "报告期末")
 	parent := flag.Bool("parent", false, "仅母公司报表")
@@ -66,6 +66,8 @@ func run(ctx context.Context, p qs.Product, raw string, end model.Date, server, 
 	}
 	var endpoint *gc.Endpoint[qs.ReportQuery, qs.Report]
 	switch p {
+	case qs.IncomeStatements:
+		endpoint = qs.IncomeStatementEndpoint()
 	case qs.BalanceSheets:
 		endpoint = qs.BalanceSheetEndpoint()
 	default:
