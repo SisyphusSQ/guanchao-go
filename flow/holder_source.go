@@ -72,39 +72,61 @@ func NewHolderSource(name string, pageSize int, rows ...HolderEdition) (*HolderS
 	return s, nil
 }
 
-// Register 仅注册各表已有的场所，缺失报告期由查询单独说明。
+// Register 将资料中已有的户数和持仓端点注册为本机使用。缺失报告期由查询单独说明。
 func (s *HolderSource) Register(c *guanchao.Client) error {
+	return s.register(c, guanchao.Local, holderCounts, holderPositions)
+}
+
+// RegisterCountsFor 为已获权环境注册股东户数，不开放持仓。
+func (s *HolderSource) RegisterCountsFor(c *guanchao.Client, env guanchao.Environment) error {
+	return s.register(c, env, holderCounts, nil)
+}
+
+// RegisterPositionsFor 为已获权环境注册主要股东和机构持仓，不开放户数。
+// 两种名单共用持仓端点。权限不同时请在构造来源时分开资料。
+func (s *HolderSource) RegisterPositionsFor(c *guanchao.Client, env guanchao.Environment) error {
+	return s.register(c, env, nil, holderPositions)
+}
+
+func (s *HolderSource) register(c *guanchao.Client, env guanchao.Environment, counts, positions *holderPath) error {
 	if s == nil || c == nil || len(s.rows) == 0 {
 		return model.ErrInvalidRequest
 	}
-	var counts, positions []guanchao.Scope
 	countVenues, positionVenues := make(map[model.Venue]bool), make(map[model.Venue]bool)
 	for q := range s.rows {
-		if q.Table == HolderCounts {
+		switch {
+		case q.Table == HolderCounts && counts != nil:
 			countVenues[q.ID.Venue] = true
-		} else {
+		case q.Table != HolderCounts && positions != nil:
 			positionVenues[q.ID.Venue] = true
 		}
 	}
-	for _, old := range c.Capabilities(s.meta.Source) {
-		if old.Method == s.meta.Method && old.Name == "holder.positions" &&
-			positionVenues[old.Scope.Venue] && old.Scope.Asset == model.AssetStock && old.Scope.Granularity == "quarter" {
-			return model.ErrInvalidRequest
+	if len(countVenues)+len(positionVenues) == 0 {
+		return model.ErrUnsupported
+	}
+	// 同时注册时，先排除第二个端点冲突，避免只写入户数声明。
+	if len(countVenues) > 0 && len(positionVenues) > 0 {
+		for _, old := range c.Capabilities(s.meta.Source) {
+			if old.Method == s.meta.Method && old.Name == "holder.positions" &&
+				positionVenues[old.Scope.Venue] && old.Scope.Asset == model.AssetStock && old.Scope.Granularity == "quarter" {
+				return model.ErrInvalidRequest
+			}
 		}
 	}
-	for venue := range countVenues {
-		counts = append(counts, guanchao.Scope{Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Granularity: "quarter"})
+	add := func(ep *holderPath, venues map[model.Venue]bool) error {
+		var scopes []guanchao.Scope
+		for venue := range venues {
+			scopes = append(scopes, guanchao.Scope{Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Granularity: "quarter"})
+		}
+		return guanchao.RegisterFor(c, ep, s.meta.Source, s.meta.Method, scopes, s, env)
 	}
-	for venue := range positionVenues {
-		positions = append(positions, guanchao.Scope{Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Granularity: "quarter"})
-	}
-	if len(counts) > 0 {
-		if err := guanchao.Register(c, HolderCountsEndpoint(), s.meta.Source, s.meta.Method, counts, s); err != nil {
+	if len(countVenues) > 0 {
+		if err := add(counts, countVenues); err != nil {
 			return err
 		}
 	}
-	if len(positions) > 0 {
-		return guanchao.Register(c, HolderPositionsEndpoint(), s.meta.Source, s.meta.Method, positions, s)
+	if len(positionVenues) > 0 {
+		return add(positions, positionVenues)
 	}
 	return nil
 }

@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"log"
 	"time"
@@ -14,12 +15,14 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	server := flag.Bool("server", false, "用合成资料演示本人服务器定时读取权限，不联网或创建调度")
+	flag.Parse()
+	if err := run(*server); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run() error {
+func run(server bool) error {
 	id := model.InstrumentID{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Code: "DEMO"}
 	pool := flow.SharePool{Class: "ordinary"}
 	request := flow.HolderRequest{ID: id, Date: "2024-06-30", Table: flow.HolderCounts, Scope: flow.HolderScope{Shares: pool, Basis: pool, Method: "synthetic"}}
@@ -47,8 +50,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	client := guanchao.NewClient()
-	if err := source.Register(client); err != nil {
+	env := guanchao.Local
+	if server {
+		env = guanchao.Server | guanchao.Scheduled
+	}
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := source.RegisterCountsFor(client, env); err != nil {
+		return err
+	}
+	if err := source.RegisterPositionsFor(client, env); err != nil {
 		return err
 	}
 	ctx := context.Background()
