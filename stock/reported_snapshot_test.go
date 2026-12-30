@@ -14,6 +14,7 @@ import (
 type reportedPool struct {
 	rows  []stock.ReportedQuote
 	calls int
+	total *int
 }
 
 var reportSelection = guanchao.Selection{Source: "synthetic", Method: model.MethodCustom}
@@ -32,7 +33,9 @@ func rawReports(rows ...stock.ReportedQuote) guanchao.Page[stock.ReportedQuote] 
 
 func (s *reportedPool) FetchPage(context.Context, []model.InstrumentID, string) (guanchao.Page[stock.ReportedQuote], error) {
 	s.calls++
-	return rawReports(s.rows...), nil
+	page := rawReports(s.rows...)
+	page.Info.Total = s.total
+	return page, nil
 }
 
 func report(t *testing.T, id model.InstrumentID, stamp, received string) stock.ReportedQuote {
@@ -118,5 +121,36 @@ func TestMarketBatchDeadlineAndSkew(t *testing.T) {
 	sel := guanchao.Selection{Source: "ashareapi", Method: model.MethodOnline}
 	if _, err = stock.QueryReportedSnapshot(t.Context(), c, sel, q); !errors.Is(err, model.ErrUnsupported) {
 		t.Fatal(err)
+	}
+}
+
+func TestPoolTotalAffectsEachVenue(t *testing.T) {
+	ids := []model.InstrumentID{stockID("XSHG", "sh"), stockID("XSHE", "sz"), stockID("BJSE", "bj")}
+	q := stock.ReportedSnapshotRequest{Universe: quoteUniverse(t, ids...), MembershipAt: quoteWindow(t).AsOf, Mode: stock.MarketPool, MaxAge: time.Minute}
+	for _, total := range []int{2, 4} {
+		p := &reportedPool{total: &total}
+		for _, id := range ids {
+			p.rows = append(p.rows, report(t, id, "10:29", "10:30"))
+		}
+		want := error(model.ErrProtocol)
+		if total == 4 {
+			// 行数足够但去重后只有三只。不能靠重复的沪市行凑齐来源承诺。
+			p.rows = append(p.rows, p.rows[0])
+			want = guanchao.ErrTruncated
+		}
+		c := guanchao.NewClient()
+		scopes := []guanchao.Scope{{Market: model.MarketCN, Asset: model.AssetStock, Granularity: "snapshot"}}
+		if err := guanchao.Register(c, stock.ReportedMarketEndpoint(), reportSelection.Source, reportSelection.Method, scopes, p); err != nil {
+			t.Fatal(err)
+		}
+		r, err := stock.QueryReportedSnapshot(t.Context(), c, reportSelection, q)
+		if !errors.Is(err, want) || r.Completeness != model.Partial || r.WithinWindow || r.Reported != 3 {
+			t.Fatal(total, err, r.ReportedCoverage)
+		}
+		for _, m := range r.Venues {
+			if m.Completeness != model.Partial || m.WithinWindow || m.Reported != 1 {
+				t.Errorf("total=%d venue=%s state=%s within=%t", total, m.Venue, m.Completeness, m.WithinWindow)
+			}
+		}
 	}
 }

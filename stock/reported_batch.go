@@ -212,10 +212,14 @@ func (ch *ReportedChunk) reconcile(items []ReportedItem, raw model.Result[Report
 			causes = append(causes, model.ErrRateLimited)
 		}
 	}
-	if ch.Total != nil && distinct < *ch.Total {
-		causes = append(causes, model.NewError(model.ErrNotCovered, guanchao.ErrTruncated))
-	} else if ch.Total != nil && distinct > *ch.Total {
-		causes = append(causes, model.ErrProtocol)
+	if ch.Total != nil && distinct != *ch.Total {
+		// 来源总数针对整组，不能把差异只归因于出现重复行的证券或场所。
+		mismatch := model.NewError(model.ErrProtocol, nil)
+		if distinct < *ch.Total {
+			mismatch = model.NewError(model.ErrNotCovered, guanchao.ErrTruncated)
+		}
+		ch.Failures = append(ch.Failures, model.Failure{Object: "total", Coverage: raw.Meta.Coverage, Err: mismatch})
+		causes = append(causes, mismatch)
 	}
 	for i := range items {
 		item := &items[i]
