@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
@@ -91,4 +92,26 @@ func TestQuoteCacheAndErrors(t *testing.T) {
 			t.Fatal(tc.want, out, err)
 		}
 	}
+}
+
+// 没有可用行时，服务给出的等待窗口仍对后续端点有效。
+func TestEmptyResponseCooldown(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		for i, body := range []string{
+			`{"ok":false,"reason":"rate_limited","retry_after_s":90,"data":[]}`,
+			`{"ok":true,"endpoint":"quote","tier":"free","source":"multi","retry_after_s":90,"data":[]}`,
+		} {
+			c, rec := setup(t, 200, body)
+			ep := stock.ReportedQuoteEndpoint()
+			_, err := guanchao.Query(t.Context(), c, ep, selectQuote, sz)
+			if !errors.Is(err, []error{model.ErrRateLimited, model.ErrNotCovered}[i]) {
+				t.Fatal(err)
+			}
+			time.Sleep(36 * time.Second)
+			_, err = guanchao.Query(t.Context(), c, ep, selectQuote, sz)
+			if !errors.Is(err, model.ErrRateLimited) || len(rec.Calls()) != 1 {
+				t.Error("建议等待窗口失效", err)
+			}
+		}
+	})
 }

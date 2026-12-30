@@ -159,8 +159,19 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	if strictjson.DecodeExtensible(resp.Body, &out) != nil || out.OK == nil {
 		return envelope{}, model.ErrProtocol
 	}
-	if !*out.OK {
-		return envelope{}, model.ErrNotCovered
+	// 即使本次未取得记录，也必须执行来源要求的等待窗口。
+	if pause, err := seconds(out.Retry); err != nil {
+		return envelope{}, err
+	} else if pause != nil {
+		p.retry = received.Time().Add(*pause)
+	}
+	if !*out.OK || len(out.Data) == 0 {
+		if out.Reason == "rate_limited" || out.Reason == "upstream_rate_limited" {
+			return envelope{}, model.ErrRateLimited
+		}
+		if !*out.OK {
+			return envelope{}, model.ErrNotCovered
+		}
 	}
 	if out.Endpoint != endpoint || out.Tier != "free" || strings.TrimSpace(out.Source) == "" || out.Data == nil || len(out.Data) > pageLimit {
 		return envelope{}, model.ErrProtocol
@@ -170,11 +181,6 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	}
 	p.calls[len(p.calls)-1].rows = len(out.Data)
 	out.Received = received
-	if pause, err := seconds(out.Retry); err != nil {
-		return envelope{}, err
-	} else if pause != nil {
-		p.retry = received.Time().Add(*pause)
-	}
 	return out, nil
 }
 
