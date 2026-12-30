@@ -68,11 +68,20 @@ func symbol(id model.InstrumentID) string {
 
 func (p *provider) selectPart(q stock.DailyRequest, cursor string) (part, error) {
 	ticker := symbol(q.ID)
+	if p.periods != nil {
+		ticker = historicalSymbol(q.ID)
+	}
 	if !p.symbols[ticker] {
 		return part{}, model.ErrUnsupported
 	}
 	// 存量代码切换前可能使用旧码，当前来源文件的回填不证明历史身份。
-	if q.ID.Venue == model.VenueBJSE && q.Dates.Start < "2025-10-09" {
+	if p.periods != nil {
+		if !slices.ContainsFunc(p.periods[ticker], func(span model.DateRange) bool {
+			return span.Contains(q.Dates.Start) && span.Contains(q.Dates.End)
+		}) {
+			return part{}, model.ErrNotCovered
+		}
+	} else if q.ID.Venue == model.VenueBJSE && q.Dates.Start < changedBJ {
 		return part{}, model.ErrNotCovered
 	}
 	today, err := model.DateAt(time.Now(), "Asia/Shanghai")

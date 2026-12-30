@@ -29,3 +29,10 @@
 默认运行 `go run ./examples/dividends` 只做离线回放。已有产品权益、核对账户和环境并安全注入 `QUANTSONAR_API_KEY` 后，才可显式加 `-online`，在本人服务器另加 `-server`。只请求 601398.SH 的 2024-07-16 除息记录，核对公开登记日和含税金额，仅打印计数。若差异存在请保留两处口径和原始单位，不自动修平。用独立模块复验时锁定提交、不使用 replace，记录架构、版本和时间范围。
 
 接口提供的是当前可查询原报，不能回填历史修订、股东大会审议、实际到账、配股和增发。用[独立公告及版本链](../actions.md)核对这些事实，并将尚未核实的业务日留空。
+
+<a id="disclosure-dates"></a>
+## 财报披露日历
+
+`quantsonar.DisclosureDates` 对应 PRO 的 `GET /v1/financials/disclosure-date`。在已获权环境中从安全配置提供 `QUANTSONAR_API_KEY`，运行 [go run ./examples/editions -online](../../examples/editions/main.go)，本人非交互服务器再加 `-server`。只请求一只确认过身份的证券，可选按 `Actual` 筛选实际披露日。日期按上海时区解释。缺失保留空日期，不能把预定日期替代为实际披露日。
+
+原报 `end_date` 是报告期末，`ann_date`、`pre_date`、`actual_date`、`modify_date` 依次为首次公告、预约、实际披露和更正日期。更正日期不能单独证明财务数字重述。没有公告标识、范围和修订链时，不构造[正式报告版本](../filings.md)。按单次财务类 20,000 条上限检查潜在截断，未提供分页。响应为空按未覆盖，错证券或错筛选保留行级失败。仅经受控验证，尚无真实授权数据。
