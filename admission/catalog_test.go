@@ -206,10 +206,16 @@ func reviewedOnline(p Path) bool {
 		return (p.Venue == "" || shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "quantsonar"
 	case "security.stock_reference":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "quantsonar"
-	case "finance.reported_valuation":
+	case "finance.reported_valuation", "flow.reported_security":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "day" && p.Source == "quantsonar"
 	case "finance.reported_forecast", "finance.reported_express", "finance.reported_indicators", "holder.reported_households", "finance.main_business", "finance.income_statement", "finance.cash_flow", "finance.balance_sheet":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "quantsonar"
+	case "index.reported_quote":
+		return shsz && p.Asset == model.AssetIndex && p.Granularity == "snapshot" && p.Source == "tickflow"
+	case "index.rolling_days":
+		return shsz && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "ashareapi"
+	case "index.reported_intraday":
+		return shsz && p.Asset == model.AssetIndex && p.Granularity == "minute" && p.Source == "ashareapi"
 	case "index.reported_daily":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "tickflow"
 	case "index.list", "index.detail":
@@ -266,6 +272,8 @@ func reviewedOnline(p Path) bool {
 		return (shsz || p.Venue == model.VenueBJSE) && p.Source == "tickflow" && (p.Granularity == "week" || p.Granularity == "month")
 	case "macro.releases":
 		return p.Source == "nbs-rss" && p.Venue == "" && p.Asset == "" && p.Granularity == "event"
+	case "etf.reported_basket":
+		return shsz && p.Asset == model.AssetETF && p.Granularity == "day" && p.Source == "asharehub"
 	case "etf.basket":
 		return p.Asset == model.AssetETF && p.Granularity == "day" &&
 			(p.Source == "s14" && p.Venue == model.VenueXSHG || (p.Source == "s15" || p.Source == "efunds100") && p.Venue == model.VenueXSHE)

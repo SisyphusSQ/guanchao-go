@@ -34,6 +34,8 @@ const (
 	TopList Product = "top-list"
 	// TopInst 为上榜的营业部与机构席位明细。
 	TopInst Product = "top-inst"
+	// BlockTrades 为大宗交易当日披露原报。
+	BlockTrades Product = "block-trade"
 )
 
 const (
@@ -100,6 +102,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 		switch p {
 		case TopList:
 			err = registerStock(c, flow.ReportedListingEndpoint(), "day", tradereport.Listings(Source, origin+"/v1/market/top-list"))
+		case BlockTrades:
+			err = registerStock(c, flow.ReportedBlockEndpoint(), "day", tradereport.Blocks(Source, origin+"/v1/market/block-trade"))
 		case TopInst:
 			err = registerStock(c, flow.ReportedSeatEndpoint(), "day", tradereport.Seats(Source, origin+"/v1/market/top-inst"))
 		case ETFPortfolios:
@@ -146,6 +150,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerStock(c, BusinessEndpoint(), "report", fetchBusiness)
 		case DisclosureDates:
 			err = registerStock(c, DisclosureDateEndpoint(), "event", fetchDisclosureDates)
+		case MoneyFlows:
+			err = registerStock(c, MoneyFlowEndpoint(), "day", fetchMoneyFlow)
 		case Dividends:
 			err = registerStock(c, DividendEndpoint(), "event", fetchDividends)
 		default:

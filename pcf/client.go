@@ -40,7 +40,12 @@ func Endpoint() *guanchao.Endpoint[Query, Basket] {
 
 // Register 注册离线解析能力，读取路径完全由用户提供，不注册交易所或管理人服务。
 func Register(c *guanchao.Client, source string) error {
-	return guanchao.Register(c, endpoint, source, model.MethodFile, []guanchao.Scope{scope(model.VenueXSHG), scope(model.VenueXSHE)}, provider(source))
+	return RegisterFor(c, source, guanchao.Local)
+}
+
+// RegisterFor 仅为本人已获权使用文件的环境注册单件解析，不授予任何在线下载权限。
+func RegisterFor(c *guanchao.Client, source string, env guanchao.Environment) error {
+	return guanchao.RegisterFor(c, endpoint, source, model.MethodFile, []guanchao.Scope{scope(model.VenueXSHG), scope(model.VenueXSHE)}, provider(source), env)
 }
 
 // RegisterExchangeFile 按 SSESource 或 SZSESource 注册单个交易所的公告 XML 读取器。

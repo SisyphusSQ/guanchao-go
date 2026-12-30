@@ -30,6 +30,8 @@ const (
 	TopList Product = "top-list"
 	// TopInst 为上榜的营业部与机构席位明细。
 	TopInst Product = "top-inst"
+	// BlockTrades 为大宗交易当日披露原报。
+	BlockTrades Product = "block-trade"
 )
 
 const (
@@ -41,7 +43,11 @@ const (
 
 func (p Product) url() string {
 	switch p {
-	case TopList, TopInst:
+	case ShanghaiBasket:
+		return origin + "/v2/etf/basket/sh"
+	case ShenzhenBasket:
+		return origin + "/v2/etf/basket/sz"
+	case TopList, TopInst, BlockTrades:
 		return origin + "/v2/market/" + string(p)
 	default:
 		return origin + "/v2/research/" + string(p)
@@ -97,6 +103,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 		switch p {
 		case TopList:
 			err = register(c, flow.ReportedListingEndpoint(), tradereport.Listings(Source, TopList.url()))
+		case BlockTrades:
+			err = register(c, flow.ReportedBlockEndpoint(), tradereport.Blocks(Source, BlockTrades.url()))
 		case TopInst:
 			err = register(c, flow.ReportedSeatEndpoint(), tradereport.Seats(Source, TopInst.url()))
 		case InstitutionalSurveys:
@@ -106,6 +114,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 				}
 				return q.fetch(ctx, cursor)
 			})
+		case ShanghaiBasket, ShenzhenBasket:
+			err = registerBasket(c, p)
 		case SurveyParticipants:
 			err = register(c, ParticipantEndpoint(), func(ctx context.Context, q ParticipantQuery, cursor string) (guanchao.Page[Participant], error) {
 				return q.fetch(ctx, cursor)

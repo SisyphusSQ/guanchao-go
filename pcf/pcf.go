@@ -40,7 +40,14 @@ type Query struct {
 }
 
 func (q Query) validate() error {
-	if q.Input == nil || q.Day.Validate() != nil || q.ETF.Validate() != nil ||
+	if q.Input == nil {
+		return model.ErrInvalidRequest
+	}
+	return q.validateFormat()
+}
+
+func (q Query) validateFormat() error {
+	if q.Day.Validate() != nil || q.ETF.Validate() != nil ||
 		q.ETF.Market != model.MarketCN || q.ETF.Asset != model.AssetETF {
 		return model.ErrInvalidRequest
 	}
@@ -158,14 +165,22 @@ func read(ctx context.Context, q Query) (Basket, error) {
 	if err := ctx.Err(); err != nil {
 		return Basket{}, err
 	}
-	raw, err := io.ReadAll(io.LimitReader(q.Input, maxBytes+1))
+	raw, err := readBytes(q.Input)
 	if err != nil {
-		return Basket{}, model.NewError(model.ErrParse, err)
-	}
-	if len(raw) > maxBytes {
-		return Basket{}, &Error{Kind: model.ErrParse, Field: "file", Problem: "文件超过 16 MiB"}
+		return Basket{}, err
 	}
 	return parse(ctx, q, raw)
+}
+
+func readBytes(input io.Reader) ([]byte, error) {
+	raw, err := io.ReadAll(io.LimitReader(input, maxBytes+1))
+	if err != nil {
+		return nil, model.NewError(model.ErrParse, err)
+	}
+	if len(raw) > maxBytes {
+		return nil, &Error{Kind: model.ErrParse, Field: "file", Problem: "文件超过 16 MiB"}
+	}
+	return raw, nil
 }
 
 // 文件和单份网络响应在各自的读入边界限制大小，共用同一套结构和业务校验。

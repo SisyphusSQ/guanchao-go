@@ -21,7 +21,7 @@ var ErrUnversionedPages = errors.New("asharehub: pages have no snapshot identity
 // ErrParticipantCount 表示原报参与记录数与本次查询行数不符，具体原因待核。
 var ErrParticipantCount = errors.New("asharehub: participant count mismatch")
 
-// Position 记录原报证券、接待日、页内位置和该页接收时间。Row 从 1 开始。
+// Position 记录原报证券、业务日、页内位置和该页接收时间。Row 从 1 开始。
 type Position struct {
 	ID          model.InstrumentID
 	Day         model.Date
