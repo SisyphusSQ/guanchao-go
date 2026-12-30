@@ -106,21 +106,26 @@ func TestDailyBatchStopsOnDeniedPage(t *testing.T) {
 }
 
 func TestDailyBatchKeepsDenialOnWrongID(t *testing.T) {
-	q := request()
-	calls := 0
-	c, sel := client(t, func(_ context.Context, q stock.DailyRequest, _ string) (guanchao.Page[stock.DailyInput], error) {
-		calls++
-		p := page(q)
-		other := q.ID
-		other.Code = "000002"
-		p.Result.Completeness = model.Failed
-		p.Result.Failures = []model.Failure{{
-			Instrument: &other, Coverage: p.Result.Meta.Coverage, Err: model.NewError(model.ErrUnauthorized, nil),
-		}}
-		return p, nil
-	})
-	items, err := stock.QueryDailyBatch(t.Context(), c, sel, []stock.DailyRequest{q, q})
-	if calls != 1 || !items[1].Skipped || !errors.Is(err, model.ErrProtocol) || !errors.Is(err, model.ErrUnauthorized) {
-		t.Fatalf("错误的证券身份不能掩盖拒权 %d %v %v", calls, items, err)
+	for _, other := range []model.InstrumentID{
+		{Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock, Code: "000002"},
+		{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Code: "600000"},
+	} {
+		t.Run(string(other.Venue), func(t *testing.T) {
+			q := request()
+			calls := 0
+			c, sel := client(t, func(_ context.Context, q stock.DailyRequest, _ string) (guanchao.Page[stock.DailyInput], error) {
+				calls++
+				p := page(q)
+				p.Result.Completeness = model.Failed
+				p.Result.Failures = []model.Failure{{
+					Instrument: &other, Coverage: p.Result.Meta.Coverage, Err: model.NewError(model.ErrUnauthorized, nil),
+				}}
+				return p, nil
+			})
+			items, err := stock.QueryDailyBatch(t.Context(), c, sel, []stock.DailyRequest{q, q})
+			if calls != 1 || !items[1].Skipped || !errors.Is(err, model.ErrProtocol) || !errors.Is(err, model.ErrUnauthorized) {
+				t.Fatalf("错误的证券身份不能掩盖拒权 %d %v %v", calls, items, err)
+			}
+		})
 	}
 }

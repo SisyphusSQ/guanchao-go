@@ -50,7 +50,7 @@ return batchErr
 
 - `Expected` 为调用方确认的完整应报日集合。分段时保留 `nil` 未核日历、非空集合和显式空集合的区别。先取[场所计划](cn-calendar.md)，再核实实际开市、代码有效期及[停复牌](halts.md)。仅在有全天停牌依据且该来源明确不应报行时排除当天，保留外部依据。应有未报记入 `Gaps`，超预期行匹配 `stock.ErrUnexpectedDay`。单个零成交量或缺行都不能证明停牌。
 - 不传 `Expected` 时，`Complete` 只能表示实际查询按协议结束，不能证明全部应报日期已经覆盖。MoneyTree 按日模式跨日只取显式列出的日期，要求集合非空。一个多日分段若明确没有应报日，不能据此伪造已读的空文件。需要核对非预期日期时改用本人获准的个股模式，重新核算预算。
-- 相同证券不同段的 `DailyResult` 各自保留 `Duplicates`、`Conflicts`、`Gaps` 及已归一记录。自行传入重叠区间不会自动去重。保留 `Request` 和下标，检查每项 `Err` 及 `Result.Failures`。至少一项成功且另一项失败时，总错误匹配 `model.ErrPartial`。同一项内的部分成功也保留。已跳过或分派前拒绝时没有完整来源结果，不能调用空值判断来替代错误检查。
+- 相同证券不同段的 `DailyResult` 各自保留 `Duplicates`、`Conflicts`、`Gaps` 及已归一记录。自行传入重叠区间不会自动去重。保留 `Request` 和下标，检查每项 `Err` 及 `Result.Failures`。至少一项成功且另一项失败时，总错误匹配 `model.ErrPartial`。同一项内的部分成功也保留。已跳过或分派前拒绝时没有完整来源结果，不能调用空值判断来替代错误检查。此时零值 `Result` 不满足 JSON 编码契约。持久化请逐项提取状态和错误分类，只对有结果的项编码来源记录。
 - 窗口越界匹配 `model.ErrNotCovered`，未开通的场所或未加入确认列表的身份匹配 `model.ErrUnsupported`。这些情况不影响其他标的。请求被拒、限流、额度不足或取消后停止余下查询，分别检查 `model.ErrUnauthorized`、`model.ErrRateLimited`、`model.ErrQuota`、`model.ErrCanceled`。总上下文到期时匹配 `model.ErrTimeout`。单次取页超时保留该项失败，仍可处理其他独立请求。只在核实恢复条件后单独重提必要范围，不自动补取。要控制逐页续点，另用[原始分页接口](pagination.md)，逐页记录仍需自行归一和核对跨页覆盖。
 - 两家都没有逐行定稿时刻。即便返回已结束的交易日或文件，仍为 `stock.Provisional`。检查 `DailyBar.RecordQuality()` 及 `Status`，不要根据采集时间、文件名、相同价格或批次完整性推断定稿。交易日按上海当地日期，`Collected` 是取得时间，`Version` 标识字段口径，均不能证明历史可见性。
 

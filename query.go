@@ -146,10 +146,10 @@ func fetch[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection
 		return Page[T]{}, queryError(err)
 	}
 	if invalid := r.Validate(); invalid != nil {
-		return Page[T]{}, model.NewError(model.ErrProtocol, invalid)
+		return Page[T]{}, rejectedPage(r, invalid, err)
 	}
 	if !matchesRequest(r, selection, scope) {
-		return Page[T]{}, model.NewError(model.ErrProtocol, model.ErrInvalidResult)
+		return Page[T]{}, rejectedPage(r, model.ErrInvalidResult, err)
 	}
 	if r.Completeness == model.Complete {
 		if err != nil {
@@ -165,6 +165,20 @@ func fetch[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection
 		return page, errors.Join(page.Result.Err(), queryError(err))
 	}
 	return page, page.Result.Err()
+}
+
+// 即使页本身不能采用，也必须保留拒权、限流和取消等终止原因，防止继续分派。
+func rejectedPage[T any](r model.Result[T], invalid, err error) error {
+	causes := []error{invalid}
+	if err != nil {
+		causes = append(causes, queryError(err))
+	}
+	for _, f := range r.Failures {
+		if f.Err != nil {
+			causes = append(causes, f.Err)
+		}
+	}
+	return model.NewError(model.ErrProtocol, errors.Join(causes...))
 }
 
 func matchesRequest[T any](result model.Result[T], selection Selection, scope Scope) bool {
