@@ -37,7 +37,9 @@ else
   run_go() { go "$@"; }
   echo 'network: module downloads disabled, provide an isolated network for process-level isolation'
 fi
+uname -srm
 run_go version
+run_go env -json GOWORK GOTOOLCHAIN GOHOSTOS GOHOSTARCH
 
 if [ "${1:-pure}" = race ]; then
   echo "race: native $os/$arch, CGO_ENABLED=1"
@@ -55,6 +57,8 @@ if [ -n "$unformatted" ]; then
 fi
 
 run_go mod verify
+# 打印选版与模块声明的 Go 下限，不打印本地替换路径。
+run_go list -mod=readonly -m -f '{{.Path}}{{if .Version}} {{.Version}}{{end}}{{if .GoVersion}} go {{.GoVersion}}{{end}}{{if .Replace}} => [replaced]{{end}}' all
 run_go list -mod=readonly -deps -test ./... >/dev/null
 run_go vet -mod=readonly ./...
 run_go build -mod=readonly ./...
@@ -80,7 +84,7 @@ cp examples/consumer/main.go go.sum "$tmp/"
   # 保留模块解析结果，避免在正常输出中打印本机绝对路径。
   run_go list -m -f '{{.Path}}{{if .Version}} {{.Version}}{{end}}{{if .Replace}} => [local]{{end}}' all
 )
-for target in darwin/arm64 linux/amd64; do
+for target in darwin/arm64 linux/amd64 linux/arm64; do
   if [ "$target" = "$os/$arch" ]; then continue; fi
   echo "compile only: $target, CGO_ENABLED=0"
   export GOOS=${target%/*} GOARCH=${target#*/}
