@@ -41,6 +41,10 @@ const (
 
 func (p Product) url() string {
 	switch p {
+	case ShanghaiBasket:
+		return origin + "/v2/etf/basket/sh"
+	case ShenzhenBasket:
+		return origin + "/v2/etf/basket/sz"
 	case TopList, TopInst:
 		return origin + "/v2/market/" + string(p)
 	default:
@@ -106,6 +110,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 				}
 				return q.fetch(ctx, cursor)
 			})
+		case ShanghaiBasket, ShenzhenBasket:
+			err = registerBasket(c, p)
 		case SurveyParticipants:
 			err = register(c, ParticipantEndpoint(), func(ctx context.Context, q ParticipantQuery, cursor string) (guanchao.Page[Participant], error) {
 				return q.fetch(ctx, cursor)
