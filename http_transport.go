@@ -140,7 +140,7 @@ func (target *httpSchedule) attempt(ctx context.Context, in HTTPRequest, end, ea
 	return target.roundTrip(req.WithContext(ctx))
 }
 
-func (target *httpTarget) roundTrip(req *http.Request) (HTTPResponse, HTTPStage, error) {
+func (target *httpSchedule) roundTrip(req *http.Request) (HTTPResponse, HTTPStage, error) {
 	var out HTTPResponse
 	ctx := req.Context()
 	// 单次 RoundTrip 不使用 http.Client 的自动重定向、CookieJar 或默认传输。
@@ -161,7 +161,7 @@ func (target *httpTarget) roundTrip(req *http.Request) (HTTPResponse, HTTPStage,
 	if values := resp.Header.Values("Content-Type"); len(values) == 1 {
 		out.ContentType = values[0]
 	}
-	if temporaryStatus(resp.StatusCode) {
+	if (resp.StatusCode >= 200 && resp.StatusCode < 300) || temporaryStatus(resp.StatusCode) {
 		target.observeLimit(resp.Header)
 	}
 	if resp.StatusCode < 200 || (resp.StatusCode >= 300 && resp.StatusCode < 400) || resp.Body == nil {
