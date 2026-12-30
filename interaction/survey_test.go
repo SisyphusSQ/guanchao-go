@@ -111,3 +111,18 @@ func TestSurveyScopeAndConflicts(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMinutesAsOf(t *testing.T) {
+	r := session("event").Reports[0]
+	if _, err := r.Minutes("minutes", content.PDF, pub("02T08:59").At.Time(), 0); !errors.Is(err, model.ErrNotCovered) {
+		t.Fatal(err)
+	}
+	doc, err := r.Minutes("minutes", content.PDF, pub("02T09:00").At.Time(), 0)
+	if err != nil || doc.Origin.ID != r.Origin.ID || doc.Origin.ID == r.Announcement || doc.Part != "minutes" {
+		t.Fatal(doc, err)
+	}
+	r.Origin.Published = model.Publication{}
+	if _, err := r.Minutes("minutes", content.Transcript, pub("03T10:00").At.Time(), 0); !errors.Is(err, model.ErrTimeUncertain) {
+		t.Fatal(err)
+	}
+}

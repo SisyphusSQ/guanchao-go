@@ -29,6 +29,14 @@ func addInformation(add func(Declaration)) {
 		Evidence:   "docs/sources/ashare-information.md#ashareapi",
 	})
 	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		for _, capability := range []string{"interaction.reported_surveys", "interaction.reported_participants"} {
+			add(Declaration{
+				Path: Path{Source: "asharehub", Market: model.MarketCN, Venue: v, Asset: model.AssetStock, Capability: capability, Granularity: "day", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.58",
+				Conditions: "限本人确认所选调研产品、当前设备或服务器权限及共享额度后按接待日查询。阅读正文另核，不含展示、存档或转发。原报无法证明公开时点和跨页版本",
+				Evidence:   "docs/sources/asharehub.md#asharehub",
+			})
+		}
 		add(Declaration{
 			Path: Path{Source: "meoz", Market: model.MarketCN, Venue: v, Asset: model.AssetStock, Capability: "interaction.reported_qa", Granularity: "day", Mode: Online},
 			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.57",

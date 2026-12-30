@@ -4,6 +4,9 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 func reviewedInformation(p Path) bool {
 	if p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE {
+		if p.Source == "asharehub" && (p.Capability == "interaction.reported_surveys" || p.Capability == "interaction.reported_participants") {
+			return p == (Path{Source: "asharehub", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: p.Capability, Granularity: "day", Mode: Online})
+		}
 		return p == (Path{Source: "meoz", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: "interaction.reported_qa", Granularity: "day", Mode: Online})
 	}
 	return p == (Path{Source: "meoz", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_day", Granularity: "day", Mode: Online}) ||
