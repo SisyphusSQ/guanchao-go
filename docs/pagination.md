@@ -72,7 +72,11 @@ items, err := guanchao.QueryBatch(ctx, client, stock.DailyEndpoint(), selection,
 
 ## 批量和中断
 
-`QueryBatch` 按输入顺序执行，每个请求独立筛选业务键，保留 `Request`、`Result`、`Err`、`Checkpoint` 和可能的 `Pending`。即使两个输入相同也分别返回。某项拒权不影响后续合法项。任务已取消时，剩余项逐一返回取消，不再访问来源。仅在部分成功时汇总错误匹配 `model.ErrPartial`，仍可通过 `errors.Is` 判断每项原因。
+`QueryBatch` 按输入顺序执行，每个请求独立筛选业务键，保留 `Request`、`Result`、`Err`、`Checkpoint` 和可能的 `Pending`。即使两个输入相同也分别返回。任务已取消时，剩余项逐一返回取消，不再访问来源。部分成功时汇总错误匹配 `model.ErrPartial`。
+
+在 `model.MethodOnline` 下，同一来源的任一项返回拒权、限流或额度不足，后续项一律停止分派。已确认的记录与续点保留。用 `errors.Is(item.Err, guanchao.ErrBatchStopped)` 找出因前项限制而未发送的请求。其 `Err` 还匹配停止分类，`Result` 和 `Checkpoint` 为零值，没有 `Pending`。这些请求没有上游响应，不能记为各自收到拒权或空结果。先确认限制已解除，再用原请求新查未发送项。失败项从已确认续点恢复。[受控恢复示例](../examples/reliability/failure_test.go)在第二页返回 403，恢复原权限后先续读第二页，再查询此前未派发的另一项。
+
+单项未覆盖仍可继续下一项。文件、计算及自定义方式的单项权限独立，保持原有处理方式。访问在线产品的适配器应注册为 `model.MethodOnline`。
 
 检查单项 `Err` 后再读取 `Result`。在参数或准入阶段被拒绝时可能没有来源结果。已分派但没有取得可用页时，失败范围表示请求口径。`Result.Records` 只合并确认的页，保留各条的窗口出处。用相同请求和该项的 `Checkpoint` 调用 `Stream` 将后续确认页合入已有记录，整体排序由应用按业务键完成。
 

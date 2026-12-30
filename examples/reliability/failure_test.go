@@ -173,3 +173,41 @@ func TestSeparateSourceCheckpoints(t *testing.T) {
 	}
 	t.Log("拒权停止，跨源旧续点派发 0 次，新查询独立读取两页")
 }
+
+// 第二页收到拒权，后续请求没有签发。恢复原权限后只续读失败页，未派发项另查。
+func TestBatchResumesAfterPermissionRestored(t *testing.T) {
+	var sent []string
+	allowed := false
+	c := client(t, gc.HTTPConfig{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		sent = append(sent, r.URL.Path)
+		if !allowed && r.URL.Path == "/second" {
+			return response(http.StatusForbidden, marker), nil
+		}
+		return response(http.StatusOK, r.URL.Path), nil
+	})})
+	items, err := gc.QueryBatch(t.Context(), c, endpoint, selection, []int{2, 1}, plan)
+	checkChain(t, err)
+	if !errors.Is(err, gc.ErrPermissionDenied) || !errors.Is(err, model.ErrPartial) ||
+		len(items) != 2 || len(sent) != 2 || len(items[0].Result.Records) != 1 ||
+		items[0].Checkpoint.Progress().Pages != 1 || !errors.Is(items[1].Err, gc.ErrBatchStopped) {
+		t.Fatal("拒权后未能保存已确认页或停止后续请求", err, sent)
+	}
+
+	allowed = true
+	var resumed []string
+	out, err := gc.Stream(t.Context(), c, endpoint, selection, items[0].Request, plan, items[0].Checkpoint,
+		func(p model.Result[string], _ gc.Checkpoint) error {
+			for _, row := range p.Records {
+				resumed = append(resumed, row.Value)
+			}
+			return nil
+		})
+	if err != nil || !out.Checkpoint.Progress().Done || len(resumed) != 1 || resumed[0] != "/second" {
+		t.Fatal("未从原边界恢复", err, resumed)
+	}
+	pending, err := gc.QueryBatch(t.Context(), c, endpoint, selection, []int{items[1].Request}, plan)
+	if err != nil || len(pending) != 1 || !pending[0].Checkpoint.Progress().Done ||
+		strings.Join(sent, ",") != "/first,/second,/second,/first" {
+		t.Fatal("未派发项应从头读取", err, sent)
+	}
+}

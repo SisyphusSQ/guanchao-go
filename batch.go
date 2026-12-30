@@ -10,6 +10,9 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
+// ErrBatchStopped 表示同一在线来源先前已拒权、限流或额度不足，当前项没有分派。
+var ErrBatchStopped = errors.New("guanchao: batch stopped before dispatch")
+
 // BatchItem 按输入位置保留一个请求的结果、续点和独立错误。请求和续点由调用方私下保存。
 // Result 只含可确认的记录。Pending 保留失败页的证据，不能与续取后的结果重复合入。
 // 当请求在校验或准入阶段被拒绝，没有可用的来源结果时，Result 为零值，应先检查 Err。
@@ -30,13 +33,23 @@ func (b BatchItem[Q, T]) String() string {
 func (b BatchItem[Q, T]) GoString() string { return b.String() }
 
 // QueryBatch 按输入顺序独立读取各项，单项记录按业务键升序排列。
-// 一项失败不覆盖其他项的成功，任务取消后未发送的项目仍按输入位置报告取消。
+// 在线来源拒权、限流或额度不足时停止后续分派。未发送项保留请求，Err 匹配 ErrBatchStopped
+// 和停止分类。单项未覆盖不阻断其他请求，任务取消后未发送项仍按位置报告取消。
 func QueryBatch[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selection Selection, queries []Q, plan Pagination[Q, T]) ([]BatchItem[Q, T], error) {
 	items := make([]BatchItem[Q, T], len(queries))
 	var causes []error
+	var stop error
 	for i, q := range queries {
 		item := &items[i]
 		item.Request = q
+		if stop != nil {
+			item.Err = stop
+			if err := ctx.Err(); err != nil {
+				item.Err = errors.Join(stop, queryError(err))
+			}
+			causes = append(causes, item.Err)
+			continue
+		}
 		stream, err := Stream(ctx, c, ep, selection, q, plan, Checkpoint{}, func(page model.Result[T], _ Checkpoint) error {
 			appendPage(&item.Result, page)
 			return nil
@@ -50,6 +63,9 @@ func QueryBatch[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], se
 		}
 		if err != nil {
 			causes = append(causes, err)
+			if selection.Method == model.MethodOnline {
+				stop = onlineBatchStop(err)
+			}
 		}
 		if item.Checkpoint.pos.Binding == "" {
 			continue
@@ -63,6 +79,16 @@ func QueryBatch[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], se
 		causes = append(causes, model.ErrPartial)
 	}
 	return items, errors.Join(causes...)
+}
+
+// 仅转交共享的限制分类。前一项的 HTTP 状态和失败范围不属于未发出的请求。
+func onlineBatchStop(err error) error {
+	for _, kind := range []model.ErrorKind{model.ErrUnauthorized, model.ErrRateLimited, model.ErrQuota} {
+		if errors.Is(err, kind) {
+			return model.NewError(kind, ErrBatchStopped)
+		}
+	}
+	return nil
 }
 
 func appendPage[T any](out *model.Result[T], page model.Result[T]) {
