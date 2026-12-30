@@ -7,6 +7,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
@@ -33,7 +34,8 @@ func main() {
 
 	// 真实使用中，ID 来自有历史依据的名录，不能用今天仍在市的证券列表筛选。
 	const id security.ID = "sample"
-	h, err := security.NewHistory("demo-history", []security.Timeline{{
+	const source = "demo-history"
+	h, err := security.NewHistory(source, []security.Timeline{{
 		Scope: scope, ID: id,
 		Listings: []security.Period[security.Listing]{
 			{Key: "listing", Value: security.Listed, Dates: days, Published: pub},
@@ -53,17 +55,31 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// 两组自造资料均允许在本人服务器定时查询。环境声明本身不启动定时任务。
+	const env = guanchao.Server | guanchao.Scheduled
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := h.RegisterListingFor(client, env); err != nil {
+		log.Fatal(err)
+	}
+	if err := h.RegisterRiskFor(client, env); err != nil {
+		log.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: source, Method: model.MethodCustom}
 	open, err := cal.TradingDays(ctx, days, asOf)
 	if err != nil {
 		log.Fatal(err)
 	}
 	for _, day := range open.Records {
 		q := security.HistoryQuery{Scope: scope, ID: id, Day: day.Value.Date, AsOf: asOf}
-		r, err := h.Lookup(ctx, q)
+		listing, err := guanchao.Query(ctx, client, security.ListingEndpoint(), sel, q)
 		if err != nil {
 			log.Fatal(err)
 		}
-		v := r.Records[0].Value
-		fmt.Println(v.Day, v.ShortName.Value, v.Listing.Value, v.Risk.Value)
+		risk, err := guanchao.Query(ctx, client, security.RiskEndpoint(), sel, q)
+		if err != nil {
+			log.Fatal(err)
+		}
+		v := listing.Records[0].Value
+		fmt.Println(v.Day, v.ShortName.Value, v.Listing.Value, risk.Records[0].Value.Risk.Value)
 	}
 }

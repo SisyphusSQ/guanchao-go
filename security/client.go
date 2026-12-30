@@ -23,9 +23,14 @@ func DirectoryEndpoint() *guanchao.Endpoint[Query, Candidate] {
 	return &ep
 }
 
-// Register 将目录以用户自定义来源注册到客户端。每组预期范围支持限定或省略场所、资产。
-// 声明只代表接受该类查询；日期、版本和资料完整性在查询时按快照判断。
+// Register 将自备目录注册为本机使用的自定义来源。
 func (d *Directory) Register(c *guanchao.Client) error {
+	return d.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 在已获许可的环境中注册自备目录。允许限定或省略场所、资产，
+// 日期、版本和资料完整性在查询时按快照判断。
+func (d *Directory) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	var scopes []guanchao.Scope
 	seen := make(map[Scope]bool)
 	for _, s := range d.scopes {
@@ -41,7 +46,7 @@ func (d *Directory) Register(c *guanchao.Client) error {
 			}
 		}
 	}
-	return guanchao.Register(c, directoryEndpoint, d.source, model.MethodCustom, scopes, directoryProvider{d})
+	return guanchao.RegisterFor(c, directoryEndpoint, d.source, model.MethodCustom, scopes, directoryProvider{d}, env)
 }
 
 type directoryProvider struct{ d *Directory }

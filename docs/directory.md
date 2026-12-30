@@ -46,6 +46,8 @@ s1 000007 000007.A
 
 通过 `d.Register(client)` 将本地名录注册为 `security.directory`，取得方式为 `model.MethodCustom`，粒度为 `day`。使用 `security.DirectoryEndpoint()` 和同一来源的 `guanchao.Selection` 调用 `Check`、`Query` 或 `QueryPage`。本地目录返回单页。客户端的来源指整份名录，与查询原码时的 `Provider` 相互独立。声明只表明能处理该范围的请求，实际日期和版本覆盖以返回结果为准。
 
+`Register` 默认仅限本机。名录许可覆盖本人服务器定时查询时，使用 `d.RegisterFor(client, guanchao.Server | guanchao.Scheduled)` 并在[客户端](client.md)指定相同环境。上市、风险等[历史资料](history.md#客户端和错误)须单独声明。
+
 | 场景 | 处理方式 |
 | --- | --- |
 | 只取得部分预期范围、快照不完整或本次所查来源的原码不全 | 检查 `model.ErrPartial` 和 `Failures`。每个缺口的 `Object` 为场所和资产组合，如 `BJSE.stock`。仍可使用已返回的候选，单条候选不能据此认定唯一 |
