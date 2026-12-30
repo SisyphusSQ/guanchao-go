@@ -1,5 +1,11 @@
 package admission
 
 func reviewedMacro(p Path) bool {
-	return p == (Path{Source: "ecb", Market: "EA", Capability: "fx.reference", Granularity: "day", Mode: Online})
+	switch p {
+	case Path{Source: "ecb", Market: "EA", Capability: "fx.reference", Granularity: "day", Mode: Online},
+		Path{Source: "treasury", Market: "US", Capability: "rate.treasury_par", Granularity: "day", Mode: Online},
+		Path{Source: "treasury", Market: "US", Capability: "rate.treasury_real_par", Granularity: "day", Mode: Online}:
+		return true
+	}
+	return false
 }
