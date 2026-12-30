@@ -4,7 +4,7 @@
 
 ## 使用方式
 
-按[目录格式](news.md)准备 `news.Archive`，`Feed.Kind` 选 `news.Policy`。一个频道可以包含多个机关。`news.Read` 读取时逐条核对结构与版本引用，`idx.RegisterPolicy(client)` 注册 `news.policy` 文件能力，选择 `model.MethodFile` 查询 `news.PolicyEndpoint()`。也可直接调用 `idx.Lookup` 和 `idx.Changes`。
+按[目录格式](news.md)准备 `news.Archive`，`Feed.Kind` 选 `news.Policy`。一个频道可以包含多个机关。`news.Read` 读取时逐条核对结构与版本引用，`idx.RegisterPolicy(client)` 注册 `news.policy` 文件能力，选择 `model.MethodFile` 查询 `news.PolicyEndpoint()`。旧方法限本机，用 `RegisterPolicyFor` 可单独声明自备政策索引允许的环境，跟快讯及个股新闻分开。也可直接调用 `idx.Lookup` 和 `idx.Changes`。
 
 | 字段 | 用途 |
 | --- | --- |

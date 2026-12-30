@@ -40,8 +40,10 @@ func main() {
 	span := model.TimeRange{Start: start, End: end}
 	raw := must(json.Marshal([]news.Archive{{Feed: feed, Times: span, Through: end, Status: news.Complete, Rows: []news.Entry{old, update}}}))
 	idx := must(news.Read("local-policy", bytes.NewReader(raw), nil))
-	c := guanchao.NewClient()
-	if err := idx.RegisterPolicy(c); err != nil {
+	// 仅对这组自编资料声明个人服务器定时离线用途。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := idx.RegisterPolicyFor(c, env); err != nil {
 		log.Fatal(err)
 	}
 	q := news.Query{Feed: feed, Times: span, AsOf: end, PolicyFilter: news.PolicyFilter{Authority: "示例机关", Category: "规章"}}

@@ -54,21 +54,34 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 	}, q.PageSize, cursor)
 }
 
-func (idx *Index) register(c *guanchao.Client, k Kind, ep *guanchao.Endpoint[Query, Item]) error {
-	return guanchao.Register(c, ep, idx.source, model.MethodFile, []guanchao.Scope{scope(k, nil)}, provider{idx})
+func (idx *Index) register(c *guanchao.Client, k Kind, ep *guanchao.Endpoint[Query, Item], env guanchao.Environment) error {
+	if idx == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(c, ep, idx.source, model.MethodFile, []guanchao.Scope{scope(k, nil)}, provider{idx}, env)
 }
 
 // RegisterStock 注册自备的个股新闻索引。
 func (idx *Index) RegisterStock(c *guanchao.Client) error {
-	return idx.register(c, Stock, stockEndpoint)
+	return idx.RegisterStockFor(c, guanchao.Local)
+}
+
+// RegisterStockFor 仅登记自备个股新闻资料获准的使用环境。
+func (idx *Index) RegisterStockFor(c *guanchao.Client, env guanchao.Environment) error {
+	return idx.register(c, Stock, stockEndpoint, env)
 }
 
 // RegisterFlash 注册自备的快讯索引。
 func (idx *Index) RegisterFlash(c *guanchao.Client) error {
-	return idx.register(c, Flash, flashEndpoint)
+	return idx.RegisterFlashFor(c, guanchao.Local)
+}
+
+// RegisterFlashFor 仅登记自备快讯资料获准的使用环境。
+func (idx *Index) RegisterFlashFor(c *guanchao.Client, env guanchao.Environment) error {
+	return idx.register(c, Flash, flashEndpoint, env)
 }
 
 // RegisterProgram 注册自备的节目目录。
 func (idx *Index) RegisterProgram(c *guanchao.Client) error {
-	return idx.register(c, Program, programEndpoint)
+	return idx.register(c, Program, programEndpoint, guanchao.Local)
 }

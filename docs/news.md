@@ -19,6 +19,8 @@
 | `news.Policy` [境内政策及监管文件](policy.md) | `idx.RegisterPolicy`、`news.PolicyEndpoint()` | 逐版填发文机关、类别和已知文号。落款、公开、施行与废止前版分开保存 |
 | `news.Program` 节目目录 | `idx.RegisterProgram`、`news.ProgramEndpoint()` | 必填播出日 `BroadcastDay`，另记目录版本的上线时间 |
 
+`RegisterStockFor`、`RegisterFlashFor`、`RegisterPolicyFor` 分别声明自备个股新闻、快讯、政策文件的可用环境。原方法及节目目录仍只限本机。比如示例使用 `WithEnvironment(Server | Scheduled | Offline)`，仅为获准定时离线使用的快讯调用 `idx.RegisterFlashFor(client, env)`。同一类资料的不同频道若权限不一致，须先拆成独立索引。登记不授权正文、转发或目录外的网络访问。直接调用 `Lookup`、`Changes` 不经过客户端，使用者须自行核对用途和续点留存权限。
+
 - `Feed` 的 Kind、Source、Channel、Language 共同定位一个栏目，查询时精确匹配。档案的 `Times` 按各版本公开时点取左闭右开区间。`Through` 是能确认补发及所有版本均已收齐的截止时刻，须有原始依据。
 - `Rows` 每行表示一次发布。[content.Origin](../content/origin.go) 保留发布者、可选公开入口、渠道内版本身份与本版发布时间。ID.Namespace 须等于 Feed.Source。同一栏目、同一完整 ID 的重复推送只取一次，内容不同则报 `guanchao.ErrKeyConflict`。同标题、同秒、不同编号或版本分别保留。
 - 首发用 `release`。后续 `update`、`correction`、`withdrawal` 都须使用独立身份，`Previous` 引用上版，原文首发时间有据时可在后续版另填 `FirstPublished`。父版本可能位于窗口外。已收录版本不能循环引用或先于所引用的版本公布。撤回保留为事件，不静默删除历史。

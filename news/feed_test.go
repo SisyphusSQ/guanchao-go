@@ -184,3 +184,33 @@ func TestUnknownTimeInEachWindow(t *testing.T) {
 		t.Fatal(r, err)
 	}
 }
+
+func TestFeedEnvironments(t *testing.T) {
+	flash := archive(article("F", "02T08:00:00"))
+	stocks := archive(article("S", "02T08:00:00"))
+	stocks.Feed.Kind = news.Stock
+	stocks.Rows[0].Links = []news.Link{{Instrument: model.InstrumentID{Market: "CN", Venue: "XSHE", Asset: "stock", Code: "001A"}, Day: "2025-07-02"}}
+	policy := laws()
+	idx := read(t, directory(t, "B"), flash, stocks, policy)
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := idx.RegisterFlashFor(c, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := idx.RegisterStockFor(c, env&^guanchao.Scheduled); err != nil {
+		t.Fatal(err)
+	}
+	if err := idx.RegisterPolicy(c); err != nil {
+		t.Fatal(err)
+	}
+	r, err := guanchao.Query(t.Context(), c, news.FlashEndpoint(), selection, request(flash))
+	if err != nil || len(r.Records) != 1 {
+		t.Fatal(r, err)
+	}
+	for ep, a := range map[*guanchao.Endpoint[news.Query, news.Item]]news.Archive{news.StockEndpoint(): stocks, news.PolicyEndpoint(): policy} {
+		got, err := guanchao.Query(t.Context(), c, ep, selection, request(a))
+		if !errors.Is(err, model.ErrUnsupported) || len(got.Records) != 0 {
+			t.Fatalf("%s: %v %v", a.Feed.Kind, got, err)
+		}
+	}
+}

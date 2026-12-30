@@ -26,7 +26,9 @@
 
 直接调用 `idx.Questions(ctx, q)`、`idx.Surveys(ctx, q)` 返回整批。[Query](../interaction/query.go) 需要 `Venue`、`Source`、`Dates` 和截止点 `AsOf`，可按 `Security` 过滤。超过 Through、日期断档、名录映射缺失或来源受限时检查错误及 `Failures`。仍有已知行时与缺口一起返回。空结果只有在 `Empty()` 成立时才能视为本次检索无匹配项。
 
-客户端用 `idx.RegisterQA`、`idx.RegisterSurveys` 注册，选择文件来源和 `model.MethodFile`，分别使用 `interaction.QAEndpoint()`、`interaction.SurveyEndpoint()`。客户端 `PageSize` 为零取整批，正数以整道问题或整场活动为单位。按 Day 逆序、业务键升序排列。相同键的重复结果只保留一次，同键不同值报 `guanchao.ErrKeyConflict`。单页完整只说明该页，文件整体缺口在末页报告。可用 `guanchao.Query` 读完整批，或按[分页契约](pagination.md)用 `Thread.Key`、`Visit.Key` 续取。重用续点须维持文件、目录和请求不变。
+自备问答与调研档案分别通过 `idx.RegisterQAFor(client, env)`、`idx.RegisterSurveysFor(client, env)` 声明环境。例如，获准在个人服务器定时离线处理的资料可以传 `Server | Scheduled | Offline`。授权只覆盖各自档案，包含正文时需另核具体环境的读取、存储及展示权。不同权限的场所、渠道或正文须事先拆开，未获正文权限时仅载入元数据。直接在索引上查询不经客户端分派，调用方自行核对授权。
+
+本机主动调用的客户端用 `idx.RegisterQA`、`idx.RegisterSurveys` 注册，选择文件来源和 `model.MethodFile`，分别使用 `interaction.QAEndpoint()`、`interaction.SurveyEndpoint()`。客户端 `PageSize` 为零取整批，正数以整道问题或整场活动为单位。按 Day 逆序、业务键升序排列。相同键的重复结果只保留一次，同键不同值报 `guanchao.ErrKeyConflict`。单页完整只说明该页，文件整体缺口在末页报告。可用 `guanchao.Query` 读完整批，或按[分页契约](pagination.md)用 `Thread.Key`、`Visit.Key` 续取。重用续点须维持文件、目录和请求不变。
 
 ## 问题和回复
 
