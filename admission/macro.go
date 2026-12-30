@@ -22,4 +22,10 @@ func addMacro(add func(Declaration)) {
 		Conditions: "仅本人低频订阅国家统计局数据发布 RSS 中明确报告的全国指标，限个人非商业研究，保留来源和解释，不抓网页、转载、建库或转发",
 		Evidence:   "docs/sources/nbs-rss.md#nbs-rss",
 	})
+	add(Declaration{
+		Path: Path{Source: "nbs-rss", Market: "CN", Capability: "macro.credit_annual", Granularity: "event", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.15",
+		Conditions: "仅本人低频读取国家统计局数据发布 RSS 全国年度统计公报内的金融统计，限个人非商业研究，注明国家统计局发布和人民银行供数，保留口径，不抓网页、转载、建库或转发",
+		Evidence:   "docs/sources/nbs-credit.md#nbs-rss",
+	})
 }
