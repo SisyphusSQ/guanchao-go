@@ -2,6 +2,7 @@ package subscription
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"net"
 	"net/http"
@@ -28,12 +29,14 @@ const (
 // TickFlowConfig 只用于本人已有持续推送权限的人民币股票。
 // ConfirmedCNY 由调用方独立核实证券身份、币种和权限，按证券指定已知原报单位。
 // 建连和确认共用 OpenTimeout，默认 10 秒。退订等待 CloseTimeout，默认 2 秒。
+// HeartbeatTimeout 限制等待下一次服务端 Ping 的时间，默认 75 秒。
 // MaxMessageBytes 控制每个 JSON 文本帧的读取上限，默认 4 MiB。
 type TickFlowConfig struct {
 	Token                     guanchao.TokenSource                  `json:"-"`
 	ConfirmedCNY              map[model.InstrumentID]realtime.Units `json:"-"`
 	Catalog                   *admission.Catalog                    `json:"-"`
 	OpenTimeout, CloseTimeout time.Duration
+	HeartbeatTimeout          time.Duration
 	MaxMessageBytes           int64
 }
 
@@ -55,8 +58,11 @@ type equity struct {
 }
 
 func tickFlowProvider(c TickFlowConfig, address string, dialer websocket.Dialer) (*Provider[realtime.Message], error) {
-	if c.OpenTimeout < 0 || c.CloseTimeout < 0 || c.MaxMessageBytes < 0 || len(c.ConfirmedCNY) == 0 {
+	if c.HeartbeatTimeout < 0 || c.OpenTimeout < 0 || c.CloseTimeout < 0 || c.MaxMessageBytes < 0 || len(c.ConfirmedCNY) == 0 {
 		return nil, model.ErrInvalidRequest
+	}
+	if c.HeartbeatTimeout == 0 {
+		c.HeartbeatTimeout = 75 * time.Second
 	}
 	if c.OpenTimeout == 0 {
 		c.OpenTimeout = 10 * time.Second
@@ -131,6 +137,9 @@ func tickFlowProvider(c TickFlowConfig, address string, dialer websocket.Dialer)
 		}
 		stop := context.AfterFunc(open, func() { ws.Close() })
 		err = w.subscribe(open)
+		if err == nil {
+			err = w.heartbeat(c.HeartbeatTimeout)
+		}
 		stop()
 		if open.Err() != nil {
 			err = errors.Join(open.Err(), err)
@@ -173,10 +182,10 @@ func dialTickFlow(ctx context.Context, d websocket.Dialer, address, token string
 			return nil, model.ErrRateLimited
 		case http.StatusRequestTimeout, http.StatusGatewayTimeout:
 			return nil, model.ErrTimeout
+		case http.StatusBadGateway, http.StatusServiceUnavailable:
+			return nil, model.ErrTransport
 		}
-		if resp.StatusCode < 500 {
-			return nil, model.ErrProtocol
-		}
+		return nil, model.ErrProtocol
 	}
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
@@ -185,6 +194,10 @@ func dialTickFlow(ctx context.Context, d websocket.Dialer, address, token string
 }
 
 func wireError(err error) error {
+	var certificate *tls.CertificateVerificationError
+	if errors.As(err, &certificate) {
+		return model.ErrProtocol
+	}
 	if errors.Is(err, websocket.ErrReadLimit) {
 		return model.NewError(model.ErrNotCovered, guanchao.ErrTruncated)
 	}

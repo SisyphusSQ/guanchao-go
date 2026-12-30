@@ -238,3 +238,20 @@ func (w *wireSession) shutdown() error {
 	}
 	return nil
 }
+
+// 按供应商的服务端 Ping 刷新读截止时间，普通行情不能替代协议心跳。
+func (w *wireSession) heartbeat(timeout time.Duration) error {
+	reset := func() error {
+		if err := w.ws.SetReadDeadline(time.Now().Add(timeout)); err != nil {
+			return wireError(err)
+		}
+		return nil
+	}
+	w.ws.SetPingHandler(func(payload string) error {
+		if err := w.ws.WriteControl(websocket.PongMessage, []byte(payload), time.Now().Add(w.timeout)); err != nil {
+			return err
+		}
+		return reset()
+	})
+	return reset()
+}
