@@ -28,6 +28,18 @@ go run ./examples/rqdata -venue XSHG -code 688086 -start 2023-06-01 -end 2023-07
 
 仅在本人确已获权后，安全传入 `RQDATA_TOKEN` 与 `RQDATA_EXPIRES_AT`（带时区的 RFC3339 截止时刻），对所选命令追加 `-online`。示例以 `Server | Scheduled` 仅请求一次，限制本次响应为 1 MiB。只输出条数、状态和错误类别，部分覆盖也非零退出。
 
+## 特别处理、变更和撤销
+
+单独选择 `ricequant.WarningChanges`。用 `WarningEndpoint()` 和一只股票的 `model.InstrumentID` 调用 `get_special_treatment_info`。该方法传 `market=cn` 和一项 `order_book_ids`，**没有日期筛选参数**。只有本人获权读取这一股票全部可得历史、并已核实流量与身份沿革时才能查询。未取得这种范围的权益就停在离线预检。
+
+运行 `go run ./examples/rqdata -warnings -venue XSHE -code 000020` 只检查选定范围。显式提供 `-start` 或 `-end` 会被拒绝，避免以为只查询一段日期。实际调用的凭据和显式开关同上，不能沿用仅获上市变动产品的权限。
+
+- `ReportedWarning.Symbol` 保留完整 `order_book_id`，`Name` 保留来源列 `symbol` 的简称。按原报分别读取 `Type` 与 `Description`，包含实施、转类和撤销。不会把原文中的不同撤销用语合为同一类别，也不从简称推断警示。
+- `Effective` 为 `change_date`，`Informed` 为 `info_date`。前者是实施或撤销日，后者是来源所报的信息发布日期，缺失时留空。两者都没有日内时刻。不能把资料取得日补为公告日，也不能用晚获知的事实回填历史。批次无日期范围，单行才标记变动日。
+- 同日并存多项时逐条保留。撤销一种警示可能同时转为另一种，个别事由解除也不证明所有警示都已终止。缺少稳定事项编号、明确撤销范围和版本证据时，不能自动生成 [WarningBook](../risk-history.md)。与当日 ST 标记或正式公告有差异时分别核验。
+
+额外验收需对照[警示与撤销样本](../risk-history.md#验证范围)，在同一历史身份上核实实施前后、变更、同日并存、撤销与公告更正，以及无日内发布时间时的可见边界。当前无真实令牌，未完成。
+
 ## 响应及缺口
 
 按公开的通用 HTTP CSV 规则和逐产品字段表对接。支持 UTF-8 的 `text/csv` 和 `text/plain`，按表头匹配，日期读取 YYYY-MM-DD。缺列、重复、列位漂移、错证券、越界日期或语法损坏均不静默通过。完整表头无数据行表示未覆盖。解析中断保留已取得的有效记录。未获真实响应核对表头、日期编码及运行环境。实际协议不同须先复核再调整。

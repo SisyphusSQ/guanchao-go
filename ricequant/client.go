@@ -62,6 +62,8 @@ func NewClient(cfg Config, opts ...gc.Option) (*gc.Client, error) {
 	switch cfg.Product {
 	case StatusChanges:
 		err = register(c, StatusEndpoint(), fetchStatus)
+	case WarningChanges:
+		err = register(c, WarningEndpoint(), fetchWarning)
 	default:
 		return nil, model.ErrUnsupported
 	}

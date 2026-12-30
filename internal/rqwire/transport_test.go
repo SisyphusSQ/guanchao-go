@@ -57,3 +57,14 @@ func TestOnlySelectedMethodReceivesCredentials(t *testing.T) {
 		}
 	}
 }
+
+func TestWarningMethodDoesNotAcceptDateFilters(t *testing.T) {
+	gate := New(Warnings, gc.AccessToken{Value: "held", ExpiresAt: time.Now().Add(time.Minute)}, nil)
+	for _, method := range []string{Warnings, Status} {
+		req := gc.HTTPRequest{URL: Origin + "/api", Method: http.MethodPost, ContentType: "application/json", RequireAuth: true,
+			Body: []byte(`{"method":"` + method + `","order_book_ids":["000020.XSHE"],"market":"cn","start_date":"2025-01-01","end_date":"2025-02-01"}`)}
+		if h, err := gate.Credentials(t.Context(), req); len(h) != 0 || !errors.Is(err, model.ErrUnauthorized) {
+			t.Fatal("不能按日期过滤或切换产品")
+		}
+	}
+}
