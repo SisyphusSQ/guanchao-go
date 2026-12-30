@@ -68,9 +68,14 @@ func UniverseEndpoint() *guanchao.Endpoint[UniverseQuery, Member] {
 	return &ep
 }
 
-// Register 将股票池注册为本地计算能力。
+// Register 将股票池计算注册为本机使用。
 func (u *Universe) Register(c *guanchao.Client) error {
-	return guanchao.Register(c, universeEndpoint, u.source, model.MethodCompute, stockScopes(u.directory.scopes, "day", "instant"), stockProvider[UniverseQuery, Member](u.lookup))
+	return u.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 注册股票池计算。目录和各场所的状态资料均须允许在指定环境使用。
+func (u *Universe) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
+	return guanchao.RegisterFor(c, universeEndpoint, u.source, model.MethodCompute, stockScopes(u.directory.scopes, "day", "instant"), stockProvider[UniverseQuery, Member](u.lookup), env)
 }
 
 func (q IPOQuery) describe() (guanchao.Scope, error) {
@@ -88,9 +93,14 @@ func IPOEndpoint() *guanchao.Endpoint[IPOQuery, IPORecord] {
 	return &ep
 }
 
-// Register 注册用户自备的新股发行资料。
+// Register 将自备的新股发行资料注册为本机使用。
 func (c *IPOCalendar) Register(client *guanchao.Client) error {
-	return guanchao.Register(client, ipoEndpoint, c.source, model.MethodCustom, stockScopes(c.scopes, "day"), stockProvider[IPOQuery, IPORecord](c.lookup))
+	return c.RegisterFor(client, guanchao.Local)
+}
+
+// RegisterFor 在已获许可的环境中注册自备的新股发行资料。
+func (c *IPOCalendar) RegisterFor(client *guanchao.Client, env guanchao.Environment) error {
+	return guanchao.RegisterFor(client, ipoEndpoint, c.source, model.MethodCustom, stockScopes(c.scopes, "day"), stockProvider[IPOQuery, IPORecord](c.lookup), env)
 }
 
 type stockProvider[Q, T any] func(context.Context, Q) (model.Result[T], error)

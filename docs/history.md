@@ -6,7 +6,7 @@
 
 ## 从场所日历查询历史
 
-在仓库根目录运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/history`。[合成示例](../examples/history/main.go)先用[场所日历](calendar.md)筛出开市日，再在同一个信息截止点查询同一证券。示例中警示类别和简称同时变化，上市阶段保持不变。
+在仓库根目录运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/history`。[合成示例](../examples/history/main.go)按本人服务器定时使用的条件分别注册上市和警示资料，先用[场所日历](calendar.md)筛出开市日，再在同一个信息截止点查询同一证券。示例中警示类别和简称同时变化，上市阶段保持不变。
 
 ```text
 2024-06-03 雨辰 listed none
@@ -51,7 +51,9 @@
 
 ## 客户端和错误
 
-完整查询使用 `History.Lookup`。也可分别调用 `h.RegisterListing(client)` 和 `h.RegisterRisk(client)`，再用[公共客户端](client.md)的 `guanchao.Query` 或 `QueryPage` 查询。两种能力都是 `model.MethodCustom`、日粒度、本地单页，只声明有相关输入的市场、场所和资产范围。声明本身不能证明日期已覆盖。
+完整查询使用 `History.Lookup`。通过[公共客户端](client.md)查询时，`h.RegisterListing(client)` 和 `h.RegisterRisk(client)` 默认只声明本机使用。两者都按 `model.MethodCustom`、日粒度、单页返回，只声明有相应输入的市场、场所和资产范围。日期与版本覆盖仍以查询结果为准。
+
+本人服务器定时调用时，将 `env := guanchao.Server | guanchao.Scheduled` 传给 `guanchao.WithEnvironment(env)`。确认每项资料都允许这两种用途后，分别调用 `h.RegisterListingFor(client, env)` 和 `h.RegisterRiskFor(client, env)`。只获准一项时仅注册该项。即使来源相同，某端点只允许服务器或只允许定时使用时，组合环境下对它的 `Check` 和 `Query` 都会返回 `model.ErrUnsupported`。环境声明不启动任务，也不改变上游许可或披露时点。
 
 | 端点 | 能力 | 本次请求字段 |
 | --- | --- | --- |

@@ -124,17 +124,27 @@ func RiskEndpoint() *guanchao.Endpoint[HistoryQuery, State] {
 	return &ep
 }
 
-// RegisterListing 注册本来源具有上市阶段或名称资料的范围。
+// RegisterListing 将上市阶段或名称资料注册为本机使用。
 func (h *History) RegisterListing(c *guanchao.Client) error {
-	return h.register(c, listingEndpoint, listingPart)
+	return h.RegisterListingFor(c, guanchao.Local)
 }
 
-// RegisterRisk 注册本来源具有风险警示资料的范围。
+// RegisterListingFor 在已获许可的环境中注册上市阶段或名称资料，不含风险警示。
+func (h *History) RegisterListingFor(c *guanchao.Client, env guanchao.Environment) error {
+	return h.register(c, listingEndpoint, listingPart, env)
+}
+
+// RegisterRisk 将风险警示资料注册为本机使用。
 func (h *History) RegisterRisk(c *guanchao.Client) error {
-	return h.register(c, riskEndpoint, riskPart)
+	return h.RegisterRiskFor(c, guanchao.Local)
 }
 
-func (h *History) register(c *guanchao.Client, ep *guanchao.Endpoint[HistoryQuery, State], part historyPart) error {
+// RegisterRiskFor 在已获许可的环境中注册风险警示资料，不含上市阶段或名称。
+func (h *History) RegisterRiskFor(c *guanchao.Client, env guanchao.Environment) error {
+	return h.register(c, riskEndpoint, riskPart, env)
+}
+
+func (h *History) register(c *guanchao.Client, ep *guanchao.Endpoint[HistoryQuery, State], part historyPart, env guanchao.Environment) error {
 	var scopes []guanchao.Scope
 	for s, byID := range h.data {
 		for _, rows := range byID {
@@ -148,7 +158,7 @@ func (h *History) register(c *guanchao.Client, ep *guanchao.Endpoint[HistoryQuer
 	if len(scopes) == 0 {
 		return model.ErrUnsupported
 	}
-	return guanchao.Register(c, ep, h.source, model.MethodCustom, scopes, historyProvider{h, part})
+	return guanchao.RegisterFor(c, ep, h.source, model.MethodCustom, scopes, historyProvider{h, part}, env)
 }
 
 type historyProvider struct {

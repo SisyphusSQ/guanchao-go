@@ -167,8 +167,13 @@ func HaltEndpoint() *guanchao.Endpoint[HaltQuery, HaltDay] {
 	return &ep
 }
 
-// Register 注册调用方自备的日历、上市与停复牌资料组成的查询。
+// Register 将停复牌查询注册为本机使用。
 func (h *Halts) Register(c *guanchao.Client) error {
+	return h.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 注册停复牌查询。调用方须确认日历、上市与停复牌资料均允许在指定环境使用。
+func (h *Halts) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	var scopes []guanchao.Scope
 	dates := h.cal.Info().Dates
 	for s := range h.data {
@@ -176,7 +181,7 @@ func (h *Halts) Register(c *guanchao.Client) error {
 			scopes = append(scopes, guanchao.Scope{Market: s.Market, Venue: s.Venue, Asset: s.Asset, Granularity: grain, Dates: &dates})
 		}
 	}
-	return guanchao.Register(c, haltEndpoint, h.source, model.MethodCustom, scopes, haltProvider{h})
+	return guanchao.RegisterFor(c, haltEndpoint, h.source, model.MethodCustom, scopes, haltProvider{h}, env)
 }
 
 type haltProvider struct{ h *Halts }
