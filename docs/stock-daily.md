@@ -1,6 +1,6 @@
 # 股票未复权日线
 
-[stock](../stock) 用同一个端点查询自有数据或已注册的适配器。`stock.QueryDaily` 要求调用方指定来源和访问方式，不自动换源，不计算复权。[匿名在线查询](moneytree.md)和[SH1 离线读取](sh1.md)使用同一接口。两者只核对已结束日期的临时快照，见[实样范围和逐字段结果](reconciliation.md)。
+[stock](../stock) 用同一个端点查询自有数据或已注册的适配器。`stock.QueryDaily` 要求调用方指定来源和访问方式，不自动换源，不计算复权。[MoneyTree](moneytree.md)、[TickFlow](tickflow.md) 和 [SH1 离线读取](sh1.md)使用同一接口。MoneyTree 与 SH1 的双源验收只核对已结束日期的临时快照，见[实样范围和逐字段结果](reconciliation.md)。
 
 ## 运行两份合成表
 

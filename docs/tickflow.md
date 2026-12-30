@@ -1,6 +1,6 @@
 # TickFlow 沪深 A 股历史日线、周线和月线
 
-[`tickflow`](../tickflow) 供有权使用数据的个人在本机直连 [TickFlow 免费服务](https://docs.tickflow.org/zh-Hans/quickstart)，用于非商业研究。无需注册、开户、API Key 或付费。调用方须先确认用途、使用权限与[来源准入范围](sources/access.md#tickflow)。服务商的[使用授权和数据口径](https://docs.tickflow.org/zh-Hans/faq)允许本人本机研究和发布统计汇总，禁止向第三方封装提供行情查询、分发或转售原始行情。
+[`tickflow`](../tickflow) 供有权使用数据的个人在本机直连 [TickFlow 免费服务](https://docs.tickflow.org/zh-Hans/quickstart)，用于非商业研究。无需注册、开户、API Key 或付费。调用方须先确认用途、使用权限与[来源准入范围](sources/access.md#tickflow)。服务商的[使用授权和数据口径](https://docs.tickflow.org/zh-Hans/faq)允许本人本机研究和发布统计汇总，禁止对外提供原始行情查询、分发或转售原始行情。
 
 ## 查询前核对
 
@@ -18,6 +18,8 @@
 | 1、5、15、30、60 分钟 | 无 | 免费服务不含分钟数据，返回 `model.ErrUnsupported` |
 
 ## 使用示例
+
+可直接运行[二月示例](stock-bars.md#免注册核对一个月)。下方另以一月说明调用方式。
 
 假设 `cal` 为已独立核实的深交所日历，区间覆盖 2024 年 1 月 1 日至 31 日，1 日为元旦休市。以下片段需要导入 `context`、`net/http`、`time`、`github.com/SisyphusSQ/guanchao-go` 及其中的 `admission`、`calendar`、`model`、`stock`、`tickflow` 包。两个调用各消耗一次匿名请求。
 
@@ -54,7 +56,7 @@ func compare(ctx context.Context, cal *calendar.Calendar) (stock.BarResult, stoc
 
 ## 请求、边界和单位
 
-- 固定向 `https://free-api.tickflow.org/v1/klines/batch` 发起单跳 GET。按[批量接口文档](https://docs.tickflow.org/zh-hans/api-reference/k线数据/批量查询-k线数据)每次仅传一只 `symbols`，校验响应只含同一代码。显式 `adjust=none`，规避默认比例前复权。起止毫秒分别为上海首日零点与末日次日零点减一毫秒。
+- 固定向 `https://free-api.tickflow.org/v1/klines/batch` 发起单跳 GET。按[批量接口文档](https://docs.tickflow.org/zh-hans/api-reference/k线数据/批量查询-k线数据)每次仅传一只 `symbols`，校验响应只含同一代码。显式 `adjust=none`，明确选择未复权。起止毫秒分别为上海首日零点与末日次日零点减一毫秒。
 - 按自然日、周、月数量加一设置 `count`，为完整区间多留一行以识别异常截断。服务商单次上限为 10000，无续页。请求超限或响应触顶会报告 `stock.ErrSourceLimit`。返回较少时仍需按实际交易日历查漏。
 - 按出口 IP 每分钟最多 60 次。同一客户端所有粒度共享单并发、至少一秒间隔，不自动重试。多个客户端、进程与同出口其他使用者须共同控制用量。注入的传输应可信、只做单跳、不添加凭据、不记录响应正文。
 - 收到的时间标签须为上海零点。上游对周月按自有日线生成，SDK 以其直接提供的周期作为原生输入。标签必须落在日历和已确认停牌所确定的最后应报日，日期不匹配报告对齐错误或缺口。没有上游明确的定稿字段，统一返回 `stock.Provisional`。

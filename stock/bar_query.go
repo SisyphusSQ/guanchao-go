@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -18,6 +19,7 @@ func QueryBars(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, 
 
 // Aggregate 从指定的原生细周期查询后合成目标周期。Day 使用日线端点。
 // 分钟合成分钟只接受更短且能整除目标的周期。周月只能由交易日或完整场次的分钟输入合成。
+// 内置沪深研究日线只提供日级历史快照，区间末日须早于 AsOf 的上海当地日。
 func Aggregate(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, q BarRequest, from Period) (BarResult, error) {
 	fine, coarse := from.width(), q.Period.width()
 	if q.Period.long() {
@@ -70,6 +72,19 @@ func readBars(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, q
 	dates, today, err := q.calendarRange()
 	if err != nil {
 		return BarResult{}, err
+	}
+	// DailyRequest 不带截止时刻。不能把事后取得的整根日线当成当时的盘中值，
+	// 即使没有定稿标记而暂列 Provisional。自备的历史盘中快照仍依照各自场次处理。
+	if from == Day {
+		switch sel.Source {
+		case builtin.MoneyTree, builtin.TickFlow, builtin.SH1:
+			if q.Calendar.Info().Zone != "Asia/Shanghai" || q.AsOf.After(time.Now()) {
+				return BarResult{}, model.ErrInvalidRequest
+			}
+			if q.Dates.End == today {
+				return BarResult{}, model.NewError(model.ErrNotCovered, ErrBarBoundary)
+			}
+		}
 	}
 	raw, readErr := inputBars(ctx, c, sel, q, from)
 	b := barReader{q: q, rows: raw.Records, index: make(map[barStamp][]int), used: make([]bool, len(raw.Records)), failed: make(map[model.Date]bool)}

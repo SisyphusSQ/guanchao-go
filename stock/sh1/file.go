@@ -19,7 +19,7 @@ import (
 )
 
 // Source 是本地 SH1 Day 文件的内置来源名。
-const Source = "sh1"
+const Source = builtin.SH1
 
 // Input 指定一份本人有权用于研究的 SH1 未复权日线文件。Day 由文件说明独立确认。
 // XLSX 无表头，CSV 首行为版本和清洗时间。Member 和 Sheet 按 table 的规则选择。

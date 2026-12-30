@@ -14,7 +14,7 @@ import (
 
 const (
 	// Source 是本适配器的内置在线来源。
-	Source = "moneytree"
+	Source = builtin.MoneyTree
 	// OriginVersion 标记 v1 个股不复权文件的字段口径，不表示文件不可修订。
 	OriginVersion = "moneytree-v1.origin"
 	// DateVersion 标记 v1 按日全市场文件的字段口径，不表示文件不可修订。

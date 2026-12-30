@@ -15,7 +15,7 @@ import (
 
 const (
 	// Source 是免费历史行情的内置来源名。
-	Source = "tickflow"
+	Source = builtin.TickFlow
 	// Version 标识未复权字段口径，不能用于确定历史数据在某个时点是否已发布。
 	Version = "tickflow-v1.none"
 	origin  = "https://free-api.tickflow.org"

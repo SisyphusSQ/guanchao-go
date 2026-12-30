@@ -207,6 +207,13 @@ func TestNoRequestOutsideScope(t *testing.T) {
 			t.Fatalf("%s %v", tc.name, err)
 		}
 	}
+	// 原生端点会核对 AsOf。通过日线合成时也不能把事后完整的周五日线给午间回放。
+	q := period(t, sh, stock.Week, "2024-01-07")
+	q.Dates.End = "2024-01-05"
+	q.AsOf = time.Date(2024, 1, 5, 4, 0, 0, 0, time.UTC)
+	if _, err := stock.Aggregate(ctx, client, selected, q, stock.Day); !errors.Is(err, stock.ErrBarBoundary) {
+		t.Fatalf("盘中读取了当日历史日线 %v", err)
+	}
 	if len(r.Calls()) != 0 {
 		t.Fatal("越界请求联网")
 	}

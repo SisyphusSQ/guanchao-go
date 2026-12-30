@@ -3,7 +3,7 @@
 
 观潮是可直接引入 Go 工程的金融数据 SDK。可以用自有数据回放证券状态、公司行为和当时已知的财报，核对成交与持仓，或在同一时区查看不同经济体的发布日程。统一客户端可接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
 
-**沪深 A 股历史日线支持免费免注册查询。** 确认有权用于个人非商业研究后，可从本机直连 [MoneyTree](docs/moneytree.md)，也可断网读取自备的[沪市 SH1 日终文件](docs/sh1.md)。两条路径均无须券商账户。SDK 不附带完整市场数据或凭据。在[能力矩阵](docs/capabilities/matrix.md)中查可用范围，按[跨领域验收记录](docs/acceptance.md)核对开发提交、独立安装结果和缺少的真实样本。
+**沪深 A 股历史日线、周线和月线支持免费免注册查询。** 确认有权用于个人非商业研究后，可从本机选择 [MoneyTree 日线](docs/moneytree.md)或 [TickFlow 日周月线](docs/tickflow.md)，也可断网读取自备的[沪市 SH1 日终文件](docs/sh1.md)。无需券商账户。SDK 不附带完整市场数据或凭据。在[能力矩阵](docs/capabilities/matrix.md)中查可用范围，按[跨领域验收记录](docs/acceptance.md)核对开发提交、独立安装结果和缺少的真实样本。
 
 ## 快速开始
 
@@ -30,6 +30,8 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 
 示例核对 601398 在 2023-06-01 的未复权日线，输出核对状态和字段结论，不打印原始量价。没有官方定稿标记，结果保留为历史快照。独立使用在线或文件接口时可另选有依据的标的与区间。
 
+[周月线示例](examples/publicbars/main.go)默认不联网。确认 [TickFlow 使用条件](docs/tickflow.md)后，用 `go run ./examples/publicbars -research` [核对春节月的 15 个交易日](docs/stock-bars.md#免注册核对一个月)。
+
 ## 选择数据路径
 
 ### 文件、证券和行情
@@ -40,7 +42,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 证券名录和交易日记录 | [历史状态](docs/history.md)分别选择上市阶段、名称和警示的可知版本。 [证券目录](docs/directory.md)保留换码前后身份和候选项。[交易日历](docs/calendar.md)按公布时点检查开休市、相邻交易日及场次。 |
 | 免注册日线和自备日终文件 | 选择[匿名在线](docs/moneytree.md)或[断网读档](docs/sh1.md)，也可[按交易日核对六个字段](docs/reconciliation.md)。 |
 | 已有未复权价格 | [股票日线](docs/stock-daily.md)按证券和日期闭区间查询。用 [两份自有表](examples/daily/main.go) 核对来源单位、金额、重复与冲突。 |
-| 分钟与周月行情 | [周期与聚合](docs/stock-bars.md)分开处理来源原生 K 线和本地合成结果。用交易日历检查午休、缺档和未结束区间。 |
+| 分钟与周月行情 | [周期与聚合](docs/stock-bars.md)分开处理来源原生 K 线和本地合成结果。分钟需自备记录。用交易日历检查午休、缺档和未结束区间。 |
 | 分时快照、盘口和成交 | [报价截面](docs/stock-quotes.md)区分报价时间、采集时间和延迟。[盘口与成交](docs/stock-intraday.md)说明如何用自有档位和成交流水核对日线。 |
 | 停复牌与上市公告 | 结合[停复牌资料](docs/halts.md)、[新股日历与股票池](docs/universe.md)区分整日停牌、临时停牌、休市和行情缺失。 |
 
@@ -88,7 +90,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 价格限制与异常波动 | [涨跌停和连板](docs/price-limits.md)按当时规则选择限价。只有逐笔与日线核对成功才报告开板次数。[异常波动](docs/moves.md)分列本地命中、来源归类和正式监控名单。 |
 | 自有榜单和标签 | [回放市场热度](docs/heat.md)只对照同源、同范围、同口径的快照。概念与涨停原因保留原始署名。 |
 | 自己的存储或适配器 | [客户端](docs/client.md)要求显式指定来源和方式。只注册实现的端点，按[公共契约](docs/provider-contract.md)核对错误、结构变化和分页中断。 |
-| 获权在线接入 | 先查[来源准入](docs/sources/admission.md)和[在线日线前提](docs/longbridge.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[本地稳定性测试](docs/stability.md)、[显式切换和多源核对](docs/fallback.md)。 |
+| 获权在线接入 | 先查[来源准入](docs/sources/admission.md)及[各在线来源的使用条件](docs/sources/daily.md)。[传输与凭据](docs/transport.md)使用临时本机回环服务，另见[分页和恢复](docs/pagination.md)、[本地稳定性测试](docs/stability.md)、[显式切换和多源核对](docs/fallback.md)。 |
 
 [示例索引与升级注意事项](docs/examples.md)列出独立模块的运行方法和各项边界。查字段含义、证据和错误处理见下方公共模型。
 
