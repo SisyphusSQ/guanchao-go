@@ -216,6 +216,10 @@ func reviewedOnline(p Path) bool {
 		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == "" && p.Granularity == "day"
 	case "stock.reported_intraday":
 		return p.Asset == model.AssetStock && p.Granularity == "minute" && (shsz || p.Venue == model.VenueBJSE) && (p.Source == "tickflow" || p.Source == "ashareapi")
+	case "stock.latest_trades":
+		return p.Asset == model.AssetStock && p.Granularity == "tick" && (shsz || p.Venue == model.VenueBJSE) && p.Source == "moomoo"
+	case "stock.large_trades":
+		return p.Asset == model.AssetStock && p.Granularity == "trade" && shsz && p.Source == "ashareapi"
 	case "stock.reported_quote", "stock.reported_book":
 		return p.Asset == model.AssetStock && p.Granularity == "snapshot" && ((shsz || p.Venue == model.VenueBJSE) && p.Source == "tickflow" || shsz && p.Source == "ashareapi")
 	case "equity.unlock_outlook":
