@@ -16,5 +16,6 @@ func addStockReports(add func(Declaration)) {
 		report("security.reported_names", "2026-12-31.100", "单券公告日区间名称段，逐券可用性、生效及历史版本另核")
 		report("security.reported_st", "2026-12-31.101", "单券单日裸码标记，需核当日代码有效性，不能由此确认警示实施或撤销")
 		report("security.reported_suspension", "2026-12-31.102", "单券单日停复牌裸码原报，当日身份和停牌原因、实际恢复需独立核实")
+		report("security.reported_new_share", "2026-12-31.103", "历史库单券申购日及中签、缴款、上市日期，计划、变更与实际执行另核")
 	}
 }

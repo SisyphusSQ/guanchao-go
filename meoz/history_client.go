@@ -61,11 +61,18 @@ func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Cli
 		return nil, model.ErrInvalidRequest
 	}
 	allowed := make(map[Product]string)
+	allowShares := false
 	config := guanchao.HTTPConfig{Source: Source, Origin: historyOrigin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
 		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Second / 2}}
 	auth := guanchao.WithHTTPJSONToken(config, cfg.Token, "apikey", func(r guanchao.HTTPRequest) bool {
 		var request historyRequest
-		if r.URL != historyOrigin+"/api" || strictjson.Decode(r.Body, &request) != nil {
+		if r.URL != historyOrigin+"/api" {
+			return false
+		}
+		if allowShares && permittedShare(r.Body) {
+			return true
+		}
+		if strictjson.Decode(r.Body, &request) != nil {
 			return false
 		}
 		fields, ok := allowed[request.Product]
@@ -88,6 +95,9 @@ func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case InteractiveQA:
 			allowed[product] = qaFields
 			err = registerQA(c, cfg.AllowQAText)
+		case NewShares:
+			allowShares = true
+			err = registerStock(c, historyOrigin, NewShareEndpoint(), fetchNewShare)
 		default:
 			return nil, model.ErrUnsupported
 		}
