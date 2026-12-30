@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"math/big"
 	"reflect"
 	"testing"
 	"time"
@@ -177,7 +176,7 @@ func TestLimitEvidence(t *testing.T) {
 	}
 }
 
-func TestLimitStreakAndPool(t *testing.T) {
+func TestLimitStreakAndCounts(t *testing.T) {
 	ctx := context.Background()
 	id := limitID(model.VenueXSHE, "AA")
 	q := limitQuery(id, "2026-07-02", calendar.Open, calendar.Open, calendar.Holiday, calendar.Weekend, calendar.Open, calendar.Open)
@@ -211,19 +210,11 @@ func TestLimitStreakAndPool(t *testing.T) {
 		t.Fatal(err, r.Stats)
 	}
 	s := r.Stats[2]
-	p := s.Yesterday
-	if p.Date != "2026-07-03" || len(p.Members) != 5 || p.Denominator != 3 || p.Positive != 1 || p.Negative != 1 || p.Unchanged != 1 ||
-		p.Missing != 1 || p.Halted != 1 || p.Mean.Sign() != 0 || s.Unknown != 1 || s.Classified != 3 || s.UpperCloses != 1 || s.LowerCloses != 1 {
-		t.Fatal(s, p)
+	if s.Universe != 5 || s.Halted != 1 || s.Unknown != 1 || s.Classified != 3 || s.UpperCloses != 1 || s.LowerCloses != 1 {
+		t.Fatal(s)
 	}
-	if n, total, rate := p.Advancement(); n != 1 || total != 3 || rate == nil || rate.Cmp(big.NewRat(1, 3)) != 0 {
-		t.Fatal("晋级分母不能包含停牌或缺报", n, total, rate)
-	}
-	if p.Members[0].Return.Cmp(big.NewRat(1, 10)) != 0 || p.Members[3].Return != nil || p.Members[4].Return != nil {
-		t.Fatal(p.Members)
-	}
-	if r.Stats[3].Yesterday.PriorUnknown != 1 || len(r.Stats[3].Yesterday.Members) != 1 || r.Stats[0].Yesterday != nil {
-		t.Fatal(r.Stats)
+	if d := r.Result.Records[14].Value; d.Status != signal.LimitUnknown || d.Trading != security.TradingUnknown || d.Upper.Streak != nil {
+		t.Fatal("缺报不能推断全天停牌或连板", d)
 	}
 	if *r.Result.Records[15].Value.Upper.Streak != (signal.Streak{Days: 3, Exact: true}) || r.Result.Records[16].Value.Lower.Streak.Days != 2 ||
 		*r.Result.Records[18].Value.Upper.Streak != (signal.Streak{Days: 1, Exact: true}) || *r.Result.Records[19].Value.Upper.Streak != (signal.Streak{Days: 1}) {
@@ -233,7 +224,7 @@ func TestLimitStreakAndPool(t *testing.T) {
 	skipped, err := signal.AnalyzeLimits(ctx, q)
 	if !errors.Is(err, model.ErrNotCovered) || skipped.Result.Records[18].Value.Upper.Streak.Days != 2 || skipped.Result.Records[19].Value.Upper.Streak.Days != 1 ||
 		!reflect.DeepEqual(skipped.Stats, r.Stats) {
-		t.Fatal("跳过停牌不能跳过缺报或改变昨日池")
+		t.Fatal("跳过停牌不能跳过缺报或改变当日统计")
 	}
 	q.Dates.End = "2026-07-06"
 	var inputs []signal.LimitInput
@@ -249,7 +240,7 @@ func TestLimitStreakAndPool(t *testing.T) {
 	}
 }
 
-func TestLimitHaltDenominator(t *testing.T) {
+func TestLimitHaltExcludedFromCloses(t *testing.T) {
 	id := limitID(model.VenueXSHG, "AA")
 	q := limitQuery(id, "2026-07-06", calendar.Open, calendar.Open)
 	first := limitRow(id, q.Dates.Start, "10", "11")
@@ -257,15 +248,12 @@ func TestLimitHaltDenominator(t *testing.T) {
 	halt.Trading, halt.Base, halt.FinalClose = security.Halted, nil, nil
 	q.Inputs = []signal.LimitInput{first, halt}
 	r := limitMust(signal.AnalyzeLimits(context.Background(), q))
-	if n, total, rate := r.Stats[1].Yesterday.Advancement(); n != 0 || total != 0 || rate != nil {
-		t.Fatal("没有可判断的成员，晋级率须为空", n, total, rate)
-	}
-	if r.Result.Records[0].Value.Upper.Streak.Exact || r.Stats[1].Yesterday.Denominator != 0 || r.Stats[1].Yesterday.Mean != nil {
+	if r.Result.Records[0].Value.Upper.Streak.Exact || r.Stats[1].Classified != 0 || r.Stats[1].Halted != 1 || r.Result.Records[1].Value.Upper.AtClose != nil {
 		t.Fatal(r.Stats)
 	}
 }
 
-func TestAdvancementWithoutComparableReturn(t *testing.T) {
+func TestLimitStreakWithoutBase(t *testing.T) {
 	id := limitID(model.VenueXSHG, "AA")
 	q := limitQuery(id, "2026-07-06", calendar.Open, calendar.Open)
 	first := limitRow(id, q.Dates.Start, "10", "11")
@@ -276,10 +264,9 @@ func TestAdvancementWithoutComparableReturn(t *testing.T) {
 	}}
 	next.Quote = reportedLimitQuote(t, reported, time.Date(2026, 7, 7, 7, 0, 0, 0, time.UTC))
 	q.Inputs = []signal.LimitInput{first, next}
-	pool := limitMust(signal.AnalyzeLimits(context.Background(), q)).Stats[1].Yesterday
-	n, total, rate := pool.Advancement()
-	if n != 1 || total != 1 || rate == nil || rate.Cmp(big.NewRat(1, 1)) != 0 || pool.Denominator != 0 || pool.Mean != nil {
-		t.Fatal("原始限价可以证明晋级，不能补造今日参考价", n, total, rate, pool)
+	d := limitMust(signal.AnalyzeLimits(context.Background(), q)).Result.Records[1].Value
+	if d.Base != nil || d.Upper.AtClose == nil || !*d.Upper.AtClose || d.Upper.Streak == nil || *d.Upper.Streak != (signal.Streak{Days: 2}) {
+		t.Fatal("原报限价可确认两次收涨停，不补造参考价或更早历史", d)
 	}
 }
 
