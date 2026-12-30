@@ -7,6 +7,7 @@
   - 分开[单券与批量报价](docs/reported-batches.md)、[同屏快照](docs/reported-snapshot.md)、[原生推送](docs/subscription.md)和[历史日线批次](docs/daily-batch.md)。区分申报时间、行情时间、接收时间和覆盖缺口。
   - 新增[报表版本](docs/filings.md)、[指数成分](docs/index-members.md)、[基金持仓](docs/fund-holdings.md)、[交易披露](docs/flow-margin.md)、[资讯](docs/sources/ashare-information.md)及[宏观数据](docs/sources/nbs-rss.md)等产品入口。按[产品清单](docs/capabilities/m2-admission.md)核实费用、使用环境、留存及展示条件。
 - optimization
+  - [历史估值](docs/valuation.md)允许单独核对当日总股本和同类股数。缺少流通明细时保留总市值，流通市值明确报缺。
   - 为独立消费者补充按来源隔离的配额、取消、恢复与连接释放验证。见[公开示例](docs/examples.md)和[独立模块验收](docs/m2-verification.md)。
 - note
   - **含破坏性变化。** 移除期权理论定价与隐含波动率求解、期货连续合约生成、筹码分布模型、昨日涨停池及晋级统计、自然语言研报检索。保留原报风险字段、具体期货合约、基础指标、当日状态和普通检索。请核对[逐项迁移与回退](docs/migration.md)及[公开 API 差异](docs/api-changes.md)。

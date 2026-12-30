@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -88,12 +89,13 @@ func run() error {
 		AsOf:         time.Date(2024, 4, 19, 1, 0, 0, 0, time.UTC),
 		Metrics:      []finance.ValuationMetric{finance.MarketCap, finance.FloatCap, finance.PE, finance.PB, finance.PS, finance.PCF, finance.DividendYield},
 	}
-	r, err := finance.Reprice(context.Background(), q, finance.PricingInputs{
+	in := finance.PricingInputs{
 		Price: finance.ClosingPrice{ID: id, Date: day, Class: equity.AShare, Basis: stock.Unadjusted, Status: stock.Final, Close: cash(12),
 			Trading: security.NoHalt, Published: published(day), Reference: "close-1"},
 		Report: k, Statements: reports, Capital: capital, FloatScope: equity.Unrestricted, Actions: actions,
 		Cash: &finance.DividendCoverage{ID: id, Class: equity.AShare, Dates: model.DateRange{Start: "2023-04-19", End: day}, Published: published(day), Reference: "schedule-1"},
-	})
+	}
+	r, err := finance.Reprice(context.Background(), q, in)
 	for _, row := range r.Result.Records {
 		e := row.Value
 		if e.Value != nil {
@@ -102,6 +104,29 @@ func run() error {
 	}
 	for _, failure := range r.Result.Failures {
 		fmt.Println(failure.Object, failure.Err.Kind)
+	}
+	if err != nil {
+		return err
+	}
+
+	// 另一种独立输入只有当日有效总量，没有流通与限售拆分。
+	limited := finance.PricingInputs{Price: in.Price, Totals: &finance.ClosingTotals{
+		ID: id, Date: day, Class: equity.AShare, Total: quantity(10), ClassTotal: quantity(10),
+		Published: published(day), Version: "v1", Reference: "closing-register",
+	}}
+	q.Metrics = []finance.ValuationMetric{finance.MarketCap, finance.FloatCap}
+	partial, err := finance.Reprice(context.Background(), q, limited)
+	for _, row := range partial.Result.Records {
+		if e := row.Value; e.Value != nil {
+			fmt.Println("仅总量", e.Metric, e.Value.Number, e.Value.Unit, e.Value.Currency)
+		}
+	}
+	for _, failure := range partial.Result.Failures {
+		fmt.Println("未计算", failure.Object, failure.Err.Kind)
+	}
+	if errors.Is(err, model.ErrPartial) && errors.Is(err, model.ErrNotCovered) &&
+		len(partial.Result.Failures) == 1 && len(partial.Result.Records) == 1 && partial.Result.Records[0].Value.Metric == finance.MarketCap {
+		return nil
 	}
 	return err
 }

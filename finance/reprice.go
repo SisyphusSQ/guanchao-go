@@ -52,9 +52,11 @@ type DividendCoverage struct {
 
 // PricingInputs 明确指定价格、股本口径、财报期间和分红资料。
 // 财报相关项目按 Report 指定的合并范围计算，不猜测“最近一期”。
+// 使用完整股本库时传 Capital 和 FloatScope。仅有当日总量时单独传 Totals。
 type PricingInputs struct {
 	Price      ClosingPrice
 	Capital    *equity.CapitalBook
+	Totals     *ClosingTotals `json:",omitempty"`
 	FloatScope equity.FloatScope
 	Statements *Book
 	Report     ReportKey
@@ -83,6 +85,7 @@ type Repricing struct {
 	Published    *model.Publication     `json:",omitempty"`
 	Reference    string                 `json:",omitempty"`
 	Trading      security.TradingStatus `json:",omitempty"`
+	Totals       *ClosingTotals         `json:",omitempty"`
 	Shares       *equity.Shares         `json:",omitempty"`
 	Cash         *DividendCoverage      `json:",omitempty"`
 	Window       *model.DateRange       `json:",omitempty"`
@@ -193,13 +196,14 @@ func Reprice(ctx context.Context, q ValuationQuery, in PricingInputs) (Repricing
 		r.Result.Failures = []model.Failure{q.failure("close", err)}
 		return r, r.Result.Err()
 	}
+	var shares *shareBasis
 	var sharesErr error
 	for _, m := range q.Metrics {
 		if err := ctx.Err(); err != nil {
 			return Repricing{}, err
 		}
-		if m != DividendYield && r.Shares == nil && sharesErr == nil {
-			sharesErr = r.loadShares(ctx, in)
+		if m != DividendYield && shares == nil && sharesErr == nil {
+			shares, sharesErr = r.loadShares(ctx, in)
 		}
 		e := Estimate{Metric: m}
 		var err error
@@ -210,7 +214,7 @@ func Reprice(ctx context.Context, q ValuationQuery, in PricingInputs) (Repricing
 		case sharesErr != nil:
 			err = sharesErr
 		default:
-			err = r.estimate(ctx, in, &e)
+			err = r.estimate(ctx, in, shares, &e)
 		}
 		if ctx.Err() != nil {
 			return Repricing{}, ctx.Err()
@@ -220,6 +224,8 @@ func Reprice(ctx context.Context, q ValuationQuery, in PricingInputs) (Repricing
 			switch {
 			case sharesErr != nil && m != DividendYield:
 				issue = "shares"
+			case m == FloatCap && r.Totals != nil:
+				issue = "missing_circulating"
 			case errors.Is(err, ErrIncomparable) && m == DividendYield:
 				issue = "tax_basis"
 			case errors.Is(err, model.ErrNotCovered) && m == DividendYield:
@@ -249,28 +255,37 @@ func Reprice(ctx context.Context, q ValuationQuery, in PricingInputs) (Repricing
 	return r, err
 }
 
-func (r *Repricing) loadShares(ctx context.Context, in PricingInputs) error {
+func (r *Repricing) loadShares(ctx context.Context, in PricingInputs) (*shareBasis, error) {
+	if in.Totals != nil {
+		if in.Capital != nil || in.FloatScope != "" {
+			return nil, model.ErrInvalidRequest
+		}
+		return r.useTotals(*in.Totals)
+	}
 	if in.Capital == nil {
-		return model.ErrNotCovered
+		return nil, model.ErrNotCovered
 	}
 	out, err := in.Capital.Shares(ctx, equity.ShareQuery{ID: r.ID, Date: r.Date, AsOf: r.AsOf, Class: r.Class, Scope: in.FloatScope})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(out.Records) != 1 {
-		return model.ErrNotCovered
+		return nil, model.ErrNotCovered
 	}
 	r.Shares = &out.Records[0].Value
-	return nil
+	return &shareBasis{total: r.Shares.Total.Number, class: r.Shares.ClassTotal.Number, circulating: r.Shares.Circulating.Number}, nil
 }
 
-func (r *Repricing) estimate(ctx context.Context, in PricingInputs, e *Estimate) error {
-	count := r.Shares.Total.Number
+func (r *Repricing) estimate(ctx context.Context, in PricingInputs, shares *shareBasis, e *Estimate) error {
+	count := shares.total
 	e.Formula = "close * total_shares"
 	if e.Metric == FloatCap {
-		count = r.Shares.Circulating.Number
+		count = shares.circulating
+		if count == nil {
+			return model.ErrNotCovered
+		}
 		e.Formula = "close * circulating_shares"
-	} else if count.Cmp(*r.Shares.ClassTotal.Number) != 0 {
+	} else if count.Cmp(*shares.class) != 0 {
 		return errors.Join(ErrMultipleClasses, model.ErrNotCovered)
 	}
 	cap, err := count.Mul(*r.Close.Normalized.Number)
