@@ -42,6 +42,10 @@
 
 ### 境内利率与国债
 
+**LPR 和 Shibor 另核上游基准许可。** 中国外汇交易中心（全国银行间同业拆借中心）在[业务与服务](https://www.chinamoney.org.cn/chinese/acserv/)列明这两项基准。[市场数据信息服务说明](https://www.chinamoney.org.cn/chinese/dssjfwgl/)区分面向最终用户的正规获取途径和对外供数授权。[信息商服务与名单](https://www.chinamoney.org.cn/chinese/xxssjfw/)提供授权主体、类别和地区核对入口。
+
+本人令牌只能证明账户有认证途径。选择 `InterestRates` 前还须逐项核实开放平台的二次产品权限、该产品的基准数据取得渠道，并确认适用的书面许可范围覆盖拟用 API、个人后台及处理方式。未从公开资料核实这条授权链时暂停实调。名单未能直接匹配产品名称，不据此推断供数方未获许可。另行保留、展示或转发须独立核权，本 SDK 不代为取得。不得据此自行抓取[中国货币网原始数据](access.md#s28)。国债收益率的权限单独核对。
+
 | 选择与入口 | 已对照的产品和期限 | 边界 |
 | --- | --- | --- |
 | `InterestRates` · `InterestRateEndpoint` · `rate.reported_interest` | [大陆利率](https://www.lixinger.com/api/open-api/html-doc/macro/interest-rates)的 `shibor_on`、`shibor_w1/w2/m1/m3/m6/m9/y1` 和 `lpr_y1/y5`（斜杠后沿用相同前缀） | 隔夜、周、月、年各自保留。五年及以上 LPR 为 `5YPlus`。`Schedule` 按数据日引用 [rate 的报价规则](../../rate/rules.go)，该日尚无相应期限时报未覆盖。计划时刻不得作为实际发布时间 |

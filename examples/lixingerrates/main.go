@@ -16,7 +16,7 @@ import (
 )
 
 func main() {
-	online := flag.Bool("online", false, "已确认本人产品及单次额度，发出一次查询")
+	online := flag.Bool("online", false, "已确认本人产品、数据授权及单次额度，LPR 和 Shibor 另已核实基准数据渠道及使用许可，发出一次查询")
 	server := flag.Bool("server", false, "运行于本人有权使用的个人服务器")
 	treasury := flag.Bool("treasury", false, "改查大陆国债收益率")
 	flag.Parse()

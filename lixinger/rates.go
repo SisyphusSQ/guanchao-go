@@ -9,7 +9,8 @@ import (
 )
 
 const (
-	// InterestRates 是大陆利率产品，仅选择 Shibor 和 LPR。
+	// InterestRates 是大陆利率产品，仅选择 Shibor 和 LPR。列入 Products 前须核实
+	// 对应基准数据的正规取得渠道及授权覆盖本接口和本人用途，不只核实账户权限。
 	InterestRates Product = "interest-rates"
 	// NationalDebt 是独立的国债产品，仅选择大陆国债收益率。
 	NationalDebt Product = "national-debt"

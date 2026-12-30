@@ -4,16 +4,20 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addLixinger(add func(Declaration)) {
 	for _, spec := range []struct{ capability, grain, product, revision string }{
-		{"rate.reported_interest", "day", "大陆利率（LPR 和 Shibor）", "2026-12-31.92"},
+		{"rate.reported_interest", "day", "大陆利率（LPR 和 Shibor）", "2026-12-31.120"},
 		{"rate.reported_treasury", "day", "大陆国债收益率", "2026-12-31.93"},
 		{"macro.reported_money", "month", "大陆货币供应量", "2026-12-31.94"},
 		{"macro.reported_financing", "month", "大陆社会融资规模", "2026-12-31.95"},
 		{"macro.reported_loans", "month", "大陆人民币贷款", "2026-12-31.96"},
 	} {
+		conditions := "本人已核实开放平台" + spec.product + "的产品、运行环境、用途与额度，仅本人非商业研究，原报数值单位和实际披露另核，不代开通、共享或转发"
+		if spec.capability == "rate.reported_interest" {
+			conditions += "。另须确认所选基准数据的正规取得渠道及授权覆盖本产品接口和本人使用方式，无法核实则停用"
+		}
 		add(Declaration{
 			Path: Path{Source: "lixinger", Market: model.MarketCN, Capability: spec.capability, Granularity: spec.grain, Mode: Online},
 			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: spec.revision,
-			Conditions: "本人已核实开放平台" + spec.product + "的产品、运行环境、用途与额度，仅本人非商业研究，原报数值单位和实际披露另核，不代开通、共享或转发",
+			Conditions: conditions,
 			Evidence:   "docs/sources/lixinger.md#lixinger",
 		})
 	}
