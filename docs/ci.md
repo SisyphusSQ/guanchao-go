@@ -28,6 +28,13 @@
 
 2026-12-30（上海），消费脚本在 Darwin 27.0.0/arm64、Go 1.27.2 上从空模块缓存取得主线 [69e33bb](https://github.com/SisyphusSQ/guanchao-go/tree/69e33bb6077ef465a544277cd91e60f113cf1167)，解析为 `v0.1.1-0.20261230141859-69e33bb6077e`。在禁止外连的本机沙箱中，契约测试和上述查询通过，程序正常退出。另在两个独立副本分别加入本地替换和不一致的模块摘要，均在构建前停止。此记录只覆盖脚本在本机的行为。Linux 独立消费以各架构对应的主线运行记录为准。
 
+### <a id="native-development"></a>主线开发提交的原生执行
+
+[2026-12-31 上海时间的运行记录](https://github.com/SisyphusSQ/guanchao-go/actions/runs/52826507036)使用 [b0fa57aa4e04](https://github.com/SisyphusSQ/guanchao-go/tree/b0fa57aa4e04da613b8c4a9ab934003d08f4f011)，选版及模块校验值见[材料清点](public-materials.md#m2-inventory)。Linux/amd64 和 Linux/arm64 的原生任务均使用 Go 1.27.5，关闭 CGO，无本地替换。
+
+- 在两个架构上各运行 12 轮资源回收，12 个工作协程，并发峰值 4。各自发出 49 次回环请求，关闭全部 49 个响应体，停止服务后没有存活连接，请求处理函数均已退出，协程数从 2 回到 2。
+- 各有三轮容量记录。另对所下载模块的 `subscription` 包核对 WebSocket 拒绝、取消、重新连接、限流、撤权和缓冲溢出。受控上游只在隔离网络内运行，实际行情订阅、生产凭据及全天连续连接仍须独立取证。
+
 ## 核对结果与失败
 
 在 [PR 回归记录](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/ci.yml)按 PR 和提交号定位回归。在 [主线运行记录](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/native.yml)查阅未使用本地替换的消费结果。逐项保存运行链接、时间、内核、架构、Go、CGO、模块选版、验证范围和结果。未触发、排队、跳过、取消或超时须单列。没有成功日志的组合保持未验证。
