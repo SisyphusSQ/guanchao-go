@@ -93,6 +93,8 @@ for _, row := range r.Records {
 
 [分红产品](sources/quantsonar.md#quantsonar)、[配股产品](sources/lixinger.md#allotments)和[增发产品](sources/sparkdata.md#sparkdata)可提供当前原报。以下为按发行人公告逐项核对的事实，用于区分容易混淆的字段。未据此启用公告网站自动采集、承诺全市场覆盖或表明供应商已经返回这些数据。
 
+智元星火增发原报只供当次对照，遵守[使用期限和清理](sources/sparkdata.md#使用期限和清理)。即使与发行人公告一致，也不能把接口结果或可还原原报的版本表存入离线档案。
+
 | 证券和证据 | 复核内容 |
 | --- | --- |
 | 601398.SH [实施公告](https://www.sse.com.cn/disclosure/listedinfo/announcement/c/new/2024-07-09/601398_20240709_N2N1.pdf) | 2024-07-15 登记、16 日除息，每股 0.3064 元含税。代派安排只作计划，不生成个人到账记录 |
