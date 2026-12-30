@@ -36,6 +36,7 @@ func declarations() []Declaration {
 		entries = append(entries, d)
 	}
 	addMacro(add)
+	addQuantSonar(add)
 	for _, c := range []struct {
 		source   string
 		venue    model.Venue
