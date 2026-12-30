@@ -73,6 +73,15 @@ profile='(version 1) (allow default) (deny network-outbound (remote ip "*:*")) (
     -run '^Test(RepeatedCancellation|HTTPDispatchCancellation|HTTPDetachedDeadline)$' .
 ```
 
+## <a id="drift"></a>隔离行情协议变化
+
+在独立工程运行 [日线协议变体](../examples/reliability/drift_test.go)，可单独用 `go test -v -run 'TestProtocol|TestEmptyReport' ./reliability`。两个交易日来自手写数据，传输只返回内存中的响应。测试走 [TickFlow 日线客户端](tickflow.md)，不需要或读取任何真实账户。
+
+1. 先认定来源、接口和版本，用 `Result.Meta.Source`、`Failure.Object` 和日期范围定位。整列缺失、更名、长度错位、类型错误、毫秒变秒、复权或单位定义冲突时不得按旧口径返回。数字变字符串、小数超过 18 位时隔离该行，保留另一日。精确范围内超过浮点安全区的数须逐位一致。
+2. 有效可选字段及无关扩展不影响读取。空响应体是解析错误，未给出证券是未覆盖，给出正确证券和七个空列才是完整空表。未在响应中声明的倍率变化无法靠结构判断，需另用原报和独立资料对账。
+3. 在消费方停止分派受影响的产品，换用未注册该路径的客户端确认不再发送。对照既有获权的其他来源独立执行其自身请求，不自动替代。记录失败范围，隔离来自可疑版本的存量值。
+4. 确认新契约、单位、时区和适用日，修订解析及示例。先用隔离样本复跑，再按已核准的真实额度单次核对，重新注册并只恢复确认过的范围。受控的停用与恢复不能证明线上已经修好。
+
 ## 故障定位
 
 | 入口和故障 | 已核对的结果与处理 |

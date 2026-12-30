@@ -112,7 +112,7 @@ func (p provider) fetch(ctx context.Context, id model.InstrumentID, dates model.
 			return guanchao.Page[stock.DailyInput]{}, ctx.Err()
 		}
 		result.Records = nil
-		result.Failures = []model.Failure{failure(id, dates, "response", err)}
+		result.Failures = []model.Failure{failure(id, dates, responseObject(err), err)}
 	}
 	result.Completeness = model.Complete
 	if len(result.Failures) != 0 {
