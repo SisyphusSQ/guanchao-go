@@ -3,6 +3,14 @@ package admission
 import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addSectorPrices(add func(Declaration)) {
+	for _, product := range []struct{ capability, tier string }{{"sector.industry_flows", "基础版"}, {"sector.concept_flows", "专业版"}} {
+		add(Declaration{
+			Path: Path{Source: "top369", Market: model.MarketCN, Capability: product.capability, Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.82",
+			Conditions: "本人已核实" + product.tier + "或以上对应产品、原始数据及后台环境许可，只用于个人盘后研究，不嵌入第三方系统、再分发或转售",
+			Evidence:   "docs/sources/top369.md#top369",
+		})
+	}
 	add(Declaration{
 		Path: Path{Source: "quantsonar", Market: model.MarketCN, Capability: "sector.reported_metrics", Granularity: "day", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.42",
