@@ -1,6 +1,6 @@
 # M2 内置来源的准入与运行环境
 
-2026-12-31（上海） · TOO-1038 · [代码快照 e8227f659686](https://github.com/SisyphusSQ/guanchao-go/tree/e8227f659686f98228c33cba7e0085b3bca01d74) · [逐路径清单](m2-admission.csv) · [需求基线](../sources/m2-inventory.md)
+2026-12-31（上海） · TOO-1038 · [代码快照 3c3874a62ec6](https://github.com/SisyphusSQ/guanchao-go/tree/3c3874a62ec6fcff55666a4903a5863dd72d5587) · [逐路径清单](m2-admission.csv) · [需求基线](../sources/m2-inventory.md)
 
 选源前，先在 [清单](m2-admission.csv) 找到数据源、市场、场所、资产、能力、粒度和方式完全匹配的一行。`approved` 还要满足这行的用途、产品权益和环境要求。账户和服务器由使用者本人核实。`pending` 需补证，`suspended` 已暂停，均不能作为内置来源调用。未登记的组合按[准入规则](../sources/admission.md)拒绝。
 
