@@ -91,3 +91,18 @@ func TestCommodityRejection(t *testing.T) {
 		}
 	}
 }
+
+func TestCachedPriceLimit(t *testing.T) {
+	for _, reason := range []string{"rate_limited", "upstream_rate_limited", "timeout"} {
+		want := reason != "timeout"
+		state := `"degraded":true,"reason":"` + reason + `","retry_after_s":90,`
+		q, quoteErr := overseas(t, ashareapi.Tencent, 200, priceHead+state+priceRows)
+		if errors.Is(quoteErr, model.ErrRateLimited) != want || errors.Is(quoteErr, model.ErrPartial) != want || len(q.Records) != 2 || q.Records[0].Value.Last.Number.String() != "12.50" {
+			t.Errorf("quote %s rows=%d err=%v", reason, len(q.Records), quoteErr)
+		}
+		r, e := commodity(t, ashareapi.WTICrude, 200, commodityHead+state+`"data":[`+nextDay+"]}")
+		if errors.Is(e, model.ErrRateLimited) != want || !errors.Is(e, ashareapi.ErrUnidentifiedContract) || len(r.Records) != 1 || r.Records[0].Value.Last.String() != "10.00" {
+			t.Errorf("kline %s rows=%d err=%v", reason, len(r.Records), e)
+		}
+	}
+}

@@ -116,6 +116,7 @@ func (p *provider) overseas(ctx context.Context, s OverseasSymbol, cursor string
 	out := &page.Result
 	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate,
 		Collected: &raw.Received, Coverage: model.Coverage{Market: base.Market}}
+	out.Failures = raw.priceFailures(string(s), out.Meta.Coverage)
 	days, err := priceDays(raw.Data, string(s))
 	if err != nil {
 		return page, err

@@ -56,7 +56,7 @@ go run ./examples/nbu -online 2024-12-31 2025-01-01
 [公开示例](../../examples/ashareapi/commodities/main.go)默认不联网。确认用途及预算后运行 `go run ./examples/ashareapi/commodities -online -series fuCL`。成功读取有效行也会返回 `model.ErrPartial`，示例先打印原报和缺口，再以非零状态退出。业务侧应并列处理有效记录和失败项。
 
 - `contract` 表示具体合约不明，可用 `errors.Is(err, ashareapi.ErrUnidentifiedContract)` 判断。`source_unit` 与 `session` 分别对应 `model.ErrUnitMismatch`、`model.ErrTimeUncertain`。没有可用原报时不可按部分成功处理。
-- `Meta.Collected` 和 `Received` 是本次取得时间。`Echoed=false` 按单票请求关联，`Upstream=multi` 没有说明具体上游。`ServiceStale`、`ServiceAge`、`Degraded`、`Reason`、`RetryAfter` 仅报告服务状态，实际延迟未知。
+- `Meta.Collected` 和 `Received` 是本次取得时间。`Echoed=false` 按单票请求关联，`Upstream=multi` 没有说明具体上游。`ServiceStale`、`ServiceAge`、`Degraded`、`Reason`、`RetryAfter` 仅报告服务状态，实际延迟未知。即使返回缓存行，明确标注 `rate_limited` 或 `upstream_rate_limited` 时也一并返回 `model.ErrRateLimited`，停止后续请求。
 - 缺字段时对应指针为空，`Failures` 列出品种、字段和日期。有效零量保留，负成交量和负持仓按异常处理。[WTI 曾出现负价](https://www.eia.gov/TodayinEnergy/detail.php?id=43495)，价格不套用股票的正数校验。重复日期拒绝该日，错票或无法识别日期时拒绝混合结果。`range_capped` 截断标记保留 `guanchao.ErrTruncated`，不自动补发。窗口不证明日期连续或全历史完整。
 - 若需交割月和交易场次，须再核合同对应关系、报价缩放、单位、时区、结算定义和相关权益。[机构档快照](https://ashareapi.com/docs/endpoints/futures/)是其他产品，没有实际调用或可用凭据。不能用上述日线通过具体合约验收。
 

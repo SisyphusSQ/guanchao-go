@@ -117,6 +117,7 @@ func (p *provider) commodity(ctx context.Context, s CommoditySeries, cursor stri
 	out := &page.Result
 	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate,
 		Collected: &raw.Received, Coverage: model.Coverage{Market: "US"}}
+	out.Failures = raw.priceFailures(string(s), out.Meta.Coverage)
 	for _, day := range days {
 		meta := out.Meta
 		meta.Coverage.Dates = &model.DateRange{Start: day.Date, End: day.Date}

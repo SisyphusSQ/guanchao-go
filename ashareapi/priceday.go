@@ -51,3 +51,13 @@ func rawNumber(raw json.RawMessage) (*model.Decimal, *model.QueryError) {
 	}
 	return &d, nil
 }
+
+// 即使服务以缓存行响应，已明确的限流仍须传递给消费方，避免继续分派或切源。
+func (e envelope) priceFailures(symbol string, coverage model.Coverage) []model.Failure {
+	switch e.Reason {
+	case "rate_limited", "upstream_rate_limited":
+		return []model.Failure{{Object: symbol, Coverage: coverage, Err: model.NewError(model.ErrRateLimited, nil)}}
+	default:
+		return nil
+	}
+}
