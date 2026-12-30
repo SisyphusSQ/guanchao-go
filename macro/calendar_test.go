@@ -194,3 +194,34 @@ func TestCanceledReportWithDataPublishedLater(t *testing.T) {
 		}
 	}
 }
+
+func TestCalendarAndSeriesPermissions(t *testing.T) {
+	d := definition()
+	first := release("2024-01-31", "0", "2024-03-11T16:15:00-04:00")
+	cat, err := m.NewCatalog("economy", []m.Series{{Definition: d, Releases: []m.Release{first}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cal, err := m.NewCalendar(cat, []m.Event{{ID: "release", Key: d.Key, End: first.End}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const env = gc.Server | gc.Offline | gc.Scheduled
+	cli := gc.NewClient(gc.WithEnvironment(env))
+	if err = cat.RegisterFor(cli, env&^gc.Scheduled); err != nil {
+		t.Fatal(err)
+	}
+	if err = cal.RegisterFor(cli, env); err != nil {
+		t.Fatal(err)
+	}
+	sel := gc.Selection{Source: "economy", Method: model.MethodCustom}
+	q := m.CalendarQuery{Dates: model.DateRange{Start: "2024-03-01", End: "2024-03-31"}, Zone: "Asia/Shanghai", AsOf: asOf("2024-03-12T00:00:00Z")}
+	r, err := gc.Query(t.Context(), cli, m.CalendarEndpoint(), sel, q)
+	if err != nil || len(r.Records) != 1 || len(r.Records[0].Value.Releases) != 1 || r.Records[0].Value.Releases[0].Value.Number.String() != "0" {
+		t.Fatal(r, err)
+	}
+	series := m.Query{Key: d.Key, Ends: model.DateRange{Start: first.End, End: first.End}, AsOf: q.AsOf}
+	if _, err = gc.Query(t.Context(), cli, m.SeriesEndpoint(), sel, series); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal(err)
+	}
+}

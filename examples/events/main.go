@@ -7,6 +7,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/macro"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -40,10 +41,17 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// 自备示例已核定个人服务器定时离线回放用途。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := cal.RegisterFor(client, env); err != nil {
+		log.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: "events-demo", Method: model.MethodCustom}
 	q := macro.CalendarQuery{Zone: "Asia/Shanghai", Dates: model.DateRange{Start: "2024-03-01", End: "2024-03-31"}}
 	for _, as := range []string{"2024-03-08T20:00:00Z", "2024-03-11T20:01:00Z", "2024-03-11T20:05:00Z"} {
 		q.AsOf = at(as).At.Time()
-		result, err := cal.Lookup(context.Background(), q)
+		result, err := guanchao.Query(context.Background(), client, macro.CalendarEndpoint(), sel, q)
 		if err != nil {
 			log.Fatal(err)
 		}

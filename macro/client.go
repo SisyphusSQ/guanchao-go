@@ -41,8 +41,13 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 	return guanchao.Page[Observation]{Result: r}, err
 }
 
-// Register 按已载入的市场和频率注册精确路径。统计局路径仅声明宏观 PMI 文件。
+// Register 按已载入的市场和频率注册本机路径。统计局路径仅声明宏观 PMI 文件。
 func (c *Catalog) Register(client *guanchao.Client) error {
+	return c.RegisterFor(client, guanchao.Local)
+}
+
+// RegisterFor 仅为自备序列声明已获准的用途。内置统计局手工文件保持仅限本机。
+func (c *Catalog) RegisterFor(client *guanchao.Client, env guanchao.Environment) error {
 	if c == nil {
 		return model.ErrInvalidRequest
 	}
@@ -57,7 +62,10 @@ func (c *Catalog) Register(client *guanchao.Client) error {
 	}
 	p := provider{c}
 	if c.source == PMISource {
+		if env != guanchao.Local {
+			return model.ErrUnsupported
+		}
 		return guanchao.Register(client, PMIEndpoint(), c.source, c.method, scopes, builtin.Bind(c.source, c.method, p.FetchPage))
 	}
-	return guanchao.Register(client, SeriesEndpoint(), c.source, c.method, scopes, p)
+	return guanchao.RegisterFor(client, SeriesEndpoint(), c.source, c.method, scopes, p, env)
 }

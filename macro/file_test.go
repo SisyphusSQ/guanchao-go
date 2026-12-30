@@ -36,6 +36,9 @@ func TestLocalPMI(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := guanchao.NewClient()
+	if err = input.RegisterFor(c, guanchao.Local|guanchao.Server); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal(err)
+	}
 	if err = input.Register(c); err != nil {
 		t.Fatal(err)
 	}

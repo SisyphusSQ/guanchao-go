@@ -54,7 +54,7 @@ CGO_ENABLED=0 go run ./examples/macro
 
 ## 查询、准入与错误
 
-将目录 `Register(client)` 后用 `guanchao.Query` 查询。自有结构化资料和文件均用 `macro.SeriesEndpoint()`，取得方式分别为 `model.MethodCustom` 与 `model.MethodFile`。也可以直接调用 `Catalog.Lookup`。
+将自备目录通过 `RegisterFor(client, env)` 登记，仅声明各序列均已获准的环境。权限不同的序列须拆成独立目录。旧方法 `Register(client)` 仅供本人本机使用，内置 `ReadPMI` 手工文件只允许 `Local`，不可经新入口开通服务器或计划任务。登记序列不会登记经济日历。注册后用 `guanchao.Query` 查询。自有结构化资料和文件均用 `macro.SeriesEndpoint()`，取得方式分别为 `model.MethodCustom` 与 `model.MethodFile`。也可以直接调用 `Catalog.Lookup`。
 
 国家统计局本局发布的月度 PMI 另有单独入口。在[服务条款](https://www.stats.gov.cn/wzgl/202302/t20230217_1912857.html)和具体栏目允许的用途内手动取得，并保留来源与指标说明。打开文件前先调用 `macro.CheckPMI(admission.PublishedStatistics)`，再使用 `macro.ReadPMI` 读取按上述格式整理的资料。限定 `CN`、`Asia/Shanghai`、发布者“国家统计局”、制造业或非制造业、当期月度原始百分值。客户端使用 `macro.PMIEndpoint()`，`Selection` 中填 `Source: macro.PMISource`、`Method: model.MethodFile`、`Use: admission.PublishedStatistics`。流程不访问数据库，不自动下载，不授予第三方数据加工或再分发权。其他统计序列不能继承此路径的[准入](sources/admission.md)。
 

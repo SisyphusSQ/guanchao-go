@@ -39,8 +39,10 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	client := guanchao.NewClient()
-	if err = catalog.Register(client); err != nil {
+	// 自备示例已核定个人服务器定时离线回放用途。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err = catalog.RegisterFor(client, env); err != nil {
 		return err
 	}
 	sel := guanchao.Selection{Source: "stat-example", Method: model.MethodFile}

@@ -67,13 +67,19 @@ func (p calendarProvider) FetchPage(ctx context.Context, q CalendarQuery, cursor
 	return guanchao.Page[CalendarEntry]{Result: r}, err
 }
 
-// Register 向客户端登记自有经济事件。GLOBAL 仅表示允许合并查询多个经济体。
+// Register 向客户端登记仅供本机使用的自有经济事件。
 func (c *Calendar) Register(client *guanchao.Client) error {
+	return c.RegisterFor(client, guanchao.Local)
+}
+
+// RegisterFor 为自有日历及关联的发布、预期和前值声明获准的使用环境。
+// GLOBAL 仅表示允许合并查询多个经济体。日历登记不开放序列端点。
+func (c *Calendar) RegisterFor(client *guanchao.Client, env guanchao.Environment) error {
 	if c == nil || c.catalog == nil {
 		return model.ErrInvalidRequest
 	}
-	return guanchao.Register(client, CalendarEndpoint(), c.catalog.source, model.MethodCustom,
-		[]guanchao.Scope{{Market: "GLOBAL", Granularity: "event"}}, calendarProvider{c})
+	return guanchao.RegisterFor(client, CalendarEndpoint(), c.catalog.source, model.MethodCustom,
+		[]guanchao.Scope{{Market: "GLOBAL", Granularity: "event"}}, calendarProvider{c}, env)
 }
 
 // Lookup 查询按用户当地日期排序的事件。日期级证据可能使单日筛选不确定，
