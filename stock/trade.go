@@ -21,7 +21,8 @@ const (
 	Grouped TradeKind = "grouped"
 )
 
-// TradeGrain 在请求与每一行中均明确携带。Interval 仅用于时间片，左端点为 At。
+// TradeGrain 在严格查询时由请求和来源明确给出。TradeDetail 允许零值表示未知。
+// Interval 仅用于时间片，左端点为 At。
 type TradeGrain struct {
 	Kind     TradeKind
 	Interval time.Duration
@@ -48,6 +49,14 @@ const (
 	Downtick         Direction = "down"
 	Neutral          Direction = "neutral"
 )
+
+func (d Direction) valid() bool {
+	switch d {
+	case "", DirectionUnknown, BuyerInitiated, SellerInitiated, Uptick, Downtick, Neutral:
+		return true
+	}
+	return false
+}
 
 // TradeRequest 只读取明确的来源粒度，不自动降级。Expected 为可选的连续序号依据。
 type TradeRequest struct {
@@ -164,12 +173,11 @@ func (q TradeRequest) normalize(in TradeInput) (Trade, []model.Failure, error) {
 	if in.Grain.Kind == TimeSlice && in.At.Time().Add(in.Grain.Interval).After(q.Times.End) {
 		return Trade{}, nil, ErrSliceBoundary
 	}
-	switch in.Direction {
-	case "":
-		in.Direction = DirectionUnknown
-	case DirectionUnknown, BuyerInitiated, SellerInitiated, Uptick, Downtick, Neutral:
-	default:
+	if !in.Direction.valid() {
 		return Trade{}, nil, model.ErrInvalidValue
+	}
+	if in.Direction == "" {
+		in.Direction = DirectionUnknown
 	}
 	p, v, err := priceAndShares(in.Price, in.Volume, in.Lot)
 	if err != nil {
