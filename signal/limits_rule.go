@@ -122,7 +122,7 @@ func (rules limitRules) find(p LimitProfile, date model.Date, asOf time.Time) (*
 }
 
 // CNLimitRules 返回有界的沪深北股票规则快照，每次调用独立。沪深自 2023-04-10、
-// 北交所自 2021-11-15 起，均截至 2026-12-29。特殊安排应按实际资料替换对应时段。
+// 北交所自 2021-11-15 起，均截至 2026-12-31。特殊安排应按实际资料替换对应时段。
 func CNLimitRules() []LimitRule {
 	type board struct {
 		venue      model.Venue
@@ -194,7 +194,7 @@ func limitPeriods(venue model.Venue) []limitPeriod {
 		old = period("2021-11-15", "2026-07-05", "2021-11-02", "bse-2021", "北交所交易规则（试行）")
 		next = "北证公告〔2026〕17号"
 	}
-	return []limitPeriod{old, period("2026-07-06", "2026-12-29", "2026-04-24", string(venue)+"-2026", next)}
+	return []limitPeriod{old, period("2026-07-06", "2026-12-31", "2026-04-24", string(venue)+"-2026", next)}
 }
 
 // 在整数档位上一次舍入，避免先舍入金额再除以档距导致双重舍入。

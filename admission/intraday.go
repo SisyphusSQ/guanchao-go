@@ -3,6 +3,17 @@ package admission
 import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addIntraday(add func(Declaration)) {
+	for _, p := range []struct{ source, capability, grain, terms string }{
+		{"quantsonar", "stock.reported_limit_list", "day", "本人已获 PRO 或以上账户指定日整榜及人民币股票计量权限，单次一个榜别"},
+		{"ashareapi", "stock.reported_breadth", "snapshot", "本人已接受匿名脚本条件和共享限额，仅当期汇总，不含全市场单券明细"},
+	} {
+		add(Declaration{
+			Path: Path{Source: p.source, Market: model.MarketCN, Asset: model.AssetStock, Capability: p.capability, Granularity: p.grain, Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.66",
+			Conditions: p.terms + "，仅本人设备或本人服务器个人非商业研究，不代开通、不共享或转发",
+			Evidence:   "docs/market-breadth.md#" + p.source,
+		})
+	}
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		if venue != model.VenueBJSE {
 			for _, p := range []struct{ source, capability, grain, terms string }{

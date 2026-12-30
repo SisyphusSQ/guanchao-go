@@ -103,6 +103,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			if err := p.registerSector(c, product); err != nil {
 				return nil, err
 			}
+		case MarketBreadth:
+			if err := p.registerBreadth(c); err != nil {
+				return nil, err
+			}
 		case TradeCalendar:
 			if err := p.registerTradeCalendar(c); err != nil {
 				return nil, err
@@ -170,7 +174,11 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	if err := p.available(time.Now()); err != nil {
 		return out, err
 	}
-	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: origin + "/v1/" + endpoint + "?" + params.Encode()})
+	target := origin + "/v1/" + endpoint
+	if len(params) > 0 {
+		target += "?" + params.Encode()
+	}
+	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: target})
 	var detail *guanchao.HTTPError
 	if err == nil || errors.As(err, &detail) && detail.Attempts > 0 {
 		p.calls = append(p.calls, usage{time.Now(), pageLimit})
@@ -182,7 +190,7 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	if err != nil {
 		return out, err
 	}
-	// 交易日历的行由 structured 提供，不能用另一列或其它产品的数组替换。
+	// 交易日历和市场广度的行由 structured 提供，不能用另一列或其它产品的数组替换。
 	wire := struct {
 		*envelope
 		Data       json.RawMessage `json:"data"`
@@ -198,7 +206,7 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 		p.retry = received.Time().Add(*pause)
 	}
 	payload := wire.Data
-	if endpoint == tradeCalendarPath {
+	if endpoint == tradeCalendarPath || endpoint == breadthPath {
 		payload = wire.Structured
 	}
 	if len(payload) != 0 && json.Unmarshal(payload, &out.Data) != nil {
