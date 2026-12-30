@@ -55,6 +55,9 @@ func (q UniverseQuery) describe() (guanchao.Scope, error) {
 	}
 	s, err := stockScope(q.Market, q.Venue, model.DateRange{Start: q.Day, End: q.Day})
 	if !q.At.IsZero() {
+		if !stockPointDay(q.Market, q.Venue, q.Day, q.At) {
+			return guanchao.Scope{}, model.ErrInvalidRequest
+		}
 		s.Granularity = "instant"
 	}
 	return s, err

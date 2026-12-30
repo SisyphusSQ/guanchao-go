@@ -12,6 +12,8 @@
 2. `h.Lookup(ctx, security.HaltQuery{Scope: scope, ID: id, Dates: dates, AsOf: cutoff})` 按交易日期闭区间逐日返回 `model.Result[security.HaltDay]`。指定非零 `At` 时，`Dates` 的首尾须为同一交易日。用绝对时刻定位场次，允许跨午夜。
 3. 也可用 `h.Register(client)` 注册 `security.halt`，再通过 `security.HaltEndpoint()` 与 `guanchao.Selection{Source: source, Method: model.MethodCustom}` 按[客户端契约](client.md)取单页或完整结果。声明包括 `day` 和 `instant` 两种粒度，日期范围取自日历。结果按日组织，精确点查时刻保留在 `At`，停复牌时刻保留在 `Events`。状态是依据多份资料得出的判定，批次标记为 `OriginDerived`。
 
+沪深北股票按 `Asia/Shanghai` 将 `At` 换算为自然日，必须与查询的单日相同。例如 `2024-03-01T16:00:00Z` 已是上海 3 月 2 日零点，按 3 月 1 日查询会返回 `model.ErrInvalidRequest`，按 3 月 2 日查询才判断当天是否休市。这一校验先于场次与个股状态判断。[点查示例](../examples/suspensions/main.go)使用 UTC 时刻核对临停和复牌。跨夜品种仍按日历中实际所属场次处理。
+
 `Register` 默认仅限本机。通过 `h.RegisterFor(client, env)` 声明[其他使用环境](client.md)前，须确认日历、上市状态和停复牌资料均允许这些用途。停复牌端点不自动注册所用的日历或上市端点。
 
 ## 事件和版本
