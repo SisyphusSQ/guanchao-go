@@ -51,7 +51,7 @@ type Dates struct {
 
 // Action 表示一个方案中的独立项目，Reference 可指向与主公告不同的公开依据。
 // Base 是每若干股的原始股数，Amount 为对应金额或股数，增发直接填写总股数。
-// Price 是配股或增发每股发行价。Issued 另存配股的实际发行总股数，不按认配比例推算。
+// Price 是配股或增发每股发行价。Issued 另存配股、送股或转增已确认的新增股数总量，不按分派比例推算。
 // Planned 只保留计划，Dates 只填具有实施依据的业务日期，两者不相互补齐。
 type Action struct {
 	Kind      Kind
@@ -171,8 +171,10 @@ func (e *Event) normalize() error {
 		}
 		e.PerShare = perShare
 	}
-	if a.Issued != nil && (a.Kind != RightsIssue || !shareCount(*a.Issued)) {
-		return model.ErrInvalidValue
+	if a.Issued != nil {
+		if a.Kind != RightsIssue && a.Kind != BonusShares && a.Kind != Capitalization || !shareCount(*a.Issued) {
+			return model.ErrInvalidValue
+		}
 	}
 	if a.Price != nil {
 		if a.Kind != Placement && a.Kind != RightsIssue || a.Price.Number == nil || a.Price.Number.Sign() <= 0 {

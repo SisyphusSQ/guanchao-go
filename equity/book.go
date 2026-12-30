@@ -28,6 +28,8 @@ type Plan struct {
 	Disclosure
 	Stage   Stage
 	Actions []Action
+	// Collected 是本版的实际取得时刻，不能用于推断发布时间。
+	Collected *model.Instant `json:",omitempty"`
 }
 
 // PlanQuery 查询截止时点已公开的方案。PlanID 留空表示全部方案。
@@ -94,6 +96,7 @@ func (d Disclosure) validate() error {
 
 func (p Plan) clone() Plan {
 	p.Disclosure = p.Disclosure.clone()
+	p.Collected = copyOf(p.Collected)
 	p.Actions = slices.Clone(p.Actions)
 	for i := range p.Actions {
 		p.Actions[i] = p.Actions[i].clone()
@@ -104,6 +107,9 @@ func (p Plan) clone() Plan {
 func (p Plan) validate() error {
 	if err := p.Disclosure.validate(); err != nil {
 		return err
+	}
+	if p.Collected != nil && p.Collected.String() == "" {
+		return model.ErrInvalidTime
 	}
 	switch p.Stage {
 	case Proposed, Revised, Approved, Postponed, Cancelled:
@@ -153,7 +159,19 @@ func NewBook(source string, plans []Plan) (*Book, error) {
 			b.plans[p.ID] = make(map[string][]Plan)
 		}
 		byPlan := b.plans[p.ID]
-		byPlan[p.PlanID] = append(byPlan[p.PlanID], p)
+		// 同一份公告多次取得不算更正，保留最早的已知取得时刻。
+		versions := byPlan[p.PlanID]
+		i := slices.IndexFunc(versions, func(existing Plan) bool {
+			existing.Collected = p.Collected
+			return reflect.DeepEqual(existing, p)
+		})
+		if i >= 0 {
+			if p.Collected != nil && (versions[i].Collected == nil || p.Collected.Time().Before(versions[i].Collected.Time())) {
+				versions[i].Collected = p.Collected
+			}
+			continue
+		}
+		byPlan[p.PlanID] = append(versions, p)
 	}
 	return b, nil
 }
@@ -290,10 +308,18 @@ func (b *Book) Plans(ctx context.Context, q PlanQuery) (model.Result[Plan], erro
 					fail(&out, q.ID, name, p.Version, a.Kind, err)
 				}
 			}
-			out.Records = append(out.Records, model.Record[Plan]{Value: p.clone()})
+			out.Records = append(out.Records, model.Record[Plan]{Value: p.clone(), Meta: p.metadata(out.Meta)})
 		}
 	}
 	return finish(out)
+}
+
+func (p Plan) metadata(parent model.Provenance) *model.Provenance {
+	if p.Collected == nil {
+		return nil
+	}
+	parent.Collected = copyOf(p.Collected)
+	return &parent
 }
 
 func planNames[T any](plans map[string][]T, want string) []string {

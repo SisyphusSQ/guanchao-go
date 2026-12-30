@@ -89,7 +89,7 @@ func appendEvents(out *model.Result[Event], p Plan, q EventQuery, through model.
 			event.PerShare = nil
 			fail(out, q.ID, p.PlanID, p.Version, a.Kind, err)
 		}
-		out.Records = append(out.Records, model.Record[Event]{Value: event})
+		out.Records = append(out.Records, model.Record[Event]{Value: event, Meta: p.metadata(out.Meta)})
 	}
 }
 
