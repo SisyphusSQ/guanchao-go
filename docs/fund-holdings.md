@@ -18,6 +18,20 @@
 
 调用 `index.Lookup(ctx, fund.HoldingQuery{Market: market, Product: product, Shares: ids, Level: fund.ProductLevel, Period: period, Kind: fund.Quarterly, AsOf: cutoff})`。也可以 `index.Register(client)` 后用 `fund.HoldingsEndpoint()` 查询 `fund.holdings`。选择 `model.MethodCustom`，资产为 `model.AssetFund`，粒度与报告种类一致。详见[客户端接入](client.md)。
 
+`Register` 默认仅限本机。以下写法用于已获准在个人服务器定时处理的自备持仓。注册同一份内存索引，查询时仍检查报告期、版本可见性与缺口。[完整示例](../examples/holdings/main.go)只执行一轮，无需联网或创建定时任务。
+
+```go
+env := guanchao.Server | guanchao.Scheduled
+client := guanchao.NewClient(guanchao.WithEnvironment(env))
+if err := index.RegisterFor(client, env); err != nil {
+    return err
+}
+sel := guanchao.Selection{Source: source, Method: model.MethodCustom}
+result, err := guanchao.Query(ctx, client, fund.HoldingsEndpoint(), sel, query)
+```
+
+`source` 与创建索引时的来源一致。注册的环境须覆盖客户端声明的全部用途，否则查询返回 `model.ErrUnsupported`。同一客户端的同一路径只能注册一次。目录、净值和排行需分别声明允许的环境。持有人仍须逐项核实采集、保存及后台使用权限，注册不会改变内置来源准入。
+
 - `ProductLevel` 每个产品只取一次。可不限定份额，或使用 `Shares` 核对该版报告覆盖了哪些份额。只在至少一项命中时返回组合，未命中的份额另报缺口。若多份额入口取得同一份报告，仅当除了适用份额以外的资料完全一致，才合并适用份额。
 - `ShareLevel` 按所列份额分别查独立披露，至少给出一项，同一份额重复指定只查一次。两层级之间不回填、不相加。调用方合并多次查询结果时，也应按产品、报告期、种类和版本识别同一产品组合。
 - 按 `AsOf` 选取已公开且可排序的最新版。查询不到可见报告返回 `model.ErrNotCovered`，不能解释为清仓。日期精度不足时保留 `model.ErrTimeUncertain`。同一版本内容冲突、同一报告存在多个不一致的首次披露依据或披露时刻冲突时返回 `model.ErrVersionConflict`。详见[披露时间](time.md)。

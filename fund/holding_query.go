@@ -184,8 +184,16 @@ func HoldingsEndpoint() *guanchao.Endpoint[HoldingQuery, HoldingReport] {
 	return &ep
 }
 
-// Register 注册持仓来源。市场指基金产品市场，持仓中的证券可属于其他市场。
+// Register 为本机注册持仓来源。市场指基金产品市场，持仓中的证券可属于其他市场。
 func (h *Holdings) Register(client *guanchao.Client) error {
+	return h.RegisterFor(client, guanchao.Local)
+}
+
+// RegisterFor 为持有人已获准使用的环境注册自备持仓。查询仍按披露版本和截止时刻筛选。
+func (h *Holdings) RegisterFor(client *guanchao.Client, env guanchao.Environment) error {
+	if h == nil {
+		return model.ErrInvalidRequest
+	}
 	var scopes []guanchao.Scope
 	seen := make(map[guanchao.Scope]bool)
 	for key := range h.data {
@@ -195,7 +203,7 @@ func (h *Holdings) Register(client *guanchao.Client) error {
 			seen[scope] = true
 		}
 	}
-	return guanchao.Register(client, holdingsEndpoint, h.source, model.MethodCustom, scopes, holdingProvider{h})
+	return guanchao.RegisterFor(client, holdingsEndpoint, h.source, model.MethodCustom, scopes, holdingProvider{h}, env)
 }
 
 type holdingProvider struct{ h *Holdings }
