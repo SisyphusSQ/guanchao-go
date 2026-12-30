@@ -127,7 +127,7 @@ func copyPrice(v model.Value) model.Value {
 	return v
 }
 
-func (f Forecast) clone(year *model.DateRange, mean *MeanQuery) Forecast {
+func (f Forecast) clone(year *model.DateRange) Forecast {
 	if f.TargetPrice != nil {
 		v := copyPrice(*f.TargetPrice)
 		f.TargetPrice = &v
@@ -135,7 +135,7 @@ func (f Forecast) clone(year *model.DateRange, mean *MeanQuery) Forecast {
 	estimates := f.Estimates
 	f.Estimates = nil
 	for _, e := range estimates {
-		if (year == nil || *year == e.FiscalYear) && (mean == nil || mean.Currency == e.EPS.Currency && mean.Basis == e.Basis) {
+		if year == nil || *year == e.FiscalYear {
 			e.EPS = copyPrice(e.EPS)
 			f.Estimates = append(f.Estimates, e)
 		}
@@ -167,7 +167,7 @@ func NewForecasts(source string, idx *Index, rows []Forecast) (*Forecasts, error
 		}
 		seen[k] = row
 		c := Catalog{Market: row.Report.Market, Kind: Stock, Source: row.Report.ID.Namespace}
-		out.rows[c] = append(out.rows[c], row.clone(nil, nil))
+		out.rows[c] = append(out.rows[c], row.clone(nil))
 	}
 	return out, nil
 }
@@ -196,10 +196,6 @@ func resultOf[T any](r model.Result[T]) (model.Result[T], error) {
 // Lookup 按输入顺序保留各个可见报告版本，不能用返回顺序推断修订先后。
 // 完整性仅针对提交的预测行，研报目录的整体覆盖另查 Index.Search。
 func (f *Forecasts) Lookup(ctx context.Context, q ForecastQuery) (model.Result[ForecastItem], error) {
-	return f.lookup(ctx, q, nil)
-}
-
-func (f *Forecasts) lookup(ctx context.Context, q ForecastQuery, mean *MeanQuery) (model.Result[ForecastItem], error) {
 	var empty model.Result[ForecastItem]
 	if _, err := q.describe(); err != nil {
 		return empty, err
@@ -221,10 +217,7 @@ func (f *Forecasts) lookup(ctx context.Context, q ForecastQuery, mean *MeanQuery
 		if !possible {
 			continue
 		}
-		if mean != nil && row.Rating.System != mean.RatingSystem {
-			continue
-		}
-		selected := row.clone(q.FiscalYear, mean)
+		selected := row.clone(q.FiscalYear)
 		if q.FiscalYear != nil && len(selected.Estimates) == 0 {
 			continue
 		}

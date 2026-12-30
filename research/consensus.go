@@ -82,7 +82,7 @@ type subject struct {
 	year   model.DateRange
 }
 
-// ConsensusIndex 保存用户获权的一致预期原报。独立于机构研报和本地均值。
+// ConsensusIndex 保存用户获权的一致预期原报。独立于单家机构研报。
 type ConsensusIndex struct {
 	source string
 	rows   map[subject][]Consensus

@@ -55,7 +55,7 @@
 | [`go run ./examples/interaction`](../examples/interaction/main.go) | [问答和机构调研](interaction.md)区分可见答复、原报机构合计和明细。 |
 | [`go run ./examples/news`](../examples/news/main.go) | [新闻、快讯与节目](news.md)按发布时间回放更正和增量。 |
 | [`go run ./examples/research`](../examples/research/main.go) | [研报索引](research.md)按机构和股票筛选可见版本。仅查询本地元数据。 |
-| [`go run ./examples/forecasts`](../examples/forecasts/main.go) | [评级、预测与一致预期](forecasts.md)用同一财年核对机构修订和均值。 |
+| [`go run ./examples/forecasts`](../examples/forecasts/main.go) | [评级、预测与一致预期](forecasts.md)用同一财年核对机构修订和供应商原报。 |
 | [`go run ./examples/content`](../examples/content/main.go) | [链接与附件](content.md)分别读取链接、自有文件及回环测试资源。 |
 
 ### 指数、行业和基金
@@ -131,10 +131,10 @@
 
 ## 在已有消费模块使用
 
-将选中示例目录内的全部 Go 文件复制到自己模块的独立子目录，不混合不同示例的 `package main`。消费模块先引用已核验的 SDK 版本。复制示例后在消费模块运行 `GOWORK=off go mod tidy`，记入相应子包的间接依赖。在该子目录执行 `GOWORK=off CGO_ENABLED=0 go run .`，保留表内对应的命令行参数。纯测试示例执行 `go test -v .`。当前 SDK 还没有正式版本，源码开发者可直接在仓库根目录运行以下测试，让 Go 在临时目录创建五个独立工程。首次在源码开发环境中使用时，先执行 `./scripts/verify-local.sh prepare` 缓存完整模块列表。
+将选中示例目录内的全部 Go 文件复制到自己模块的独立子目录，不混合不同示例的 `package main`。消费模块先引用已核验的 SDK 版本。复制示例后在消费模块运行 `GOWORK=off go mod tidy`，记入相应子包的间接依赖。在该子目录执行 `GOWORK=off CGO_ENABLED=0 go run .`，保留表内对应的命令行参数。纯测试示例执行 `go test -v .`。示例源码与依赖应取自同一版本。源码开发者可在仓库根目录运行以下测试，使用临时独立工程验证本地替换。首次在源码开发环境中使用时，先执行 `./scripts/verify-local.sh prepare` 缓存完整模块列表。
 
 ```sh
-GOWORK=off CGO_ENABLED=0 go test -v -run '^(TestExternalConsumer|TestExternalDailyProvider|TestExternalClientWorkflow|TestExternalPublicDaily|TestExternalReconciliation)$' .
+GOWORK=off CGO_ENABLED=0 go test -v -run '^(TestExternalConsumer|TestExternalDailyProvider|TestExternalClientWorkflow|TestExternalPublicDaily|TestExternalPublicMinutes|TestExternalTradeDetails|TestExternalReconciliation)$' .
 ```
 
 ## 读结果
@@ -145,4 +145,4 @@ GOWORK=off CGO_ENABLED=0 go test -v -run '^(TestExternalConsumer|TestExternalDai
 
 ## 更换 SDK 或上游版本
 
-记录使用的 Go 版本、模块版本或源码提交。升级前对照能力矩阵中该路径的 API、证据、数据规格和所需权限。重新编译应用的调用代码，在开发环境用自有样本核对日期边界、空值、源端单位、错误分类与公开字段。上游接口或条款变化时重新核准。[自定义适配器测试](provider-contract.md) 可离线执行，线上样本另行记录。暂无前一正式发行版可作升级对照。
+记录使用的 Go 版本、模块版本或源码提交。升级前对照能力矩阵中该路径的 API、证据、数据规格和所需权限。重新编译应用的调用代码，在开发环境用自有样本核对日期边界、空值、源端单位、错误分类与公开字段。上游接口或条款变化时重新核准。[自定义适配器测试](provider-contract.md) 可离线执行，线上样本另行记录。从 v0.1.0 升级请先查阅[迁移清单](migration.md)。

@@ -37,11 +37,6 @@ func prediction(t *testing.T, r research.Report, raw string) research.Forecast {
 	}
 }
 
-func meanQuery() research.MeanQuery {
-	return research.MeanQuery{Catalog: market, Security: "CN", Dates: days, AsOf: cutoff, FiscalYear: fy25,
-		Basis: "合并基本", Currency: "CNY", RatingSystem: "相对收益-v1", Scale: 2}
-}
-
 func TestForecastYearsAndEditions(t *testing.T) {
 	ctx := context.Background()
 	a := report("A")
@@ -103,131 +98,37 @@ func TestForecastYearsAndEditions(t *testing.T) {
 	}
 }
 
-func TestMeanEPSAtCutoff(t *testing.T) {
-	ctx := context.Background()
-	a, b, c, d, rev, withdraw, foreign := report("a"), report("b"), report("c"), report("d"), report("新预测"), report("撤回"), report("其他体系")
-	a.Institution.ID, rev.Institution.ID = "A", "A"
-	b.Institution.ID, c.Institution.ID, d.Institution.ID, withdraw.Institution.ID, foreign.Institution.ID = "B", "C", "D", "D", "E"
-	rev.Day, rev.Origin.Published.Day, withdraw.Day, withdraw.Origin.Published.Day = days.End, days.End, days.End, days.End
-	rev.Analysts = []research.Party{{ID: "3"}}
-	changed := prediction(t, rev, "1.50")
-	changed.Rating.Label, changed.Rating.Change = "买入", "上调"
-	zero := prediction(t, b, "0")
-	zero.Rating = research.Rating{System: "相对收益-v1"}
+func TestForecastRawValues(t *testing.T) {
+	a, b := report("初报"), report("修订")
+	b.Previous = a.Origin.ID
+	b.Day, b.Origin.Published.Day = days.End, days.End
+	zero := prediction(t, a, "0")
 	zero.Estimates = append(zero.Estimates,
 		research.Estimate{FiscalYear: fy25, Basis: "合并基本", EPS: perShare(t, "100", "USD")},
-		research.Estimate{FiscalYear: fy25, Basis: "合并稀释", EPS: perShare(t, "200", "CNY")},
-		research.Estimate{FiscalYear: fy26, Basis: "合并基本", EPS: perShare(t, "300", "CNY")})
-	excluded := prediction(t, foreign, "400")
-	excluded.Rating.System = "绝对收益-v2"
-	rows := []research.Forecast{excluded, changed, prediction(t, withdraw, "--"), zero, prediction(t, c, "-0.30"), prediction(t, a, "1.10"), prediction(t, d, "2.40"), changed}
-	book, err := research.NewForecasts("own", open(t, archive(rev, withdraw, a, b, c, d, foreign)), rows)
+		research.Estimate{FiscalYear: fy25, Basis: "合并稀释", EPS: perShare(t, "-0.30", "CNY")})
+	book, err := research.NewForecasts("own", open(t, archive(a, b)), []research.Forecast{zero, prediction(t, b, "--")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	q := meanQuery()
-	q.AsOf = early
-	// 旧值 (1.10 + 0 - 0.30 + 2.40) / 4。相同的机构名不影响不同的编号。
-	old, err := book.MeanEPS(ctx, q)
-	if err != nil || old.Count != 4 || old.EPS.Number.String() != "0.80" || old.Selected[0].Report.ID != a.Origin.ID {
-		t.Fatal(old, err)
+	q := research.ForecastQuery{Reports: research.Query{Catalog: market, Security: "CN", Dates: days, AsOf: early.Add(24 * time.Hour)}, FiscalYear: &fy25}
+	visible, err := book.Lookup(context.Background(), q)
+	if !errors.Is(err, model.ErrTimeUncertain) || !errors.Is(err, model.ErrPartial) || len(visible.Records) != 1 {
+		t.Fatal(visible, err)
 	}
-	q.AsOf = early.Add(24 * time.Hour)
-	if r, err := book.MeanEPS(ctx, q); !errors.Is(err, model.ErrTimeUncertain) || r.EPS != nil {
-		t.Fatal(r, err)
+	es := visible.Records[0].Value.Estimates
+	if len(es) != 3 || es[0].EPS.Number.Sign() != 0 || es[1].EPS.Currency != "USD" || es[2].Basis != "合并稀释" || es[2].EPS.Number.String() != "-0.30" {
+		t.Fatal(es)
 	}
-	q.AsOf = cutoff
-	// 改版后 (1.50 + 0 - 0.30) / 3。D 机构的新版本缺数，不沿用旧值。
-	now, err := book.MeanEPS(ctx, q)
-	if err != nil || now.Count != 3 || len(now.Selected) != 4 || now.EPS.Number.String() != "0.40" || now.Meta.Origin != model.OriginDerived ||
-		now.Selected[0].Rating.Change != "上调" || now.Selected[1].Rating.Label != "" || len(now.Selected[1].Estimates) != 1 || now.Selected[3].Estimates[0].EPS.Missing != model.MissingPlaceholder {
-		t.Fatal(now, err)
-	}
-	q.Dates.Start = days.End
-	narrow, err := book.MeanEPS(ctx, q)
-	if err != nil || narrow.Count != 1 || narrow.EPS.Number.String() != "1.50" || narrow.Query.Dates != q.Dates {
-		t.Fatal(narrow, err)
-	}
-	q = meanQuery()
-	q.Currency = "USD"
-	dollars, err := book.MeanEPS(ctx, q)
-	if err != nil || dollars.Count != 1 || dollars.EPS.Number.String() != "100.00" || dollars.EPS.Currency != "USD" {
-		t.Fatal(dollars, err)
-	}
-}
-
-func TestMeanEPSAcrossFiscalYears(t *testing.T) {
-	ctx := context.Background()
-	first := report("连续修订")
-	middle, last := first, first
-	middle.Origin.ID.Version, middle.Previous = "2", first.Origin.ID
-	last.Origin.ID.Version, last.Previous = "3", middle.Origin.ID
-	newBook := func(middle research.Report) *research.Forecasts {
-		t.Helper()
-		second := prediction(t, middle, "2")
-		second.Stock = middle.Stocks[0]
-		second.Estimates[0].FiscalYear = fy26
-		book, err := research.NewForecasts("own", open(t, archive(last, first, middle)),
-			[]research.Forecast{prediction(t, last, "3"), prediction(t, first, "1"), second})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return book
-	}
-
-	// 截至当日结束，第三版经第二版替换首版，但没有撤回第二版的次年预测。
-	book := newBook(middle)
-	q := meanQuery()
-	q.AsOf = time.Date(2025, 6, 1, 16, 0, 0, 0, time.UTC)
-	current, err := book.MeanEPS(ctx, q)
-	if err != nil || current.Count != 1 || current.Selected[0].Report.ID != last.Origin.ID || current.EPS.Number.String() != "3.00" {
-		t.Fatal(current, err)
-	}
-	next := q
-	next.FiscalYear = fy26
-	following, err := book.MeanEPS(ctx, next)
-	if err != nil || following.Count != 1 || following.Selected[0].Report.ID != middle.Origin.ID || following.EPS.Number.String() != "2.00" {
-		t.Fatal(following, err)
-	}
-
-	// 改动中间版的证据后，两份同日的当年预测不再能通过它确认先后。
-	uncertain, foreign, unrelated := middle, middle, middle
-	uncertain.Origin.Published.Zone = "UTC"
-	foreign.Institution.ID = "另一家"
-	unrelated.Stocks = []model.InstrumentID{stock}
-	unrelated.Stocks[0].Code = "未覆盖"
-	for _, r := range []research.Report{uncertain, foreign, unrelated} {
-		if m, err := newBook(r).MeanEPS(ctx, q); !errors.Is(err, model.ErrTimeUncertain) || m.EPS != nil {
-			t.Fatal(r, m, err)
-		}
+	q.Reports.AsOf = cutoff
+	all, err := book.Lookup(context.Background(), q)
+	if err != nil || len(all.Records) != 2 || all.Records[1].Value.Estimates[0].EPS.Missing != model.MissingPlaceholder {
+		t.Fatal(all, err)
 	}
 }
 
 func TestForecastConflictsAndMissingEvidence(t *testing.T) {
-	ctx := context.Background()
 	a, b := report("a"), report("b")
 	x, y := prediction(t, a, "1"), prediction(t, b, "")
-	newBook := func(b research.Report) *research.Forecasts {
-		t.Helper()
-		book, err := research.NewForecasts("own", open(t, archive(a, b)), []research.Forecast{y, x})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return book
-	}
-	q := meanQuery()
-	if m, err := newBook(b).MeanEPS(ctx, q); !errors.Is(err, model.ErrTimeUncertain) || m.EPS != nil {
-		t.Fatal(m, err)
-	}
-	b.Previous = a.Origin.ID
-	allMissing, err := newBook(b).MeanEPS(ctx, q)
-	if err != nil || allMissing.EPS != nil || allMissing.Count != 0 || allMissing.Selected[0].Report.ID != b.Origin.ID {
-		t.Fatal(allMissing, err)
-	}
-	b.Institution.ID = ""
-	if _, err := newBook(b).MeanEPS(ctx, q); !errors.Is(err, model.ErrNotCovered) {
-		t.Fatal(err)
-	}
 	idx := open(t, archive(a))
 	bad := x
 	bad.Rating.Label = "冲突"
@@ -257,13 +158,13 @@ func TestForecastOnlyRequiresTheSelectedStock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	q := meanQuery()
-	if m, err := book.MeanEPS(ctx, q); err != nil || m.Count != 1 || m.EPS.Number.String() != "1.00" {
+	q := research.ForecastQuery{Reports: research.Query{Catalog: market, Security: "CN", Dates: days, AsOf: cutoff}, FiscalYear: &fy25}
+	if m, err := book.Lookup(ctx, q); err != nil || len(m.Records) != 1 || m.Records[0].Value.Estimates[0].EPS.Number.String() != "1" {
 		t.Fatal(m, err)
 	}
 	// 报告当天即使无法判断公开时刻，能确认不属于查询证券的记录也不能造成时间缺口。
-	q.AsOf, q.Security = early.Add(-24*time.Hour), "另一只"
-	if _, err := book.MeanEPS(ctx, q); !errors.Is(err, model.ErrNotCovered) || errors.Is(err, model.ErrTimeUncertain) {
+	q.Reports.AsOf, q.Reports.Security = early.Add(-24*time.Hour), "另一只"
+	if _, err := book.Lookup(ctx, q); !errors.Is(err, model.ErrNotCovered) || errors.Is(err, model.ErrTimeUncertain) {
 		t.Fatal(err)
 	}
 }
