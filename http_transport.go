@@ -184,7 +184,9 @@ func classifyHTTP(ctx context.Context, stage HTTPStage, status int, err error) (
 		return model.ErrTimeout, context.DeadlineExceeded
 	}
 	switch status {
-	case http.StatusUnauthorized, http.StatusForbidden:
+	case http.StatusForbidden:
+		return model.ErrUnauthorized, ErrPermissionDenied
+	case http.StatusUnauthorized:
 		return model.ErrUnauthorized, nil
 	case http.StatusTooManyRequests:
 		return model.ErrRateLimited, nil
@@ -198,8 +200,10 @@ func classifyHTTP(ctx context.Context, stage HTTPStage, status int, err error) (
 		return model.ErrTimeout, context.DeadlineExceeded
 	case stage == HTTPPrepare:
 		return model.ErrInvalidRequest, nil
-	case stage == HTTPMissingCredentials || stage == HTTPCredentials:
-		return model.ErrUnauthorized, nil
+	case stage == HTTPMissingCredentials:
+		return model.ErrUnauthorized, ErrCredentialMissing
+	case stage == HTTPCredentials:
+		return model.ErrUnauthorized, credentialReason(err, nil)
 	case stage == HTTPStatus:
 		if err == ErrHTTPResponseTooLarge {
 			return model.ErrProtocol, ErrHTTPResponseTooLarge
