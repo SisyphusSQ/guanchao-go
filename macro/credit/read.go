@@ -281,7 +281,7 @@ func (b *builder) add(s Sheet, pos Position, c Column, original origin) error {
 	b.series[i].Releases = append(b.series[i].Releases, macro.Release{End: pos.End, Published: s.Published, Version: s.Version,
 		Replaces: s.Replaces[pos], Reference: s.Reference, Value: value.Normalized})
 	b.cells[id] = original
-	if k.Item == M2 {
+	if k.Item.money() {
 		b.money = true
 	} else {
 		b.credit = true

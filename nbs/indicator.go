@@ -137,6 +137,28 @@ type bulletin struct {
 	err    error
 }
 
+// docId 在整个订阅内唯一。截点之后的异文不能影响早期结果。
+func (b *bulletin) duplicate(asOf time.Time, seen map[string]*bulletin) bool {
+	if !asOf.IsZero() && b.ID != "" {
+		visible, err := b.Published.VisibleAt(asOf)
+		b.hidden = !visible && err == nil
+		if err != nil {
+			b.err = err
+		}
+	}
+	if b.ID == "" || b.hidden || b.err != nil {
+		return false
+	}
+	if prev, dup := seen[b.ID]; dup {
+		if prev.Report == b.Report && prev.body == b.body {
+			return true
+		}
+		prev.err, b.err = guanchao.ErrKeyConflict, guanchao.ErrKeyConflict
+	}
+	seen[b.ID] = b
+	return false
+}
+
 func fetchIndicators(ctx context.Context, q IndicatorQuery, cursor string) (guanchao.Page[Observation], error) {
 	var page guanchao.Page[Observation]
 	result := &page.Result
@@ -151,25 +173,8 @@ func fetchIndicators(ctx context.Context, q IndicatorQuery, cursor string) (guan
 			return page, err
 		}
 		b, series := row.bulletin()
-		if len(series) == 0 {
+		if len(series) == 0 || b.duplicate(q.AsOf, seen) {
 			continue
-		}
-		if !q.Latest && b.ID != "" {
-			visible, err := b.Published.VisibleAt(q.AsOf)
-			b.hidden = !visible && err == nil
-			if err != nil {
-				b.err = err
-			}
-		}
-		// docId 在整个订阅内唯一。截点之后的异文不能影响早期结果。
-		if b.ID != "" && !b.hidden && b.err == nil {
-			if prev, dup := seen[b.ID]; dup {
-				if prev.Report == b.Report && prev.body == b.body {
-					continue
-				}
-				prev.err, b.err = guanchao.ErrKeyConflict, guanchao.ErrKeyConflict
-			}
-			seen[b.ID] = &b
 		}
 		for _, s := range series {
 			key := Point{s, b.Period.End}

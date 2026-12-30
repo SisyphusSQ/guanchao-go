@@ -85,13 +85,13 @@ func TestRevisionsAndTotals(t *testing.T) {
 
 func balanceFile() c.Sheet {
 	s := flowFile()
-	s.Layout = c.Layout{Label: "项目", Rows: map[string]c.Axis{"余额": {Item: c.SocialTotal}, "机构": {Item: c.BankLoans}, "广义货币": {Item: c.M2}},
+	s.Layout = c.Layout{Label: "项目", Rows: map[string]c.Axis{"余额": {Item: c.SocialTotal}, "机构": {Item: c.BankLoans}, "广义货币": {Item: c.M2}, "狭义货币": {Item: c.M1}},
 		Columns: map[string]c.Column{
 			"甲月存量": {Axis: c.Axis{End: jan}, Kind: c.Stock, Unit: m.UnitTrillion},
 			"甲月同比": {Axis: c.Axis{End: jan}, Kind: c.StockYoY, Unit: m.UnitPercent},
 			"乙月存量": {Axis: c.Axis{End: feb, Reserved: true}, Kind: c.Stock, Unit: m.UnitTrillion}},
 		Placeholders: []string{"—"}}
-	s.Reader = strings.NewReader("项目,甲月存量,甲月同比,乙月存量\n余额,0.04,3.1%,\n机构,1.25,—,\n广义货币,4.1,0,\n")
+	s.Reader = strings.NewReader("项目,甲月存量,甲月同比,乙月存量\n余额,0.04,3.1%,\n机构,1.25,—,\n广义货币,4.1,0,\n狭义货币,1.1,-2.3%,\n")
 	return s
 }
 
@@ -116,9 +116,10 @@ func TestStockAndMoney(t *testing.T) {
 	}{
 		{c.SocialTotal, c.Stock, "40000000000"}, {c.SocialTotal, c.Flow, "300000000"}, {c.SocialTotal, c.StockYoY, "3.1"},
 		{c.BankLoans, c.Stock, "1250000000000"}, {c.M2, c.Stock, "4100000000000"}, {c.M2, c.StockYoY, "0"},
+		{c.M1, c.Stock, "1100000000000"}, {c.M1, c.StockYoY, "-2.3"},
 	} {
 		ep := c.Endpoint()
-		if test.i == c.M2 {
+		if test.i == c.M1 || test.i == c.M2 {
 			ep = c.MoneyEndpoint()
 		}
 		r, err := gc.Query(ctx, cli, ep, sel, q(test.i, test.k))
@@ -160,7 +161,7 @@ func TestLayoutDrift(t *testing.T) {
 			t.Fatal(input, err)
 		}
 	}
-	for _, item := range []c.Item{c.EntrustedLoans, c.SocialTotal, c.BankLoans, c.M2} {
+	for _, item := range []c.Item{c.EntrustedLoans, c.SocialTotal, c.BankLoans, c.M1, c.M2} {
 		s := flowFile()
 		s.Layout.Partition.Parts[1] = item
 		if _, err := c.Read(context.Background(), "privatebook", s); !errors.Is(err, c.ErrIncomparable) {
