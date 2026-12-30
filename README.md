@@ -3,7 +3,7 @@
 
 观潮是可直接引入 Go 工程的金融数据 SDK。可以用自有数据回放证券状态、公司行为和当时已知的财报，核对成交与持仓，或在同一时区查看不同经济体的发布日程。统一客户端可接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
 
-**当前可以离线使用自有数据。** [免注册日线](docs/sources/daily.md)已完成选型，实际接入与样本核对分开记录。SDK 不附带完整市场数据或凭据。在[能力矩阵](docs/capabilities/matrix.md)中查可用范围，按[跨领域验收记录](docs/acceptance.md)核对开发提交、独立安装结果和缺少的真实样本。
+**沪深 A 股历史日线支持免费免注册查询。** 确认有权用于个人非商业研究后，可从本机直连 [MoneyTree](docs/moneytree.md)，也可断网读取自备的[沪市 SH1 日终文件](docs/sh1.md)。两条路径均无须券商账户。SDK 不附带完整市场数据或凭据。在[能力矩阵](docs/capabilities/matrix.md)中查可用范围，按[跨领域验收记录](docs/acceptance.md)核对开发提交、独立安装结果和缺少的真实样本。
 
 ## 快速开始
 
@@ -18,6 +18,18 @@ go run ./examples/customdaily
 
 示例将两条有效记录与一条缺失收盘价的记录交给同一个查询。先看输出中的证券、日期、单位和来源，再看 `partial` 对应的缺失范围。最后三行分别演示完整空集、未注册的分钟查询和取消。详见[在独立工程接入自有日线](docs/custom-daily.md)。
 
+### 查询一只股票或对照本地文件
+
+[免注册示例](examples/publicdaily/main.go)默认不联网。先核对[使用条件、示例身份与复现说明](docs/reconciliation.md)。确认符合条件后，任选一条带 `-research` 的命令。后者需要你已合法取得的原始样本，两个命令都会从本机访问公开 API。上面的 `GOPROXY=off` 只限制 Go 模块下载。
+
+```sh
+go run ./examples/publicdaily
+go run ./examples/publicdaily -research
+go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xlsx
+```
+
+示例核对 601398 在 2023-06-01 的未复权日线，输出核对状态和字段结论，不打印原始量价。没有官方定稿标记，结果保留为历史快照。独立使用在线或文件接口时可另选有依据的标的与区间。
+
 ## 选择数据路径
 
 ### 文件、证券和行情
@@ -26,6 +38,7 @@ go run ./examples/customdaily
 | --- | --- |
 | CSV、XLS、XLSX 或 ZIP 成员 | [读取表格](docs/files.md)使用 `table.Read` 并核对行列位置。[跨市场示例](examples/markets/main.go)在同一个 CSV 中处理各场所的当地日期、时区、同码证券和不同币种。 |
 | 证券名录和交易日记录 | [历史状态](docs/history.md)分别选择上市阶段、名称和警示的可知版本。 [证券目录](docs/directory.md)保留换码前后身份和候选项。[交易日历](docs/calendar.md)按公布时点检查开休市、相邻交易日及场次。 |
+| 免注册日线和自备日终文件 | 选择[匿名在线](docs/moneytree.md)或[断网读档](docs/sh1.md)，也可[按交易日核对六个字段](docs/reconciliation.md)。 |
 | 已有未复权价格 | [股票日线](docs/stock-daily.md)按证券和日期闭区间查询。用 [两份自有表](examples/daily/main.go) 核对来源单位、金额、重复与冲突。 |
 | 分钟与周月行情 | [周期与聚合](docs/stock-bars.md)分开处理来源原生 K 线和本地合成结果。用交易日历检查午休、缺档和未结束区间。 |
 | 分时快照、盘口和成交 | [报价截面](docs/stock-quotes.md)区分报价时间、采集时间和延迟。[盘口与成交](docs/stock-intraday.md)说明如何用自有档位和成交流水核对日线。 |

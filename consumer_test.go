@@ -32,7 +32,12 @@ func TestExternalClientWorkflow(t *testing.T) {
 	})
 }
 
-// TestExternalReconciliation 用仓库外模块核对合成字段，并单独确认正式路径的预检结果。
+// TestExternalPublicDaily 确认免注册示例能在仓库外构建，默认不联网或打开文件。
+func TestExternalPublicDaily(t *testing.T) {
+	testConsumer(t, "publicdaily", false, []string{"未联网", "-research", "-sh1"})
+}
+
+// TestExternalReconciliation 用仓库外模块核对合成字段，并单独确认可选扩展的预检结果。
 func TestExternalReconciliation(t *testing.T) {
 	testConsumer(t, "reconcile", true, []string{"合成输入", "synthetic-decimal", "synthetic-binary", "equal=5", "binary32=1"})
 }
@@ -80,6 +85,8 @@ func testConsumer(t *testing.T, name string, contract bool, expected []string) {
 	runGo("mod", "init", "example.org/"+name)
 	runGo("mod", "edit", "-require="+path+"@v0.0.0", "-replace="+path+"="+sdk)
 	runGo("mod", "download", "all")
+	// 文件适配器会引入间接依赖。只整理临时工程，再用只读模式验证真实消费路径。
+	runGo("mod", "tidy")
 	runGo("list", "-m", "-f", "{{.Path}}{{if .Version}} {{.Version}}{{end}}{{if .Replace}} => [local]{{end}}", "all")
 	if contract {
 		runGo("test", "-mod=readonly", "-v", ".")

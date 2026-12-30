@@ -1,6 +1,6 @@
 # Longbridge 沪深股票历史日线
 
-**内置在线路径待核，真实查询和文件对账未验。** [longbridge](../longbridge) 独立实现 REST 请求、OAuth 访问令牌注入、按日期分段和未复权日线映射。只通过 [Client](client.md) 分派到内置 `longbridge / stock.daily / online`。当前[准入清单](sources/admission.md)在取页前返回 `admission.ErrPending` 和 `model.ErrUnsupported`，不读取令牌、不发送请求、不切换来源。不能用自定义注册、改写地址或转发请求绕过。
+**可选扩展，长桥实查及配对读档待核。** 使用[免注册主路径](reconciliation.md)无需长桥账户。 [longbridge](../longbridge) 独立实现 REST 请求、OAuth 访问令牌注入、按日期分段和未复权日线映射。只通过 [Client](client.md) 分派到内置 `longbridge / stock.daily / online`。当前[准入清单](sources/admission.md)在取页前返回 `admission.ErrPending` 和 `model.ErrUnsupported`，不读取令牌、不发送请求、不切换来源。不能用自定义注册、改写地址或转发请求绕过。
 
 ## 当前可运行的验证
 

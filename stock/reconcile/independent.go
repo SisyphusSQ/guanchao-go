@@ -78,6 +78,16 @@ func (e *Entry) checkSnapshot(volume, amount model.Unit, shares int64, versions 
 		if _, err := e.Record.Value.Volume.Normalized.Number.Round(0, model.RoundExact); err != nil {
 			e.add("volume", "fractional_share")
 		}
+		return
+	}
+	// 异常结果中的重复行也计入 Rows，汇总时不得只采信首行的出处和状态。
+	for _, extra := range e.Duplicates {
+		if extra.Value.Version != e.Version {
+			e.Version = ""
+		}
+		if extra.Value.Status != e.Status {
+			e.Status = ""
+		}
 	}
 }
 

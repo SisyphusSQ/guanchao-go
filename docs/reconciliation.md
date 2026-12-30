@@ -1,8 +1,59 @@
 # 沪深 A 股历史日线逐字段对账
 
-**真实对账未执行。** [Longbridge](longbridge.md) 和[通达信盘后文件](tdx.md)均待准入。当前没有获准的账户、可验证的量额规格和可配对的自备文件。[独立程序](../examples/reconcile)可以运行自建数据验算或检查两条正式路径。前者的输出只说明算法结果。
+**免费、免开户、免注册。** 先确认本人有权用于个人非商业研究。[MoneyTree](moneytree.md) 在本机匿名直连，可独立查询。[CIIS SH1 Day](sh1.md) 读取用户自备文件，可单独断网运行。要对照两者，选择沪市主板 A 股的同一历史交易日。无需长桥账户、通达信客户端或任何 API 密钥。
 
-## 从独立 Go 工程复现
+## 用一个交易日复现
+
+[示例](../examples/publicdaily/main.go)使用[工商银行在上交所上市的 601398](https://www.icbc-ltd.com/icbcltd/投资者关系/投资者服务/常见问题/常见问题.htm)，交易日为 2023-06-01。更换标的时请另核对代码、场所、上市期和人民币币种。先看[来源条件](sources/access.md#moneytree)与[文件用途](sources/access.md#sh1)。不满足时只运行无参数命令。
+
+在准备好 Go 1.23.0 或更高版本和依赖的源码树执行。也可把示例的 `main.go` 复制到[已引用本模块的独立工程](../README.md#引用与安装)，复制后在独立工程运行 `GOWORK=off go mod tidy`，再把命令中的 `./examples/publicdaily` 换成 `.`。
+
+```sh
+export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
+go run ./examples/publicdaily
+go run ./examples/publicdaily -research
+go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xlsx
+```
+
+1. 无参数只给出用法，不读取行情或请求外站。`-research` 表示已核对用途、证券和访问条件，同意从本机匿名查询。单独使用时在线按证券取历史表，预期筛得一行。
+2. 双源模式请从 [CIIS 官网](https://www.ciis.com.hk/)“历史数据 → 样本数据 → 新格式”找到上海 Level-1 的上述原件。用 `-sh1` 指定原文件，或用 `-sh1 -` 从标准输入读入。示例先本地解析，成功后再按日期查在线截面。无需上传文件，SDK 不代取该原件。
+3. 两个联网命令各需一次匿名签发和一次下载。合并计算同一出口的签发额度，当前为每分钟 5、每小时 50、每天 200 次，服务端规则为准。只核对一种模式时运行相应命令即可。拒权、限额或下载失败时检查访问条件和失败位置，不要自动换源或循环重试。
+4. 示例只输出摘要和字段结论。实测 601398 双侧各一行，开、高、低、量、额均为 `equal`，收盘价为 `excel64`。若当前返回有变化，应重新核对版本、两侧原文与时点。缺失文件、损坏工作簿或未确认用途时不消费签发额度。
+
+## 如何判读结果
+
+两次 [`stock.QueryDaily`](stock-daily.md) 的路由分别指定 `moneytree.Source` 和 `sh1.Source`，用途为 `admission.PersonalResearch`。两端都不自动复权或定稿。用 [`reconcile.IndependentDaily`](../stock/reconcile/independent.go) 对齐原始结果。调用者提供证券身份、闭区间、独立日历及实际核对时刻 `AsOf`。不得把某日未返回直接解释为休市或停牌。
+
+- `OpenDays`、`ExpectedDays` 和两侧的 `Rows`、`Unique`、`Duplicates`、`ConflictDays` 分别记录开市、应报及收到的数量。`Missing` 表示缺少可用的唯一记录，已收到的坏行需查失败项，与查询的 `Gaps` 分开。检查 `Days` 中的 `Missing`、`Affected`、`Issues` 和来源失败项。用 `errors.As` 定位 `*moneytree.Location` 的页、行、字段和 `*sh1.Location` 的行、列、字段。整表损坏时只能确认输入文件和请求日，不能猜出受损的证券行。
+- `Snapshot` 为真，`ProvisionalDays` 表示可核对但尚未定稿的日期。即使 `UnresolvedDays` 为零，也只说明两份输入在本次核对时可以相互解释。未知日历、缺页、口径冲突和实差须检查返回的错误及已有报告，不能只看可比行。
+- 每个 `Field` 在内存中保留双方 `Source`、`Normalized`、换算规格及 `Delta`（归一后在线减文件）。在线成交量由手乘 100 得股数，成交额由千元乘 1,000 得元。文件已按股和人民币元提供，盘后专列不再累加。转换计数和数值分类分开。原值及差额不写入默认 JSON。
+- 归一后严格相同记 `equal`。仅对 SH1 **XLSX 价格**，按手册 §6.1.4 的三位小数半偶舍入必须能回到未改写的在线价格。还要求两侧对应同一最近 binary64、能分辨千分位，且从该位型的精确有理数按文件实际小数位半偶舍入能重建原十进制。全部满足才记 `excel64`。这只解释表示精度，不能推断供应方具体写入过程。成交量、金额和 CSV 没有此例外。其余差异记 `different` 并返回 `ErrUnresolved`。
+
+## 2026-12-30 个人研究实测
+
+仓库外独立 Go 1.23.0 模块，`GOWORK=off`，`CGO_ENABLED=0`。数据按上海时区解释，在不同系统时区运行。只保留核对范围和统计，不附行情、临时下载地址或账号材料。
+
+**深圳在线查询。** 按[深市日历依据](#已核对的候选日历)单独确认 2024 年 1 月的 22 个开市日。000001.SZ 按证券 `moneytree-v1.origin` 一次取表，首末为 1 月 2 日和 31 日，22/22 行，132 个量价字段与原报及独立换算相符。再用 `moneytree-v1.date` 按日查 1 月 2、3 日两片，12 个字段相符。三次签发和三次下载均成功，无缺日、重复或冲突。整表查询不计作服务端分页。
+
+**上海单日交集。** 依据[当时适用的交易规则第 2.4.1 条](https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml)和[年度休市安排](https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20221227_5714459.shtml)，2023-06-01 为周四开市日。日历版本取两份依据均已发布的 2023-02-17。全年按该规则推得 242 天，与[上证统计年鉴 2024 第 11 页](https://www.sse.com.cn/aboutus/publication/yearly/documents/c/10764669/files/d712ddc42b2a460483be185fbbb52ea2.pdf#page=11)一致。年鉴仅供事后复核。
+
+- 离线与普通环境读取同一 `sh1-day-xlsx-15-20230601` 输入，1,474 行中有 904 行沪市主板 A 股。独立解析工作表 XML 逐行核对 13,560 个原始单元格及 5,424 项归一量价，结果一致。
+- 在线按日截面的对应代码段有 1,682 行。采用文件内 904 只的交集，其他 778 行不参与。现行列表核对了 900 只，另外 4 只分别查[601059](https://www.sse.com.cn/disclosure/announcement/listing/ipo/c/c_20230131_88217306.shtml)、[601198](https://www.sse.com.cn/disclosure/bond/announcement/company/c/2021-08-02/425315374299206973775026.pdf#page=13)、[603056](https://static.cninfo.com.cn/finalpage/2019-01-11/1205733638.PDF#page=1)、[605081](https://www.sse.com.cn/disclosure/announcement/listing/ipo/c/c_20210208_80588983.shtml) 的历史发行或上市披露，单独再取截面核对。现行列表不能还原历史股票池。
+- 每只应有一日，两侧各有一条唯一记录。904/904 可核对，均为未定稿，缺日、重复、冲突和未解释实差均为零。独立读取 CSV 和工作表，用有理数逐项复算精确差额。640 只六项全部相等，264 只有可复现的价格尾数。共 1,808 项量额换算。
+
+| 判定 | 开 | 高 | 低 | 收 | 量 | 额 | 合计 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 精确相同 | 788 | 796 | 805 | 784 | 904 | 904 | 4,981 |
+| XLSX 价格尾数 | 116 | 108 | 99 | 120 | 0 | 0 | 443 |
+| 未解释实差 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+两份输入独立取得。MoneyTree 未公开逐行上游，无法证明最初的数据生产者彼此独立。以上结果限已列标的、交易日和核验时点，不能推及全市场、其他品种或定稿值。[故障用例](../stock/reconcile/independent_test.go)另行验证缺页、未知日历、错误单位、复权、坏文件、金额或股数差异及不能重现的尾数。
+
+## 可选扩展
+
+[Longbridge](longbridge.md) 和[通达信盘后文件](tdx.md)保留单独的适配器和对账方法。**这一组合的实样对账未执行**，仍缺账号权益、规格与可验证的专有文件。下文只供有意验证这两项扩展的持有人使用。
+
+### 从独立 Go 工程复现扩展
 
 使用已准备好 Go 工具链与依赖缓存的开发机。在源码树运行以下命令。
 
@@ -16,12 +67,12 @@ go run ./examples/reconcile -live
 [独立消费测试](../consumer_test.go)在仓库外创建临时模块 `example.org/reconcile`，复制示例的 Go 文件，用 `replace` 引用本机 SDK。运行消费侧测试后编译程序，在空目录启动默认模式，检查输出和文件副作用。临时目录随后清理。也可将示例目录的全部 Go 文件复制到已引用 SDK 的独立模块，执行 `go test -v .`、`go run .` 和 `go run . -live`。
 
 - **默认模式**只用两个 `MethodCustom` 自有合成来源和自建日历。单日 6 项，5 项精确相同，1 项符合 binary32 存储精度，另有 5 项发生换算。行号、证券、手数规格、日期、价格和金额都不指代市场事实。没有发送在线请求或读取真实文件。
-- **正式模式**调用 [live.go](../examples/reconcile/live.go)。先以 `tdx.Check` 检查文件与日线用途，用 `longbridge.NewClient` 和 `guanchao.Check` 检查在线路线。任意一侧拒绝就停止。当前预期非零退出并提示未执行，不打开文件、不取凭据、不发请求，也不运行合成演示。
+- **可选扩展模式**调用 [live.go](../examples/reconcile/live.go)。先以 `tdx.Check` 检查文件与日线用途，用 `longbridge.NewClient` 和 `guanchao.Check` 检查在线路线。任意一侧拒绝就停止。当前预期非零退出并提示未执行，不打开文件、不取凭据、不发请求，也不运行合成演示。
 - [消费侧用例](../examples/reconcile/main_test.go)注入缺页、坏记录位置、冲突和重复、错证券、未定稿、复权、单位、版本、原始字、时间戳、精度、缺日与未知日历。这里注入的是对账输入。真实文件解析与在线响应解析的独立测试见[文件测试](../tdx/query_test.go)和[在线测试](../longbridge/contract_test.go)。
 
-## 免费渠道与本人准备项
+### 免费渠道与本人准备项
 
-截至 2026-12-29，账号和自备文件可以分开核查，两份材料都具备后复用同一段日期对账。请先确认用途与权益，无须为本例购买数据。仅准备以下两项。
+截至 2026-12-29 的扩展核查中，账号和自备文件可以分开准备，两份材料都具备后复用同一段日期对账。请先确认用途与权益，无须为本例购买数据。仅准备以下两项。
 
 1. **长桥行情权限**。[定价](https://open.longbridge.com/zh-CN/pricing)列出随账户提供的 A 股一档行情。[官方问答](https://open.longbridge.com/zh-CN/docs/qa/general)说明香港、新加坡账户可使用模拟账户调试行情，行情权益与交易权限分开。需由持有人确认所用地区及本人 OpenAPI 能否查询目标证券的**真实未复权历史日线**、是否允许本机核对。[历史 K 线](https://open.longbridge.com/zh-CN/docs/quote/pull/history-candlestick)有独立权限及配额。免费一档、模拟开关、网页行情都不能证明这个接口可用。若只有模拟数据，不能验收。本人授权的只读行情 OAuth 通过应用的安全存储回调接入，不提供登录密码、验证码或令牌原文，不申请下单权限。
 2. **通达信原件及读档依据**。[官方盘后下载说明](https://www.tdx.com.cn/article/vipdata.html)适用于通达信 PC 软件，[用户服务协议](https://www.tdx.com.cn/about/yhxy/index.html?tabindex=0)对第三方接入设有限制。请先确认所持版本允许用独立程序离线解析和本机对照。具备依据后，在仓库外指定一份未修改的 `sz000001.day` 或原 ZIP 中的相应成员，注明来源、版本与日期覆盖。无需提供全盘目录、整套行情或客户端。缺少依据时，先向发布方核实，勿转交文件。
@@ -34,7 +85,7 @@ go run ./examples/reconcile -live
 
 这 22 天是场所开市日。个股停牌、来源定稿、实际返回页数和逐字段差异都要分别查证。更换场所或月份需重新核实相应日历。
 
-## 许可和材料齐备后
+### 扩展许可和材料齐备后
 
 1. 持有人核实双方协议允许在本人设备查询、解析、对照并查看必要字段，核清账户区域、证券权益、可用日期、口径、规格、额度和文件版本。维护者按照[准入规则](sources/admission.md)核准对应场所的 `longbridge / stock.daily / online` 和 `s23 / file.tdx、stock.daily / file`。等待含这些审查结论的 SDK 版本，不修改清单、不另挂自定义源。正式放行时替换当前待核断言，单独记录实测。
 2. 在自己的消费模块里把 `personal()` 接到应用的配置。`OnlineUse`、`FileUse`、`Region` 按核准范围给出。`Token` 是向应用安全存储取本人有效 OAuth 访问令牌的延迟回调。不能放入命令行、日志、源代码、试验数据或输出报告。程序固定调用官方服务，串行核验，分段宽度为 7 个自然日。多次运行时合并核算同一账户额度。
@@ -44,7 +95,7 @@ go run ./examples/reconcile -live
 6. 在私人终端运行 `go run . -live`。程序在一个客户端上显式绑定两种来源。用 `tdx.Read` 取八个原字和位置，再用 `stock.QueryDaily` 从同一文件句柄独立得到归并结果。在线侧仅执行一次全区间 `stock.QueryDaily`，用 `Config.Observe` 在本机同步保留每个校验通过的字段、页号和行号。没有复权、回填、重试或替代来源。核对首末日、分段边界和有成交的中间日，确认通过的是哪只证券、哪段日期和哪些字段。
 7. 私下记录 SDK 版本、核验时间、授权用途与权限类别、标识及上市期、日历和来源版本、声明及实得覆盖、单位依据、行数、异常位置和逐字段结论。示例仅打印本机核对摘要，不打印量价原值、凭据、路径或响应。输出含所选证券和日期，不能直接公开。只分享获准的脱敏结论，不提交原件、终端截屏或原始响应。
 
-## 在应用中使用对账函数
+### 在应用中使用扩展对账函数
 
 [`reconcile.Daily`](../stock/reconcile/daily.go)只处理内存证据，不替调用方核验权限。`Online` 包含同次请求的 `Spec`、`Raw` 回调记录及 `Bars`。`File` 包含布局、版本、`tdx.Read` 整批结果及文件侧 `Bars`。两份 `Bars` 取自同一证券和区间的 [`stock.QueryDaily`](stock-daily.md)，`Expected` 留为 `nil`，由对账层逐日检查，保留意外出现的行情。输入和结果在核对结束前保持只读。
 
@@ -70,7 +121,7 @@ return err // 保留缺口或实差，不能只处理可比记录
 | `Issues` | 逐日逐侧定位 `unit`、`normalization`、`raw_mismatch`、`raw_count`、`not_final`、`not_unadjusted`、`version_mismatch` 等。`file_mapping` 说明原始读档的字段映射与日线查询取得的源字段不一致。核实原始行、币种、规格、复权方式和日期后重新取得一致证据。有冲突时保留各条原值，不选其中一条。 |
 | `ComparedDays`、`UnresolvedDays` | 前者包括已做六项比较但存在实差的日期，后者包括未知、缺日、异常和实差。区间没有任何可比交易日、任何批次未完成或存在未解决日期时返回 `ErrUnresolved` 和已有报告，不当作成功空集。 |
 
-### 字段与精度
+### 扩展字段与精度
 
 只有该日独立核验通过的两条唯一、定稿、未复权记录才交给 [`guanchao.Compare`](../compare.go)。用证券标识、交易日和字段对齐 `open/high/low/close/volume/amount`。分别精确换算为人民币元每股、股、人民币元。手数换算必须有对应的每手股数。`Fields` 在内存中同时保留两侧 `Source`、`Normalized` 和 `Spec`，原十进制位数用 `Source.Number.Scale()` 检查。`Observations`、`Records` 对应在线页行和文件位置。原值不写入默认 JSON 摘要。
 
