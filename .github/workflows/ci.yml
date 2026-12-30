@@ -1,0 +1,47 @@
+name: 开发回归
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.mode }} · Linux/${{ matrix.arch }} · Go ${{ matrix.go }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64, go: '1.25.0', mode: pure}
+          - {runner: ubuntu-24.04-arm, arch: arm64, go: '1.25.0', mode: pure}
+          - {runner: ubuntu-24.04, arch: amd64, go: '1.27.2', mode: pure}
+          - {runner: ubuntu-24.04-arm, arch: arm64, go: '1.27.2', mode: pure}
+          - {runner: ubuntu-24.04, arch: amd64, go: '1.27.2', mode: race}
+    env:
+      GOWORK: 'off'
+      GOENV: 'off'
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: 核对平台和版本并预取依赖
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "PR head $PR_HEAD"
+          echo "merge $(git rev-parse HEAD)"
+          uname -srm
+          test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = 'linux/${{ matrix.arch }}'
+          test "$(go env GOVERSION)" = 'go${{ matrix.go }}'
+          ./scripts/verify-local.sh prepare
+      - name: 在仅有回环网络的环境中验证
+        run: ./scripts/linux-offline.sh ./scripts/verify-local.sh ${{ matrix.mode }}
