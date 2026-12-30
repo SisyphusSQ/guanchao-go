@@ -102,3 +102,7 @@
 - 各档买卖差额只在两边都已提供时复算。缺列为 nil，显式 null 标出 `MissingEmpty`，负净流入与真实零值保留。协议列只给释义，按 JSON 数字或 null 读取，未实测其他编码。错代码、错日和类型异常按行报告。负的单边量额不参与计算。空表未覆盖，多行同日保留并报告冲突，不据返回顺序选版。按通用较低上限 6,000 行提示可能截断。
 - [示例](../../examples/securityflow/main.go)默认只回放自编资料。`go run ./examples/securityflow -server` 演示已核准自有资料的 `RegisterFor`、交易日历与两个截止点，旧 `Register` 仍仅限本机。只有已有个人服务器权益、账户环境变量 `QUANTSONAR_API_KEY` 和一次预算时才可另加 `-online`。该模式不留存实际数值。
 - 恢复实际核验时用独立工程跨券、跨日重复观察，按实际取得时刻、分类定义、单位和版本登记。先核来源给出的阈值及方向证据，再调用 [QuerySecurityFlows](../flow-connect.md) 做历史比较。定义发生变化或缺少时间证据时分开展示，不能把本次查询结果填成历史版本。
+
+## 股票两融明细
+
+按 [PRO 产品清单](https://quantsonar.com/capabilities)与 [OpenAPI](https://quantsonar.com/openapi.json)，显式选 `quantsonar.Margins` 和 `flow.ReportedMarginEndpoint()`，使用 `flow.TradingDayQuery` 对一个股票代码和一个交易日查询 `/v1/market/margin`。按人民币元读取 `rzye`、`rzmre`、`rzche`、`rqye`、`rzrqye`，分别对应融资余额、融资买入、融资偿还、融券余额和两融余额。按股读取 `rqyl`、`rqmcl`、`rqchl`，对应融券余量、卖出量和偿还量。无正式披露版本或当日归属证明，即使取得记录也有 `flow.ErrMarginCoverage`。详见[对账与使用边界](../flow-margin.md)。

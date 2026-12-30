@@ -19,7 +19,7 @@ func metricClient(t *testing.T, p qs.Product, wantPath, key, day, body string) *
 		if r.URL.Path != wantPath || r.URL.Query().Get("symbol") != "600000.SH" || r.URL.Query().Get(key) != day || r.Header.Get("X-API-Key") != secret {
 			t.Fatal("路由、日期或身份失配")
 		}
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}, gc.WithEnvironment(gc.Server|gc.Scheduled))
 	if err != nil {
 		t.Fatal(err)

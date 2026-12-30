@@ -1,7 +1,12 @@
 package sparkdata
 
 import (
+	"context"
 	"encoding/json"
+	"net/http"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
 
 	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -38,13 +43,34 @@ type envelope struct {
 	Error json.RawMessage
 }
 
+func request(ctx context.Context, op string, params map[string]any) (envelope, []json.RawMessage, model.Instant, error) {
+	var at model.Instant
+	body, err := json.Marshal(map[string]any{"parameters": params})
+	if err != nil {
+		return envelope{}, nil, at, model.ErrInvalidRequest
+	}
+	r, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodPost, URL: operations + op, Body: body, ContentType: "application/json", RequireAuth: true})
+	if err != nil {
+		if r.StatusCode == http.StatusBadRequest {
+			err = model.NewError(model.ErrInvalidRequest, err)
+		}
+		return envelope{}, nil, at, err
+	}
+	at, err = quotereport.Received(r)
+	if err != nil {
+		return envelope{}, nil, at, err
+	}
+	e, rows, err := unpack(op, r.Body, at)
+	return e, rows, at, err
+}
+
 func good(code json.RawMessage, want string) bool {
 	return code == nil || string(code) == want || string(code) == `"`+want+`"`
 }
 
 // 产品说明列出 data.rows，通用网关可能保留 provider_data.raw 及两层业务码。
 // 响应同时有两套数据时拒绝选择，避免忽略内层失败。
-func unpack(body []byte, received model.Instant) (envelope, []json.RawMessage, error) {
+func unpack(operation string, body []byte, received model.Instant) (envelope, []json.RawMessage, error) {
 	var e envelope
 	if strictjson.DecodeExtensible(body, &e) != nil || e.Data == nil || e.Data.Operation != operation || e.Error != nil && string(e.Error) != "null" {
 		return e, nil, model.ErrProtocol

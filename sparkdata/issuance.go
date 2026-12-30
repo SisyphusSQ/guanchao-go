@@ -5,12 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
-	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
 	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/table"
@@ -37,17 +35,6 @@ func (q IssuanceQuery) describe() (guanchao.Scope, error) {
 		return guanchao.Scope{}, model.ErrUnsupported
 	}
 	return scope(id.Venue), nil
-}
-
-func (q IssuanceQuery) symbol() string {
-	switch q.ID.Venue {
-	case model.VenueXSHG:
-		return q.ID.Code + ".SH"
-	case model.VenueXSHE:
-		return q.ID.Code + ".SZ"
-	default:
-		return q.ID.Code + ".BJ"
-	}
 }
 
 // Issuance 是没有稳定方案和公告标识的增发原报。阶段取自 Progress，不能据此推测实际生效。
@@ -84,22 +71,8 @@ func fetch(ctx context.Context, q IssuanceQuery, cursor string) (guanchao.Page[I
 	if cursor != "" {
 		return page, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
 	}
-	body, err := json.Marshal(map[string]any{"parameters": map[string]any{"stockObject": []string{q.symbol()}, "pageNo": q.Page, "pageSize": q.Size}})
-	if err != nil {
-		return page, model.ErrInvalidRequest
-	}
-	r, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodPost, URL: url, Body: body, ContentType: "application/json", RequireAuth: true})
-	if err != nil {
-		if r.StatusCode == http.StatusBadRequest {
-			return page, model.NewError(model.ErrInvalidRequest, err)
-		}
-		return page, err
-	}
-	received, err := quotereport.Received(r)
-	if err != nil {
-		return page, err
-	}
-	e, rows, err := unpack(r.Body, received)
+	params := map[string]any{"stockObject": []string{stockSymbol(q.ID)}, "pageNo": q.Page, "pageSize": q.Size}
+	e, rows, received, err := request(ctx, operation, params)
 	if err != nil {
 		return page, err
 	}
@@ -162,7 +135,7 @@ func (q IssuanceQuery) read(row json.RawMessage) (Issuance, string, error) {
 			return Issuance{}, f.key, model.ErrProtocol
 		}
 	}
-	if v.Symbol != q.symbol() && v.Symbol != q.ID.Code {
+	if v.Symbol != stockSymbol(q.ID) && v.Symbol != q.ID.Code {
 		return Issuance{}, "stockcode", model.ErrProtocol
 	}
 	evidence := strings.TrimSpace(v.Progress) != ""
