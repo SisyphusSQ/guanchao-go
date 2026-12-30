@@ -2,7 +2,7 @@
 
 <a id="meoz"></a>
 
-查单只境内股票当次的上市资料、曾用名、日级风险标记和停复牌。各项原报均不能替代[已核准的证券沿革](../stock-history.md)。接入条件核对日为 2026-12-31，上海时间。
+查单只境内股票当次的上市资料、曾用名、日级风险标记、停复牌和新股申购。各项原报均不能替代[已核准的证券沿革](../stock-history.md)。接入条件核对日为 2026-12-31，上海时间。
 
 ## 使用条件
 
@@ -51,6 +51,16 @@ go run ./examples/meoz/stocks -center sz -product stockbasic -venue BJSE -code 8
 [停复牌 v1.0.52](https://meoz.cn/docs/query/stock/suspend) 对应 `meoz.Suspensions`、`meoz.SuspensionEndpoint()` 和 `ReportedSuspension`。用 `go run ./examples/meoz/stocks -product suspend -venue XSHE -code 000959 -day 2026-03-12` 预检单券单日请求。它与日级 ST 标记分开授权，均须符合[交易日与裸码](#交易日与裸码)条件。
 
 逐行保留六位原码、交易日、S 或 R 与来源原文时段。同日多次临停如实列出。类型不明不推断，时段空缺不推断全天。类型 R 和时段终点均不能证明交易已实际恢复，不能据此补齐停牌原因、预计复牌、准确复牌时刻或修订信息。没有记录时未覆盖，有记录时保留 `meoz.ErrStockHistory`。使用[停复牌核对流程](../stock-suspensions.md)另以公告和场所日历核准开市、临时调整、复牌后再停牌与当天缺行情。真实服务仍需逐场所核对同日多行、预告、实际复牌及正常交易样本。
+
+## new_share
+
+使用历史库 `meoz.NewHistoryClient` 单独选择 `meoz.NewShares`。按[新股发行 v1.0.52](https://meoz.cn/docs/query/history/stock/new-share)向 `https://hist.meoz.cn:6688/api` 发送单次 HTTPS POST，JSON 体以 `apikey` 鉴权。无日内中心切换，不向 VIP 节点发请求。历史库客户端共享每秒两次和滚动 24 小时十万次，须用 `Windows` 另核更低的账户与产品限额，跨客户端、站点和其他进程仍需自行预留。原站的北京时间 15:35 至次日 08:05、每半小时一次是供应商受日历及就绪状态约束的采集安排，不能保证发布或回报时点。
+
+`meoz.NewShareEndpoint()` 用 `NewShareQuery.ID` 的完整股票代码及 SH、SZ 或 BJ 请求单券，`Subscriptions` 是申购日闭区间，另传 `ListedDay` 时按上市日取交集。按申购日检查覆盖。每次一页，`Limit` 默认 200、最多 6000。非空且满页或非首段时检查 `meoz.ErrPageBoundary` 和 `guanchao.ErrTruncated`。日期、代码越界单独报错。不能用成功行数量计算原始偏移。
+
+`ReportedNewShare` 包含[离线默认十三列及单位说明](../ipo-history.md#从猫爪数据核对一页历史)，另有中签结果公布日 `DeclarationDate` 和缴款日 `PaymentDate`。两者均不能代替发行日、首次披露日或确认实施的时点。只查已核人民币普通股。无回报为未覆盖，有记录保留 `meoz.ErrStockHistory`。日程版本、变更、暂缓、取消及实际上市要另凭发行人和交易所资料核实。
+
+[单券示例](../../examples/meoz/ipo/main.go)默认仅检查请求。运行 `go run ./examples/meoz/ipo -listed 2020-07-16` 核对沪市股票代码 688981 的申购区间和所报上市日交集。另可用 `-venue BJSE -code 920191 -start 2026-04-09 -end 2026-04-09` 核对北市。仅在本人获权后按前述方式传入密钥并追加 `-online`，仅汇总条数和缺口。无账户实测，仍须与[发行公告及事后材料](../ipo-history.md#公开材料核对范围)逐市场交叉核对。
 
 ## 错误与实证
 
