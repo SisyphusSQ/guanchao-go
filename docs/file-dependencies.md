@@ -1,6 +1,6 @@
 # 文件读取依赖与格式依据
 
-本页覆盖 [table](../table)、[pcf](../pcf) 和 [fx](../fx) 所用模块、测试材料和格式依据，供[公开材料审查](public-materials.md)按发行候选复核。检查基于 [go.mod](../go.mod)、[go.sum](../go.sum) 及本机实际模块内容。Go 最低声明为 1.23.0，文件读取功能开发时使用 Go 1.23.6、Darwin/arm64、`CGO_ENABLED=0`。本次另按 Go 1.23.0 和 1.27.2 复核完整依赖清单。
+本文核对 [table](../table)、[pcf](../pcf)、[fx](../fx) 和 [ashareminute](../ashareminute) 的依赖、格式与样本。以 [go.mod](../go.mod)、[go.sum](../go.sum) 及本机模块内容为据。当前最低 Go 1.25.0。在 Go 1.25.0 和 1.27.5 下按 [Darwin 和 Linux 的构建清单](public-materials.md#模块图编译与工具)复核，均关闭 CGO。
 
 ## 模块及声明
 
@@ -18,6 +18,23 @@
 - 若分发包含 `x/text` 的二进制，在配套文档或材料中附上该版本完整的版权、许可条件和免责声明。再分发其源码时保留这些声明，未经许可不以权利人或贡献者名义背书。对照上游的附加专利声明及工具链的[Go 许可](https://go.dev/LICENSE)。仅链接本文不能代替发行材料所需的许可文本。
 - `x/text` 自带的[生成表](https://github.com/golang/text/blob/v0.28.0/encoding/simplifiedchinese/tables.go)注明了 [WHATWG 编码索引](https://encoding.spec.whatwg.org/#indexes)出处。本仓库未单独下载或生成该映射表。未引入其他 XLS/XLSX SDK、商业组件、第三方测试语料或数据服务。
 - 该版本的[币种表](https://github.com/golang/text/blob/v0.28.0/currency/tables.go)和语言、数字格式表注明来自 [CLDR 32](https://cldr.unicode.org/downloads/cldr-32)。项目源码只导入 Go 包，未复制这些表。若将包含数据表的代码或编译产物另行分发，按实际纳入的文件复核[对应版 Unicode 声明](https://github.com/unicode-org/cldr/blob/release-32/unicode-license.txt)及[数据许可](https://www.unicode.org/license.txt)，保留适用的版权与许可通知，另行检查编码索引的条件。
+
+## 分钟档案
+
+[ashareminute](ashareminute.md) 按 [Parquet 文件布局](https://parquet.apache.org/docs/file-format/)读取一只股票的已核摘要文件。测试用 Go 自行构造，不分发 Parquet 样本。以下模块来自同一份 `go.mod`，直接引用根包、`stock`、`moneytree` 或 `pcf` 的构建不编入这些解码包。
+
+| 模块和版本 | 编译范围及声明 |
+| --- | --- |
+| [parquet-go v0.25.1](https://github.com/parquet-go/parquet-go/blob/v0.25.1/LICENSE) | 直接依赖，27 个包，Apache-2.0。另核 [Thrift](https://github.com/parquet-go/parquet-go/blob/v0.25.1/encoding/thrift/LICENSE) 和 [xxHash](https://github.com/parquet-go/parquet-go/blob/v0.25.1/bloom/xxhash/LICENSE) 的 MIT 声明。 |
+| [andybalholm/brotli v1.2.7](https://github.com/andybalholm/brotli/blob/v1.2.7/LICENSE) | 间接，2 个包。MIT，另保留 [flate 的 BSD 声明](https://github.com/andybalholm/brotli/blob/v1.2.7/flate/LICENSE)。 |
+| [google/uuid v1.6.0](https://github.com/google/uuid/blob/v1.6.0/LICENSE) | 间接，1 个包，BSD-3-Clause。 |
+| [klauspost/compress v1.20.5](https://github.com/klauspost/compress/blob/v1.20.5/LICENSE) | 间接，Darwin/arm64 共 13 个包，Linux/amd64 多 `internal/cpuinfo`。模块按目录给出多项许可，复核 BSD 条件及 [S2](https://github.com/klauspost/compress/blob/v1.20.5/s2/LICENSE)、[Snappy](https://github.com/klauspost/compress/blob/v1.20.5/snappy/LICENSE)、[snapref](https://github.com/klauspost/compress/blob/v1.20.5/internal/snapref/LICENSE)、[xxHash](https://github.com/klauspost/compress/blob/v1.20.5/zstd/internal/xxhash/LICENSE.txt) 各自声明。 |
+| [pierrec/lz4/v4 v4.1.21](https://github.com/pierrec/lz4/blob/v4.1.21/LICENSE) | 间接，5 个包，BSD-3-Clause。 |
+| [x/sys v0.47.0](https://github.com/golang/sys/blob/v0.47.0/LICENSE) | 间接，1 个包，BSD-3-Clause，另见 [PATENTS](https://github.com/golang/sys/blob/v0.47.0/PATENTS)。 |
+
+完整清单还包括 [gotextdiff v1.0.3](https://github.com/hexops/gotextdiff/blob/v1.0.3/LICENSE)、[randomstring v1.0.5](https://github.com/xyproto/randomstring/blob/v1.0.5/LICENSE) 和 [protobuf v1.34.2](https://github.com/protocolbuffers/protobuf-go/blob/v1.34.2/LICENSE) 及其 [PATENTS](https://github.com/protocolbuffers/protobuf-go/blob/v1.34.2/PATENTS)。三者的 BSD 声明均已在模块缓存核对，均未编入本次 SDK 和测试。以上 9 份模块未发现单列的 NOTICE 文件。
+
+Parquet 上游默认的压缩版本涉及 [GO-2026-6888](https://pkg.go.dev/vuln/GO-2026-6888) 和 [GO-2026-6865](https://pkg.go.dev/vuln/GO-2026-6865)。SDK 显式选用上述已修补版本。[压缩库](https://github.com/klauspost/compress/blob/v1.20.5/go.mod)与 [x/sys](https://github.com/golang/sys/blob/v0.47.0/go.mod) 均要求 Go 1.25，故提高整个模块的最低版本。检查只针对实际选版和调用，不能代替持续维护或上游数据权利核对。
 
 ## 格式依据和样本
 
@@ -38,4 +55,4 @@ go mod graph
 go list -mod=readonly -deps -test -f '{{if and .Module (not .Module.Main)}}{{.ImportPath}} {{.Module.Version}} {{.CgoFiles}}{{end}}' ./table
 ```
 
-主仓 `go list -m all` 列出直接模块 2 个，间接模块 4 个。实际编译来自 2 个直接模块和 1 个间接模块，外部包为 `mscfb`、`msoleps/types`，以及 `x/text` 的 `encoding`、`encoding/internal`、`encoding/internal/identifier`、`encoding/simplifiedchinese` 和 `transform`。这些包在本次构建未含 CGO 文件。最终发行物和其他模块的核查另行记录。
+主仓 `go list -m all` 列出直接模块 3 个，间接模块 12 个。仅检查 `./table` 时，实际编译来自 2 个直接模块和 1 个间接模块，外部包为 `mscfb`、`msoleps/types`，以及 `x/text` 的 `encoding`、`encoding/internal`、`encoding/internal/identifier`、`encoding/simplifiedchinese` 和 `transform`。这些包在本次构建未含 CGO 文件。把命令中的 `./table` 换成 `./...` 可复核完整清单。

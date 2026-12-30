@@ -11,7 +11,7 @@
 
 ## 复现示例
 
-准备好 Go 1.23 以上版本及本地模块缓存后，在仓库根目录执行以下命令。
+准备好 Go 1.25.0 或更高版本及本地模块缓存后，在仓库根目录执行以下命令。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOPROXY=off GONOPROXY=none

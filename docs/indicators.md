@@ -4,7 +4,7 @@
 
 ## 运行与读数
 
-已准备好 Go 1.23 及模块缓存时，在源码根目录执行以下命令。
+已准备好 Go 1.25.0 或更高版本及模块缓存时，在源码根目录执行以下命令。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOPROXY=off GONOPROXY=none
