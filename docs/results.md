@@ -77,3 +77,17 @@ for _, record := range batch.Records {
 `Source` 和 `Object` 使用 1 至 64 位公开标识，首位为 ASCII 字母，其余可用字母、数字、点、下划线或连字符。只从事先定义的名称中取值，格式检查无法识别长得像普通名称的密钥。不要把令牌、请求地址、文件路径、响应正文或传输错误原文复制到元数据或业务载荷。业务载荷 `T` 的可公开字段由适配器选定。
 
 [契约测试](../model/result_test.go) 使用合成失败和占位标记检查错误包装、元数据、结果往返及调试输出。[独立消费测试](../consumer_test.go) 验证关闭 CGO 的外部模块可同时使用证券、时间、单位、局部结果和取消超时判断。执行方式见[本地验证](local-verification.md)。
+
+## 生成公开诊断
+
+将查询使用的 `Selection`、`Scope` 和返回的结果与错误一起交给 `guanchao.Diagnose`，例如 `report, err := guanchao.Diagnose(sel, scope, result, queryErr)`。这里的 `err` 只说明构造报告时的输入问题，原查询是否成功仍看 `queryErr`。对原始页使用 `page.Diagnose(sel, scope, queryErr)`，它会标记 `PageOnly`。一个完整的空页，甚至是最后一页，也不能单独证明整窗为空。
+
+| 观察到的信号 | 消费方可据此判断 |
+| --- | --- |
+| `Empty` 为真 | 整次查询已确认完整且无记录。待核、未覆盖、截断和部分失败都不满足 |
+| `More`、`Truncated` | 前者表示本页仍有后续，后者表示不能证明覆盖。继续翻页或从已提交的[续点](pagination.md)恢复，不把未确认页加入结果 |
+| `Meta` 和 `Records[i].Meta` | 批次及每条实际采用的来源、范围、精度、发生延迟声明与取得时间。延迟未知、已知零和已知延迟分别表达，取得时间不能当作报价时刻 |
+| `Version`、`Final`、`Missing` | 记录可选实现 `QualityProvider`。版本和定稿按原报，`Final` 未给出时状态未知。缺报字段不能填零，原因和原始精度留在记录中 |
+| `Kinds`、`Issues` | 保留嵌套公共分类与逐项失败范围。请求未分派、凭据、传输、分页、解析及字段校验分别定位。错误实现 `FieldName() string` 时只接受公开标识 |
+
+运行 [`go run ./examples/diagnostics`](../examples/diagnostics/main.go) 可看到合成日线的 `partial`、`pagination`、`amount` 和 15 分钟延迟。诊断不含业务值、原始报错、请求体、游标或快照令牌。来源名、场所、版本和字段应使用公开代号，禁止把账号或密钥本身作为代号。记录报告与输入等长，批量消费宜逐页处理。不要用归一值是否为零推断字段缺失，也不要依据同一个版本标签认定行情已定稿。

@@ -84,6 +84,8 @@ response, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{
 
 ## 超时、限速与重试
 
+同一客户端可按来源设置[多窗口请求额度](quota.md)。额度与并发、最短请求间隔和上游退避同时生效，不能单凭某一个窗口仍有余额决定发送。
+
 整次 `Query` 或 `QueryPage` 的截止时间用调用方的 `context.WithTimeout` 设置。跨多次查询共用一个任务预算时，将同一上下文传给每次查询。为某个来源设置 `HTTPConfig.Policy` 可缩短单个请求的预算。各层取更早的截止时间，不因重试或换页延长任务预算。
 
 | `HTTPPolicy` 字段 | 零值行为 | 适用范围 |
