@@ -15,9 +15,14 @@
 
 ## 查询与准入
 
+默认环境是 `Local`。本人服务器上的无人值守调用须显式传入 `guanchao.WithEnvironment(guanchao.Server | guanchao.Scheduled)`。路径要满足全部指定条件。`Offline` 表示取数不需网络，不能赋给在线路径。环境声明不会探测主机、创建调度器、获取账号或限制外部代码联网。
+
+自有适配器使用 `Register` 时只声明本机。用 `RegisterFor` 分别声明已经核实的适用环境。选择内置产品时先查看[后台运行条件](sources/m2-server.md)。同一供应商的产品可以有不同准入。完整实例见[个人服务器取数](m2-verification.md#本人服务器非交互取数)。
+
 | 接口 | 返回内容 |
 | --- | --- |
 | `client.Capabilities(source)` | 该来源已注册的声明副本，含名称、来源、方式、范围与内置身份。顺序没有优先级含义 |
+| `client.Discover(selection)` | 按来源和获取方式查看各 `Offering` 的环境位和 `Err`，空列表表示没有匹配注册。可见条目也可能未获准。发现不会取凭据或请求上游 |
 | `Check(client, endpoint, selection, q)` | 按实际请求校验声明与内置准入，成功也不表示账号已有权限 |
 | `QueryPage(ctx, client, endpoint, selection, q, cursor)` | 一页强类型结果和下一页游标 |
 | `Query(ctx, client, endpoint, selection, q)` | 从第一页开始的全量消费结果，发生中断时保留可用部分 |
@@ -59,6 +64,8 @@ for {
 - 每页的批次出处标明相同来源、方式和查询范围。有请求时间区间时，标为完整的页必须以该区间为覆盖口径。记录可单独注明更小的实际区间。来源、方式、市场冲突或覆盖越界会触发 `ErrProtocol`，不能以完整数据通过。
 - 全量读取遇到重复游标、续页取消或失败时会停止。已取得的记录和出处保留在 `model.Result[T]`，用 `errors.Is(err, model.ErrPartial)` 判断。没有更细的上游证据时，失败项标注仍需确认的请求范围，不根据已读行猜测缺失的日期。不同业务事件的唯一键由领域接口决定，本层不按值去重。
 - 成功页返回有效的 `Result` 和 `nil`。部分失败时提供 `Partial` 及具体的 `Failures`，客户端据此产生聚合错误。没有可用响应时返回零值页和 `model.NewError(kind, cause)`。未分类的来源错误按 `ErrData` 封装。详细的状态、错误链和恢复建议见[结果契约](results.md)。
+
+`Stream` 按页消费。接收原生行情使用[订阅接口](subscription.md)，单独核对连接、回执、撤订、序列和中断后的陈旧状态。成功读到快照不会开通推送。
 
 ## 资源与并发
 

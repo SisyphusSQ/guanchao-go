@@ -49,4 +49,12 @@ info, err := directory.Resolve(ctx, index.Query{
 | 深证成指 | [编制方案](https://www.cnindex.com.cn/docs/gz_399001.pdf#page=1)核对 399001 和基日 1994-07-20。匿名接口缺 `listing_date`，不能按基日回填 |
 | 北证 50 | [初版方案公告](https://www.bse.cn/important_news/200012832.html)与[历史点位通知](https://www.bse.cn/important_news/200013826.html)核对 899050。2022-11-21 正式发布，通知所列历史文件范围为 2022-04-29 至 11-18。[中证资料](https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/899050factsheet.pdf#page=1)另核人民币计价 |
 
-[中证](sources/access.md#s20)、[国证](sources/access.md#s21)与[北交所](sources/access.md#s22)的公开材料仅用于抽核。发布机构历次变更、完整历史别名和指数商批量资料仍需逐产品核权。后续应从无本地替换的独立模块在个人服务器跨日核对场所计数、代码复用及缺项，取得真实变更版本后逐条对照生效区间。
+[中证](sources/access.md#s20)、[国证](sources/access.md#s21)与[北交所](sources/access.md#s22)的公开材料仅用于抽核。发布机构历次变更、完整历史别名和指数商批量资料仍需逐产品核权。未报告的基日、币种、名称版本与方法版本只能通过独立资料核实。
+
+## 场所与名称的跨期验证
+
+[独立消费提交](https://github.com/SisyphusSQ/guanchao-go/commit/816085761b598946f135a5c6cb45249c7097af24)，本人服务器 Darwin/arm64，关闭 CGO 与工作区，无本地替换。
+
+- 2026-12-30 23:55、12-31 00:00 上海时间，Go 1.25.0，`Server | Scheduled`。两轮分别请求三所目录与五项详情。每轮 223、375、1 条，沪深 300 双标识、北证 50 和上证指数详情与目录一致。把深市同码股票 `000001` 当成指数时均得到协议错误且无可用行。目录业务时点未知，跨自然日仅证明两次取数。
+- 12-31 03:30，Go 1.27.5，独立读取本人按公告整理的历史资料。按[原代码规则](https://www.szse.cn/disclosure/notice/general/t20100407_500406.html)、[调整公告](https://www.szse.cn/disclosure/notice/general/t20210205_584701.html)、[实施日期](https://www.szse.cn/disclosure/notice/general/t20210331_585343.html)和[编制方案](https://www.cnindex.com.cn/docs/gz_399005.pdf)，`399005` 于 2021-04-06 从中小板指更名为中小100。以 4 月 2、5、6、7 日核对全称、简称、有效期及发布方。日期只用于选择名称，不能据此判断开市。人为注入发布方冲突和缺名分别报版本冲突和缺字段。
+- 这些历史资料以本次整理可知的版本为准。不得将当前目录与后来整理的资料当作历史当日已取得的文件。

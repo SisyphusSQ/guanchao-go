@@ -4,6 +4,8 @@
 
 ## 定位变化
 
+开发版按[产品、权限和受影响路径](sources/m2-recovery.md)处理。先确认停止范围，保存上次成功版本、首次异常和恢复时刻。凭据到期或账号撤权时，暂停所有依赖同一权益的操作，包括订阅和运行中的批量任务。其他已独立核准的产品可继续。只在权益重新确认、旧连接已退出、凭据已由调用方安全替换且限额允许时重建客户端。权限发生变化时隔离旧续点和结果。
+
 先保存可公开的最小记录。包括模块版本或完整提交、准入版本、来源和访问方式、市场、场所、能力、粒度、业务日期、查询可知时点、成功范围、失败类别及影响。凭据、私有游标、真实响应、受限文件、内部位置和含签名的 URL 不进入工单、仓库或日志。
 
 | 发现 | 处理和恢复依据 |
@@ -15,7 +17,7 @@
 | 实报更正或撤销 | 区分业务生效、首次公开与本次更正时刻。保留原始版本和替代关系，按可知截止时间重算受影响区间 |
 | 固定教学档案或历史快照变化 | 对照 [分笔目录与 CSV 摘要](stock-intraday.md#dolphindb-教学样本核查) 或 [分钟快照](ashareminute.md)。分段请求改回整包、拒绝访问、长度、摘要或 CRC 不符时停止读取。保留原版本和实际错误，不跟随未知跳转或放宽校验 |
 
-每次准备变更来源、接到告警或准备候选时，比对[来源证据](sources/access.md)、[内置声明](../admission/builtin.go)、[限制清单](../admission/restrictions.go)与[能力表](capabilities/tasks.csv)。核对字段名之外还要查分母、复权、交易阶段、时区、计量单位、缺失值、发布频率和抓取限制。发现新增字段时先判断是否影响现有含义。来源无法核实时保持待核或暂停。
+每次准备变更来源、接到告警或准备候选时，比对[来源证据](sources/access.md)、[内置声明](../admission/builtin.go)、[限制清单](../admission/restrictions.go)与[能力表](capabilities/matrix.md)。核对字段名之外还要查分母、复权、交易阶段、时区、计量单位、缺失值、发布频率和抓取限制。发现新增字段时先判断是否影响现有含义。来源无法核实时保持待核或暂停。
 
 ## 暂停一条已准入路径
 
@@ -44,6 +46,8 @@ func pauseCalendar(policy admission.Catalog) (admission.Catalog, *guanchao.Clien
 本地合成演练中，先停用另一条日历路径，再暂停此路径。新实例的检查、单页、全量、批量、显式换源和流式入口均拒绝，旧实例仍可读三行。重新建立策略时保留另一项暂停。在相同输入上接续第一天的确认进度，只交付余下两天。该演练没有访问交易所或证明文件权限。
 
 [单日明细](sources/access.md#ddbsample)的路径使用 `Source: ddbsample.Source`、`Market: model.MarketCN`、`Venue: model.VenueXSHE` 或 `model.VenueXSHG`、`Asset: model.AssetStock`、`Capability: "stock.trade_details"`、`Granularity: "trade_detail"` 和 `Mode: admission.Online`。若上游更换整个 ZIP，需要分别暂停两个场所。用 `ddbsample.NewClient(guanchao.WithCatalog(next))` 应用新清单。重新准入时确认下载条件、目录版本和成员身份，再核对明细原文、同秒行数、单位、实报零及缺失标记。仍缺序号或独立汇总时继续标为未知，不影响基础读取。
+
+在线产品的 `Catalog.Disable` 同样需要准确路径。重建时保留原来的 `WithEnvironment`，将 `WithCatalog(next)` 传给相应构造器。用 `Discover` 检查被停用条目的错误，再用具体请求执行 `Check`。若账号被撤销，逐项停用受影响路径，并关闭账号传输和[原生订阅](subscription.md)。已签发 URL、已建连接或外部客户端需要在各自持有方处理。
 
 ## 续取和纠错
 

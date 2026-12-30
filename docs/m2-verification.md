@@ -1,0 +1,96 @@
+# 在独立工程核对 M2 开发版
+
+先选定模块版本，再按自己拥有的权限选产品。[v0.1.0](release.md#安装正式版本) 是已发行版本。下文固定一份已验证的开发提交，便于复现一次真实查询。它没有独立的发行标签，也没有覆盖主线后续新增的全部产品。
+
+## 从空目录安装
+
+需要 Go 1.25.0 或更高版本。本次用 Go 1.27.5。使用有安全修补的工具链访问网络。以下步骤从模块代理或原仓库下载依赖，在临时目录构建独立程序，不更改原有工程。示例与 SDK 必须来自同一提交。
+
+```sh
+set -eu
+export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOFLAGS=''
+module=github.com/SisyphusSQ/guanchao-go
+REV=1c63f66208bde5b9f466cd65d01bc4b9b3754b70
+VERSION=v0.1.1-0.20261230192004-1c63f66208bd
+work=$(mktemp -d)
+mkdir "$work/consumer"
+cd "$work/consumer"
+export GOPATH="$work/path" GOMODCACHE="$work/modules" GOCACHE="$work/build"
+go version
+go mod init example.org/market-client
+go mod edit -go=1.25.0
+go mod download -json "$module@$REV" > resolution.json
+# resolution.json 含本机缓存路径，仅在本机查看，不要分享全文
+cat resolution.json
+```
+
+先核对 `Path`、`Query` 和 `Version` 与上述取值相同。若有 `Origin.Hash`，比对[完整提交](https://github.com/SisyphusSQ/guanchao-go/commit/1c63f66208bde5b9f466cd65d01bc4b9b3754b70)。本次代理没有返回该字段，另外逐件比对 Git、模块 ZIP 和解压目录中的 1,118 个文件，重新核算两个摘要。取到的版本或摘要不符时停止，保留本地记录，按[版本说明](release.md#从独立工程读取一份开发提交)核实，勿关闭校验。
+
+| 下载字段 | 这份开发提交的值 |
+| --- | --- |
+| `Sum` | `h1:6OYn/hs9KNJHjweliTz1mYVqXYQWG9tfb931mCsNIME=` |
+| `GoModSum` | `h1:+cV/G3g7SVLckxtBIf05RZX1eSUHJLLxCsYW1vIwpko=` |
+
+在同一个终端和目录继续。示例是[股票目录](stock-directory.md)客户端，未指定来源和用途时只打印用法。
+
+```sh
+go mod edit -require="$module@$VERSION"
+go mod download "$module"
+src=$(go list -mod=readonly -m -f '{{.Dir}}' "$module")
+cp "$src"/examples/stockdirectory/*.go .
+go mod tidy
+go mod download all
+go list -mod=readonly -m all > build-list.txt
+export GOPROXY=off GONOPROXY=none
+go mod verify
+go list -mod=readonly -m -json "$module"
+replaced=$(go list -mod=readonly -m -f '{{if .Replace}}{{.Path}} replaced{{end}}' all)
+test -z "$replaced"
+go build -trimpath -buildvcs=false -mod=readonly -o client .
+go version -m ./client
+mkdir empty
+(cd empty && ../client </dev/null)
+```
+
+所选模块与二进制中的依赖版本、摘要都应与下载结果一致。核对 `CGO_ENABLED=0`。上述 `test` 拒绝构建带替换的依赖，`GOPROXY=off` 只关闭模块下载。后续取数需要正常的 HTTPS 网络。
+
+## 本人服务器非交互取数
+
+先读[个人用途](sources/m2-free.md)、[服务器范围](sources/m2-server.md)和[计费及恢复](sources/m2-recovery.md)。以下是两项独立的选择。只运行已经核实用途、地区、留存范围、共享出口余量且当前可用的一项。两项均使用免注册产品，不需要账号或密钥。限本人非商业研究，不公开目录、签发地址或原始响应。
+
+| `-source` | 一次完整运行的访问范围 | 共享限制 | 如何读结果 |
+| --- | --- | --- | --- |
+| [moneytree](stock-directory.md#moneytree) | 一次签发与一次文件读取，单券在同一清单内定位 | 每分钟 5、每小时 50、每天 200 次，计入其他客户端的签发、签发缓存命中和直链下载 | 文件无独立应有总数。`partial` 与 `ErrUnverifiedStockCount` 可以和单券命中同时成立 |
+| [tickflow](stock-directory.md#tickflow) | 沪、深、北三页和一次单券核对，最多四次 | 每个出口 IP 每分钟 60 次，匿名客户端串行且间隔至少一秒 | 各场所核对自报数，不能据此推断三页同时更新。币种、上市状态或观察日未报时保留未知 |
+
+核实 MoneyTree 条件后可在上面的 `consumer` 目录执行
+
+```sh
+(cd empty && ../client -source moneytree -personal-research -scheduled -id CN:XSHE:stock:000001 </dev/null)
+```
+
+单独核实 TickFlow 条件后可执行
+
+```sh
+(cd empty && ../client -source tickflow -personal-research -scheduled -id CN:XSHE:stock:000001 </dev/null)
+```
+
+`-scheduled` 对应 `WithEnvironment(Server | Scheduled)`，只核对准入。调用时间、停止和跨进程共享额度由使用方管理。任一来源故障不会触发另一条命令。运行完可收存版本和去敏诊断，清理由本次创建的临时工程与缓存。
+
+## 实际观察
+
+以下是独立程序在本人控制的 Darwin/arm64 主机上的记录。使用上述开发版，关闭标准输入，无本地替换。时间均为上海时间。本页固定提交的示例只输出计数和核对结果，主线后来新增了传输摘要。历史观察值不能当作将来的断言。
+
+| 2026-12-31 | 所见及影响 |
+| --- | --- |
+| 03:34–03:36 | TickFlow 首个场所查询两次均以 `ErrTransport` 停止。另做一次单跳诊断，DNS 与 TCP 成功，TLS 握手约 15 秒后收到 EOF，未取得 HTTP 状态。三个零计数不能解释为三地空目录 |
+| 03:37 | MoneyTree 返回沪 2,455、深 3,084、北 364，共 5,903 行。未报总数，状态为 `partial`。深市 `000001` 命中，名称、币种、上市状态和观察日均已报。运行目录未新增文件 |
+
+[同一版订阅接口](subscription.md)另用受控 TLS 与 WebSocket 回环核对接收、关闭与重连。合成事件不能验证真实推送权限、时延或交易时段可用性。Linux 原生验证的实际范围另见[持续集成](ci.md)，其中的隔离测试不代表该机器请求过数据产品。
+
+## 选源、诊断与恢复
+
+1. 查[来源清单](sources/m2-inventory.md)及[能力矩阵](capabilities/matrix.md)。同名产品的免注册、账号、文件和原生推送逐项核权。注册或付费产品须由调用者提供有效权益，按[账号条件](sources/m2-accounts.md)选择对应客户端。程序不代购、代签或自动升级。
+2. 用[能力发现与预检](client.md#查询与准入)核对环境、标的、范围和用途。再读[记录、失败与覆盖](results.md)、[单位](values.md)和[时点](time.md)。采集时间无法证明行情时刻，披露日无法证明盘中已知。无更细证据时不补零、不推断停牌或定稿。
+3. 本例不自动重试。拒权或额度耗尽时停止相关产品。退避取各进程及服务端要求的最晚截止，成功响应也可能带等待提示。连接失败时先核对网络与上游，保持 TLS 验证。协议、单位或身份冲突时隔离受影响映射，保留成功范围和失败原因。修复后按[维护流程](maintenance.md)重新核实权限、样本、时点和对应版本。
+4. 变更 SDK 时重选一份完整提交，重新核对证据范围和[迁移差异](migration.md)。不得把本页摘要挪给另一个提交。正式发行还须核对[候选条件](release.md#判断能否进入候选)和实际发行记录。

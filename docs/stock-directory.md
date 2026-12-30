@@ -11,7 +11,7 @@ go run ./examples/stockdirectory -source moneytree -personal-research
 go run ./examples/stockdirectory -source tickflow -personal-research -id CN:XSHE:stock:000001
 ```
 
-示例只打印各场所数量、覆盖状态和单券核对结果。指定 `-scheduled` 可按本人控制的服务器定时任务核对准入。SDK 不调度任务。使用[能力预检](client.md)和 `admission.PersonalResearch`，支持 `Local`、`Server`、`Scheduled`，不支持 `Offline` 或自动换源。复核[各产品使用范围](sources/m2-server.md)和共享出口已有消耗，不要公开原始目录、下载链接、请求参数或响应。
+当前主线示例打印[安全传输摘要](transport.md#排障时只用安全摘要)、各场所数量、覆盖状态和单券核对结果。遇传输故障，先查 `stage`、`status`、`attempts` 和 `retry_after`。未取得响应时不能把零计数当作完整空目录。指定 `-scheduled` 可按本人控制的服务器定时任务核对准入。SDK 不调度任务。使用[能力预检](client.md)和 `admission.PersonalResearch`，支持 `Local`、`Server`、`Scheduled`，不支持 `Offline` 或自动换源。复核[各产品使用范围](sources/m2-server.md)和共享出口已有消耗，不要公开原始目录、下载链接、请求参数或响应。
 
 ```go
 cfg := security.StockListConfig{Transport: transport}
@@ -79,7 +79,9 @@ use(item.Value, item.Meta, list.Completeness)
 
 完整身份交集 5,899 条，名称文本差异 361 条、上市日期差异 2 条。仅 MoneyTree 收录的 4 条为北市退市记录，仅 TickFlow 收录的沪市 16 条、深市 19 条。上述差异原因未核，不强行对齐。对照 `600000.XSHG`、`000001.XSHE`、`920000.BJSE`，TickFlow 单券与其目录一致，三个名称和上市日与 MoneyTree 一致。`832317.BJSE` 在 MoneyTree 为退市，TickFlow 单券返回空数组。
 
-受控回归见 [MoneyTree](../moneytree/stock_list_test.go) 和 [TickFlow](../tickflow/stock_list_test.go)。本次仅验证本机一次在线取数。多交易日、无本地替换的个人服务器消费、缺失字段和独立全市场核对须分别留证。
+受控回归见 [MoneyTree](../moneytree/stock_list_test.go) 和 [TickFlow](../tickflow/stock_list_test.go)。上述本机结果保留原始适用范围。
+
+[后续独立工程](https://github.com/SisyphusSQ/guanchao-go/commit/67b53ed33996488b77c8b3e036583c9c8dbd97f6)使用 Go 1.25.0、Darwin/arm64，关闭 CGO 和工作区，无本地替换，按 `Server | Scheduled` 非交互运行。上海 2026-12-30 23:51 和次日 00:00 两轮均取得上述两组数量，三地各一只详情核对一致，退市证券单券的真实未覆盖单列。跨自然日不证明两个业务日快照，来源差异未核清。[另一版本的复现与传输中断](m2-verification.md#实际观察)单独列出。
 
 ## 发行主体和证券
 

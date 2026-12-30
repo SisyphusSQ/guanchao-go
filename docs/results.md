@@ -68,6 +68,12 @@ for _, record := range batch.Records {
 | `ErrPartial` | 查看各失败项，按需要保留成功记录或中止完整计算 |
 | `ErrInvalidResult` | 结果与公共契约不一致，修正生产者或序列化逻辑 |
 
+### 判断是否继续
+
+先判取消、拒权、额度和时效，再判是否可以恢复。`ErrPartial` 可能和其他错误同时出现。保留已成功的范围，停止受影响请求。`ErrTimeUncertain` 是时间判断的具体原因，`ErrVersionConflict` 表示版本证据冲突。用 `errors.Is` 在原始错误链取具体原因，序列化后只依赖协议中已有的字段。产品自己的缺口见对应[示例和字段说明](examples.md)。
+
+查看 [`HTTPDiagnostic`](transport.md#排障时只用安全摘要) 时，`Attempts` 计实际出站尝试，状态为 0 时没有可用 HTTP 状态码。`Retryable` 不代表还可继续调用。`RetryAfter` 指至少等待的剩余时长，成功响应中的等待约束同样作用于后续请求。由调用方合并同一出口或账户的额度和等待时间，详见[请求预算](quota.md)。
+
 ## 错误链与脱敏
 
 用 `model.NewError(model.ErrTransport, cause)` 附加分类。外层可用 `fmt.Errorf("query: %w", err)` 添加固定阶段。进程内通过 `errors.Is` 判断原始哨兵，通过 `errors.As` 提取 `*model.QueryError` 或底层具体类型。显式提取的底层对象可能含有账号、地址或响应，不能直接记录。为避免逐层打印泄露，`errors.Unwrap` 在 `QueryError` 边界只公开分类。

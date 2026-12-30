@@ -3,19 +3,27 @@
 
 观潮是可直接引入 Go 工程的金融数据 SDK。可以用自有数据回放证券状态、公司行为和当时已知的财报，核对成交与持仓，或在同一时区查看不同经济体的发布日程。统一客户端可接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
 
-**沪深 A 股历史日线、周线和月线支持免费免注册查询。** 确认有权用于个人非商业研究后，可从本机选择 [MoneyTree 日线](docs/moneytree.md)或 [TickFlow 日周月线](docs/tickflow.md)，也可断网读取自备的[沪市 SH1 日终文件](docs/sh1.md)。无需券商账户。SDK 不附带完整市场数据或凭据。在[能力矩阵](docs/capabilities/matrix.md)中查可用范围，按[跨领域验收记录](docs/acceptance.md)核对开发提交、独立安装结果和缺少的真实样本。
+**沪深 A 股历史日线、周线和月线支持免费免注册查询。** 确认有权用于个人非商业研究后，可从本机选择 [MoneyTree 日线](docs/moneytree.md)或 [TickFlow 日周月线](docs/tickflow.md)，也可断网读取自备的[沪市 SH1 日终文件](docs/sh1.md)。无需券商账户。SDK 不附带完整市场数据或凭据。先按[服务器条件](docs/sources/m2-server.md)核对具体产品，再查[能力矩阵](docs/capabilities/matrix.md)。
 
-**从 v0.1.0 升级前请读[迁移清单](docs/migration.md)。** 当前开发分支已精简模型、统计及专用检索接口。以下安装命令固定已发行版本，源码示例对应所在提交。
+**当前主线是 M2 开发版。** 已精简模型、统计及专用检索接口。升级前先读[迁移清单](docs/migration.md)。[已发行的 v0.1.0](docs/release.md#安装正式版本)和[历史验收记录](docs/acceptance.md)保留原范围。开发版中的来源注册、实测和已获授权三项分别判断。
 
 ## 快速开始
 
-使用 Go 1.25.0 或更高版本。在自己的 Go 模块中安装[首个正式版本 v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0)。
+使用 Go 1.25.0 或更高版本。请选择与应用相符的入口，示例源码和依赖应来自同一版本。
+
+| 目的 | 操作 |
+| --- | --- |
+| 试用开发版和真实数据 | [从空工程安装指定提交](docs/m2-verification.md)，在本人控制的服务器核对沪深北股票目录和单券资料。无需账号，须先确认本人研究用途及共享额度 |
+| 了解如何接入 | [公开示例](docs/examples.md)按资料和使用条件列出入口。可先用断网示例核对单位、时间、缺项与局部失败 |
+| 继续使用已发行版本 | 固定 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0)，使用[同版说明和示例](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0/examples)。后续新增 API 需另选对应开发提交 |
+
+在自己的 Go 模块中安装已发行版本
 
 ```sh
 GOWORK=off CGO_ENABLED=0 go get github.com/SisyphusSQ/guanchao-go@v0.1.0
 ```
 
-在工程中可直接使用[完整示例](examples/consumer/main.go)。如果已检出源码，可在仓库根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
+如果已检出开发版源码，可在仓库根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
@@ -45,6 +53,13 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 [分笔按来源字段返回](docs/stock-intraday.md#按源返回分笔)。用 `go run ./examples/tradedetails` 查看同秒重复行、实报零和缺失的区别。本人确认[教学用途](docs/sources/access.md#ddbsample)后，可用 `go run ./examples/publictrades -research -symbol 000001.SZ` 免注册读取 2013-01-04 的单股历史样本。
 
 ## 选择数据路径
+
+| 本人服务器场景 | 开发版入口与限制 |
+| --- | --- |
+| 股份身份、名录与历史 | [股票目录](docs/stock-directory.md)、[历史身份](docs/stock-history.md)、[交易日历](docs/cn-calendar.md)、[指数目录](docs/index-directory.md)。跨期查询保留生效日和可知日期 |
+| 行情及订阅 | [原报快照](docs/reported-quote.md)、[批次](docs/reported-batches.md)、[分钟数据](docs/stock-minutes.md)、[原生订阅](docs/subscription.md)。按权限区分延迟查询、历史档案与推送，不能以采集时刻替代数据时刻 |
+| 研究资料 | [定期报告](docs/filings.md)、[财务报表](docs/financial-statements.md)、[基金净值](docs/reported-nav.md)、[资金披露](docs/flow-margin.md)、[宏观事件](docs/macro-calendar.md)。字段、单位、发布及修订时间按产品核对 |
+| 是否可在后台运行 | 分别查[免注册](docs/sources/m2-free.md)、[账号与付费](docs/sources/m2-accounts.md)及[个人服务器](docs/sources/m2-server.md)条件。预检用 [`Discover` 与 `Check`](docs/client.md#查询与准入)，拒权或限流时按[维护手册](docs/maintenance.md)处理 |
 
 ### 文件、证券和行情
 
@@ -152,7 +167,7 @@ func main() {
 
 按[能力矩阵](docs/capabilities/matrix.md)查具体市场、访问方式、公开接口、版本和证据。[来源审查](docs/sources/access.md)记录各产品的依据和适用范围。[准入清单](docs/sources/admission.md)按路径核对所需用途，调用方须自行确认文件和输入的使用条件。可以用 `admission.Builtin().Entries()` 离线查看，不会触发请求。
 
-[用户直连](docs/sources/access.md#用户直连准入)由本人选源、确认用途并在本机按需请求。观潮不代理、不收存、不分发行情。公开可下载的资料按具体来源和方式审核，个人研究用途不涵盖批量采集、建库、商用或转发。
+[用户直连](docs/sources/access.md#用户直连准入)由本人选源并确认用途。仅允许本机主动读取的产品不能放到服务器。后台定时使用要同时满足 `Server` 和 `Scheduled`。观潮不代理、不收存、不分发行情。公开可下载的资料按具体来源和方式审核，个人研究用途不涵盖批量采集、建库、商用或转发。
 
 [免注册日线](docs/sources/daily.md)按来源和使用条件分别准入。长桥和通达信保留为可选扩展，真实账号及外部读档权限尚未核定。[深市日历文件](docs/szse.md)已用正式休市通知及独立月交易日数核对历史区间，网页 JSON 仍待核。
 
@@ -162,7 +177,7 @@ func main() {
 
 ## 开发验证
 
-`go.mod` 声明最低 Go 1.25.0，受[分钟读取依赖](docs/file-dependencies.md#分钟档案)约束。当前组合已在 Darwin/arm64 使用 Go 1.25.0 和 1.27.5 验证纯 Go 构建与独立消费。Linux/amd64 只做交叉编译。依赖旧版 SDK 的工程请先核对[工具链升级说明](docs/release.md#兼容性升级和回退)。
+`go.mod` 声明最低 Go 1.25.0，受[分钟读取依赖](docs/file-dependencies.md#分钟档案)约束。当前组合已在 Darwin/arm64 使用 Go 1.25.0 和 1.27.5 验证纯 Go 构建与独立消费。[持续集成](docs/ci.md)在 Linux/amd64 和 Linux/arm64 原生执行离线回归，另有独立主线消费。平台运行记录与[真实产品访问](docs/m2-verification.md#实际观察)分别核对。依赖旧版 SDK 的工程请先核对[工具链升级说明](docs/release.md#兼容性升级和回退)。
 
 在源码根目录执行以下命令。先准备依赖，之后禁用模块下载、工作区自动发现和工具链自动切换。
 

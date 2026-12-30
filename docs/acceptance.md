@@ -1,5 +1,7 @@
 # 开发版跨领域验收
 
+本文记录首版开发与归档。M2 使用[独立工程与服务器实测](m2-verification.md)、[原生 Linux 验证](ci.md)和[升级清单](migration.md)。
+
 以下记录和计数保留 [v0.1.0 的验收范围](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/acceptance.md)。后续开发版已移除的入口仅作历史对照，当前公开面见[能力矩阵](capabilities/matrix.md)。
 
 2026-12-30 · [明细整合提交](https://github.com/SisyphusSQ/guanchao-go/tree/b6e05b0a013e78468c8e2754c85fe0327e190e79) · [用户直连验证提交](https://github.com/SisyphusSQ/guanchao-go/tree/794a9f90c05131567192165e51a9b00ecfc8ef4f) · [早期免注册路径的代码](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) · [基线及完整测试记录](https://github.com/SisyphusSQ/guanchao-go/blob/c6d5e17ffedfb4614703c15e086a3a5aa2fee5f9/docs/acceptance.md) · [早期补验覆盖的代码](https://github.com/SisyphusSQ/guanchao-go/tree/56ac89bdddfeefb9a99848e3559812214b959f75) · [当前准入清单](sources/admission.md)
