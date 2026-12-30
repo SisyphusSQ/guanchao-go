@@ -79,6 +79,7 @@ if err != nil {
 ## 翻页和缺口
 
 - [公共查询](pagination.md) 检查游标、页间快照变更、截断及已声明的总数下界。外部适配器需设置上下文截止时间和 `guanchao.WithPageLimit(n)`。末页触及未知上限、缺页或只返回最近若干条时，应报告 `Truncated` 或 `model.Partial` 及失败范围。不能用末行时刻证明请求已完整覆盖。
+- `QueryWithTotal` 仅在完整读完且来源声明唯一业务键总数时附带该值。`QueryBook` 和 `QueryTrades` 按同一序号空间复核重放后的唯一条数。少于声明返回 `guanchao.ErrTruncated`，多于声明返回 `model.ErrProtocol`，保留可读行并标为部分结果。同秒不同序号仍分别计数。未声明时不补造总数。
 - 结果按源序号排列，输入乱序记为 `OutOfOrder`。同秒不同序号分别保留，同序号等值重放只计一次并记录在 `Duplicates`。同序号不同内容放入 `Conflicts`，不选胜者。按序号整理后时间倒退返回 `ErrEventOrder`。
 - 只有已知在本次筛选后仍连续编号时才填 `Expected` 的首尾闭区间。`SequenceGaps` 标记缺少可用唯一值的区间，包含缺号和冲突导致的不可用位置。未填 `Expected` 表示没有检查连续性。[深交所 STEP 规范第 31 页](https://www.szse.cn/marketServices/technicalservice/interface/P020211013598707245917.pdf#page=31)中同频道委托和成交共享编号。只选成交或单只股票后不可直接套用频道连续性。
 - `EventSeries.Gaps` 与请求重叠的部分按实际交集进入 `Failures`，可匹配 `ErrEventGap`。午休、停牌、没有成交或仅仅时间间隔较长均不能证明数据丢失。`Complete` 只表示声明范围内没有发现上报与核验错误，不能证明每一秒都发生过成交或盘口变化。
@@ -142,11 +143,15 @@ if err != nil {
 
 [旧版历史接口](https://github.com/akfamily/akshare/blob/c898e483fef7b28a8898912a515d601405aa4928/akshare/stock/stock_zh_a_tick_tx_163.py#L17-L187)曾将取数请求按五分钟拆段。请求的分段、翻页大小及返回间隔都不能证明每条成交如何合并。旧实现不能证明当前还有同等权限和历史深度。
 
-另查腾讯 `getMingxiV2` 的[第三方核查记录](https://sourceforge.net/projects/a-stock-data.mirror/files/v3.10.5/)。作者观察到同日不同副本拆分不同，分页可能缺漏，即使合计金额一致也无法证明序号可跨副本使用。该记录未明确区间边界或每条实际合并笔数，也未核实普通网页是否直接展示同一内容。未请求该路径，未采用本地重排编号。
+另查腾讯 `getMingxiV2` 的[第三方核查记录](https://sourceforge.net/projects/a-stock-data.mirror/files/v3.10.5/)。作者观察到同日不同副本拆分不同，分页可能缺漏，即使合计金额一致也无法证明序号可跨副本使用。该记录未明确区间边界或每条实际合并笔数，也不能证明网页使用了同一接口。未请求该路径，未采用本地重排编号。
+
+复核[腾讯自选股成交明细](https://gu.qq.com/sz300494/gp/detail)，公开页面可按页查看成交时间、价格、变动、成交量（手）、金额（元）和性质，未见源端逐行编号、每条合并笔数或时间片边界。页脚[网站服务条款](https://h5.news.qq.com/static/contract.shtml)第 4.4、4.5 条限制未经授权的第三方软件取数。保留人工查看和 SDK 调用的区别，[腾讯分笔直连暂停](sources/access.md#s01)。
 
 [上交所历史数据接口说明书 3.2.2.5 节](https://www.sseinfo.com/services/assortment/market/hqywwd/wdzsjk/c/10800481/files/43b75567ae224148bd576acf11d30bd3.pdf#page=18)中，`StockTick.csv` 将新增委托、撤单、产品状态和成交收录到同一文件。`TickIndex` 按通道编号。文件名中的“逐笔合并”不能证明一行含多笔成交。
 
 [通达信量化平台的分笔文档](https://help.tdx.com.cn/quant/docs/markdown/mindoc-1hjbgqpdhv114/mindoc-1hjbidnohpjn4.html)列明 `startxh` 为起始分笔序号，属于取数参数。返回的 `TotalNum` 是总数，可选返回买卖方向，未列出逐条序号、合并笔数、明确时间片或成交额。不能用查询偏移和数组下标补齐。
+
+[希施玛数据字段说明第 7.3.1 节](https://docs.dolphindb.com/zh/tutorials/csmardata.html)的深市快照列出分笔期间笔数、量和额，但未提供本条分笔的独立序号。不能借用逐笔表的记录号或把累计笔数当作本条记录的序号。
 
 若来源明确给出固定时间片，可用 `TimeSlice`，不要求同时有合并笔数。非定时合并用 `Grouped` 和实报笔数。两种都要保留源端序号。连续编号和独立记录总数是核对完整性的两种途径。金额缺失时如实报告缺额，只能证实股数核对结果。
 

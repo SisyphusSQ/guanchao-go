@@ -159,7 +159,7 @@ func TestDirectResearchScopes(t *testing.T) {
 		{"ashareminute", "stock.bars", "1m", nil},
 		{"ashareminute", "stock.bars", "5m", admission.ErrUnregistered},
 		{"ashareminute", "stock.trades", "trade", admission.ErrUnregistered},
-		{"s01", "stock.trades", "trade", admission.ErrPending},
+		{"s01", "stock.trades", "trade", admission.ErrSuspended},
 		{"s04", "stock.bars", "1m", admission.ErrPending},
 		{"s04", "stock.trades", "trade", admission.ErrPending},
 		{"s10", "stock.bars", "5m", admission.ErrSuspended},
