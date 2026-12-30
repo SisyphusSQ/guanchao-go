@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,6 +56,7 @@ type historyRequest struct {
 
 // NewHistoryClient 注册指定历史产品，所有请求在本客户端内共享单并发、
 // 每秒两次和滚动 24 小时十万次上限。账户还须预留跨站、其他进程和单接口的更紧预算。
+// 选用历史逐笔时再按滚动 24 小时合计一百次限制本客户端。
 // 不读环境变量，不自动刷新产品权限、重发失败请求或切换到日内库。
 func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Client, error) {
 	if cfg.Transport == nil || len(cfg.Products) == 0 {
@@ -62,6 +64,7 @@ func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Cli
 	}
 	allowed := make(map[Product]string)
 	allowShares := false
+	allowTrades := slices.Contains(cfg.Products, Level2Trades)
 	config := guanchao.HTTPConfig{Source: Source, Origin: historyOrigin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
 		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Second / 2}}
 	auth := guanchao.WithHTTPJSONToken(config, cfg.Token, "apikey", func(r guanchao.HTTPRequest) bool {
@@ -69,7 +72,7 @@ func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Cli
 		if r.URL != historyOrigin+"/api" {
 			return false
 		}
-		if allowShares && permittedShare(r.Body) {
+		if allowTrades && permittedLevel2(r.Body) || allowShares && permittedShare(r.Body) {
 			return true
 		}
 		if strictjson.Decode(r.Body, &request) != nil {
@@ -85,6 +88,9 @@ func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Cli
 		return request.Params.Symbols == "" && request.Fields == fields
 	})
 	limits := append([]guanchao.HTTPWindow{{Requests: 2, Period: time.Second}, {Requests: 100000, Period: 24 * time.Hour}}, cfg.Windows...)
+	if allowTrades {
+		limits = append(limits, guanchao.HTTPWindow{Requests: 100, Period: 24 * time.Hour})
+	}
 	c := guanchao.NewClient(append([]guanchao.Option{auth, guanchao.WithHTTPQuota(Source, limits...)}, opts...)...)
 	for _, product := range cfg.Products {
 		var err error
@@ -95,6 +101,8 @@ func NewHistoryClient(cfg HistoryConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case InteractiveQA:
 			allowed[product] = qaFields
 			err = registerQA(c, cfg.AllowQAText)
+		case Level2Trades:
+			err = registerStockGrain(c, historyOrigin, Level2TradeEndpoint(), fetchLevel2, "tick")
 		case NewShares:
 			allowShares = true
 			err = registerStock(c, historyOrigin, NewShareEndpoint(), fetchNewShare)
