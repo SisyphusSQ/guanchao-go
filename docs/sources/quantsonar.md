@@ -60,6 +60,7 @@
 
 | 显式产品 | 请求路径 | 入口 |
 | --- | --- | --- |
+| `income` | `/v1/financials/income` | `IncomeStatementEndpoint()` |
 | `balance_sheet` | `/v1/financials/balance-sheet` | `BalanceSheetEndpoint()` |
 
 在项目根目录运行 `go run ./examples/financials` 只用示例。本人已核实服务器权益时，从本地安全环境提供 `QUANTSONAR_API_KEY`，运行 `go run ./examples/financials -server -product balance_sheet -id CN:XSHE:stock:300022 -end 2025-12-31`。母公司另加 `-parent`。未实测 PRO，不宣称具备持续服务证据。旧版自有报表可独立使用，回退时取消新产品注册。

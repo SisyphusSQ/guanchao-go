@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	gc "github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/content"
@@ -106,5 +107,55 @@ func TestParentBalanceVersions(t *testing.T) {
 	s, err := r.Records[0].Value.ConfirmedSheet(reportEdition(f.BalanceSheet, f.Parent), model.UnitCurrency)
 	if err != nil || len(s.Lines) != 1 || s.Lines[0].Account != f.Assets {
 		t.Fatal(s, err)
+	}
+}
+
+func TestIncomePeriodAndScope(t *testing.T) {
+	const row = `{"symbol":"600000.SH","end_date":"20251231","f_ann_date":"20260327","report_type":"1","total_revenue":250,"revenue":220,"operate_profit":12,"n_income":-2,"n_income_attr_p":-2.5,"basic_eps":-0.03}`
+	c := reportClient(t, qs.IncomeStatements, "income", "1", "["+row+"]")
+	q := qs.ReportQuery{ID: requested.ID, PeriodEnd: "2025-12-31", Scope: f.Consolidated}
+	r, err := gc.Query(t.Context(), c, qs.IncomeStatementEndpoint(), selection, q)
+	if err != nil || len(r.Records) != 1 {
+		t.Fatal(r, err)
+	}
+	v := r.Records[0].Value
+	if len(v.Fields) != 6 {
+		t.Fatal(v)
+	}
+	e := reportEdition(f.IncomeStatement, f.Consolidated)
+	s, err := v.ConfirmedSheet(e, model.UnitCurrency)
+	if err != nil || len(s.Lines) != 5 {
+		t.Fatal(s, err)
+	}
+	from := s
+	from.Filing.Report.Period.End = "2025-09-30"
+	from.Filing.Published.Day = "2025-10-30"
+	from.Filing.Version = "Q3"
+	from.Lines = []f.Line{{Column: f.Current, Label: f.Revenue.Label(), Raw: "200", Currency: "CNY", Unit: model.UnitCurrency}}
+	query := func(prior f.Sheet) (model.Result[f.PeriodMeasure], error) {
+		b, err := f.NewBook("sample", []f.Sheet{s, prior})
+		if err != nil {
+			t.Fatal(err)
+		}
+		stmt, err := b.Statement(t.Context(), f.FilingQuery{Report: e.Report, Kind: f.IncomeStatement, Latest: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for a, want := range map[f.Account]string{f.TotalRevenue: "250", f.Revenue: "220", f.OperatingProfit: "12", f.NetProfit: "-2", f.ParentProfit: "-2.5"} {
+			it, err := stmt.Records[0].Value.Find(a, f.Current)
+			if err != nil || it.Amount.Normalized.Number.String() != want {
+				t.Fatal(it, err)
+			}
+		}
+		return b.Periods(t.Context(), f.PeriodQuery{Report: e.Report, AsOf: time.Date(2026, 3, 28, 0, 0, 0, 0, time.UTC), Account: f.Revenue, Metrics: []f.PeriodMetric{f.Reported, f.Quarter}})
+	}
+	p, err := query(from)
+	if err != nil || len(p.Records) != 2 || p.Records[0].Value.Current.Number.String() != "220" || p.Records[1].Value.Current.Number.String() != "20" {
+		t.Fatal(p, err)
+	}
+	from.Filing.Report.Standard = "changed-basis"
+	p, err = query(from)
+	if !errors.Is(err, model.ErrPartial) || len(p.Records) != 1 || p.Records[0].Value.Metric != f.Reported {
+		t.Fatal(p, err)
 	}
 }
