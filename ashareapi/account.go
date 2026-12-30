@@ -38,7 +38,7 @@ type account struct {
 }
 
 // NewAccountClient 按已获权清单注册账户产品，不读取环境变量或匿名回退。
-// 同一客户端单并发，最多 120 次/分钟。含试用档盘口时统一限制为 30 次/分钟。
+// 同一客户端单并发，最多 120 次/分钟。含试用档盘口或板块涨幅榜时统一限制为 30 次/分钟。
 // 每次通信只发送一次，不自动购买或重试。
 func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Client, error) {
 	if cfg.Transport == nil || len(cfg.Products) == 0 {
@@ -54,6 +54,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
 			path, query, _ := strings.Cut(r.URL, "?")
 			if r.Method != http.MethodGet || !paths[path] {
+				return nil, model.ErrUnauthorized
+			}
+			if path == origin+"/v1/sector" && query != "" {
 				return nil, model.ErrUnauthorized
 			}
 			if modes, both := dual[path]; both {
@@ -77,7 +80,7 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		},
 	}
 	perMinute := 120
-	if slices.Contains(cfg.Products, StockOrderBook) {
+	if slices.Contains(cfg.Products, StockOrderBook) || slices.Contains(cfg.Products, SectorBoard) {
 		perMinute = 30
 		h.Policy.MinInterval = time.Minute / 30
 	}
@@ -130,6 +133,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case ETFMinute:
 			paths[origin+"/v1/minute"] = true
 			err = a.registerETFMinute(c)
+		case SectorBoard:
+			paths[origin+"/v1/sector"] = true
+			err = a.registerSectorBoard(c)
 		case SectorMinute:
 			paths[origin+"/v1/minute"] = true
 			err = a.registerSectorMinute(c)
@@ -161,8 +167,9 @@ type AccountDelivery struct {
 
 type accountResponse struct {
 	AccountDelivery
-	Data json.RawMessage
-	Meta json.RawMessage
+	Data                    json.RawMessage
+	Meta                    json.RawMessage
+	Structured, RangeCapped json.RawMessage
 }
 
 func (d AccountDelivery) limited() bool {
@@ -180,7 +187,11 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	if time.Now().Before(a.retry) {
 		return out, model.ErrRateLimited
 	}
-	r, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: origin + "/v1/" + endpoint + "?" + params.Encode(), RequireAuth: true})
+	target := origin + "/v1/" + endpoint
+	if len(params) > 0 {
+		target += "?" + params.Encode()
+	}
+	r, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: target, RequireAuth: true})
 	if err != nil {
 		if r.StatusCode == http.StatusUnprocessableEntity {
 			return out, model.NewError(model.ErrInvalidRequest, err)
@@ -193,8 +204,9 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	}
 	var wire struct {
 		envelope
-		Data json.RawMessage `json:"data"`
-		Meta json.RawMessage `json:"meta"`
+		Data       json.RawMessage `json:"data"`
+		Meta       json.RawMessage `json:"meta"`
+		Structured json.RawMessage `json:"structured"`
 	}
 	if strictjson.DecodeExtensible(r.Body, &wire) != nil || wire.OK == nil {
 		return out, model.ErrProtocol
@@ -227,10 +239,15 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	if endpoint == "auction" && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
 		return out, model.ErrUnauthorized
 	}
-	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(wire.Data) == 0) {
+	// 板块榜只接受独立的结构化列，不用正文或另一个产品的列替代。
+	payload := wire.Data
+	if endpoint == "sector" {
+		payload = wire.Structured
+	}
+	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(payload) == 0) {
 		return out, model.ErrProtocol
 	}
-	if !*wire.OK || string(wire.Data) == "null" {
+	if !*wire.OK || string(payload) == "null" {
 		if out.limited() {
 			return out, model.NewError(model.ErrRateLimited, model.ErrNotCovered)
 		}
@@ -241,6 +258,10 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 		return out, err
 	}
 	out.Upstream, out.ServiceStale, out.Degraded = wire.Source, wire.Stale, wire.Degraded
-	out.Data, out.Meta = wire.Data, wire.Meta
+	if endpoint == "sector" {
+		out.Structured, out.RangeCapped = wire.Structured, wire.RangeCapped
+	} else {
+		out.Data, out.Meta = wire.Data, wire.Meta
+	}
 	return out, nil
 }
