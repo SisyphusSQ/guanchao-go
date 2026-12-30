@@ -21,6 +21,7 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/content"
 	"github.com/SisyphusSQ/guanchao-go/hscloud"
 	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/security"
 )
 
 const (
@@ -42,6 +43,9 @@ func (f fixture) RoundTrip(r *http.Request) (*http.Response, error) {
 		return nil, model.ErrUnauthorized
 	}
 	marker := strings.TrimPrefix(r.URL.Path, "/gildataastock/v1/astockinfo/")
+	if marker == string(hscloud.Originals) && !r.URL.Query().Has("secu_code") {
+		marker = string(hscloud.MarketOriginals)
+	}
 	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/x-example"}}, Body: io.NopCloser(strings.NewReader(marker))}, nil
 }
 func (f fixture) decode(_ context.Context, p hscloud.Product, r gc.HTTPResponse) ([]map[string]string, error) {
@@ -49,7 +53,7 @@ func (f fixture) decode(_ context.Context, p hscloud.Product, r gc.HTTPResponse)
 		return nil, model.ErrProtocol
 	}
 	switch p {
-	case hscloud.Originals:
+	case hscloud.Originals, hscloud.MarketOriginals:
 		return []map[string]string{{"secu_code": stock.Code, "tname": ref.Table, "url_id": ref.URLID,
 			"info_publ_date": "2025-06-06", "info_type": "70", "info_title": "自编原报", "page_no": "1", "page_count": "1"}}, nil
 	case hscloud.Texts:
@@ -61,6 +65,9 @@ func (f fixture) decode(_ context.Context, p hscloud.Product, r gc.HTTPResponse)
 }
 
 func approve(_ context.Context, p hscloud.Product, key hscloud.Reference, r *content.Resource) error {
+	if p == hscloud.MarketOriginals && key == (hscloud.Reference{}) && r == nil {
+		return nil
+	}
 	if p == hscloud.Originals && key.Stock == stock && r == nil {
 		return nil
 	}
@@ -92,20 +99,44 @@ func main() {
 	defer site.Close()
 	f := fixture{site.URL, strconv.Itoa(len(pdf))}
 	cfg := hscloud.Config{Environments: use, Token: gc.NewTokenSource(gc.AccessToken{Value: "synthetic"}, nil),
-		Transport: f, Authorize: approve, Decode: f.decode, MaxResponseBytes: 4096, Windows: []gc.HTTPWindow{{Period: time.Minute, Requests: 3}}}
+		Transport: f, Authorize: approve, Decode: f.decode, MaxResponseBytes: 4096, Windows: []gc.HTTPWindow{{Period: time.Minute, Requests: 4}}}
 	for _, p := range []hscloud.Product{hscloud.Originals, hscloud.Texts, hscloud.Locations} {
 		cfg.Grants = append(cfg.Grants, hscloud.Grant{Venue: stock.Venue, Product: p})
 	}
+	// 单券批准不会一并开放跨场所目录。
+	cfg.Grants = append(cfg.Grants, hscloud.Grant{Product: hscloud.MarketOriginals})
 	c, err := hscloud.NewClient(cfg, gc.WithEnvironment(use))
 	if err != nil {
 		log.Fatal(err)
 	}
 	sel := gc.Selection{Source: hscloud.Source, Method: model.MethodOnline, Use: admission.PersonalResearch}
 	query := hscloud.DirectoryRequest{Stock: stock, Dates: model.DateRange{Start: "2025-06-06", End: "2025-06-06"}, Page: 1, Size: 5}
-	entry := one(gc.Query(ctx, c, hscloud.DirectoryEndpoint(), sel, query))
+	result, err := gc.Query(ctx, c, hscloud.DirectoryEndpoint(), sel, query)
+	entry := one(result, err)
+	cross := hscloud.MarketRequest{Dates: query.Dates, Page: 1, Size: 5}
+	page, err := gc.Query(ctx, c, hscloud.MarketEndpoint(), sel, cross)
+	one(page, err)
+	// 自编两地名录只含这只深市股票，沪市已有完整空表。名录截止点只约束身份。
+	sh := security.Scope{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock}
+	sz := security.Scope{Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock}
+	v := model.Publication{Day: "2025-06-05", Zone: "Asia/Shanghai"}
+	d, err := security.NewDirectory("owned", []security.Snapshot{
+		{Scope: sh, Dates: query.Dates, Published: v, Complete: true},
+		{Scope: sz, Dates: query.Dates, Published: v, Complete: true, Entries: []security.Entry{{ID: "demo", Instrument: stock, Codes: map[string]string{hscloud.Source: stock.Code}}}},
+	}, sh, sz)
+	if err != nil {
+		log.Fatal(err)
+	}
+	asOf := time.Date(2025, 6, 7, 0, 0, 0, 0, time.UTC)
+	match := one(hscloud.CompareDirectories(ctx, d, asOf,
+		[]hscloud.MarketPage{{Query: cross, Result: page}}, []hscloud.StockPage{{Query: query, Result: result}}))
+	if match.Stock.Reference != entry.Reference || match.Security != "demo" {
+		log.Fatal("目录观测不符")
+	}
+	fmt.Println("已核同窗两页的一条相符记录，未证覆盖完整，不推进续点")
 	doc := hscloud.DocumentRequest{Reference: entry.Reference, Resource: content.Resource{
 		Origin: content.Origin{ID: id, Publisher: "自编", Published: model.Publication{Day: entry.Day, Zone: "Asia/Shanghai"}},
-		Market: stock.Market, AsOf: time.Date(2025, 6, 7, 0, 0, 0, 0, time.UTC),
+		Market: stock.Market, AsOf: asOf,
 		Kind: content.Transcript, Part: "body", ExpectedBytes: int64(len(sample))}}
 	text := one(gc.Query(ctx, c, hscloud.TextEndpoint(), sel, doc))
 	if s, err := text.Read(); err != nil || s != sample {

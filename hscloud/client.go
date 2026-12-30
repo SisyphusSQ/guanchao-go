@@ -21,16 +21,19 @@ const Source = "hscloud"
 const origin = "https://open.hscloud.cn"
 const base = origin + "/gildataastock/v1/astockinfo/"
 
-// Product 按官方接口区分目录、文本和下载地址，不包含文件站的读取许可。
+// Product 区分单券与沪深目录、文本和下载地址，不包含文件站的读取许可。
 type Product string
 
 const (
 	Originals Product = "as_stockannori"
-	Texts     Product = "as_stockannoritxt"
-	Locations Product = "as_stockannoriurl"
+	// MarketOriginals 仅为 SDK 内的独立授权标识。请求同一接口时显式省略 secu_code。
+	MarketOriginals Product = "as_stockannori.sh_sz"
+	Texts           Product = "as_stockannoritxt"
+	Locations       Product = "as_stockannoriurl"
 )
 
 // Grant 表明持有人已逐项确认产品、场所、个人研究及所列使用环境。
+// MarketOriginals 须单独核准沪深两地，Venue 留空。其余授权每次只指定一个场所。
 type Grant struct {
 	Product Product
 	Venue   model.Venue
@@ -42,7 +45,8 @@ type Grant struct {
 // 响应可能含正文或临时签名，不可记录。SDK 不会提供猜测信封的默认解码。
 type Decoder func(context.Context, Product, gc.HTTPResponse) ([]map[string]string, error)
 
-// Authorize 在发请求前核对账户、产品、用途和剩余预算。查目录时仅有 Stock，
+// Authorize 在发请求前核对账户、产品、用途和剩余预算。MarketOriginals 必须
+// 明确批准跨沪深查询，此时 Reference 为零值。Originals 仅有单券 Stock。
 // 原件申请还须按 Reference、渠道版本和分件逐一批准。返回非空错误即停止。
 type Authorize func(context.Context, Product, Reference, *content.Resource) error
 
@@ -78,13 +82,12 @@ func NewClient(cfg Config, opts ...gc.Option) (*gc.Client, error) {
 		return nil, model.ErrInvalidRequest
 	}
 	p := provider{cfg.Authorize, cfg.Decode}
-	allow := map[string]bool{}
+	allow := map[Product]bool{}
 	token := cfg.Token
 	h := gc.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport,
 		MaxResponseBytes: cfg.MaxResponseBytes, Policy: gc.HTTPPolicy{MaxConcurrent: 1},
 		Credentials: func(ctx context.Context, r gc.HTTPRequest) (http.Header, error) {
-			path, _, _ := strings.Cut(r.URL, "?")
-			if r.Method != http.MethodGet || !allow[path] {
+			if r.Method != http.MethodGet || !allow[requestProduct(r.URL)] {
 				return nil, model.ErrUnauthorized
 			}
 			key, err := token.Token(ctx)
@@ -96,12 +99,18 @@ func NewClient(cfg Config, opts ...gc.Option) (*gc.Client, error) {
 	options := []gc.Option{gc.WithHTTP(h), gc.WithHTTPQuota(Source, cfg.Windows...)}
 	c := gc.NewClient(append(options, opts...)...)
 	for _, g := range cfg.Grants {
-		if g.Venue != model.VenueXSHG && g.Venue != model.VenueXSHE {
+		if g.Product == MarketOriginals {
+			if g.Venue != "" {
+				return nil, model.ErrInvalidRequest
+			}
+		} else if g.Venue != model.VenueXSHG && g.Venue != model.VenueXSHE {
 			return nil, model.ErrUnsupported
 		}
-		allow[base+string(g.Product)] = true
+		allow[g.Product] = true
 		var err error
 		switch g.Product {
+		case MarketOriginals:
+			err = gc.RegisterFor(c, MarketEndpoint(), Source, model.MethodOnline, []gc.Scope{scope("", "day")}, builtin.Bind(Source, model.MethodOnline, p.market), cfg.Environments)
 		case Originals:
 			err = gc.RegisterFor(c, DirectoryEndpoint(), Source, model.MethodOnline, []gc.Scope{scope(g.Venue, "day")}, builtin.Bind(Source, model.MethodOnline, p.directory), cfg.Environments)
 		case Texts:
@@ -116,6 +125,29 @@ func NewClient(cfg Config, opts ...gc.Option) (*gc.Client, error) {
 		}
 	}
 	return c, nil
+}
+
+// 在取令牌时按真实地址复核，同一接口下无代码与空代码不能互换。
+func requestProduct(raw string) Product {
+	path, query, _ := strings.Cut(raw, "?")
+	switch path {
+	case base + string(Originals):
+		values, err := url.ParseQuery(query)
+		if err != nil {
+			return ""
+		}
+		if !values.Has("secu_code") {
+			return MarketOriginals
+		}
+		if len(values["secu_code"]) == 1 && values.Get("secu_code") != "" {
+			return Originals
+		}
+	case base + string(Texts):
+		return Texts
+	case base + string(Locations):
+		return Locations
+	}
+	return ""
 }
 
 func publicError(err, fallback error) error {
@@ -138,7 +170,11 @@ func (p provider) read(ctx context.Context, product Product, ref Reference, r *c
 	if err := p.permit(ctx, product, ref, r); err != nil {
 		return nil, publicError(err, model.ErrUnauthorized)
 	}
-	resp, err := gc.DoHTTP(ctx, gc.HTTPRequest{Method: http.MethodGet, URL: base + string(product) + "?" + params.Encode(), RequireAuth: true})
+	endpoint := product
+	if product == MarketOriginals {
+		endpoint = Originals
+	}
+	resp, err := gc.DoHTTP(ctx, gc.HTTPRequest{Method: http.MethodGet, URL: base + string(endpoint) + "?" + params.Encode(), RequireAuth: true})
 	if err != nil {
 		return nil, err
 	}

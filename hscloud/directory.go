@@ -32,12 +32,15 @@ type Reference struct {
 }
 
 func (r Reference) valid() bool {
-	if !ashare.InSHSZRange(r.Stock) || r.URLID == "" || len(r.URLID) > 19 ||
-		r.Table == "" || !utf8.ValidString(r.Table) || strings.TrimSpace(r.Table) != r.Table ||
-		strings.ContainsAny(r.Table, "?#") || strings.Contains(r.Table, "://") || strings.IndexFunc(r.Table, unicode.IsControl) >= 0 {
+	return ashare.InSHSZRange(r.Stock) && validDocument(r.Table, r.URLID)
+}
+
+func validDocument(table, id string) bool {
+	if id == "" || len(id) > 19 || table == "" || !utf8.ValidString(table) || strings.TrimSpace(table) != table ||
+		strings.ContainsAny(table, "?#") || strings.Contains(table, "://") || strings.IndexFunc(table, unicode.IsControl) >= 0 {
 		return false
 	}
-	for _, b := range r.URLID {
+	for _, b := range id {
 		if b < '0' || b > '9' {
 			return false
 		}
@@ -56,11 +59,49 @@ type Entry struct {
 	PageCount                string
 }
 
+// MarketRequest 指定沪深两地公告目录的一页。日期、页码、数量和分类的限制同 DirectoryRequest。
+// 只有显式授权 MarketOriginals 才能查询。不含证券代码参数。
+type MarketRequest struct {
+	Dates      model.DateRange
+	Page, Size int
+	Type       string
+}
+
+// MarketEntry 只保留服务原报。Code 不带场所，未核清当期代码映射前不能生成证券身份或请求原件。
+type MarketEntry struct {
+	Code, Table, URLID       string
+	Day                      model.Date
+	Name, Type, Title, Media string
+	FileType, PID            string
+	Page, Row                int
+	PageCount                string
+}
+
+func (q DirectoryRequest) window() MarketRequest {
+	return MarketRequest{q.Dates, q.Page, q.Size, q.Type}
+}
+
+func (q MarketRequest) valid() bool {
+	return q.Dates.Validate() == nil && q.Page > 0 && q.Size >= 1 && q.Size <= 200 && (q.Type == "" || category(q.Type))
+}
+
+var marketEP = gc.NewEndpoint[MarketRequest, MarketEntry]("disclosure.reported_market_originals", func(q MarketRequest) (gc.Scope, error) {
+	if !q.valid() {
+		return gc.Scope{}, model.ErrInvalidRequest
+	}
+	s := scope("", "day")
+	s.Dates = &q.Dates
+	return s, nil
+})
+
+// MarketEndpoint 查询沪深公告原报的一页，不自动翻页或生成增量续点。
+func MarketEndpoint() *gc.Endpoint[MarketRequest, MarketEntry] { ep := *marketEP; return &ep }
+
 var directoryEP = gc.NewEndpoint[DirectoryRequest, Entry]("disclosure.reported_originals", func(q DirectoryRequest) (gc.Scope, error) {
 	if !ashare.InSHSZRange(q.Stock) {
 		return gc.Scope{}, model.ErrUnsupported
 	}
-	if q.Dates.Validate() != nil || q.Page < 1 || q.Size < 1 || q.Size > 200 || q.Type != "" && !category(q.Type) {
+	if !q.window().valid() {
 		return gc.Scope{}, model.ErrInvalidRequest
 	}
 	s := scope(q.Stock.Venue, "day")
@@ -72,40 +113,54 @@ var directoryEP = gc.NewEndpoint[DirectoryRequest, Entry]("disclosure.reported_o
 func DirectoryEndpoint() *gc.Endpoint[DirectoryRequest, Entry] { ep := *directoryEP; return &ep }
 
 func (p provider) directory(ctx context.Context, q DirectoryRequest, cursor string) (gc.Page[Entry], error) {
-	var page gc.Page[Entry]
+	return readPage(ctx, p, Originals, q.window(), q.Stock, cursor, func(m MarketEntry) Entry {
+		return Entry{Reference: Reference{q.Stock, m.Table, m.URLID}, Day: m.Day, Name: m.Name, Type: m.Type,
+			Title: m.Title, Media: m.Media, FileType: m.FileType, PID: m.PID, Page: m.Page, Row: m.Row, PageCount: m.PageCount}
+	})
+}
+
+func (p provider) market(ctx context.Context, q MarketRequest, cursor string) (gc.Page[MarketEntry], error) {
+	return readPage(ctx, p, MarketOriginals, q, model.InstrumentID{}, cursor, func(m MarketEntry) MarketEntry { return m })
+}
+
+func readPage[T any](ctx context.Context, p provider, product Product, q MarketRequest, stock model.InstrumentID, cursor string, convert func(MarketEntry) T) (gc.Page[T], error) {
+	var page gc.Page[T]
 	if cursor != "" {
 		return page, gc.ErrCursor
 	}
-	params := url.Values{"secu_code": {q.Stock.Code}, "start_date": {string(q.Dates.Start)}, "end_date": {string(q.Dates.End)},
+	params := url.Values{"start_date": {string(q.Dates.Start)}, "end_date": {string(q.Dates.End)},
 		"page_no": {strconv.Itoa(q.Page)}, "page_count": {strconv.Itoa(q.Size)}}
+	if product == Originals {
+		params.Set("secu_code", stock.Code)
+	}
 	if q.Type != "" {
 		params.Set("info_type", q.Type)
 	}
 	out := &page.Result
-	rows, err := p.read(ctx, Originals, Reference{Stock: q.Stock}, nil, params, &out.Meta)
+	rows, err := p.read(ctx, product, Reference{Stock: stock}, nil, params, &out.Meta)
 	if err != nil {
 		return page, err
 	}
 	out.Meta.Precision = model.PrecisionDate
 	out.Meta.Coverage.Dates = &q.Dates
 	if len(rows) > q.Size {
-		return gc.Page[Entry]{}, model.ErrProtocol
+		return gc.Page[T]{}, model.ErrProtocol
 	}
 	for i, v := range rows {
-		row := Entry{Reference: Reference{q.Stock, v["tname"], v["url_id"]}, Day: model.Date(v["info_publ_date"]),
+		row := MarketEntry{Code: v["secu_code"], Table: v["tname"], URLID: v["url_id"], Day: model.Date(v["info_publ_date"]),
 			Name: v["secu_abbr"], Type: v["info_type"], Title: v["info_title"], Media: v["media"],
 			FileType: v["file_type"], PID: v["pid"], Page: q.Page, Row: i + 1, PageCount: v["page_count"]}
 		key := "row." + strconv.Itoa(i+1)
-		if v["secu_code"] != q.Stock.Code || row.Day.Validate() != nil || !q.Dates.Contains(row.Day) ||
+		if strings.TrimSpace(row.Code) == "" || product == Originals && row.Code != stock.Code || row.Day.Validate() != nil || !q.Dates.Contains(row.Day) ||
 			q.Type != "" && row.Type != q.Type || v["page_no"] != "" && v["page_no"] != strconv.Itoa(q.Page) {
 			missing(out, key, model.ErrData, nil)
 			continue
 		}
-		if !row.Reference.valid() {
-			row.Reference = Reference{Stock: q.Stock}
+		if !validDocument(row.Table, row.URLID) {
+			row.Table, row.URLID = "", ""
 			missing(out, key+".reference", model.ErrData, nil)
 		}
-		out.Records = append(out.Records, model.Record[Entry]{Value: row})
+		out.Records = append(out.Records, model.Record[T]{Value: convert(row)})
 		if strings.TrimSpace(row.Title) == "" || !category(row.Type) || v["page_no"] == "" || row.PageCount == "" {
 			missing(out, key+".metadata", model.ErrNotCovered, nil)
 		}
