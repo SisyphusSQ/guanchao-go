@@ -72,6 +72,9 @@ func book(target derivative.OptionTarget) (*derivative.Options, error) {
 		ref.Reference = "sample-daily"
 		prices.Dailies = append(prices.Dailies, derivative.OptionDaily{OptionReference: ref, Published: model.Publication{At: &release}, Settlement: &settle})
 	}
+	// 只有这一张快照附有来源披露的 IV，其他报价不补值。
+	iv := model.DecimalFromInt(21)
+	prices.Quotes[0].Reported = &derivative.ReportedRisk{IV: derivative.ReportedMeasure{Number: &iv, Unit: "%"}}
 	catalog, err := derivative.NewCatalog("my-contracts", data)
 	if err != nil {
 		return nil, err
@@ -120,6 +123,12 @@ func run() error {
 	for _, r := range result.Records {
 		v := r.Value
 		fmt.Println(display(v.Call), "|", v.Strike, "|", display(v.Put))
+		if v.Call != nil && v.Call.Quote != nil && v.Call.Quote.Reported != nil {
+			quote := v.Call.Quote
+			if iv := quote.Reported.IV; iv.Number != nil {
+				fmt.Printf("看涨原报 IV %s%s，报价时刻 %s\n", iv.Number, iv.Unit, quote.At)
+			}
+		}
 	}
 	for _, f := range result.Failures {
 		var detail *derivative.OptionError

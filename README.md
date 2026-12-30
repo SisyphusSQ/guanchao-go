@@ -91,7 +91,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 可转债 | 查[转股价和条款事件](docs/convertibles.md)，用同日正股原价和债券全价[复算转股价值及溢价率](docs/conversion-value.md)。 |
 | 合约、夜盘与期货日行情 | 用[合约目录和场次](docs/contracts.md)确认乘数、最小价位和跨午夜交易日。读[期货日表和会员榜](docs/futures.md)时分别核对收盘、结算及各榜的披露范围。 |
 | 期货与贵金属 | [快照与换月](docs/continuous.md)按开市前已知的合约资料选择主力。用[贵金属日表](docs/metals.md)区分现货、延期和重量单位。 |
-| 期权行情与定价 | 在[期权链](docs/options.md)定位缺侧和缺档。按适用的欧式模型[计算理论价、隐波和敏感度](docs/option-pricing.md)，保留供应商原值。 |
+| 期权行情与风险字段 | 在[期权链](docs/options.md)定位缺侧和缺档，分别读取快照与日表披露的 IV、Greeks 和原始单位。 |
 
 ### 离线计算和数据接入
 

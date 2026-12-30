@@ -57,7 +57,7 @@ row,line,entry,role,name,sources,task,related,decision,rationale
 55,258,54,primary,东财日内异动池 count,x-moves,signal.count,signal.moves,calculate,源侧聚合另审，本地按事件键去重复算
 56,264,55,primary,期权合约清单,s10,option.chain,,review,ETF 合约按调整标志和到期月配对
 57,265,56,primary,T型报价,s10,option.quotes,option.chain,review,核盘口深度与时点，缺单边报价保留缺口
-58,266,57,primary,希腊字母 + IV,s10,option.greeks,option.model,review,源侧指标和本地模型须分列，不从现有报价推定模型假设
+58,266,57,primary,希腊字母 + IV,s10,option.greeks,,review,保留来源原始单位和缺失，不从现有报价推定模型假设
 59,275,58,primary,互动易问答,s13,interaction.qa,,metadata,限定深市候选，问题与答复分别记录时间和内容权限
 60,276,59,primary,上证e互动,s26,interaction.qa,,metadata,沪市与深市互补，不能跨市场替补
 61,277,60,primary,同花顺热榜,s07,signal.heat,,review,同一榜单和时间范围内比较变化

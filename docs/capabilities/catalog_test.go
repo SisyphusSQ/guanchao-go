@@ -116,12 +116,14 @@ func checkStatus(r row) error {
 func TestTasks(t *testing.T) {
 	owners := taskOwners()
 	byID := map[string]row{}
+	counts := map[string]int{}
 	for i, r := range readCSV(t, "tasks.csv") {
 		id := r["id"]
 		if id == "" || byID[id] != nil {
 			t.Errorf("tasks.csv:%d: 任务 ID 为空或重复 %q", i+2, id)
 		}
 		byID[id] = r
+		counts[r["kind"]]++
 		if r["master"] == "" || owners[r["execution"]] != r["master"] {
 			t.Errorf("%s: 主责缺失、多重或与领域不符 %q / %q", id, r["master"], r["execution"])
 		}
@@ -140,7 +142,7 @@ func TestTasks(t *testing.T) {
 	if len(owners) > 0 {
 		t.Errorf("未关联的 M1 执行卡 %v", owners)
 	}
-	t.Logf("共 %d 个独立条目（含支撑和归档）", len(byID))
+	t.Logf("共 %d 个独立条目，用户任务 %d、支撑 %d、归档 %d", len(byID), counts["task"], counts["support"], counts["archive"])
 }
 
 // 原表第 11 行与第 10 行共用入口，第 18 行是本地历史，第 55 行拆成两个入口。

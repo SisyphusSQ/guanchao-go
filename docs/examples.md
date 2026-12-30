@@ -102,8 +102,7 @@
 | [`go run ./examples/futures`](../examples/futures/main.go) | [期货日行情和会员排名](futures.md)核对收盘、结算和缺榜。 |
 | [`go run ./examples/continuous`](../examples/continuous/main.go) | [期货快照与连续价格](continuous.md)按开市前可知信息选择合约并保留换月价差。 |
 | [`go run ./examples/metals`](../examples/metals/main.go) | [贵金属](metals.md)区分现货与延期，核对成交重量与计价单位。 |
-| [`go run ./examples/options`](../examples/options/main.go) | [期权链与两侧报价](options.md)按调整系列和精确行权价配对，查看缺少的一侧。 |
-| [`go run ./examples/optionpricing`](../examples/optionpricing/main.go) | [期权定价](option-pricing.md)从日结算反解波动率，与来源披露的 IV 分开呈现。 |
+| [`go run ./examples/options`](../examples/options/main.go) | [期权链与两侧报价](options.md)按调整系列和精确行权价配对，查看缺少的一侧及看涨报价附带的 IV 和时刻。 |
 
 ### 技术指标与成本估算
 

@@ -1,18 +1,20 @@
 # 开发版跨领域验收
 
+以下记录和计数保留 [v0.1.0 的验收范围](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/acceptance.md)。后续开发版已移除的入口仅作历史对照，当前公开面见[能力矩阵](capabilities/matrix.md)。
+
 2026-12-30 · [明细整合提交](https://github.com/SisyphusSQ/guanchao-go/tree/b6e05b0a013e78468c8e2754c85fe0327e190e79) · [用户直连验证提交](https://github.com/SisyphusSQ/guanchao-go/tree/794a9f90c05131567192165e51a9b00ecfc8ef4f) · [早期免注册路径的代码](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) · [基线及完整测试记录](https://github.com/SisyphusSQ/guanchao-go/blob/c6d5e17ffedfb4614703c15e086a3a5aa2fee5f9/docs/acceptance.md) · [早期补验覆盖的代码](https://github.com/SisyphusSQ/guanchao-go/tree/56ac89bdddfeefb9a99848e3559812214b959f75) · [当前准入清单](sources/admission.md)
 
 **日线主路径已用免开户、免注册、无需自备密钥的在线来源和独立文件完成对账。** 仅限[获权的个人非商业研究](sources/daily.md)。长桥与通达信为可选扩展。[ETF 禁止替代](pcf.md#禁止现金替代实测)已用管理人原件核对。[原生分钟](stock-bars.md#公开快照的分钟核对)已核沪深北三个档案窗口。[按源分笔](stock-intraday.md#dolphindb-教学样本核查)核对两份原表共 7,003 行。严格汇总与全天覆盖的证据单列，不影响基础读取。版本状态以[发行说明](release.md)和实际标签为准。
 
 ## 支持范围如何计数
 
-| [用户任务表](capabilities/tasks.csv) | 总数 | 在声明范围内通过 | 待核 | 排除 |
+| [用户任务表](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/capabilities/tasks.csv) | 总数 | 在声明范围内通过 | 待核 | 排除 |
 | --- | ---: | ---: | ---: | ---: |
 | 用户任务 | 124 | 123 | 1 | 0 |
 | 接入与工程支撑 | 22 | 20 | 2 | 0 |
 | 历史归档 | 1 | 0 | 0 | 1 |
 
-[106 个参考入口](capabilities/references.csv)中，103 个映射到已有验证的主责任务，2 个映射到仍待核的任务，1 个停用。只统计主责映射，不能据此推定参考入口的原供应商、备用渠道或所有市场可用。`content.remote` 仅适用于逐件获权、由调用方指定的 HTTPS 内容。
+[106 个参考入口](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/capabilities/references.csv)中，103 个映射到已有验证的主责任务，2 个映射到仍待核的任务，1 个停用。只统计主责映射，不能据此推定参考入口的原供应商、备用渠道或所有市场可用。`content.remote` 仅适用于逐件获权、由调用方指定的 HTTPS 内容。
 
 146 个非归档条目中，143 个在表列范围内通过。分钟、分笔和 ETF 清单的审核提交分别见任务表。按 `id`、`execution` 和 `scope` 查阅下文和[矩阵说明](capabilities/matrix.md)。`version` 与 `evidence` 标出代码或说明所在提交。不同日期的单项核验不能合称在同一候选版本上全量通过。
 
@@ -202,7 +204,7 @@
 |  | 直接 | [TOO-901 贵金属](metals.md) | 自编夜盘 4 手、每手 15,000 克与更正后的 60 千克一致。新版金额缺失仍报部分，另一合约无成交的零与缺报分开。 |
 |  | 间接 | [TOO-903 期权链与报价](options.md) | 自编整档权利金分别对应 473、324、363 个最小价位，每张或每手为 473、6,480、3,630 元。缺边和缺档保留，未核真实成交。 |
 |  | 直接 | [TOO-904 连续与换月](continuous.md) | 映射示例原始收盘 47、结算 46，换月价差 39.2。模拟收市改到 16:00 时，15:20 不能用 15:10 的日值作收盘。 |
-|  | 直接 | [TOO-905 理论价与风险](option-pricing.md) | 仓外自编 Black76 平值欧式期货期权算例，理论价与独立参考均显示为 3.894344059402（小数点后 12 位）。反求波动率后代回 3.899999999989，对照报价 3.90。错单位或迟到修订不输出。 |
+|  | 直接 | [TOO-905 理论价与风险](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/option-pricing.md) | 仓外自编 Black76 平值欧式期货期权算例，理论价与独立参考均显示为 3.894344059402（小数点后 12 位）。反求波动率后代回 3.899999999989，对照报价 3.90。错单位或迟到修订不输出。 |
 
 ### 示例、稳定性和材料
 
