@@ -14,12 +14,16 @@ type names struct {
 }
 
 func (f Format) fields() names {
-	if f == SZSE10 {
-		return names{
+	if f == SZSE10 || f == EFunds100 {
+		n := names{
 			etf: "SecurityID", count: "TotalRecordNum", estimate: "EstimateCashComponent", previous: "CashComponent",
 			code: "UnderlyingSecurityID", name: "UnderlyingSymbol", market: "UnderlyingSecurityIDSource",
 			quantity: "ComponentShare", flag: "SubstituteFlag", premium: "PremiumRatio", discount: "DiscountRatio",
 		}
+		if f == EFunds100 {
+			n.etf, n.count = "FundID", "RecordNum"
+		}
+		return n
 	}
 	n := names{
 		etf: "FundInstrumentID", count: "RecordNumber", estimate: "EstimatedCashComponent", previous: "PreCashComponent",
@@ -72,6 +76,10 @@ func (d document) basket(ctx context.Context, q Query) (Basket, error) {
 		return Basket{}, h.invalid(n.etf, "ETF 二级市场代码不符")
 	}
 	switch q.Format {
+	case EFunds100:
+		if h.get("Version") != "null" {
+			return Basket{}, h.invalid("Version", "管理人历史档案版本不符")
+		}
 	case SZSE10:
 		if h.get("Version") != "1.0" {
 			return Basket{}, h.invalid("Version", "不支持该文件版本")

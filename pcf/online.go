@@ -61,14 +61,18 @@ func newExchangeClient(source string, transport http.RoundTripper, options ...gu
 	if venue == model.VenueXSHE {
 		origin = szseOrigin
 	}
-	h := guanchao.HTTPConfig{Source: source, Origin: origin, Transport: transport, MaxResponseBytes: maxBytes,
-		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Second}}
-	c := guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, options...)...)
+	c := bulletinClient(source, origin, transport, options)
 	p := builtin.Bind(source, model.MethodOnline, provider(source).fetchOnline)
 	if err := guanchao.Register(c, exchangeEndpoint, source, model.MethodOnline, []guanchao.Scope{scope(venue)}, p); err != nil {
 		return nil, err
 	}
 	return c, nil
+}
+
+func bulletinClient(source, origin string, transport http.RoundTripper, options []guanchao.Option) *guanchao.Client {
+	h := guanchao.HTTPConfig{Source: source, Origin: origin, Transport: transport, MaxResponseBytes: maxBytes,
+		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Second}}
+	return guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, options...)...)
 }
 
 func (p provider) fetchOnline(ctx context.Context, q ExchangeQuery, cursor string) (guanchao.Page[Basket], error) {
@@ -83,6 +87,11 @@ func (p provider) fetchOnline(ctx context.Context, q ExchangeQuery, cursor strin
 		doc.Format, doc.SZRoot = SZSE10, "PCFFile"
 		target = szseOrigin + "/files/text/ETFDown/pcf_" + q.ETF.Code + "_" + strings.ReplaceAll(string(q.Day), "-", "") + ".xml"
 	}
+	return p.download(ctx, doc, target)
+}
+
+func (p provider) download(ctx context.Context, doc Query, target string) (guanchao.Page[Basket], error) {
+	var empty guanchao.Page[Basket]
 	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: target})
 	if err != nil {
 		var detail *guanchao.HTTPError
@@ -93,9 +102,13 @@ func (p provider) fetchOnline(ctx context.Context, q ExchangeQuery, cursor strin
 		}
 		return empty, err
 	}
-	// 沪市以二进制附件返回 XML。传输成功仍须核验整份文档，拒绝部分响应和网页。
+	// 交易所 XML、管理人文本和二进制附件分别核验，拒绝部分响应和网页。
 	media, _, err := mime.ParseMediaType(resp.ContentType)
-	if resp.StatusCode != http.StatusOK || err != nil || (media != "text/xml" && media != "application/xml" && media != "application/octet-stream") {
+	accepted := media == "text/xml" || media == "application/xml"
+	if doc.Format == EFunds100 {
+		accepted = media == "text/plain"
+	}
+	if resp.StatusCode != http.StatusOK || err != nil || !accepted && media != "application/octet-stream" {
 		return empty, model.ErrProtocol
 	}
 	at, err := model.ParseInstant(time.Now().UTC().Format(time.RFC3339Nano))

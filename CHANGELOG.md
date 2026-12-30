@@ -3,6 +3,7 @@
 ### Unreleased
 
 - feature
+  - [易方达深证 100 历史清单](docs/pcf.md#易方达深证-100-历史档案)支持直读单份管理人档案或离线解析 `[ETF100]` 八列文本，保留原始替代标记、空白市场和申赎两个方向的金额。
   - [分页查询](docs/pagination.md)新增 `QueryWithTotal`。盘口和成交按来源序号检查重放后的唯一条数。上游查询失败时，全天核对不再误报为仅缺金额。
   - [分笔成交](docs/stock-intraday.md#本地分笔-csv)支持通过 `stock/tradecsv` 离线读入时间片和非定时合并记录。`stock.CompareTradeWindow` 比较同一时间段的独立条数或已核连续编号、股数与成交额。金额缺失时只返回可比结果和缺失原因。
   - [ETF 清单直读](docs/pcf.md#直读单份公开公告)支持在本机按代码和业务日获取单份沪深交易所 XML。命令行需同时指定 `-online` 和 `-research`。日期不符、无文件或拒权均不会自动换日或换源。

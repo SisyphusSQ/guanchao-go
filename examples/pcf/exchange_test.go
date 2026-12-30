@@ -24,6 +24,12 @@ func TestExchange(t *testing.T) {
 		t.Fatal("在线请求市场与代码不符时应停止，不可回退到标准输入")
 	}
 	args = append(args, "-research")
+	for _, extra := range [][]string{{"-efunds-url", "https://example.invalid/private"}, {"-online", "-efunds-url", ""}, {"-online", "-efunds-url", "https://example.invalid/private"}} {
+		if err := exchange(append(args, extra...), input, &out); err == nil || strings.Contains(err.Error(), "private") ||
+			input.Len() != len(sample) || out.Len() != 0 {
+			t.Fatal("管理人链接缺少在线选择或不匹配时不得切换到其他来源")
+		}
+	}
 	if err := exchange(args, input, &out); err != nil || !strings.Contains(out.String(), "禁止 1 允许 0 必须 0 退补 1") ||
 		strings.Contains(out.String(), "600077") {
 		t.Fatal("统计应按实际替代规则汇总并省略成分明细", err)

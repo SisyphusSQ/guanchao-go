@@ -17,12 +17,20 @@ import (
 func exchange(args []string, input io.Reader, output io.Writer) error {
 	fs := flag.NewFlagSet("pcf", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	research := fs.Bool("research", false, "本人已核对来源条件，有权将所选 XML 用于个人非商业研究")
-	online := fs.Bool("online", false, "直接从交易所取得单份公告，无此选项时从标准输入读取")
+	research := fs.Bool("research", false, "本人已核对来源条件，有权将所选清单用于个人非商业研究")
+	online := fs.Bool("online", false, "从所选来源取得单份公告，无此选项时从标准输入读取")
+	var bulletin string
+	fs.Func("efunds-url", "易方达 159901 官网页面提供的 ETF100 档案公开链接，须同时指定 -online", func(s string) error {
+		if s == "" || bulletin != "" {
+			return errors.New("须提供单份公开链接")
+		}
+		bulletin = s
+		return nil
+	})
 	symbol := fs.String("symbol", "", "已核实的 ETF 交易代码和场所，如 510300.SH 或 159949.SZ")
 	date := fs.String("day", "", "预期业务日 YYYY-MM-DD")
-	if err := fs.Parse(args); err != nil || fs.NArg() != 0 || !*research {
-		return errors.New("用法 pcf -research -symbol 510300.SH -day YYYY-MM-DD，默认读标准输入，增加 -online 才直连交易所。仅在确认有权用于个人非商业研究后传入 -research")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 0 || !*research || bulletin != "" && !*online {
+		return errors.New("用法 pcf -research -symbol 510300.SH -day YYYY-MM-DD，默认读标准输入，增加 -online 才直连交易所。读取易方达 159901 档案时用 -online -efunds-url 公开链接。仅在确认有权用于个人非商业研究后传入 -research")
 	}
 	code, market, _ := strings.Cut(*symbol, ".")
 	if len(code) != 6 || strings.Trim(code, "0123456789") != "" {
@@ -45,7 +53,7 @@ func exchange(args []string, input io.Reader, output io.Writer) error {
 	default:
 		return errors.New("请明确指定 .SH 或 .SZ 交易场所")
 	}
-	r, err := queryExchange(context.Background(), source, q, *online)
+	r, err := queryBulletin(context.Background(), source, q, *online, bulletin)
 	if err != nil {
 		var at *pcf.Error
 		if errors.As(err, &at) {
@@ -79,8 +87,16 @@ func exchange(args []string, input io.Reader, output io.Writer) error {
 	return err
 }
 
-func queryExchange(ctx context.Context, source string, q pcf.Query, online bool) (model.Result[pcf.Basket], error) {
+func queryBulletin(ctx context.Context, source string, q pcf.Query, online bool, bulletin string) (model.Result[pcf.Basket], error) {
 	sel := guanchao.Selection{Source: source, Method: model.MethodFile, Use: admission.PersonalResearch}
+	if bulletin != "" {
+		c, err := pcf.NewEFundsClient()
+		if err != nil {
+			return model.Result[pcf.Basket]{}, err
+		}
+		sel.Source, sel.Method = pcf.EFundsSource, model.MethodOnline
+		return guanchao.Query(ctx, c, pcf.EFundsEndpoint(), sel, pcf.EFundsQuery{ETF: q.ETF, Day: q.Day, BulletinURL: bulletin})
+	}
 	if online {
 		c, err := pcf.NewExchangeClient(source)
 		if err != nil {
