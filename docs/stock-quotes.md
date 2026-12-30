@@ -1,6 +1,22 @@
 # 股票单票、涨跌停价格与市场快照
 
-`stock.QueryQuote` 和 `stock.QuerySnapshot` 共用同一套字段核验和对账。范围为沪、深、北交易所股票。`stock.NewQuoteSource` 只读调用方有权在本机处理的一份截面，注册方式固定为 `model.MethodCustom`。内置网页及交易所在线行情仍按 [准入清单](sources/admission.md) 暂停。没有推送、自动换源或实时权益承诺。不得用自定义名绕开已有来源限制。
+`stock.QueryQuote` 和 `stock.QuerySnapshot` 共用同一套字段核验和对账。范围为沪、深、北交易所股票。`stock.NewQuoteSource` 只读调用方有权在声明环境处理的一份截面，注册方式固定为 `model.MethodCustom`。内置网页及交易所在线行情仍按 [准入清单](sources/admission.md) 暂停。没有推送、自动换源或实时权益承诺。不得用自定义名绕开已有来源限制。
+
+## 自备资料的使用环境
+
+[单券与快照示例](../examples/quotes/main.go)使用自编的同版截面。通过 `guanchao.WithEnvironment` 指定客户端的实际用途，另用 `RegisterFor` 声明材料允许的范围。二者分别设置，客户端所需的每一项都须获准。旧 `Register` 仅限 `Local`。从 `v0.1.0` 升级后，只有核清资料的实际使用条件才改调用，回退时恢复本机入口。
+
+```go
+const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+c := guanchao.NewClient(guanchao.WithEnvironment(env))
+if err := source.RegisterFor(c, env); err != nil {
+    return err
+}
+```
+
+- `QuoteSource.RegisterFor` 一次注册单券和快照，两条路径须共同获准，在客户端初始化阶段串行注册。不能只凭单券权益注册整份快照，不能在同一客户端与旧注册重复叠加。若仅能处理一路，应仅对获准端点和场所使用[外部适配器注册](client.md)，并限制实际交给它的输入。
+- `DailySource`、`BarSource`、`EventSource` 和 `adjust.FactorBook` 都要各自注册。例中资料由调用方准备，定时回放旧记录不会赋予它们新的时效。不支持的环境返回 `model.ErrUnsupported`，使用无效声明返回 `model.ErrInvalidRequest`。
+- `Offline` 不替代网络隔离。`Scheduled` 不创建任务。这些入口不改变任何内置产品、文件或线上取数的准入条件。
 
 ## 读取
 

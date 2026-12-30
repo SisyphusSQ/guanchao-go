@@ -68,7 +68,7 @@ F(t) = 按日连乘所有 d ≤ t 的 M(d)
 
 ## 来源因子
 
-`adjust.NewFactorBook(source, rows)` 接受自有 `[]adjust.Factor`。可直接调用 `book.Factors(ctx, adjust.FactorQuery{ID: id, Dates: interval, AsOf: cutoff})`，或通过 `book.Register(client)` 注册后选 `adjust.FactorEndpoint()` 与 `model.MethodCustom`。对照因子原值时先查来源，再独立执行本地公式。使用来源复权时传 `adjust.Input{Factors: book}`，不能同时提供 `Actions` 或 `ExDates`。
+`adjust.NewFactorBook(source, rows)` 接受自有 `[]adjust.Factor`。可直接调用 `book.Factors(ctx, adjust.FactorQuery{ID: id, Dates: interval, AsOf: cutoff})`，或通过 `book.Register(client)` 注册后选 `adjust.FactorEndpoint()` 与 `model.MethodCustom`。原 `Register` 仍仅限本机。持有非交互使用权时，按[自备资料的使用环境](stock-quotes.md#自备资料的使用环境)用 `book.RegisterFor(client, env)` 单独声明，不改变原价、公司行为和内置产品的权限。对照因子原值时先查来源，再独立执行本地公式。使用来源复权时传 `adjust.Input{Factors: book}`，不能同时提供 `Actions` 或 `ExDates`。
 
 每个因子保留 `Date`、`Value`、`Version`、`Published`、`Reference`。先筛选可知版本再按公开顺序取最新。`Definition` 描述算法及税费、送配口径，`Basis` 标明统一的序列归一基准。`Multiply` 表示累计因子直接乘原价，`Divide` 表示使用其倒数。两者均用 `F(t)/F(A)` 归一，要求本日与基准日定义、基准及方向一致，因子为正数且能精确换算为比例。不同基准分开建账。公布日或版本不可靠的最新快照不得回填到早期时点。
 

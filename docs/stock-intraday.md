@@ -9,6 +9,8 @@
 | `QueryTrades` · `TradeEndpoint` | `stock.trades` · `trade` | 来源直接报告的时间片分笔或非定时聚合，随记录保存实际粒度 |
 | `QueryTradeDetails` · `TradeDetailEndpoint` | `stock.trade_details` · `trade_detail` | 来源标的、交易日、原始时刻和披露字段。无源序号、明确聚合口径或同窗汇总也可读 |
 
+[盘口和成交](../examples/intraday/main.go)与[分笔](../examples/tradedetails/main.go)分别用 `EventSource.RegisterFor` 在个人服务器离线回放自编记录。它只声明当前实例所对应的一个端点。盘口、逐笔、分笔和对照日线需各自确认用途。旧 `Register` 仍只允许本机。见[具体声明](stock-quotes.md#自备资料的使用环境)。
+
 ## 按源返回分笔
 
 沪市历史逐笔可用 [SH2 本地文件](sh2.md#sh2)。单日、单证券、单通道读取旧版竞价、盘后固定价或合并消息中的实际成交。量额、通道和交易阶段的证据要求独立于下述教学样本。

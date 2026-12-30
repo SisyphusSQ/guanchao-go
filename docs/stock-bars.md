@@ -2,6 +2,8 @@
 
 [`stock.QueryBars` 和 `stock.Aggregate`](../stock/bar_query.go)分别查询原生数据和显式合成结果。仅使用调用方有权在相应环境处理的未复权股票记录。[TickFlow](tickflow.md) 可免注册查沪深人民币 A 股未复权历史日线和完整周月线。[ashareminute](ashareminute.md) 供个人研究免注册读取沪深北公开历史快照的原生 1 分钟记录，在本机合成 5、15、30、60 分钟。
 
+[自编周期示例](../examples/bars/main.go)用 `BarSource.RegisterFor` 明确声明允许在本人服务器定时离线使用。自备日线另用 `DailySource.RegisterFor`。二者都只开放有依据的日期、场所及原生周期，不互相授权。原 `Register` 仍只允许本机。见[使用环境](stock-quotes.md#自备资料的使用环境)。
+
 ## 免注册核对一个月
 
 [示例](../examples/publicbars/main.go)默认不联网。确认满足 [TickFlow 个人研究条件](sources/access.md#tickflow)并核实示例证券后，执行 `go run ./examples/publicbars -research`。从本机匿名请求一次日线、一次同源原生月线。两次请求分别受正常配额和超时限制，不自动换源。另见[个人服务器、跨年周、春节短周与未完周期](stock-periods.md)。

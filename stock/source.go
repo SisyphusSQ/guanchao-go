@@ -64,6 +64,11 @@ func NewDailySource(source string, series ...DailySeries) (*DailySource, error) 
 // Register 一次注册自有快照覆盖的交易场所。声明范围是同一场所各证券的
 // 外边界，FetchPage 还会逐证券检查所请求的日期是否完整落在已知范围内。
 func (s *DailySource) Register(c *guanchao.Client) error {
+	return s.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 指定自备日线的使用环境。仍按证券分别限制日期。
+func (s *DailySource) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	if s == nil {
 		return model.ErrInvalidRequest
 	}
@@ -81,7 +86,7 @@ func (s *DailySource) Register(c *guanchao.Client) error {
 		}
 		scopes[key] = guanchao.Scope{Market: entry.ID.Market, Venue: entry.ID.Venue, Asset: entry.ID.Asset, Granularity: "day", Dates: &dates}
 	}
-	return guanchao.Register(c, DailyEndpoint(), s.name, model.MethodCustom, slices.Collect(maps.Values(scopes)), s)
+	return guanchao.RegisterFor(c, DailyEndpoint(), s.name, model.MethodCustom, slices.Collect(maps.Values(scopes)), s, env)
 }
 
 func (s *DailySource) meta(q DailyRequest) model.Provenance {
