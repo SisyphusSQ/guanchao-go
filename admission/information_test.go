@@ -6,7 +6,13 @@ func reviewedInformation(p Path) bool {
 	if (p.Capability == "research.reported_list" || p.Capability == "research.reported_text") && (p.Asset == model.AssetStock || p.Asset == "") {
 		return p == (Path{Source: "ashareapi", Market: model.MarketCN, Asset: p.Asset, Capability: p.Capability, Granularity: "event", Mode: Online})
 	}
+	if p.Capability == "research.reported_analyst" && (p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE || p.Venue == model.VenueBJSE) {
+		return p == (Path{Source: "quantsonar", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: "research.reported_analyst", Granularity: "event", Mode: Online})
+	}
 	if p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE {
+		if p.Capability == "research.reported_consensus" {
+			return p == (Path{Source: "ashareapi", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: "research.reported_consensus", Granularity: "snapshot", Mode: Online})
+		}
 		if p.Source == "asharehub" && (p.Capability == "interaction.reported_surveys" || p.Capability == "interaction.reported_participants") {
 			return p == (Path{Source: "asharehub", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: p.Capability, Granularity: "day", Mode: Online})
 		}

@@ -84,6 +84,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case StockConsensus:
+			paths[origin+"/v1/consensus"] = true
+			err = a.registerConsensus(c)
 		case ResearchLists:
 			enable("report", false)
 			err = a.registerReports(c)
@@ -179,7 +182,7 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	if wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
 		return out, model.ErrProtocol
 	}
-	if endpoint == "report" && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
+	if (endpoint == "report" || endpoint == "consensus") && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
 		return out, model.ErrUnauthorized
 	}
 	if (endpoint == "notice" || endpoint == "minute") && strings.EqualFold(wire.Tier, "trial") {
