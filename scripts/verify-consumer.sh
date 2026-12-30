@@ -29,6 +29,8 @@ case "${1:-}" in
     src=$(jq -er .Dir resolution.json)
     go mod edit -require="$module@$version"
     cp "$src"/examples/customdaily/*.go .
+    mkdir reliability
+    cp "$src"/examples/reliability/*_test.go reliability/
     go mod tidy
     go mod download all
     ;;
@@ -46,7 +48,7 @@ case "${1:-}" in
         else error("selected module or checksums changed") end
       end
     ' modules.json
-    go test -mod=readonly -count=1 -v .
+    go test -mod=readonly -count=1 -v . ./reliability
     go build -mod=readonly -buildvcs=false -trimpath -o client .
     go version -m ./client
     mkdir empty
