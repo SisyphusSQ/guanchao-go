@@ -23,7 +23,7 @@ type columns struct {
 	Timestamp, Open, High, Low, Close, Volume, Amount []json.RawMessage
 }
 
-func readColumns(resp guanchao.HTTPResponse, symbol string, count int) (columns, error) {
+func readColumns(resp guanchao.HTTPResponse, symbol string, count int, period stock.Period) (columns, error) {
 	contentType, params, err := mime.ParseMediaType(resp.ContentType)
 	if resp.StatusCode != http.StatusOK || err != nil || contentType != "application/json" ||
 		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
@@ -35,8 +35,12 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int) (columns,
 	if !utf8.Valid(resp.Body) || !json.Valid(resp.Body) {
 		return columns{}, model.ErrParse
 	}
-	if strictjson.Decode(resp.Body, &payload) != nil || len(payload.Data) != 1 {
+	if strictjson.Decode(resp.Body, &payload) != nil || payload.Data == nil || len(payload.Data) > 1 {
 		return columns{}, model.ErrProtocol
+	}
+	// 休市日实报空对象，不含请求证券。只有带正确证券键的七个空列才是可核的空集。
+	if period == stock.Day && len(payload.Data) == 0 {
+		return columns{}, model.ErrNotCovered
 	}
 	fields := payload.Data[symbol]
 	if fields == nil || fields["adjust"] != nil && string(fields["adjust"]) != `"none"` {
@@ -56,16 +60,21 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int) (columns,
 			return columns{}, model.ErrProtocol
 		}
 	}
-	if len(col.Timestamp) >= count {
+	if len(col.Timestamp) > count || len(col.Timestamp) == count && period != stock.Day {
 		return columns{}, model.NewError(model.ErrProtocol, stock.ErrSourceLimit)
 	}
 	return col, nil
 }
 
 func (p provider) decode(ctx context.Context, resp guanchao.HTTPResponse, id model.InstrumentID, symbol string, count int, period stock.Period, out *model.Result[stock.DailyInput]) error {
-	col, err := readColumns(resp, symbol, count)
+	col, err := readColumns(resp, symbol, count, period)
 	if err != nil {
 		return err
+	}
+	// 按原始行数判定上限，不能因坏行被排除而把触顶误认为短页。
+	if len(col.Timestamp) == count {
+		cause := model.NewError(model.ErrNotCovered, errors.Join(stock.ErrSourceLimit, guanchao.ErrTruncated))
+		out.Failures = append(out.Failures, failure(id, *out.Meta.Coverage.Dates, "source_limit", cause))
 	}
 	for i, raw := range col.Timestamp {
 		if err := ctx.Err(); err != nil {

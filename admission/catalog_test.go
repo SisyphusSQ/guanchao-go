@@ -181,7 +181,8 @@ func reviewedOnline(p Path) bool {
 	case "stock.trade_details":
 		return shsz && p.Asset == model.AssetStock && p.Source == "ddbsample" && p.Granularity == "trade_detail"
 	case "stock.daily":
-		return shsz && p.Asset == model.AssetStock && (p.Source == "moneytree" || p.Source == "tickflow") && p.Granularity == "day"
+		return p.Asset == model.AssetStock && p.Granularity == "day" &&
+			(p.Source == "moneytree" && (shsz || p.Venue == model.VenueBJSE) || p.Source == "tickflow" && shsz)
 	case "stock.bars":
 		if p.Asset != model.AssetStock {
 			return false

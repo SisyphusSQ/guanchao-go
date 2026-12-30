@@ -53,6 +53,10 @@ type part struct {
 }
 
 func symbol(id model.InstrumentID) string {
+	if id.Market == model.MarketCN && id.Venue == model.VenueBJSE && id.Asset == model.AssetStock &&
+		strings.HasPrefix(id.Code, "920") && sourceSymbol.MatchString(id.Code+".BJ") {
+		return id.Code + ".BJ"
+	}
 	if !ashare.InSHSZRange(id) {
 		return ""
 	}
@@ -66,6 +70,10 @@ func (p *provider) selectPart(q stock.DailyRequest, cursor string) (part, error)
 	ticker := symbol(q.ID)
 	if !p.symbols[ticker] {
 		return part{}, model.ErrUnsupported
+	}
+	// 存量代码切换前可能使用旧码，当前来源文件的回填不证明历史身份。
+	if q.ID.Venue == model.VenueBJSE && q.Dates.Start < "2025-10-09" {
+		return part{}, model.ErrNotCovered
 	}
 	today, err := model.DateAt(time.Now(), "Asia/Shanghai")
 	if err != nil || q.Dates.End > today {

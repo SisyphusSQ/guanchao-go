@@ -122,7 +122,8 @@ func QueryDaily(ctx context.Context, c *guanchao.Client, selection guanchao.Sele
 			continue
 		}
 		if *f.Instrument != q.ID {
-			return DailyResult{}, model.NewError(model.ErrProtocol, fieldError("id", model.ErrInvalidInstrumentID))
+			// 身份不符须拒绝整项，但不能抹掉来源同时报告的拒权或限流。
+			return DailyResult{}, model.NewError(model.ErrProtocol, errors.Join(fieldError("id", model.ErrInvalidInstrumentID), readErr))
 		}
 		// 单日失败也可能是整页未取到。只有明确核实过行身份才计入已收到日期。
 		if d := f.Coverage.Dates; d != nil && d.Start == d.End && errors.Is(f.Err, ErrInvalidDailyRow) {

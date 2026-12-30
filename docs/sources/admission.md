@@ -8,8 +8,8 @@
 
 | 来源与场所 | 能力及粒度 | 准入条件 | 限制 |
 | --- | --- | --- | --- |
-| [MoneyTree](access.md#moneytree) · XSHG、XSHE | `stock.daily` · day | Online，PersonalResearch | 仅限本人有权用于非商业学习研究的人民币 A 股未复权日线，按匿名额度直连，禁止转发。 |
-| [TickFlow](access.md#tickflow) · XSHG、XSHE | `stock.daily` · day，`stock.bars` · week / month | Online，PersonalResearch | 仅限本人有权在本机非商业研究的人民币 A 股，2024 年起已结束的未复权日线及完整自然周月线，禁止对外提供行情。 |
+| [MoneyTree](../daily-batch.md#moneytree) · XSHG、XSHE、BJSE | `stock.daily` · day | Online，PersonalResearch | 本机及本人服务器可按匿名额度取获权的人民币 A 股原价日线，北市限 2025-10-09 起有效的 920 代码。仅个人非商业研究，禁止转发。 |
+| [TickFlow](../daily-batch.md#tickflow) · XSHG、XSHE | `stock.daily` · day，`stock.bars` · week / month | Online，PersonalResearch | 本人有权非商业研究的人民币 A 股，2024 年起已结束的原价日线可在本机及本人服务器查询，完整自然周月线仅限本机。禁止对外提供行情。 |
 | [ashareminute](access.md#ashareminute) · XSHG、XSHE、BJSE | `stock.bars` · 1m | Online，PersonalResearch | 固定公开历史快照，按已核版本和文件摘要下载单只股票，在本机核对。仅限本人有权研究的未复权输入，不开放实时行情或全库访问。 |
 | [ddbsample](access.md#ddbsample) · XSHG、XSHE | `stock.trade_details` · trade_detail | Online，PersonalResearch | 本人确认非商业学习权限后读取公开教材中 2013-01-04 的一只 A 股，保留原始字段与缺失标记。无逐笔、独立对账或全量声明。 |
 | [SH1 Day](access.md#sh1) · XSHG | `stock.daily` · day | File，PersonalResearch | 合法自备的沪市主板 A 股日终文件，本人非商业学习研究，不自动下载。 |
