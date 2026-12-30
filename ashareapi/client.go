@@ -1,0 +1,200 @@
+// Package ashareapi 仅访问调用方明确选择的匿名脚本产品，限本人有权进行的非商业研究。
+package ashareapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
+	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/stock"
+)
+
+const (
+	// Source 为 AShareAPI 的公开注册名。
+	Source     = "ashareapi"
+	origin     = "https://api.ashareapi.com"
+	pageLimit  = 30
+	dailyLimit = 2000
+)
+
+// Product 表示在同一个匿名客户端内明确启用的单项能力。
+type Product string
+
+// MainlandQuote 是沪深人民币 A 股单只延迟原报，不能用于核实实时价格或报价年龄。
+const MainlandQuote Product = "cn_stock_quote"
+
+// Config 配置可信单跳传输和所选产品。ConfirmedCNY 仅填已核实的在市人民币 A 股。
+// 不接收 Key，不自动提额。应用须另行统筹同一出口的不同客户端及进程。
+type Config struct {
+	Transport    http.RoundTripper `json:"-"`
+	Products     []Product
+	ConfirmedCNY []model.InstrumentID          `json:"-"`
+	Diagnose     func(guanchao.HTTPDiagnostic) `json:"-"`
+}
+
+// String 隐藏所选证券及传输配置。
+func (Config) String() string { return "ashareapi.Config" }
+
+// GoString 同样不展开配置。
+func (c Config) GoString() string { return c.String() }
+
+// NewClient 只注册明确指定的匿名产品。请求串行，最短间隔 35 秒，最多一次发送。
+// 共享同一客户端的 24 小时预算，按每次最多 30 行预留，不重试、不切换来源。
+func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
+	if cfg.Transport == nil || len(cfg.Products) == 0 {
+		return nil, model.ErrInvalidRequest
+	}
+	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
+		MaxResponseBytes: 1 << 20, Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: 35 * time.Second, RequestTimeout: 65 * time.Second}}
+	c := guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, opts...)...)
+	p := &provider{gate: make(chan struct{}, 1)}
+	for _, product := range cfg.Products {
+		switch product {
+		case MainlandQuote:
+			if len(cfg.ConfirmedCNY) == 0 || p.cn != nil {
+				return nil, model.ErrInvalidRequest
+			}
+			p.cn = map[model.InstrumentID]string{}
+			for _, id := range cfg.ConfirmedCNY {
+				if !ashare.InSHSZRange(id) {
+					return nil, model.ErrInvalidRequest
+				}
+				prefix := "sz"
+				if id.Venue == model.VenueXSHG {
+					prefix = "sh"
+				}
+				p.cn[id] = prefix + id.Code
+			}
+			scopes := []guanchao.Scope{
+				{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Granularity: "snapshot"},
+				{Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock, Granularity: "snapshot"},
+			}
+			if err := guanchao.RegisterFor(c, stock.ReportedQuoteEndpoint(), Source, model.MethodOnline, scopes,
+				builtin.Bind(Source, model.MethodOnline, p.quote), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
+				return nil, err
+			}
+		default:
+			return nil, model.ErrUnsupported
+		}
+	}
+	return c, nil
+}
+
+type usage struct {
+	at   time.Time
+	rows int
+}
+
+type provider struct {
+	cn    map[model.InstrumentID]string
+	gate  chan struct{}
+	calls []usage
+	retry time.Time
+}
+
+func (p *provider) available(now time.Time) error {
+	if now.Before(p.retry) {
+		return model.ErrRateLimited
+	}
+	for len(p.calls) > 0 && now.Sub(p.calls[0].at) >= 24*time.Hour {
+		p.calls = p.calls[1:]
+	}
+	n := pageLimit
+	for _, c := range p.calls {
+		n += c.rows
+	}
+	if n > dailyLimit {
+		return model.ErrQuota
+	}
+	return nil
+}
+
+type envelope struct {
+	OK       *bool             `json:"ok"`
+	Endpoint string            `json:"endpoint"`
+	Source   string            `json:"source"`
+	Tier     string            `json:"tier"`
+	Stale    bool              `json:"stale"`
+	Age      *int64            `json:"stale_age_s"`
+	Degraded bool              `json:"degraded"`
+	Reason   string            `json:"reason"`
+	Retry    *int64            `json:"retry_after_s"`
+	Data     []json.RawMessage `json:"data"`
+	Received model.Instant     `json:"-"`
+}
+
+func (p *provider) read(ctx context.Context, endpoint string, params url.Values) (envelope, error) {
+	var out envelope
+	select {
+	case p.gate <- struct{}{}:
+		defer func() { <-p.gate }()
+	case <-ctx.Done():
+		return out, ctx.Err()
+	}
+	if err := p.available(time.Now()); err != nil {
+		return out, err
+	}
+	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: origin + "/v1/" + endpoint + "?" + params.Encode()})
+	var detail *guanchao.HTTPError
+	if err == nil || errors.As(err, &detail) && detail.Attempts > 0 {
+		p.calls = append(p.calls, usage{time.Now(), pageLimit})
+	}
+	if err != nil {
+		return out, err
+	}
+	received, err := quotereport.Received(resp)
+	if err != nil {
+		return out, err
+	}
+	if strictjson.DecodeExtensible(resp.Body, &out) != nil || out.OK == nil {
+		return envelope{}, model.ErrProtocol
+	}
+	if !*out.OK {
+		return envelope{}, model.ErrNotCovered
+	}
+	if out.Endpoint != endpoint || out.Tier != "free" || strings.TrimSpace(out.Source) == "" || out.Data == nil || len(out.Data) > pageLimit {
+		return envelope{}, model.ErrProtocol
+	}
+	if len(out.Data) == 0 {
+		return envelope{}, model.ErrNotCovered
+	}
+	p.calls[len(p.calls)-1].rows = len(out.Data)
+	out.Received = received
+	if pause, err := seconds(out.Retry); err != nil {
+		return envelope{}, err
+	} else if pause != nil {
+		p.retry = received.Time().Add(*pause)
+	}
+	return out, nil
+}
+
+func seconds(value *int64) (*time.Duration, error) {
+	if value == nil {
+		return nil, nil
+	}
+	if *value < 0 || *value > (1<<63-1)/int64(time.Second) {
+		return nil, model.ErrProtocol
+	}
+	d := time.Duration(*value) * time.Second
+	return &d, nil
+}
+
+// 降级原因可能是上游原文，不能将 URL、请求参数或凭据原样传递。
+func safeReason(reason string) string {
+	switch reason {
+	case "", "rate_limited", "timeout", "source_limited", "upstream_rate_limited", "stale":
+		return reason
+	default:
+		return "other"
+	}
+}
