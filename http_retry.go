@@ -92,10 +92,11 @@ func (t *httpTarget) execute(ctx context.Context, in HTTPRequest) (HTTPResponse,
 		if sent {
 			event.Attempts++
 		}
+		// 头已交付时即使响应体中断也要报告上游要求的剩余等待。
+		if !schedule.retryAt.IsZero() {
+			event.RetryAfter = max(0, schedule.retryAt.Sub(t.Clock.Now()))
+		}
 		if err == nil {
-			if !schedule.retryAt.IsZero() {
-				event.RetryAfter = max(0, schedule.retryAt.Sub(t.Clock.Now()))
-			}
 			return response, event, nil
 		}
 
