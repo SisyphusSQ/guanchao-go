@@ -3,14 +3,15 @@ package admission
 import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addQuantSonar(add func(Declaration)) {
-	for _, spec := range []struct{ capability, grain, product string }{
-		{"security.stock_reference", "snapshot", "FREE 股票资料"},
-		{"finance.main_business", "report", "PRO 主营业务构成"},
+	for _, spec := range []struct{ capability, grain, product, revision string }{
+		{"security.stock_reference", "snapshot", "FREE 股票资料", "2026-12-31.33"},
+		{"finance.main_business", "report", "PRO 主营业务构成", "2026-12-31.33"},
+		{"finance.balance_sheet", "report", "PRO 资产负债表", "2026-12-31.34"},
 	} {
 		for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 			add(Declaration{
 				Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: v, Asset: model.AssetStock, Capability: spec.capability, Granularity: spec.grain, Mode: Online},
-				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.33",
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: spec.revision,
 				Conditions: "本人已获 " + spec.product + " 及对应运行环境权限，仅限个人非商业研究，单股查询，不试用、不转发或建共享库",
 				Evidence:   "docs/sources/quantsonar.md#quantsonar",
 			})

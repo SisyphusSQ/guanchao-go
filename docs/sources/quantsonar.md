@@ -52,3 +52,16 @@
 | PRO `MainBusiness` | `BusinessEndpoint()` 按 symbol 和 period 请求 `GET /v1/financials/main-business`。每行保留项目、币种、主营收入、成本、利润，按货币主单位读取。数字缺失保留 Missing，不能推算，币种未知或报告期不符列为失败。不同拆分角度可能重叠，不直接加总，不反推实际公告日 |
 
 股票资料按 6,000 行、财务构成按 20,000 行检查可能截断。无独立报告或历史关系证据时不能自动转成[发行主体档案](../company.md)，不从行业名称推断主营业务。北市证券先确认有效代码、交易所字段及产品权限。实际报告覆盖、单位、场所和代码变更仍需获权实证。
+
+<a id="statements"></a>
+## 财务报表
+
+2026-12-31 按 [OpenAPI 定义](https://quantsonar.com/openapi.json)核对。各表为单独的 PRO 产品，仅限本人已确认的研究权限。查询为单只股票、一个期末及一种范围，`report_type=1` 合并或 `6` 母公司。默认不取其他范围。无分页，达到 20000 行标记可能截断。有行不表示供应商提供了完整的会计报表或所有历史版本。示例不打印正文或 Key。
+
+| 显式产品 | 请求路径 | 入口 |
+| --- | --- | --- |
+| `balance_sheet` | `/v1/financials/balance-sheet` | `BalanceSheetEndpoint()` |
+
+在项目根目录运行 `go run ./examples/financials` 只用示例。本人已核实服务器权益时，从本地安全环境提供 `QUANTSONAR_API_KEY`，运行 `go run ./examples/financials -server -product balance_sheet -id CN:XSHE:stock:300022 -end 2025-12-31`。母公司另加 `-parent`。未实测 PRO，不宣称具备持续服务证据。旧版自有报表可独立使用，回退时取消新产品注册。
+
+`Report` 逐行保留公司类型、证券、报告期、公告日、实际公告日、原更新标识，以及协议列明的数字文本和十进制值。缺字段与 null 不相同。未给出倍率、币种、准则、重述版本或可知时刻时，不从证券或抓取时间猜测。只有实际核实正式版本后，才传入 `finance.Edition` 和金额单位来[构造当期列](../financial-statements.md)。同日多公告须按原文确认。不能只用 `update_flag` 排序或以公告预定日补实际公告。资产负债表的股东权益（含少数）对应总权益，不含少数的仅在合并口径映射归母权益。票据、商誉等无通用科目的字段保留在原报。
