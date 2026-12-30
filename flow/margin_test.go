@@ -262,3 +262,49 @@ func TestMarginDelayedAndExcluded(t *testing.T) {
 		t.Fatal("明确排除的标的不应参加完整对账")
 	}
 }
+
+type limitedMargin struct {
+	count int
+	err   error
+}
+
+func (p *limitedMargin) FetchPage(_ context.Context, _ flow.MarginRequest, _ string) (guanchao.Page[flow.MarginInput], error) {
+	p.count++
+	return guanchao.Page[flow.MarginInput]{}, p.err
+}
+
+func TestMarginStopsOnAccessFailure(t *testing.T) {
+	for _, reason := range []error{model.ErrRateLimited, model.ErrUnauthorized, model.ErrQuota} {
+		c := guanchao.NewClient()
+		p := &limitedMargin{err: reason}
+		scopes := []guanchao.Scope{{Market: "CN", Venue: "XSHG", Granularity: "day"}, {Market: "CN", Venue: "XSHE", Granularity: "day"}}
+		for _, ep := range []*guanchao.Endpoint[flow.MarginRequest, flow.MarginInput]{flow.MarginDetailEndpoint(), flow.MarginTotalEndpoint()} {
+			if err := guanchao.Register(c, ep, marginSelection.Source, marginSelection.Method, scopes, p); err != nil {
+				t.Fatal(err)
+			}
+		}
+		q, _ := marginSample(t, "XSHG")
+		q.Venue = ""
+		r, err := flow.QueryMargin(t.Context(), c, marginSelection, q)
+		if !errors.Is(err, reason) || p.count != 1 || len(r.Markets) != 1 || r.Markets[0].Official != nil {
+			t.Fatal(err, p.count, r)
+		}
+	}
+}
+
+func TestMarginServerSelection(t *testing.T) {
+	q, set := marginSample(t, "XSHG")
+	src, err := flow.NewMarginSource(marginSelection.Source, 2, set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := guanchao.Server | guanchao.Scheduled
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err = src.RegisterFor(c, env); err != nil {
+		t.Fatal(err)
+	}
+	r, err := flow.QueryMargin(t.Context(), c, marginSelection, q)
+	if err != nil || len(r.Markets) != 1 || len(r.Markets[0].Audits) != 1 {
+		t.Fatal(r, err)
+	}
+}

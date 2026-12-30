@@ -42,9 +42,10 @@ func QueryMargin(ctx context.Context, c *guanchao.Client, sel guanchao.Selection
 		}
 		causes = append(causes, err)
 		m := MarginMarket{Venue: venue, Details: details, Completeness: details.Result.Completeness}
-		if q.ID == nil {
+		if q.ID == nil && !stopMargin(err) {
 			req.Total = true
-			official, err := queryMarginPath(ctx, c, sel, req, q.AsOf)
+			var official MarginData
+			official, err = queryMarginPath(ctx, c, sel, req, q.AsOf)
 			causes = append(causes, err)
 			m.Official = &official
 			m.Completeness = combined(m.Completeness, official.Result.Completeness)
@@ -57,11 +58,19 @@ func QueryMargin(ctx context.Context, c *guanchao.Client, sel guanchao.Selection
 		}
 		out.Markets = append(out.Markets, m)
 		out.Completeness = combined(out.Completeness, m.Completeness)
+		if stopMargin(err) {
+			break
+		}
 	}
 	if out.Completeness == model.Partial {
 		causes = append(causes, model.ErrPartial)
 	}
 	return out, errors.Join(causes...)
+}
+
+// 同一来源在单场所或某一路径已拒权或要求停发时，不再触发后续查询。
+func stopMargin(err error) bool {
+	return errors.Is(err, model.ErrUnauthorized) || errors.Is(err, model.ErrRateLimited) || errors.Is(err, model.ErrQuota) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
 func combined(a, b model.Completeness) model.Completeness {

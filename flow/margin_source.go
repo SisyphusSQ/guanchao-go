@@ -110,6 +110,11 @@ func NewMarginSource(name string, pageSize int, sets ...MarginSeries) (*MarginSo
 
 // Register 在查询开始前为各场所注册相互独立的明细和总表路径。
 func (s *MarginSource) Register(c *guanchao.Client) error {
+	return s.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 明确已获权资料在调用者环境中的使用范围，不自行取数。
+func (s *MarginSource) RegisterFor(c *guanchao.Client, environments guanchao.Environment) error {
 	if s == nil || c == nil || len(s.sets) == 0 {
 		return model.ErrInvalidRequest
 	}
@@ -130,10 +135,10 @@ func (s *MarginSource) Register(c *guanchao.Client) error {
 			details = append(details, scope)
 		}
 	}
-	if err := guanchao.Register(c, MarginDetailEndpoint(), s.meta.Source, s.meta.Method, details, s); err != nil {
+	if err := guanchao.RegisterFor(c, MarginDetailEndpoint(), s.meta.Source, s.meta.Method, details, s, environments); err != nil {
 		return err
 	}
-	return guanchao.Register(c, MarginTotalEndpoint(), s.meta.Source, s.meta.Method, totals, s)
+	return guanchao.RegisterFor(c, MarginTotalEndpoint(), s.meta.Source, s.meta.Method, totals, s, environments)
 }
 
 // FetchPage 从原始快照按场所、交易日和可选的标的取页。保留同一证券的各版本。

@@ -39,6 +39,20 @@ func declarations() []Declaration {
 	addInformation(add)
 	addDisclosedTrading(add)
 	addLixinger(add)
+	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE, ""} {
+		entry := Declaration{
+			Path: Path{Source: "sparkdata", Market: model.MarketCN, Venue: v, Capability: "margin.reported_market", Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.85",
+			Conditions: "本人已获资金与交易模块的两融市场统计、所查市场及目标环境权益，按已核市场字典和账户窗口自用，禁止对外展示或转发",
+			Evidence:   "docs/sources/sparkdata.md#sparkdata",
+		}
+		add(entry)
+		if v != "" {
+			entry.Capability, entry.Asset = "margin.reported_detail", model.AssetStock
+			entry.Conditions = "本人已获资金与交易模块的个股两融、所查股票及目标环境权益，按账户窗口自用，禁止对外展示或转发"
+			add(entry)
+		}
+	}
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		add(Declaration{
 			Path: Path{Source: "sparkdata", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "equity.reported_issuances", Granularity: "event", Mode: Online},

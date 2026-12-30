@@ -111,7 +111,7 @@ type MarginAudit struct {
 	Comparisons                        []MarginComparison
 }
 
-// MarginMarket 区分两个数据路径的覆盖。单票查询没有 Official 和 Audits。
+// MarginMarket 区分两个数据路径的覆盖。单票查询或明细拒权、限流后停止时没有 Official 和 Audits。
 type MarginMarket struct {
 	Venue        model.Venue
 	Details      MarginData
