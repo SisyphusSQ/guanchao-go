@@ -41,3 +41,34 @@
 **实际单项核对**。2026-12-29，仓库外独立 Go 模块通过客户端核对华夏信兴回报混合 [2025 年四季报的份额与期间](https://www.chinaamc.com/upload/resources/file/2026/01/22/84de4cd24d454468b5cc5f53df222d45.pdf#page=3)、[报告日期](https://www.chinaamc.com/upload/resources/file/2026/01/22/84de4cd24d454468b5cc5f53df222d45.pdf#page=1)和[两项股票披露](https://www.chinaamc.com/upload/resources/file/2026/01/22/84de4cd24d454468b5cc5f53df222d45.pdf#page=11)。市场身份另据[境内发行人资料](https://www.catl.com/uploads/1/file/public/202507/20250730224225_i0xf0ohx8r.pdf#page=2)和[香港发行人披露](https://www.hkexnews.hk/listedco/listconews/sehk/2026/0107/2026010700519_c.pdf#page=1)核对。
 
 期末无可见记录。按日期级公开证据，披露日内不能证明具体公开时刻，次日两个份额对应一份产品组合。分别按股、分和基点核对两行的六个字段，名次和市场标识分别比对。结果同时保留前十大与录入不全两项限制。仅手工核对公开单项事实，未取得批量下载、保存原件或分发的许可。报告、第三方数据表与本机核对材料不随 SDK 发布。
+
+## 单次原报查询
+
+[示例](../examples/reportedholdings/main.go)默认离线检查准入和参数。运行 `go run ./examples/reportedholdings -product fund` 或 `-product etf`。已确认本人账户产品、用途、个人服务器和共用额度后，按产品从私有环境提供 `LIXINGER_TOKEN` 或 `QUANTSONAR_API_KEY`，在示例中填入本人已核实的代码和对应日期，再加 `-server -online`。每次只调用一个产品一次，只印计数和错误类别。部分结果也会非零退出。未取得的留存、展示和分发许可仍需单独核实。
+
+### <a id="lixinger"></a>理杏仁公募基金持股
+
+2026-12-31（上海）核对[基金持仓接口](https://www.lixinger.com/api/open-api/html-doc/cn/fund/shareholdings)。按[个人账户条件](sources/lixinger.md#lixinger)显式选择 `lixinger.FundHoldings`，沿用单并发和本人账户配置的滑动窗口。
+
+- `FundHoldingEndpoint()` 对应 `fund.reported_holdings`。输入 `FundHoldingQuery{Code, Day, Limit}`，POST 的起止日期均为该上海持仓日。单次限额为正数，达到上限报告 `guanchao.ErrTruncated`，不自动续取。
+- `Code` 来自请求，响应的 `stockCode` 是所持证券。用 `Stock.Market` 和 `Stock.Code` 保留地区与原码。地区不能替代交易场所。主代码与多个子代码可返回相同持股，按产品核对后只计一次。
+- `Holdings`、`MarketCap`、`NetValueRatio` 依次是数量、市值和占基金净值比原数。没有核准币种、数量及金额倍率、比例倍率之前不作单位换算。持仓日不能替代公告日。
+
+### <a id="quantsonar"></a>QuantSonar ETF 持仓明细
+
+同日核对[产品目录](https://quantsonar.com/capabilities)的 PRO `portfolio` 与[接口说明](https://quantsonar.com/docs)。按[账户额度和使用条件](sources/quantsonar.md#quantsonar)显式选择 `quantsonar.ETFPortfolios`。仅 PRO 时按每分钟 200 次控制间隔，混选 FREE 时全客户端受每分钟 30 次和滚动 24 小时 100 次约束，可继续收紧。
+
+- `ETFPortfolioEndpoint()` 对应 `etf.reported_holdings`。输入 `ETFPortfolioQuery{ID, Currency, Announced}`，只接本人核对过的沪深人民币计价 ETF。单次 GET `/v1/etf/portfolio` 只传带后缀的 `symbol` 和明确公告日 `ann_date`。未用口径未明的起止日期推断报告期。达到 6000 行按可能截断报告。
+- `Announced` 为请求和回显的公告日，`PeriodEnd` 为所持证券对应报告期末，`Constituent` 为其来源代码。一个公告日可能有多个报告期。数量按股，市值按人民币元，`StockValueRatio` 与 `FloatRatio` 的分母为股票市值和流通股本。两者的百分倍率均待核，均不得填进 `Holding.Weight`。
+
+### 原报与正式披露的边界
+
+两个产品都只承诺单次按日查询，`Meta.Coverage.Dates` 分别对应持仓日和公告日，`Meta.Collected` 为本次响应采集时间。结果中的 `Zone` 为上海时区。空数组只记未覆盖。单行身份或日期不符时保留其他行。按报告期与持仓原码核对重复项，重复项保留并报告 `model.ErrVersionConflict`。缺数、负数分别标记 `position.N.missing` 和 `position.N.negative`，N 是保留记录中的序号。拒权或限流即停，不换源。
+
+来源未保证报告种类、适用份额、排名、修订版本、首次公开时刻及整份披露范围。即使收到有效行，也有 `disclosure.scope` 和 `disclosure.units` 缺口，结果为 `model.Partial`。按原件核实以上依据、证券映射和单位，再向 `fund.NewHoldings` 提供整版记录。持仓是定期披露的截面，不用作当日申赎清单、实时仓位或个人持仓结论。
+
+### 同一期季报和年报
+
+招商中证白酒的[两类份额](https://static.cmfchina.com/fundarticle/20250121/20020060633866.pdf#page=3)共用同一组合。2025 年末的[四季报第 5.3.1 节](https://static.cmfchina.com/fundarticle/20250121/20020060633866.pdf#page=9)只列指数投资前十名，[年报第 8.3.1 节](https://static.cmfchina.com/fundarticle/20260331/20021320893072.pdf#page=55)列全部指数投资股票。该节仍仅覆盖一个资产类别。按两份报告所列送出日作日期级回放，先查到季报，年报可见后才额外核对第 11 名。回查季报时仍只使用季报范围。按[两类净资产之和](https://static.cmfchina.com/fundarticle/20260331/20021320893072.pdf#page=7)复算年报三项占比，四舍五入至小数点后两位与披露一致。
+
+本次只核对个别公开事实及本地录入，未确认首次公开的精确时刻。本人账户尚未获权，接口仍需在无本地替换的独立工程核对两市、多产品、多个日期、数量及比例倍率、错期、截断、缺报和拒权限流。

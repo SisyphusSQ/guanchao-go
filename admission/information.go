@@ -20,6 +20,14 @@ func addInformation(add func(Declaration)) {
 			})
 		}
 	}
+	for _, item := range []struct{ task, grain string }{{"research.minerals_annual", "year"}, {"research.minerals_document", "pdf"}} {
+		add(Declaration{
+			Path: Path{Source: "usgs-mcs", Market: "GLOBAL", Capability: item.task, Granularity: item.grain, Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.89",
+			Conditions: "仅 USGS 官方 Mineral Commodity Summaries 系列单年目录，与本人另行核权的同站当期 PDF。仅限个人研究，署名，不复用第三方材料，不转发",
+			Evidence:   "docs/sources/usgs.md#usgs-mcs",
+		})
+	}
 	for _, capability := range []string{"research.reported_list", "research.reported_text"} {
 		for _, asset := range []model.AssetClass{model.AssetStock, ""} {
 			add(Declaration{

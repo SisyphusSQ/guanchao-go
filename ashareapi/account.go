@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -37,7 +38,8 @@ type account struct {
 }
 
 // NewAccountClient 按已获权清单注册账户产品，不读取环境变量或匿名回退。
-// 同一客户端单并发，最多 120 次/分钟。每次通信只发送一次，不自动购买或重试。
+// 同一客户端单并发，最多 120 次/分钟。含试用档盘口时统一限制为 30 次/分钟。
+// 每次通信只发送一次，不自动购买或重试。
 func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Client, error) {
 	if cfg.Transport == nil || len(cfg.Products) == 0 {
 		return nil, model.ErrInvalidRequest
@@ -66,7 +68,12 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 			return http.Header{"Authorization": []string{"Bearer " + key}}, nil
 		},
 	}
-	limits := append([]guanchao.HTTPWindow{{Requests: 120, Period: time.Minute}}, cfg.Windows...)
+	perMinute := 120
+	if slices.Contains(cfg.Products, StockOrderBook) {
+		perMinute = 30
+		h.Policy.MinInterval = time.Minute / 30
+	}
+	limits := append([]guanchao.HTTPWindow{{Requests: perMinute, Period: time.Minute}}, cfg.Windows...)
 	options := []guanchao.Option{guanchao.WithHTTP(h), guanchao.WithHTTPQuota(Source, limits...)}
 	c := guanchao.NewClient(append(options, opts...)...)
 	a := &account{gate: make(chan struct{}, 1)}
@@ -111,6 +118,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case StockMinute:
 			paths[origin+"/v1/minute"] = true
 			err = a.registerStockMinute(c)
+		case StockOrderBook:
+			paths[origin+"/v1/orderbook"] = true
+			err = a.registerStockOrderBook(c)
 		default:
 			return nil, model.ErrUnsupported
 		}

@@ -68,7 +68,7 @@ return err
 
 [类型核对](../content/check.go)要求直取 PDF 为 `application/pdf`，文字稿为 `text/plain`，声明字符集时只接受 UTF-8。文字稿须有实际内容，逐份检查编码和控制字符，拒绝常见网页标记。不解析字幕格式、网页或音视频。未提供可信原始长度且来源正常结束时，无法仅凭纯文本判断是否缺少尾段。
 
-[PDF 核对](../content/pdf.go)按 [ISO 32000-1 第 7.5 节](https://opensource.adobe.com/dc-acrobat-sdk-docs/standards/pdfstandards/pdf/PDF32000_2008.pdf#page=50)检查 1.0 至 1.7 和 2.0 文件头、结束标记、最后的 `startxref`、根引用与引用表大小。传统表核对末表在用对象的偏移、编号及代号，根对象在末表时核对目录类型。交叉引用流检查字典、直接长度和流边界。校验只针对容器和传输，未遍历增量版本链、解压对象流、核对所有页面、验证数字签名或识别恶意内容。某些复杂编码、线性化布局或非规范文件可能被拒绝，结构保留的等长改写也可能无法识别。
+[PDF 核对](../content/pdf.go)按 [ISO 32000-1 第 7.5 节](https://opensource.adobe.com/dc-acrobat-sdk-docs/standards/pdfstandards/pdf/PDF32000_2008.pdf#page=50)检查 1.0 至 1.7 和 2.0 文件头、结束标记、最后的 `startxref`、根引用与引用表大小。传统表核对末表在用对象的偏移、编号及代号，根对象在末表时核对目录类型。交叉引用流检查字典、直接长度和流边界。对[附录 F](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf#page=689)中的一种线性化布局，支持首页结束标记为 `startxref 0`、首页及末段均为交叉引用流的文件，另核文件长度、段间指向和共同根引用。校验只针对容器和传输，未遍历增量版本链、解压对象流、核对所有页面、验证数字签名或识别恶意内容。某些复杂编码、线性化布局或非规范文件可能被拒绝，结构保留的等长改写也可能无法识别。
 
 ## 分层证据
 

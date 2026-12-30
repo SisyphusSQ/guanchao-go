@@ -3,6 +3,18 @@ package admission
 import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addFunds(add func(Declaration)) {
+	add(Declaration{
+		Path: Path{Source: "lixinger", Market: model.MarketCN, Asset: model.AssetFund, Capability: "fund.reported_holdings", Granularity: "day", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.76",
+		Conditions: "本人持有公募基金持仓及个人脚本环境权限，按账户额度用于个人非商业研究，单位和披露范围另核，不转发或再分发",
+		Evidence:   "docs/fund-holdings.md#lixinger",
+	})
+	add(Declaration{
+		Path: Path{Source: "lixinger", Market: model.MarketCN, Asset: model.AssetFund, Capability: "fund.reported_managers", Granularity: "snapshot", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.75",
+		Conditions: "本人已确认基金经理名单产品、个人服务器或当前设备及账户额度，仅供本人非商业研究，任免版本另核，不作共享与分发",
+		Evidence:   "docs/fund-managers.md#lixinger",
+	})
 	for _, spec := range []struct{ capability, name string }{
 		{"fund.reference", "基金基础信息"},
 		{"fund.profile", "基金概况"},
@@ -32,6 +44,12 @@ func addFunds(add func(Declaration)) {
 		Evidence:   "docs/fund-size.md#lixinger",
 	})
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		add(Declaration{
+			Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.reported_holdings", Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.76",
+			Conditions: "本人持有沪深 ETF 持仓明细 portfolio 的 PRO 及个人脚本环境许可，按账户额度用于非商业研究，不共享或分发",
+			Evidence:   "docs/fund-holdings.md#quantsonar",
+		})
 		add(Declaration{
 			Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.reported_size", Granularity: "day", Mode: Online},
 			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.74",
