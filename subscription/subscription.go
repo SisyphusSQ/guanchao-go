@@ -227,6 +227,12 @@ func (s *Subscription[T]) Next() (Event[T], error) {
 		return zero, ErrReading
 	}
 	defer s.mu.Unlock()
+	return s.next()
+}
+
+// next 由持有唯一读取权的 Next 或 Buffer 调用。
+func (s *Subscription[T]) next() (Event[T], error) {
+	var zero Event[T]
 	if err := s.ended(); err != nil {
 		return zero, err
 	}
