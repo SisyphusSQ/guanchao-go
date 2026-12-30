@@ -102,7 +102,7 @@ func (p provider) decode(ctx context.Context, resp guanchao.HTTPResponse, id mod
 		if err != nil {
 			return err
 		}
-		v, field, err := col.row(i, id, date)
+		v, field, err := col.row(i, id, date, p.beijing)
 		if err != nil {
 			// 已收到该交易日的坏行，不能误报为上游完全缺日。
 			if period == stock.Day {
@@ -116,9 +116,18 @@ func (p provider) decode(ctx context.Context, resp guanchao.HTTPResponse, id mod
 	return nil
 }
 
-func (col columns) row(i int, id model.InstrumentID, date model.Date) (stock.DailyInput, string, error) {
-	v := stock.DailyInput{ID: id, Date: date, Basis: stock.Unadjusted, Status: stock.Provisional, Version: Version,
-		Lot: &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(100)}}
+func (col columns) row(i int, id model.InstrumentID, date model.Date, bj *BeijingSeries) (stock.DailyInput, string, error) {
+	v := stock.DailyInput{ID: id, Date: date, Basis: stock.Unadjusted, Status: stock.Provisional, Version: Version}
+	quantity, amount, shares := model.UnitLot, model.UnitCurrency, int64(100)
+	if bj != nil {
+		quantity, amount, shares = bj.VolumeUnit, bj.AmountUnit, bj.SharesPerLot
+		if bj.UnitReference != "" {
+			v.Version += ".bj." + bj.UnitReference
+		}
+	}
+	if quantity == model.UnitLot {
+		v.Lot = &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(shares)}
+	}
 	for _, f := range []struct {
 		name   string
 		raw    json.RawMessage
@@ -133,11 +142,25 @@ func (col columns) row(i int, id model.InstrumentID, date model.Date) (stock.Dai
 		if err != nil {
 			return v, f.name, model.NewError(model.ErrData, err)
 		}
-		if f.name == "volume" {
-			*f.target = model.Value{Number: &n, Unit: model.UnitLot}
-		} else {
+		switch f.name {
+		case "volume":
+			*f.target = model.Value{Number: &n, Unit: quantity}
+		case "amount":
+			*f.target = model.Value{Number: &n, Unit: amount, Currency: model.CurrencyCNY}
+		default:
 			*f.target = model.Value{Number: &n, Unit: model.UnitCurrency, Currency: model.CurrencyCNY}
 		}
+	}
+	// 未知单位的原数仅在包内传递给 BeijingBarsEndpoint，不能进入标准查询。
+	if quantity == "" {
+		if v.Volume.Number.Sign() < 0 || v.Amount.Number.Sign() < 0 {
+			return v, "turnover", model.ErrInvalidValue
+		}
+		if v.Low.Number.Sign() <= 0 || v.Low.Number.Cmp(*v.Open.Number) > 0 || v.Low.Number.Cmp(*v.Close.Number) > 0 ||
+			v.High.Number.Cmp(*v.Open.Number) < 0 || v.High.Number.Cmp(*v.Close.Number) < 0 {
+			return v, "price", model.ErrInvalidValue
+		}
+		return v, "", nil
 	}
 	if _, err := stock.NormalizeDaily(v); err != nil {
 		var field *stock.FieldError
