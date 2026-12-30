@@ -22,13 +22,17 @@
 
 ## 从猫爪数据核对一页历史
 
-2026-12-30 在上海时区核对[新股发行文档 v1.0.48](https://meoz.cn/docs/query/history/stock/new-share)。按文档，获权用户可用本人密钥向 `https://hist.meoz.cn:6688/api` 发送 `POST`，产品为 `new_share`。起止区间按申购日期，另传上市日期时取交集。SDK 仅提供离线读取，不管理密钥和请求。
+2026-12-31 在上海时区复核[新股发行文档 v1.0.52](https://meoz.cn/docs/query/history/stock/new-share)。本人已核准历史库产品、单券、服务器与额度时，可用[在线单券查询](sources/meoz-stocks.md#new_share)读取十五列原报。起止区间按申购日期，另传上市日期时取交集。日内库与其他历史产品不提供此权限。
 
 将已取得的默认 13 列响应交给 `meoz.ReadNewShares(reader, meoz.Page{HTTPStatus: status, Collected: at, Limit: limit, Offset: offset})`。列顺序跟随响应，额外选取中签结果公布日、缴款日的变体不在此协议内。按字段定义要求 `.SH`、`.SZ`、`.BJ` 完整代码及一致的市场。网页示例中的裸码和市场占位文本不能作真实返回依据。
 
-- 记录来源 `meoz.new_share`，按申购日标记覆盖。日期按 `YYYYMMDD` 解析。发行价为每股人民币元，股数含上限及发行量，中签率使用百分数，市盈率使用倍数。缺失值保留缺因，不填零。
+- 记录来源 `meoz.new_share`，按申购日标记覆盖。日期按 `YYYYMMDD` 解析。限已核人民币普通股，发行价格以元计，申购上限和发行量为股，中签率为百分数。两列市盈率仅保留原数，缺失值保留缺因，不填零。
 - `listed_date` 为空时保留该行并报告缺口，不能判断未上市、已取消或漏报。静态页无每次变更和首次公开时间，不能自动生成发行日历的计划或实际结果。
 - 限量默认 200，最多 6000。非空页达到限量或偏移非零会带 `meoz.ErrPageBoundary`。空页为未覆盖，业务码 1002 表示 `meoz.ErrNotReady`。坏行与有效行可并存，应同时读取 `Records`、`Failures` 和错误。401、403 停止访问，429 报限流，不换源。
+
+### 开发版迁移
+
+猫爪 v1.0.52 未确认 `pe`、`industry_pe` 的数值尺度和单位。此前开发版把它们标为可转换的小数比率，可能导致错误换算。`meoz.NewShare.PE` 和 `IndustryPE` 现为 `meoz.RawPE`，仍有 `Number` 与 `Missing`。改用这两个字段读原数或缺因，去掉依赖 `model.Value` 的 `Unit`、`Currency` 和 `Convert` 调用。JSON 不再输出这两项的 `unit`，不能按旧字段解释或与其他来源直接比较。已发行的 v0.1.0 不含此入口。
 
 ## 公开材料核对范围
 

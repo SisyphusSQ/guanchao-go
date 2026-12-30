@@ -4,6 +4,8 @@
 
 ## 使用顺序
 
+若已核实单券在目标交易日的唯一身份，并且本人有权在个人服务器使用该产品，可选择[日内库单日原报](sources/meoz-stocks.md#suspend)替代第 1 步的离线读取。使用 `ReportedSuspension.Suspension` 取得同样四列，`ID` 来自查询。仍需按下述步骤核对当时可见的正式记录与适用场次。
+
 运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/suspensions`。[示例](../examples/suspensions/main.go)使用合成文件和一份单独核实的公告，展示有交易状态却没有行情的情况。既有 `security.NewHalts` 和 `HaltEndpoint` 调用无需迁移。
 
 1. 用本地已获权的文件调用 `meoz.ReadSuspensions(reader, meoz.Page{HTTPStatus: status, Collected: collected})`。保留 `Symbol` 六位原码、上海时区交易日 `Day`、`Type` 和 `Timing`。来源为 `meoz.suspend`，方法为 `model.MethodFile`，采集时间由实际取得该文件的调用方提供。每一行单独保留，同日可以出现多次事件。
@@ -20,6 +22,10 @@
 - [沪](sources/access.md#s14)、[深](sources/access.md#s15)、[北](sources/access.md#s22)交易所和发行人披露仅核实少量公开事实。此处不提供批量抓取、站点查询接口或原文归档。待正式产品明确允许本人服务器自动处理及必要留存，再按身份、交易日、修订、盘中边界和缺报用无本地替换的独立模块核对。
 
 类型 S 表示来源报停牌，R 表示来源报复牌。两者均按来源原文保留时段。类型或时段未给时保留 nil 和该日缺口，不能当作全天。空表返回 `model.ErrNotCovered`。缺列或重复列按协议错误处理。错误行保留 `row.N`（从 1 开始），其他有效行可继续使用。HTTP 或业务码 401、403 表示拒权，429 表示限流，1002 表示尚未就绪。读取器不重试、不联网。完整仅指该文件所有应有字段均可读取，不证明市场全量或从未停牌。
+
+## 单独核实日期和事由
+
+持有本人基础行情产品及相应权限时，可用[智元星火单券原报](sources/spark-halts.md)交叉核对停牌和复牌日期、自然日与交易日天数及事由。没有独立公告依据时，所报复牌日不能当成准确复牌时刻。内码、证券原码和当时有效的稳定身份分别核实，来源之间不自动补值或切换。
 
 ## 公开事实与验证范围
 

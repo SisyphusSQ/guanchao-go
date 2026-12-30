@@ -23,7 +23,7 @@ func main() {
 }
 
 func run() error {
-	product := flag.String("product", "namechange", "已核准的 namechange、stockbasic 或 st")
+	product := flag.String("product", "namechange", "已核准的 namechange、stockbasic、st 或 suspend")
 	center := flag.String("center", "sz", "日内服务中心 sz 或 sh")
 	venue := flag.String("venue", "XSHE", "证券场所 XSHG、XSHE 或 BJSE")
 	symbol := flag.String("code", "002711", "已核实的六位代码")
@@ -47,8 +47,11 @@ func run() error {
 	}
 	id := model.InstrumentID{Market: model.MarketCN, Asset: model.AssetStock, Venue: model.Venue(*venue), Code: *symbol}
 	switch p {
-	case meoz.STFlags:
+	case meoz.STFlags, meoz.Suspensions:
 		q := meoz.StockDayQuery{ID: id, Day: model.Date(*day), Original920: *original}
+		if p == meoz.Suspensions {
+			return read(c, meoz.SuspensionEndpoint(), q, *online)
+		}
 		return read(c, meoz.STEndpoint(), q, *online)
 	case meoz.NameChanges:
 		q := meoz.NameChangeQuery{ID: id, Announcements: model.DateRange{Start: model.Date(*start), End: model.Date(*end)}}

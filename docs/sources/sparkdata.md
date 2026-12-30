@@ -1,6 +1,9 @@
 # 智元星火股票增发与两融原报
 
 <a id="sparkdata"></a>
+
+基础行情的[停复牌日期与事由](spark-halts.md)使用单独的账户入口。按[使用协议](https://spark-data.cn/legal/terms)，标准在线订阅仅允许本人在受控设备上为本次任务短暂使用，任务结束或原报满 24 小时以较早者为准。不得将原始或可还原的资料落盘建库。失权立即停止使用。
+
 ## 增发准入与约束
 
 2026-12-31（上海）查阅[增发产品](https://spark-data.cn/data/operations/StockShareIssuance)、[通用操作协议](https://spark-data.cn/api-reference?operation=queryDataOperation)、[套餐](https://spark-data.cn/pricing)和[用户协议](https://spark-data.cn/legal/terms)。接入仅供本人已获财务与基本面模块、所查证券及运行环境权益的个人研究。可在获准的本人电脑和个人服务器上非交互使用。留存限本人自用的私有环境，以实际合同为准。不得对外展示、转发、提供数据代理或共享密钥。尚无本人可用账户，未实测产品覆盖、扣费、更新和回溯天数。
