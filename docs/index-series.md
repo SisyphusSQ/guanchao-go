@@ -4,11 +4,13 @@
 
 在仓库根目录运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/index`。[合成示例](../examples/index/main.go)包含完整的 JSON、代码定位及跨日查询。示例中 6 月 9 日有原始日线，6 月 10 日只有估值快照。输出分别定位缺日、快照不覆盖和缺 PB。
 
+使用匿名在线来源核对当前行情标识，或需要按历史别名、发布方和基日定位时，先读[指数名录](index-directory.md)。
+
 ## 先定位再选择序列
 
 1. 将独立核对的资料按 `[]index.Series` 编码。传给 `Read` 的来源名是自有公开标识，不填 URL、账号或路径。每个完整身份只允许一个目录项。另一个文件或来源使用独立实例。
-2. `d.Lookup(ctx, index.Query{Market: "CN", Compiler: compiler, Code: code, Day: day, AsOf: cutoff})` 返回有效区间覆盖业务日且在截止时刻已知的候选。编制方、代码、类型、币种和方法版本均可作为精确条件。无匹配说明文件不覆盖，不能推出该指数不存在。
-3. `d.Resolve` 需要代码或 `Alias` 且要求候选唯一。多解返回 `model.ErrAmbiguousCode`。可直接用已核实的场所行情标识反查，要求 `model.AssetIndex`，同码股票会被拒绝。代码不转整数、不补位、不改大小写。别名必须来自文件，程序不按交易所推断编制方。
+2. `d.Lookup(ctx, index.Query{Market: "CN", Compiler: compiler, Code: code, Day: day, AsOf: cutoff})` 返回有效区间覆盖业务日且在截止时刻已知的候选。编制方、发布方、名称、代码、类型、币种和方法版本均可作为精确条件。无匹配说明文件不覆盖，不能推出该指数不存在。
+3. `d.Resolve` 需要代码、名称或 `Alias` 且要求候选唯一。多解返回 `model.ErrAmbiguousCode`。可直接用已核实的场所行情标识反查，要求 `model.AssetIndex`，同码股票会被拒绝。代码不转整数、不补位、不改大小写。别名必须来自文件，程序不按交易所推断编制方。
 4. 持返回的完整 `Info.Key` 调用 `d.Daily` 或 `d.Valuations`。请求的 `Days` 为已核实、严格升序的应有交易日集合。也可用 `index.FromCalendar(ctx, key, cal, dates, cutoff)` 从[交易日历](calendar.md)生成。调用方须确认场所日历适用于该指数。缺日或未公开的安排会阻断生成，全部休市时跳过查询。
 5. 估值另给唯一 `index.Basis`。例如只关注滚动市盈率时传 `Fields: []index.Indicator{index.PETTM}`。未指定时检查三项。只改变缺列检查范围，返回行仍是原始披露。只提供静态 PE 的资料不能填入 `PETTM`。
 

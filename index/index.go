@@ -1,4 +1,4 @@
-// Package index 按编制方、代码和编制口径读取用户有权使用的指数文件。
+// Package index 区分在线场所标识与按编制方、代码和编制口径读取的获权指数文件。
 // 仅处理原始披露，不重编指数或补齐历史。
 package index
 
@@ -55,14 +55,28 @@ func (e Evidence) valid() bool {
 	return err == nil
 }
 
-// Info 记录一种方法下的名称、发布范围与有效区间。Aliases 只存已核实的场所代码。
-type Info struct {
-	Key       Key
-	Name      string
-	Scope     string
+// AliasPeriod 按业务日期和披露时间限定一个别名，可记录曾用名称、场所代码或两者。
+type AliasPeriod struct {
+	Name      string              `json:",omitempty"`
+	ID        *model.InstrumentID `json:",omitempty"`
 	Effective model.DateRange
-	Aliases   []model.InstrumentID
 	Evidence  Evidence
+}
+
+// Info 记录一种方法下的名称、发布范围与有效区间。Aliases 只存整段有效的场所代码。
+// Publisher 是资料明确列出的发布方。History 仅指该版资料声明可得的历史范围，
+// 可能早于发布日，不能替代基日、有效日期、已取得文件范围或逐日完整性检查。
+type Info struct {
+	Key          Key
+	Name         string
+	Scope        string
+	Effective    model.DateRange
+	Aliases      []model.InstrumentID
+	Evidence     Evidence
+	Publisher    string           `json:",omitempty"`
+	BaseDate     model.Date       `json:",omitempty"`
+	History      *model.DateRange `json:",omitempty"`
+	AliasPeriods []AliasPeriod    `json:",omitempty"`
 }
 
 // Window 是文件声明的业务日范围。仅有单日快照时必须标明 Snapshot。

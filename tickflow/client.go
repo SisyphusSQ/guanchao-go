@@ -1,4 +1,4 @@
-// Package tickflow 供获权个人直连 TickFlow 免费服务，研究沪深北股票目录及沪深人民币 A 股历史原价日线、周线和月线。
+// Package tickflow 供获权个人直连 TickFlow 免费服务，研究沪深北股票与指数目录及沪深人民币 A 股历史原价日线、周线和月线。
 // 查询须声明 admission.PersonalResearch。不得用本客户端对第三方提供原始行情服务。
 package tickflow
 
