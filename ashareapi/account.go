@@ -44,7 +44,8 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	}
 	token := cfg.Token
 	paths := make(map[string]bool)
-	var noticeList, noticeDetail bool
+	type access struct{ list, detail bool }
+	dual := map[string]access{}
 	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
 		MaxResponseBytes: 1 << 20, Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Minute / 120},
 		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
@@ -52,9 +53,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 			if r.Method != http.MethodGet || !paths[path] {
 				return nil, model.ErrUnauthorized
 			}
-			if path == origin+"/v1/notice" {
+			if modes, both := dual[path]; both {
 				params, err := url.ParseQuery(query)
-				if err != nil || params.Has("id") && (!noticeDetail || params.Has("code")) || !params.Has("id") && (!noticeList || !params.Has("code")) {
+				if err != nil || params.Has("id") && (!modes.detail || params.Has("code")) || !params.Has("id") && (!modes.list || !params.Has("code")) {
 					return nil, model.ErrUnauthorized
 				}
 			}
@@ -69,16 +70,31 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	options := []guanchao.Option{guanchao.WithHTTP(h), guanchao.WithHTTPQuota(Source, limits...)}
 	c := guanchao.NewClient(append(options, opts...)...)
 	a := &account{gate: make(chan struct{}, 1)}
+	enable := func(endpoint string, detail bool) {
+		path := origin + "/v1/" + endpoint
+		paths[path] = true
+		modes := dual[path]
+		if detail {
+			modes.detail = true
+		} else {
+			modes.list = true
+		}
+		dual[path] = modes
+	}
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case ResearchLists:
+			enable("report", false)
+			err = a.registerReports(c)
+		case ResearchTexts:
+			enable("report", true)
+			err = a.registerReportTexts(c)
 		case NoticeDetails:
-			paths[origin+"/v1/notice"] = true
-			noticeDetail = true
+			enable("notice", true)
 			err = a.registerNoticeDetails(c)
 		case StockNotices:
-			noticeList = true
-			paths[origin+"/v1/notice"] = true
+			enable("notice", false)
 			err = a.registerNotices(c)
 		case StockNews:
 			paths[origin+"/v1/news"] = true
@@ -159,6 +175,9 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	// 当作普通缺报，否则多证券请求还会继续消费下一只的账户额度。
 	if wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
 		return out, model.ErrProtocol
+	}
+	if endpoint == "report" && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
+		return out, model.ErrUnauthorized
 	}
 	if (endpoint == "notice" || endpoint == "minute") && strings.EqualFold(wire.Tier, "trial") {
 		return out, model.ErrUnauthorized

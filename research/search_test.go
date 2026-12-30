@@ -195,3 +195,33 @@ func TestRestrictedAndIncomplete(t *testing.T) {
 		t.Fatal(r, err)
 	}
 }
+
+func TestResourceKeepsVersion(t *testing.T) {
+	before := report("same")
+	after := before
+	after.Previous = before.Origin.ID
+	after.Origin.ID.Version = "2"
+	after.Origin.Published.Day = days.End
+	after.Day = days.End
+	after.Origin.URL = "https://example.invalid/new"
+	idx := open(t, archive(before, after))
+	q := research.Document{Ref: research.Ref{Market: market.Market, Kind: market.Kind, ID: after.Origin.ID}, Part: "main", Kind: content.PDF, AsOf: cutoff.Add(-24 * time.Hour)}
+	if _, err := idx.Resource(t.Context(), q); !errors.Is(err, model.ErrTimeUncertain) {
+		t.Fatal(err)
+	}
+	q.AsOf = cutoff
+	q.Ref.ID = before.Origin.ID
+	old, err := idx.Resource(t.Context(), q)
+	if err != nil || old.Origin.URL != before.Origin.URL || old.Origin.ID != before.Origin.ID {
+		t.Fatal(old, err)
+	}
+	q.Ref.ID = after.Origin.ID
+	current, err := idx.Resource(t.Context(), q)
+	if err != nil || current.Origin.URL != after.Origin.URL {
+		t.Fatal(err)
+	}
+	q.Ref.ID.Version = "3"
+	if _, err := idx.Resource(t.Context(), q); !errors.Is(err, model.ErrNotCovered) {
+		t.Fatal(err)
+	}
+}

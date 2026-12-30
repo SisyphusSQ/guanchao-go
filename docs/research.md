@@ -50,3 +50,12 @@
 - [OECD 钢铁行业报告书目](https://www.oecd.org/en/publications/oecd-steel-outlook-2025_28b61a5e-en.html)标明 2025-05-27，按 [OECD 开放获取说明](https://www.oecd.org/en/about/oecd-open-by-default-policy.html)限定到单项书目事实。行业体系、版本标识为自编，时区假设为巴黎。
 
 上述对照不证明渠道批量许可、精确发表时刻或境内券商目录覆盖。未下载 PDF。
+
+## 原件版本与在线原报
+
+[账户研报](sources/ashare-information.md#ashareapi)可在个人研究、服务器及产品权限核实后按沪深单券或已核行业板块查一页目录。单篇文字另行授权。来源未提供可靠公开时间和版本关系，不自动并入文件索引。`research.Query` 对机构、研究员、证券与行业的结构化筛选继续使用原始披露证据。
+
+[独立回查](../research/resource.go)用 `idx.Resource(ctx, research.Document{Ref: item.Ref(), AsOf: cutoff, Kind: content.PDF, Part: part})` 定位原版某一件获权材料。`Part` 来自已核材料清单，原始长度未知时 `ExpectedBytes` 留零。读取前会重新按完整编号、版本和公开时点核对，不跟随新版。没有确切版本、当时证据或证券映射时不交付访问请求。目录仍可独立通过 `Search`、`Resolve` 核查。
+
+- `resource.Link()` 只回查已经允许提供的永久入口，未必直达原件。
+- `content.OpenFile`、`content.OpenRemote` 分别需要持有人自备文件或按[访问约定](content.md)预先注册的逐件授权入口。文字稿使用 `content.Transcript`，PDF 使用 `content.PDF`，不能相互继承阅读许可。
