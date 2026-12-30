@@ -37,6 +37,21 @@ func TestNoticeDetail(t *testing.T) {
 	if err != nil || strings.Contains(dump, text) || strings.Contains(dump, "private") {
 		t.Fatal("输出中不应出现原文或签名")
 	}
+	// 复用已经有原文的变量回读另一条元数据不能把旧文带给新编号。
+	old := v
+	if err := json.Unmarshal([]byte(`{"ID":"nos2002"}`), &old); err != nil || old.ID != "nos2002" {
+		t.Fatal(err)
+	}
+	if _, err := old.Text(); !errors.Is(err, content.ErrUnavailable) {
+		t.Fatal("复用变量后仍能读到旧正文")
+	}
+	old = v
+	if err := json.Unmarshal([]byte(`{"ID":"nos2002","TextBytes":"bad"}`), &old); err == nil {
+		t.Fatal("应拒绝错误类型")
+	}
+	if _, err := old.Text(); !errors.Is(err, content.ErrUnavailable) {
+		t.Fatal("回读失败后仍能读到旧正文")
+	}
 	var copy model.Result[ashareapi.NoticeDetail]
 	if json.Unmarshal(b, &copy) != nil {
 		t.Fatal("元数据无法回读")

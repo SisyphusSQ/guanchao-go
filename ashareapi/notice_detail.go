@@ -51,6 +51,18 @@ func (NoticeDetail) String() string { return "ashareapi.NoticeDetail" }
 // GoString 避免调试输出泄露原文。
 func (d NoticeDetail) GoString() string { return d.String() }
 
+// UnmarshalJSON 仅恢复元数据。即使复用已有变量，也不能保留此前取得的正文。
+func (d *NoticeDetail) UnmarshalJSON(raw []byte) error {
+	*d = NoticeDetail{}
+	type metadata NoticeDetail
+	var next metadata
+	if err := json.Unmarshal(raw, &next); err != nil {
+		return err
+	}
+	*d = NoticeDetail(next)
+	return nil
+}
+
 // Text 仅读取本次响应中通过格式和已知长度校验的纯文本。
 // JSON 回读、只有链接或正文校验未通过时均不可用，不触发网络请求。
 func (d NoticeDetail) Text() (string, error) {
