@@ -134,3 +134,8 @@
 - G06 可查美国能源信息署 EIA 的[免费 API Key](https://www.eia.gov/opendata/documentation.php)。本人完成邮箱注册并核[使用条款](https://www.eia.gov/opendata/register.php)，可按规则检索、分析和展示，注明来源，不误报改动结果，[第三方材料](https://www.eia.gov/about/copyrights_reuse.php)另核。查询串不可进入日志。[频控建议](https://www.eia.gov/opendata/faqs.php)是长期低于约 9,000 次/小时、突发低于每秒 5 次，并非额度承诺。超限冷却。核对 [WTI](https://www.eia.gov/dnav/pet/hist/RWTCD.htm) 1986-01 和 [Brent](https://www.eia.gov/dnav/pet/hist/RBRTEd.htm) 1987-05 起的日度美元/桶现货历史，实际接口窗口另验。不能替代实时、交易所结算、黄金或期货合约。国内商品需另核交易所或获权供应商。
 
 任何服务如缺本人权益、条款冲突、到期或拒权，只关闭相关产品与用途。记录日期、适用条目、响应类别及复核渠道，不保留凭据、订单、原始响应或临时地址。获得对应凭据与适用许可后，重新核字典、历史起点、时延、覆盖及异常，再按[验收目标](m2-inventory.md)记录实际版本和环境。
+
+<a id="meoz"></a>
+## 猫爪数据的两条候选
+
+2026-12-30（上海）补查 [接口说明](https://meoz.cn/api-docs)、[股票曾用名](https://meoz.cn/docs/query/stock/namechange)和[股票风险标记](https://meoz.cn/docs/query/stock/st)。查询要求本人 Key，未发起数据请求。曾用名说明列出本次入库有 321 个标准代码缺历史。逐日风险标记单独使用不能证明警示叠加、首次可知、实施和解除事件。对 B02 和 B03，需另核实例适用套餐、费用、额度、原始授权、客户端接入、无人值守后台、留存与展示权限，取得可核对的证券身份和样本后再评估。候选不进入默认来源。
