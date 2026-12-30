@@ -68,21 +68,30 @@ func quoteDate(day model.Date, pub model.Publication) error {
 	return err
 }
 
-func (q Query) quote(b stock.DailyBar, p model.Provenance) (Price, error) {
+func (q Query) quote(b stock.DailyBar, p model.Provenance, preview bool) (Price, error) {
 	if b.ID != q.ID || p.Origin != model.OriginRaw || p.Coverage.Market != q.ID.Market ||
 		p.Coverage.Dates == nil || !p.Coverage.Dates.Contains(b.Date) {
 		return Price{}, model.ErrInvalidResult
 	}
 	pub, ok := q.QuoteTimes[b.Date]
-	if !ok {
+	if preview {
+		if p.Collected == nil || p.Collected.Time().After(q.AsOf) {
+			return Price{}, ErrQuote
+		}
+		if err := quoteDate(b.Date, model.Publication{At: p.Collected}); err != nil {
+			return Price{}, err
+		}
+	} else if !ok {
 		pub = model.Publication{Day: b.Date, Zone: "Asia/Shanghai"}
 	}
-	known, err := pub.VisibleAt(q.AsOf)
-	if err != nil {
-		return Price{}, err
-	}
-	if !known {
-		return Price{}, ErrQuote
+	if ok || !preview {
+		known, err := pub.VisibleAt(q.AsOf)
+		if err != nil {
+			return Price{}, err
+		}
+		if !known {
+			return Price{}, ErrQuote
+		}
 	}
 	if ok {
 		if err := quoteDate(b.Date, pub); err != nil {
@@ -97,7 +106,7 @@ func (q Query) quote(b stock.DailyBar, p model.Provenance) (Price, error) {
 	return Price{Raw: bar, Source: provenance(p), Published: pub}, nil
 }
 
-func (s *Series) quotes(ctx context.Context, daily stock.DailyResult, q Query) error {
+func (s *Series) quotes(ctx context.Context, daily stock.DailyResult, q Query, preview bool) error {
 	r := daily.Result
 	if err := r.Validate(); err != nil {
 		return err
@@ -138,13 +147,13 @@ func (s *Series) quotes(ctx context.Context, daily stock.DailyResult, q Query) e
 		if row.Meta != nil {
 			meta = *row.Meta
 		}
-		p, err := q.quote(b, meta)
+		p, err := q.quote(b, meta, preview)
 		if err != nil {
 			fail(&s.Result, q.ID, single(b.Date), "quote", err)
 			continue
 		}
 		if q.Direction != Original {
-			if b.Status != stock.Final || slices.Contains(q.Suspended, b.Date) {
+			if !preview && b.Status != stock.Final || slices.Contains(q.Suspended, b.Date) {
 				fail(&s.Result, q.ID, single(b.Date), "quote", ErrQuote)
 				continue
 			}

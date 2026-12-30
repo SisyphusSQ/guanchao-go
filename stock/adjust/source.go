@@ -39,6 +39,10 @@ func (s *Series) fromSource(ctx context.Context, q Query, b *FactorBook) error {
 	if err != nil && r.Completeness == "" {
 		return err
 	}
+	return s.applyFactors(ctx, q, r)
+}
+
+func (s *Series) applyFactors(ctx context.Context, q Query, r model.Result[Factor]) error {
 	s.Factors = &r
 	values := make(map[model.Date]Factor, len(r.Records))
 	problems := make(map[model.Date]error)

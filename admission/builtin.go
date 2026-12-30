@@ -117,6 +117,12 @@ func declarations() []Declaration {
 			Evidence:   "docs/historical-daily.md#moneytree",
 			Conditions: "限本人控制的设备按匿名额度取已核人民币 A 股未复权日线，供本机或个人服务器非商业研究，不扫库或转发。北市普通入口限切换后的 920，历史入口只按逐券核实的身份有效期取个股文件或指定日期截面",
 		})
+		add(Declaration{
+			Path: Path{Source: "moneytree", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.factor_snapshot", Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.44",
+			Evidence:   "docs/adjustments.md#moneytree",
+			Conditions: "仅限本人非商业研究，在本人设备或服务器按匿名额度取已核人民币股票的个股累计因子快照，北市仅限 2025-10-09 起已核实的 920 代码。不得遍历全库或转发",
+		})
 	}
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
 		add(Declaration{
