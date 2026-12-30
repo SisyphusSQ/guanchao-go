@@ -49,7 +49,7 @@ func (q ETFDailyQuery) period() (url.Values, model.Provenance) {
 	return args, meta
 }
 
-func registerETFDaily[T any](c *guanchao.Client, ep *guanchao.Endpoint[ETFDailyQuery, T], fetch func(context.Context, ETFDailyQuery, string) (guanchao.Page[T], error)) error {
+func registerETFDaily[Q, T any](c *guanchao.Client, ep *guanchao.Endpoint[Q, T], fetch func(context.Context, Q, string) (guanchao.Page[T], error)) error {
 	var scopes []guanchao.Scope
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
 		scopes = append(scopes, guanchao.Scope{Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Granularity: "day"})
