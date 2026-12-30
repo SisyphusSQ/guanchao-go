@@ -82,7 +82,6 @@ func addRestrictions(add func(Declaration)) {
 		product{"sector.members", "snapshot"}, product{"security.directory", "snapshot"}, product{"security.risk", "snapshot"}, product{"signal.heat", "snapshot"})
 	deny("s04", national, Online, Primary, Suspended, "板块行情及统计口径使用权未明", product{"sector.rank", "snapshot"}, product{"sector.flow", "day"})
 	deny("s04", stocks, Online, Primary, Suspended, "分档算法、历史使用条件和访问契约未明", product{"flow.security", "minute"}, product{"flow.security", "day"})
-	deny("s05", national, Online, Primary, Pending, "须有研报检索专用开发规则与用户凭据条件", product{"research.nl", "report"})
 	deny("s06", national, Online, Primary, Suspended, "研报索引与批量检索许可未明", product{"research.search", "report"})
 	deny("s06", national, Online, Primary, Suspended, "原始附件的获取权与正文用途待核", product{"content.pdf", "document"})
 	deny("s06", national, File, Primary, Pending, "自备原件需逐份核本地解析权", product{"content.pdf", "document"})

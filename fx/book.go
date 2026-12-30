@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"golang.org/x/text/currency"
@@ -203,10 +203,8 @@ func Read(source string, input io.Reader) (*Book, error) {
 	if input == nil || provenance(source, model.MarketCN, nil).Validate() != nil {
 		return nil, model.ErrInvalidRequest
 	}
-	for _, d := range admission.Builtin().Entries() {
-		if strings.EqualFold(source, d.Source) {
-			return nil, model.ErrUnsupported
-		}
+	if builtin.Reserved(source) {
+		return nil, model.ErrUnsupported
 	}
 	raw, err := io.ReadAll(input)
 	if err != nil {

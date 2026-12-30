@@ -12,7 +12,7 @@ row,line,entry,role,name,sources,task,related,decision,rationale
 11,179,,alias,东财 行业研报,s06,research.search,,metadata,与原行 10 共用入口，行业筛选不增加入口
 12,180,11,primary,东财 PDF 下载,s06,content.pdf,,file,正文权限独立，仅规划读取合法自备材料，直取需另审
 13,181,12,primary,同花顺一致预期,s11,research.consensus,,review,核发布者与样本范围，不能从单一机构预测推定
-14,182,13,primary,iwencai NL 搜索,s05,research.nl,research.search,review,需独立授权和用户显式选择，普通检索不外发
+14,182,13,primary,iwencai NL 搜索,s05,research.nl,research.search,disabled,专用检索已移除，普通索引仅按结构化条件在本地查询
 15,183,14,primary,新浪研报列表,s10,research.search,,metadata,可作第二索引候选，不以缺失评级填充主路径
 16,192,15,primary,同花顺热点,s07,signal.theme,,metadata,人工归因需保留发布者和发布时间，限制标签使用范围
 17,193,16,primary,同花顺北向（实时）,s08,flow.connect,,review,分通道核实际披露频率，不能用估算替代停止披露的字段

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/macro"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/table"
@@ -156,10 +156,8 @@ func Read(ctx context.Context, source string, input ...Sheet) (*Book, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	for _, d := range admission.Builtin().Entries() {
-		if strings.EqualFold(source, d.Source) {
-			return nil, model.ErrUnsupported
-		}
+	if builtin.Reserved(source) {
+		return nil, model.ErrUnsupported
 	}
 	b := builder{Book: &Book{source: source, cells: map[cellID]origin{}}, index: map[Key]int{}}
 	for i, s := range input {

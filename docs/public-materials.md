@@ -94,7 +94,7 @@
 [来源审查](sources/access.md)逐项记录 37 个基线来源及新增候选。[准入清单](sources/admission.md)按方式区分在线、用户文件与本地计算。除 MoneyTree 和 TickFlow 外，单份沪深 [ETF 公告 XML](pcf.md#交易所正式公告抽查)、[分钟研究快照](sources/access.md#ashareminute)和[单股教学明细](sources/access.md#ddbsample)通过限定用途的直连审查。SH1 Day 只接收个人合法取得的文件。仅限本人有权进行的非商业研究，不能将准入推及行情传播或开发其他产品。不得提交原件、行情值、临时签名、带授权的地址或下载缓存。自定义来源由使用者核实访问资格。
 
 - 可选扩展 [Longbridge](longbridge.md) 待核账号、区域、具体行情权益和实际量额单位。[通达信](tdx.md)待核外部读档权限与文件格式。文件、连接和[双源核对](reconciliation.md)分别记录，不能以其中一项代替其他验收。
-- [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。[ETF 禁止替代](pcf.md#禁止现金替代实测)已用管理人正式档案核验，仓库只保留原件公开来源、格式说明、合成输入和核对统计。[原生 1 分钟](stock-bars.md#公开快照的分钟核对)已核沪深北三个窗口。示例只含单件公开对象的路径参数、摘要和核对窗口。没有原始行情、Parquet 文件或 CDN 签名。按源分笔已核对两份单日教材，原生聚合口径与同窗全量汇总未知。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
+- [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。[ETF 禁止替代](pcf.md#禁止现金替代实测)已用管理人正式档案核验，仓库只保留原件公开来源、格式说明、合成输入和核对统计。[原生 1 分钟](stock-bars.md#公开快照的分钟核对)已核沪深北三个窗口。示例只含单件公开对象的路径参数、摘要和核对窗口。没有原始行情、Parquet 文件或 CDN 签名。按源分笔已核对两份单日教材，原生聚合口径与同窗全量汇总未知。旧版研报专用检索未核到服务权限，现已归档。当前阻塞路径见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
 - [分笔 CSV](stock-intraday.md#本地分笔-csv) 的演示和测试用自编记录。[DolphinDB 教学样本](stock-intraday.md#dolphindb-教学样本核查)及对照日线在仓库外核查。未带入原始文件、真实成交、下载缓存或签发地址，未从教学用途推定行情使用权。 [按源读取](stock-intraday.md#按源返回分笔)的示例与回归输入均为自编。在线示例只含公开教材地址、版本摘要与两个证券标识，默认不联网，主动运行也只输出结构和统计。
 
 ## 地址、凭据与诊断

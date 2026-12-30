@@ -334,8 +334,10 @@ func TestMetalCatalogLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := catalog(t, metalData(t))
-	if _, err := derivative.ReadMetals(context.Background(), "s34", c, metalFile(t, derivative.MetalDaily, spotRow)); !errors.Is(err, model.ErrUnsupported) {
-		t.Fatal("禁止占用内置标识", err)
+	for _, source := range []string{"s34", "s05"} {
+		if _, err := derivative.ReadMetals(context.Background(), source, c, metalFile(t, derivative.MetalDaily, spotRow)); !errors.Is(err, model.ErrUnsupported) {
+			t.Fatal("禁止占用内置标识", source, err)
+		}
 	}
 }
 

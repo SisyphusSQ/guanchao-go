@@ -65,6 +65,7 @@ func TestExternalProviderCannotClaimBuiltinIdentity(t *testing.T) {
 		{"tickflow", model.MethodOnline, custom},
 		{"SH1", model.MethodCustom, custom},
 		{"S15", model.MethodCustom, custom},
+		{"S05", model.MethodCustom, custom},
 		{"s15", model.MethodFile, embedded{bound}},
 		{"s14", model.MethodFile, bound},
 		{"s15", model.MethodOnline, bound},

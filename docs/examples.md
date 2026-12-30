@@ -54,7 +54,7 @@
 | [`go run ./examples/disclosure`](../examples/disclosure/main.go) | [公告与 F10 提示](disclosure.md)按身份核对跨源条目、更正和资料提示。 |
 | [`go run ./examples/interaction`](../examples/interaction/main.go) | [问答和机构调研](interaction.md)区分可见答复、原报机构合计和明细。 |
 | [`go run ./examples/news`](../examples/news/main.go) | [新闻、快讯与节目](news.md)按发布时间回放更正和增量。 |
-| [`go run ./examples/research`](../examples/research/main.go) | [研报索引](research.md)按机构和股票筛选可见版本。普通查询不转交提示。 |
+| [`go run ./examples/research`](../examples/research/main.go) | [研报索引](research.md)按机构和股票筛选可见版本。仅查询本地元数据。 |
 | [`go run ./examples/forecasts`](../examples/forecasts/main.go) | [评级、预测与一致预期](forecasts.md)用同一财年核对机构修订和均值。 |
 | [`go run ./examples/content`](../examples/content/main.go) | [链接与附件](content.md)分别读取链接、自有文件及回环测试资源。 |
 

@@ -118,7 +118,7 @@ func (q Query) matches(r Report) (possible, known bool) {
 	return missing, false
 }
 
-// Search 在本地检索所有匹配的报告，不调用自然语言适配器。
+// Search 在本地检索所有匹配的报告。
 // 一份报告缺少筛选所需字段时不纳入命中，同时报告覆盖缺口。
 func (idx *Index) Search(ctx context.Context, q Query) (model.Result[Item], error) {
 	if !q.valid() {

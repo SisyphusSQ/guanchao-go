@@ -14,7 +14,7 @@ type Capability struct {
 	Local   []string
 }
 
-// Capabilities 返回文件中出现的各目录。自然语言能力须通过客户端另查 research.nl 路径。
+// Capabilities 返回文件中出现的各目录。
 func (idx *Index) Capabilities() []Capability {
 	var out []Capability
 	seen := map[Catalog]bool{}
@@ -66,7 +66,7 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 	return filepage.Slice(r, p.idx.snapshot, binding, func(i Item) any { return []any{i.Key(), i.Securities} }, q.PageSize, cursor)
 }
 
-// RegisterSearch 仅注册本地文件能力。普通查询不会触发任何自然语言检索。
+// RegisterSearch 仅注册本地文件能力。查询不调用外部服务。
 func (idx *Index) RegisterSearch(c *guanchao.Client) error {
 	seen := map[guanchao.Scope]bool{}
 	var scopes []guanchao.Scope

@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -188,10 +188,8 @@ func NewCalendar(c *Catalog, input []Event) (*Calendar, error) {
 	if c == nil || len(input) == 0 {
 		return nil, model.ErrInvalidRequest
 	}
-	for _, d := range admission.Builtin().Entries() {
-		if strings.EqualFold(c.source, d.Source) {
-			return nil, model.ErrUnsupported
-		}
+	if builtin.Reserved(c.source) {
+		return nil, model.ErrUnsupported
 	}
 	type identity struct {
 		k   Key
