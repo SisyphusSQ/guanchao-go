@@ -25,7 +25,19 @@ func addFunds(add func(Declaration)) {
 			Evidence:   "docs/reported-nav.md#lixinger",
 		})
 	}
+	add(Declaration{
+		Path: Path{Source: "lixinger", Market: model.MarketCN, Asset: model.AssetFund, Capability: "fund.reported_size", Granularity: "day", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.74",
+		Conditions: "本人持有基金份额及规模产品、个人脚本环境和额度许可，仅供非商业研究，单位、份额范围与留存权另核",
+		Evidence:   "docs/fund-size.md#lixinger",
+	})
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		add(Declaration{
+			Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.reported_size", Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.74",
+			Conditions: "本人持有人民币计价沪深 ETF 份额及规模产品 share_size、PRO 档及个人脚本环境许可，共享账号额度，仅供非商业研究，不共享或转发",
+			Evidence:   "docs/fund-size.md#quantsonar",
+		})
 		add(Declaration{
 			Path: Path{Source: "quantsonar", Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.reported_nav", Granularity: "day", Mode: Online},
 			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.73",
