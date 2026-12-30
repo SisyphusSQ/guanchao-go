@@ -59,3 +59,5 @@
 
 - `resource.Link()` 只回查已经允许提供的永久入口，未必直达原件。
 - `content.OpenFile`、`content.OpenRemote` 分别需要持有人自备文件或按[访问约定](content.md)预先注册的逐件授权入口。文字稿使用 `content.Transcript`，PDF 使用 `content.PDF`，不能相互继承阅读许可。
+
+[USGS 矿产品年报](sources/usgs.md#usgs-mcs)可按出版年查行业研究目录，在另行确认阅读权后读取当期官方 PDF。版本和数据覆盖单独核对。

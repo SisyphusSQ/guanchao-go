@@ -39,7 +39,23 @@ func validPDF(data []byte) bool {
 	if table, ok := bytes.CutPrefix(block, []byte("xref")); ok {
 		return validTable(body[:i], table, offset)
 	}
-	return validXRefStream(block)
+	first, ok := readXRefStream(block)
+	if !ok || first.root >= first.size {
+		return false
+	}
+	if len(first.rest) == 0 {
+		// 普通增量流的 Prev 只能指向更早的字节。线性化首页缺少末段时，
+		// 即使文件尾还在，也不能退回单流路径。
+		if header := linearHeader.FindSubmatch(data[:offset]); header != nil && linearVersion.Match(header[1]) {
+			return false
+		}
+		if p := pdfPrev.FindSubmatch(first.dict); p != nil {
+			at := number(p[1])
+			return at > 0 && at < offset
+		}
+		return true
+	}
+	return validLinearized(data, offset, i, first)
 }
 
 const pdfSpace = "\x00\t\n\f\r "
@@ -142,39 +158,85 @@ func validTable(body, block []byte, offset int) bool {
 	return active > 0 && (rootFound || previous) && bytes.Count(body, []byte("endobj")) >= active
 }
 
+type xrefStream struct {
+	object, size, root, generation int
+	dict, rest                     []byte
+}
+
 // 对交叉引用流检查字典和流边界，不解码对象流或校验其中的每个对象。
-func validXRefStream(block []byte) bool {
+func readXRefStream(block []byte) (xrefStream, bool) {
 	t := tokens(block)
 	objID := number(t.next())
 	if objID < 1 || number(t.next()) < 0 || string(t.next()) != "obj" {
-		return false
+		return xrefStream{}, false
 	}
 	dict, stream, ok := bytes.Cut(t, []byte("stream"))
 	dict = bytes.Trim(dict, pdfSpace)
 	if !ok || !bytes.HasPrefix(dict, []byte("<<")) || !bytes.HasSuffix(dict, []byte(">>")) ||
 		!pdfXRef.Match(dict) || !pdfWidth.Match(dict) {
-		return false
+		return xrefStream{}, false
 	}
 	root, sz, length := pdfRoot.FindSubmatch(dict), pdfSize.FindSubmatch(dict), pdfLength.FindSubmatch(dict)
 	if root == nil || sz == nil || length == nil {
-		return false
+		return xrefStream{}, false
 	}
 	id, size := number(root[1]), number(sz[1])
-	if id <= 0 || id >= size || objID >= size || objID == id {
-		return false
+	if id <= 0 || number(root[2]) < 0 || objID >= size || objID == id {
+		return xrefStream{}, false
 	}
 	stream = bytes.TrimPrefix(stream, []byte("\r"))
 	stream, ok = bytes.CutPrefix(stream, []byte("\n"))
 	n := number(length[1])
 	if !ok || n <= 0 || n > len(stream) {
-		return false
+		return xrefStream{}, false
 	}
 	// 二进制流末尾可以是零字节，不可把少计的字节当作 PDF 空白略过。
 	rest := bytes.TrimPrefix(stream[n:], []byte("\r"))
 	rest = bytes.TrimPrefix(rest, []byte("\n"))
 	if !bytes.HasPrefix(rest, []byte("endstream")) {
-		return false
+		return xrefStream{}, false
 	}
 	tail := tokens(rest)
-	return string(tail.next()) == "endstream" && string(tail.next()) == "endobj" && len(bytes.Trim(tail, pdfSpace)) == 0
+	if string(tail.next()) != "endstream" || string(tail.next()) != "endobj" {
+		return xrefStream{}, false
+	}
+	return xrefStream{object: objID, size: size, root: id, generation: number(root[2]), dict: dict, rest: bytes.TrimLeft(tail, pdfSpace)}, true
+}
+
+var (
+	linearHeader  = regexp.MustCompile(`^%PDF-(?:1\.[5-7]|2\.0)\s+(?:%[^\r\n]*\s+)*[1-9][0-9]*\s+0\s+obj\s*(<<[^<>]*>>)\s*endobj\s*$`)
+	linearVersion = regexp.MustCompile(`/Linearized\s+1(?:\.0+)?(?:\s|/)`)
+	linearLength  = regexp.MustCompile(`/L\s+([0-9]+)\b`)
+	linearMain    = regexp.MustCompile(`/T\s+([0-9]+)\b`)
+)
+
+// validLinearized 仅接受 ISO 32000-1 附录 F 中带首页结束标记的双引用流布局。
+// 末尾 startxref 指回首页，首页 Prev 再指向末段。末段的 Size 不计首页对象，
+// 故其 Root 需与首页一致并按首页总大小校验。不跟随其他增量链。
+func validLinearized(data []byte, offset, end int, first xrefStream) bool {
+	header := linearHeader.FindSubmatch(data[:offset])
+	if header == nil || !linearVersion.Match(header[1]) {
+		return false
+	}
+	field := func(p *regexp.Regexp, dict []byte) int {
+		m := p.FindAllSubmatch(dict, 2)
+		if len(m) != 1 {
+			return -1
+		}
+		return number(m[0][1])
+	}
+	prev := field(pdfPrev, first.dict)
+	at := field(linearMain, header[1])
+	// 部分生成器的 T 指向紧邻末段对象前的一个空白字符。
+	if field(linearLength, header[1]) != len(data) || prev <= end-len(first.rest) || prev >= end || data[prev] < '0' || data[prev] > '9' ||
+		at != prev && (at != prev-1 || !bytes.ContainsAny(data[at:prev], pdfSpace)) {
+		return false
+	}
+	trailer := tokens(data[end-len(first.rest) : prev])
+	if string(trailer.next()) != "startxref" || string(trailer.next()) != "0" || string(trailer.next()) != "%%EOF" || len(bytes.Trim(trailer, pdfSpace)) == 0 {
+		return false
+	}
+	main, ok := readXRefStream(data[prev:end])
+	return ok && len(main.rest) == 0 && main.size <= first.size && main.object != first.object &&
+		main.root == first.root && main.generation == first.generation && !pdfPrev.Match(main.dict)
 }
