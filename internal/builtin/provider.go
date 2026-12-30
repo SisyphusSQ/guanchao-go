@@ -8,6 +8,13 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
+// 内置历史日线的来源名由适配器和跨周期合成共用，避免 stock 反向导入适配器。
+const (
+	MoneyTree = "moneytree"
+	TickFlow  = "tickflow"
+	SH1       = "sh1"
+)
+
 // Provider 是内部绑定的具体类型。客户端只承认本类型，嵌入它的外部实现不能继承身份。
 type Provider[Q, P any] struct {
 	source string

@@ -1,0 +1,128 @@
+package tickflow
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"mime"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/table"
+)
+
+// 七个数组以位置关联。身份或列结构出错时整批无效，不能把后续数值配给错误日期。
+type columns struct {
+	Timestamp, Open, High, Low, Close, Volume, Amount []json.RawMessage
+}
+
+func readColumns(resp guanchao.HTTPResponse, symbol string, count int) (columns, error) {
+	contentType, params, err := mime.ParseMediaType(resp.ContentType)
+	if resp.StatusCode != http.StatusOK || err != nil || contentType != "application/json" ||
+		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
+		return columns{}, model.ErrProtocol
+	}
+	var payload struct {
+		Data map[string]map[string]json.RawMessage `json:"data"`
+	}
+	if !utf8.Valid(resp.Body) || !json.Valid(resp.Body) {
+		return columns{}, model.ErrParse
+	}
+	if strictjson.Decode(resp.Body, &payload) != nil || len(payload.Data) != 1 {
+		return columns{}, model.ErrProtocol
+	}
+	fields := payload.Data[symbol]
+	if fields == nil || fields["adjust"] != nil && string(fields["adjust"]) != `"none"` {
+		return columns{}, model.ErrProtocol
+	}
+	var col columns
+	for _, f := range []struct {
+		name   string
+		values *[]json.RawMessage
+	}{
+		{"timestamp", &col.Timestamp},
+		{"open", &col.Open}, {"high", &col.High},
+		{"low", &col.Low}, {"close", &col.Close},
+		{"volume", &col.Volume}, {"amount", &col.Amount},
+	} {
+		if json.Unmarshal(fields[f.name], f.values) != nil || *f.values == nil || len(*f.values) != len(col.Timestamp) {
+			return columns{}, model.ErrProtocol
+		}
+	}
+	if len(col.Timestamp) >= count {
+		return columns{}, model.NewError(model.ErrProtocol, stock.ErrSourceLimit)
+	}
+	return col, nil
+}
+
+func (p provider) decode(ctx context.Context, resp guanchao.HTTPResponse, id model.InstrumentID, symbol string, count int, period stock.Period, out *model.Result[stock.DailyInput]) error {
+	col, err := readColumns(resp, symbol, count)
+	if err != nil {
+		return err
+	}
+	for i, raw := range col.Timestamp {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		ms, err := strconv.ParseInt(string(raw), 10, 64)
+		if err != nil {
+			return model.NewError(model.ErrProtocol, model.ErrInvalidTime)
+		}
+		at := time.UnixMilli(ms).In(p.location)
+		date := model.Date(at.Format(time.DateOnly))
+		if at.Hour() != 0 || at.Minute() != 0 || at.Second() != 0 || at.Nanosecond() != 0 || date.Validate() != nil || !out.Meta.Coverage.Dates.Contains(date) {
+			return model.NewError(model.ErrProtocol, stock.ErrBarAlignment)
+		}
+		v, field, err := col.row(i, id, date)
+		if err != nil {
+			// 已收到该交易日的坏行，不能误报为上游完全缺日。
+			if period == stock.Day {
+				err = model.NewError(model.ErrData, errors.Join(stock.ErrInvalidDailyRow, err))
+			}
+			out.Failures = append(out.Failures, failure(id, model.DateRange{Start: date, End: date}, field, err))
+			continue
+		}
+		out.Records = append(out.Records, model.Record[stock.DailyInput]{Value: v})
+	}
+	return nil
+}
+
+func (col columns) row(i int, id model.InstrumentID, date model.Date) (stock.DailyInput, string, error) {
+	v := stock.DailyInput{ID: id, Date: date, Basis: stock.Unadjusted, Status: stock.Provisional, Version: Version,
+		Lot: &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(100)}}
+	for _, f := range []struct {
+		name   string
+		raw    json.RawMessage
+		target *model.Value
+	}{
+		{"open", col.Open[i], &v.Open}, {"high", col.High[i], &v.High},
+		{"low", col.Low[i], &v.Low}, {"close", col.Close[i], &v.Close},
+		{"volume", col.Volume[i], &v.Volume}, {"amount", col.Amount[i], &v.Amount},
+	} {
+		// 原始 JSON 数字直接转十进制。科学计数法只移动小数点，不经浮点。
+		n, err := (table.Cell{Raw: string(f.raw)}).Decimal()
+		if err != nil {
+			return v, f.name, model.NewError(model.ErrData, err)
+		}
+		if f.name == "volume" {
+			*f.target = model.Value{Number: &n, Unit: model.UnitLot}
+		} else {
+			*f.target = model.Value{Number: &n, Unit: model.UnitCurrency, Currency: model.CurrencyCNY}
+		}
+	}
+	if _, err := stock.NormalizeDaily(v); err != nil {
+		var field *stock.FieldError
+		if errors.As(err, &field) {
+			return v, field.Field, err
+		}
+		return v, "record", err
+	}
+	return v, "", nil
+}

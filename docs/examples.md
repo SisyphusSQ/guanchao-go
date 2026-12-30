@@ -121,6 +121,7 @@
 | --- | --- |
 | [`go run ./examples/szse`](../examples/szse/main.go) | [深市日历文件](szse.md)。无参数只解析合成闰月。可另传正式通知及独立交易日数核对已结束月份。 |
 | [`go run ./examples/publicdaily`](../examples/publicdaily/main.go) | 默认仅提示用法。符合[使用条件](reconciliation.md)后加 `-research` 匿名直连，可再用 `-sh1` 传入自备 XLSX 对账。 |
+| [`go run ./examples/publicbars`](../examples/publicbars/main.go) | 默认不联网。符合 [TickFlow 使用条件](tickflow.md)后加 `-research`，检查春节月的原生月线和 15 条日线的同源合成结果。 |
 | [`go run ./examples/longbridge`](../examples/longbridge/main.go) | [可选长桥日线](longbridge.md)仅预检，显示待准入，不取凭据或行情。 |
 | [`go run ./examples/tdx -id CN:XSHE:stock:000008`](../examples/tdx/main.go) | [可选通达信文件](tdx.md)当前预期非零退出，提示未打开文件。标识仅用于准入检查。 |
 | [`go run ./examples/reconcile`](../examples/reconcile/) | [长桥与通达信扩展演示](reconciliation.md#可选扩展)默认只用合成输入，五项相等，一项成交额可由存储精度解释。加 `-live` 后当前预期非零退出，该组合的实样对账未执行。 |

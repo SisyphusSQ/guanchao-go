@@ -136,7 +136,7 @@ var (
 	ErrBarAlignment = errors.New("bar outside declared interval")
 	// ErrBarGap 表示应有区间没有可用输入。
 	ErrBarGap = errors.New("missing bar")
-	// ErrBarBoundary 表示只查询了目标周期内的部分应报交易日。
+	// ErrBarBoundary 表示查询截断了应报交易日，或截至查询时尚不能使用完整周期。
 	ErrBarBoundary = errors.New("clipped bar period")
 	// ErrBarConflict 表示同一时间段有冲突记录。
 	ErrBarConflict = errors.New("conflicting bars")
