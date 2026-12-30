@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/finance"
 	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
 	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -90,6 +91,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerIndustries(c)
 		case Stocks:
 			err = registerStock(c, StockReferenceEndpoint(), "snapshot", fetchReference)
+		case BalanceSheets:
+			err = registerStock(c, BalanceSheetEndpoint(), "report", statements[finance.BalanceSheet].fetch)
 		case MainBusiness:
 			err = registerStock(c, BusinessEndpoint(), "report", fetchBusiness)
 		case DisclosureDates:

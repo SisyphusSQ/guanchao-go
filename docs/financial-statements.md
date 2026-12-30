@@ -2,6 +2,14 @@
 
 `finance.NewBook` 处理调用方有权使用的结构化科目。每份 `Sheet` 包含一条[报表披露依据](filings.md)和这一版实际取得的 `Lines`。按报表、版本分别登记，没有取得的表留缺。相同披露重复导入时字段内容与顺序须一致，冲突报 `ErrFilingConflict`。将多批摘录合在一起前先核对口径和版本。
 
+## 按来源取得资产负债表
+
+[独立示例](../examples/financials/main.go)默认用示例金额演示千元到元的差额。拥有对应权限后，可调用 [QuantSonar 报表](sources/quantsonar.md#statements) 查询实际期末。先检查每条原报和失败范围，再用正式公告确认主体、准则、币种、倍率、版本和当期列。`Report.ConfirmedSheet` 按 `finance.Edition` 生成可供 `NewBook` 使用的表。实际公告早于报告期末、错版、缺倍率或时点不确定时停止确认。已披露的空项和整行未提供分开处理。
+
+- `Statement.BalanceDifference(finance.Current)` 按同表同列同日计算资产减负债和所有者权益，单位为报告币种主单位。数值比较用 `Sign()`，不以小数位数判断。权益为含少数股东的合计，不拿归母权益代替。不差分期末余额。
+- 比较或重述列须取自**这一版**正式披露，使用 `Column: finance.Comparative` 并把 `Period` 首尾都设为该比较日。原报没有比较列时留缺。将前一报告期当期列复制到本期会掩盖重述。用 `BalanceDifference(finance.Comparative)` 单列核对，缺项、无值或比较日期不同会返回错误。
+- 2026-12-31 对照吉峰科技 300022 在 2025 年的[初次一季报](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10955593&stockid=300022)、[重发版](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570881.PDF)、[半年报](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=11378433&stockid=300022)、[三季报](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=11537469&stockid=300022)及[年报](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12090175&stockid=300022)。在独立模块录入 5 张合并、2 张母公司报表的 42 项事实，本期和比较列共 14 处平衡，7 处披露当日的可知时点均不确定。此次核对未使用供应商账户。
+
 ## 查询和复算
 
 从仓库根目录运行 `CGO_ENABLED=0 go run ./examples/statements`。[完整示例](../examples/statements/main.go)用自编三表核对资产是否等于负债加权益。资产原值为 1.25 万元，换算成 12500 元，与 7500 元负债加 5000 元权益相等。经营净现金流为负，输出保留负号。
