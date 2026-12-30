@@ -136,11 +136,23 @@ func (s *LimitSide) resolve(r LimitRule, base *model.Decimal, upper bool) error 
 }
 
 func (d *LimitDay) classify() error {
+	if err := d.resolveRange(d.Close); err != nil {
+		return err
+	}
+	if d.Status == LimitKnown {
+		d.Upper.compare(d.Close, d.High, d.Low)
+		d.Lower.compare(d.Close, d.Low, d.High)
+	}
+	return nil
+}
+
+// 只核对当前已知价格与适用档位，不从盘中最后价推定收盘。
+func (d *LimitDay) resolveRange(price *model.Decimal) error {
 	r := *d.Rule
 	if d.Currency != r.Currency {
 		return model.ErrInvalidCurrency
 	}
-	for _, x := range []*model.Decimal{d.Base, d.Open, d.High, d.Low, d.Close} {
+	for _, x := range []*model.Decimal{d.Base, d.Open, d.High, d.Low, price} {
 		if x != nil && !r.onGrid(x) {
 			return model.ErrData
 		}
@@ -164,13 +176,11 @@ func (d *LimitDay) classify() error {
 		return model.ErrData
 	}
 	if top.Cmp(*bottom) <= 0 ||
-		d.Close.Cmp(*top) > 0 || d.Close.Cmp(*bottom) < 0 ||
-		d.High != nil && (d.High.Cmp(*top) > 0 || d.Low.Cmp(*bottom) < 0) {
+		price.Cmp(*top) > 0 || price.Cmp(*bottom) < 0 ||
+		d.High != nil && d.High.Cmp(*top) > 0 || d.Low != nil && d.Low.Cmp(*bottom) < 0 {
 		return model.ErrData
 	}
 	d.Status = LimitKnown
-	d.Upper.compare(d.Close, d.High, d.Low)
-	d.Lower.compare(d.Close, d.Low, d.High)
 	return nil
 }
 

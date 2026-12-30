@@ -101,7 +101,7 @@ const (
 
 // HTTPDiagnostic 是一次 DoHTTP 的最终安全摘要。成功时 Kind 为空。
 // Attempts 只计实际调用 RoundTrip 的次数。Retryable 表示故障暂时且读取可重复，
-// 不代表本次仍有预算。RetryAfter 是建议至少等待的时长。
+// 不代表本次仍有预算。RetryAfter 是建议至少等待的时长。成功时仅报告当前响应头要求的剩余等待，不表示需要重发。
 type HTTPDiagnostic struct {
 	Source     string          `json:"source"`
 	Stage      HTTPStage       `json:"stage"`

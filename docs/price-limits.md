@@ -13,6 +13,8 @@
 | 缺规则、参考价及限价证据不足、应报日缺数据 | `Status == LimitUnknown`，核对 `Result.Failures` | 不给涨跌停结论，不以缺报推测停牌 |
 | 明确不设限、确认整日停牌或非上市交易阶段 | `LimitUnrestricted`、`LimitHalted` 或 `LimitInactive` | 不计入有涨跌停限制的分母 |
 
+盘中按实际快照和风险状态核对三地分母、触及与收盘，见[市场广度](market-breadth.md)。
+
 ## 运行示例
 
 已缓存依赖时，在源码根目录运行[合成示例](../examples/price-limits/main.go)及本地用例。
@@ -54,7 +56,7 @@ go test -mod=readonly -count=1 -v -run '^TestLimit' ./signal
 
 ## 限价规则和版本
 
-[`CNLimitRules`](../signal/limits_rule.go) 每次返回一份独立的规则快照。沪深从 2023-04-10 起覆盖，北交所从 2021-11-15 起覆盖，本版统一截到 2026-12-29。后一个日期是资料核对边界，不能据此推断规则失效。手工规则须填写 `Venue`、`Profile`、日期闭区间 `Dates`、公开依据 `Evidence`、`Currency`、`Tick`、`Rate`、`Rounding`。明确不设限时填 `Unrestricted: true`、`Rate: 0`。例外安排可用 `LimitSpecial` 并提供实际适用依据。替换规则时拆开重叠时段。
+[`CNLimitRules`](../signal/limits_rule.go) 每次返回一份独立的规则快照。沪深从 2023-04-10 起覆盖，北交所从 2021-11-15 起覆盖，本版按下列交易规则重新核对，统一截到 2026-12-31。后一个日期是资料核对边界，不能据此推断规则失效。手工规则须填写 `Venue`、`Profile`、日期闭区间 `Dates`、公开依据 `Evidence`、`Currency`、`Tick`、`Rate`、`Rounding`。明确不设限时填 `Unrestricted: true`、`Rate: 0`。例外安排可用 `LimitSpecial` 并提供实际适用依据。替换规则时拆开重叠时段。
 
 | 场所与类别 | 常规涨跌幅 | 不设限阶段及例外 | 最小价档 |
 | --- | --- | --- | --- |

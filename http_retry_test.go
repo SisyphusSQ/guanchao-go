@@ -99,7 +99,7 @@ func TestHTTPRetryResignsAndRespectsServerTime(t *testing.T) {
 	req := guanchao.HTTPRequest{Method: http.MethodPost, URL: retryOrigin + "/read", RequireAuth: true, Body: []byte("body"), Repeatable: true}
 	resp, err := runHTTP(t, req, guanchao.WithHTTP(cfg))
 	if err != nil || resp.StatusCode != 200 || requests != 3 || signed != 3 || summary.Attempts != requests ||
-		summary.Stage != guanchao.HTTPComplete || summary.Kind != "" || summary.Exhausted != "" ||
+		summary.Stage != guanchao.HTTPComplete || summary.Kind != "" || summary.Exhausted != "" || summary.RetryAfter != 0 ||
 		!slices.Equal(clock.waits, []time.Duration{2 * time.Second, 3 * time.Second}) {
 		t.Fatalf("response=%v, summary=%v, waits=%v, error=%v", resp, summary, clock.waits, err)
 	}
@@ -468,5 +468,45 @@ func TestHTTPCancelReadAndReleaseQueue(t *testing.T) {
 	}
 	if err := query(context.Background()); err != nil || requests.Load() != 2 {
 		t.Fatal("canceled requests retained their slots")
+	}
+}
+
+func TestHTTPFollowUpAfterSuccessfulResponse(t *testing.T) {
+	clock := newClock()
+	var events []guanchao.HTTPDiagnostic
+	var sent int
+	cfg := guanchao.HTTPConfig{
+		Source: "feed", Origin: retryOrigin, Clock: clock, Policy: guanchao.HTTPPolicy{MaxAttempts: 2, MinInterval: time.Second},
+		Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			sent++
+			switch sent {
+			case 1:
+				reply := httpReply(200, "2")
+				reply.Header.Add("Retry-After", clock.Now().Add(4*time.Second).Format(http.TimeFormat))
+				return reply, nil
+			case 2:
+				return httpReply(200, "0"), nil
+			default:
+				return httpReply(200, "90"), nil
+			}
+		}),
+		Diagnose: func(event guanchao.HTTPDiagnostic) { events = append(events, event) },
+	}
+	client := guanchao.NewClient(guanchao.WithHTTP(cfg))
+	read := quotaQuery(t, client, "feed", repeatableRead())
+	for _, delay := range []time.Duration{4 * time.Second, 0, 90 * time.Second} {
+		if err := read(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		d := events[len(events)-1]
+		if d.Stage != guanchao.HTTPComplete || d.Kind != "" || d.Retryable || d.Attempts != 1 || d.RetryAfter != delay {
+			t.Fatalf("successful read: %v", d)
+		}
+	}
+	var detail *guanchao.HTTPError
+	err := read(t.Context())
+	if !errors.Is(err, model.ErrRateLimited) || !errors.As(err, &detail) || detail.Attempts != 0 || detail.RetryAfter != 90*time.Second || sent != 3 ||
+		!slices.Equal(clock.waits, []time.Duration{4 * time.Second, time.Second}) {
+		t.Fatalf("next read: %v, sent=%d, waits=%v", err, sent, clock.waits)
 	}
 }

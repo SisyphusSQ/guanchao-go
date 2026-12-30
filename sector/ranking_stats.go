@@ -2,8 +2,8 @@ package sector
 
 import (
 	"math/big"
-	"slices"
 
+	"github.com/SisyphusSQ/guanchao-go/internal/ranking"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
 )
@@ -100,32 +100,15 @@ func (b *Board) count() (*big.Rat, error) {
 	return mean, nil
 }
 
-type rankEntry struct {
-	score *big.Rat
-	rank  *int
-}
-
-// 降序竞争排名，比较未舍入的分数。只重排局部索引，不改变板块、成员的稳定顺序。
-func rank(entries []rankEntry) {
-	slices.SortFunc(entries, func(a, b rankEntry) int { return b.score.Cmp(a.score) })
-	for i, e := range entries {
-		if i > 0 && e.score.Cmp(entries[i-1].score) == 0 {
-			*e.rank = *entries[i-1].rank
-		} else {
-			*e.rank = i + 1
-		}
-	}
-}
-
 func rankMoney(boards []*FlowTotal, union *FlowTotal, membershipKnown bool) error {
-	var nets, shares []rankEntry
+	var nets, shares []ranking.Entry
 	for _, f := range append(boards, union) {
 		if f.Net == nil {
 			continue
 		}
 		eligible := membershipKnown && f != union && f.Matched == f.Members-f.Halted
 		if eligible {
-			nets = append(nets, rankEntry{f.Net.Rat(), &f.NetRank})
+			nets = append(nets, ranking.Entry{Score: f.Net.Rat(), Rank: &f.NetRank})
 		}
 		if f.WithTurnover != f.Matched || f.Turnover.Sign() == 0 {
 			continue
@@ -137,16 +120,16 @@ func rankMoney(boards []*FlowTotal, union *FlowTotal, membershipKnown bool) erro
 		}
 		f.Share = &value
 		if eligible {
-			shares = append(shares, rankEntry{score, &f.ShareRank})
+			shares = append(shares, ranking.Entry{Score: score, Rank: &f.ShareRank})
 		}
 	}
-	rank(nets)
-	rank(shares)
+	ranking.Descending(nets)
+	ranking.Descending(shares)
 	return nil
 }
 
 func (d *RankingDay) calculate(funds bool) error {
-	var means []rankEntry
+	var means []ranking.Entry
 	var money []*FlowTotal
 	for i := range d.Boards {
 		b := &d.Boards[i]
@@ -159,10 +142,10 @@ func (d *RankingDay) calculate(funds bool) error {
 			return err
 		}
 		if len(d.Issues) == 0 && mean != nil && b.Unpriced == 0 {
-			means = append(means, rankEntry{mean, &b.Rank})
+			means = append(means, ranking.Entry{Score: mean, Rank: &b.Rank})
 		}
 	}
-	rank(means)
+	ranking.Descending(means)
 	if funds {
 		d.Union.Flow = new(FlowTotal)
 	}

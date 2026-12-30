@@ -193,8 +193,8 @@ func reviewedOnline(p Path) bool {
 		return p.Source == "quantsonar" && shsz && p.Asset == model.AssetETF && p.Granularity == "snapshot"
 	case "index.reported_weights", "index.reported_bar":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "quantsonar"
-	case "sector.reported_quote", "sector.reported_daily", "sector.reported_minute":
-		grain := map[string]string{"sector.reported_quote": "snapshot", "sector.reported_daily": "day", "sector.reported_minute": "minute"}
+	case "sector.reported_quote", "sector.reported_daily", "sector.reported_minute", "sector.reported_board":
+		grain := map[string]string{"sector.reported_quote": "snapshot", "sector.reported_daily": "day", "sector.reported_minute": "minute", "sector.reported_board": "snapshot"}
 		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == "" && p.Granularity == grain[p.Capability]
 	case "sector.industry_flows", "sector.concept_flows":
 		return p.Venue == "" && p.Asset == "" && p.Granularity == "day" && p.Source == "top369"
@@ -220,6 +220,10 @@ func reviewedOnline(p Path) bool {
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "tickflow"
 	case "index.list", "index.detail":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "snapshot" && p.Source == "tickflow"
+	case "stock.reported_limit_list":
+		return p.Source == "quantsonar" && p.Venue == "" && p.Asset == model.AssetStock && p.Granularity == "day"
+	case "stock.reported_breadth":
+		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == model.AssetStock && p.Granularity == "snapshot"
 	case "stock.reported_batch", "stock.reported_market":
 		return p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Venue == "" && p.Source == "tickflow"
 	case "calendar.trade_dates":

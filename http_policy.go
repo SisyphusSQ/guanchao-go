@@ -89,6 +89,7 @@ func (t *httpTarget) configurePolicy() bool {
 type httpSchedule struct {
 	*httpTarget
 	countWindow bool
+	retryAt     time.Time // 当前响应头明确给出的下次发送时间。
 }
 
 type httpWaitStage int
@@ -162,17 +163,26 @@ func (t *httpSchedule) sourceDelay() time.Duration {
 	return t.delay(now)
 }
 
-// 在收到状态和响应头后立即限制该来源，不能等到读完错误体才通知后续请求。
-func (t *httpTarget) observeLimit(header http.Header) {
-	now := t.Clock.Now()
-	for _, value := range header.Values("Retry-After") {
-		until := retryTime(now, strings.TrimSpace(value))
-		t.limit.mu.Lock()
-		if until.After(t.limit.next) {
-			t.limit.next = until
-		}
-		t.limit.mu.Unlock()
+// 响应头到达时立即限制本来源，即使读取响应体失败也要遵守。
+// 成功响应只影响后续发送，不能因此丢弃数据或重试本次查询。
+func (t *httpSchedule) observeLimit(header http.Header) {
+	t.retryAt = time.Time{}
+	values := header.Values("Retry-After")
+	if len(values) == 0 {
+		return
 	}
+	now := t.Clock.Now()
+	for _, value := range values {
+		until := retryTime(now, strings.TrimSpace(value))
+		if until.After(now) && until.After(t.retryAt) {
+			t.retryAt = until
+		}
+	}
+	t.limit.mu.Lock()
+	if t.retryAt.After(t.limit.next) {
+		t.limit.next = t.retryAt
+	}
+	t.limit.mu.Unlock()
 }
 
 // Retry-After 可用非负整数秒或 HTTP 日期表示。大整数饱和处理，避免溢出导致提前重发。
