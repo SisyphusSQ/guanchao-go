@@ -1,4 +1,4 @@
-// Package news 读取用户自备的个股新闻、财经快讯和节目目录元数据。
+// Package news 读取用户自备的个股新闻、财经快讯、政策及节目目录元数据。
 // 不访问原站、下载正文、复制节目或搭建推送服务。
 package news
 
@@ -39,7 +39,7 @@ type Feed struct {
 }
 
 func (f Feed) valid() bool {
-	return (f.Kind == Stock || f.Kind == Flash || f.Kind == Program) && metadata(f.Source, f.Kind, nil).Validate() == nil &&
+	return (f.Kind == Stock || f.Kind == Flash || f.Kind == Program || f.Kind == Policy) && metadata(f.Source, f.Kind, nil).Validate() == nil &&
 		strings.TrimSpace(f.Channel) != "" && strings.TrimSpace(f.Language) != ""
 }
 
@@ -70,7 +70,8 @@ type Entry struct {
 	FirstPublished model.Publication
 	BackfilledAt   *model.Instant
 	Links          []Link
-	BroadcastDay   model.Date `json:",omitempty"`
+	BroadcastDay   model.Date  `json:",omitempty"`
+	Regulation     *Regulation `json:",omitempty"`
 }
 
 // Status 表示原始目录窗口的取得情况。
@@ -213,6 +214,12 @@ func (a *indexedArchive) prepare(seen map[content.ID]Entry, directory *security.
 func (r Entry) validate(a *Archive) error {
 	if r.Origin.ID.Namespace != a.Feed.Source || (a.Feed.Kind == Program) != (r.BroadcastDay != "") ||
 		a.Feed.Kind == Stock && len(r.Links) == 0 {
+		return model.ErrData
+	}
+	if (a.Feed.Kind == Policy) != (r.Regulation != nil) {
+		return model.ErrData
+	}
+	if r.Regulation != nil && !r.Regulation.valid(r.Previous) {
 		return model.ErrData
 	}
 	if err := r.Origin.Validate(); err != nil {

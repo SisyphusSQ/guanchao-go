@@ -1,4 +1,4 @@
-# 个股新闻、财经快讯和节目目录
+# 个股新闻、财经快讯、政策及节目目录
 
 运行 `CGO_ENABLED=0 go run ./examples/news`。[自编示例](../examples/news/main.go)从两条同秒发布的快讯开始，每页保存并恢复一次续点。下一份快照包含撤回和一条较早发布的补发记录，最后用完整查询核对四个独立版本。
 
@@ -16,6 +16,7 @@
 | --- | --- | --- |
 | `news.Stock` 个股新闻 | `idx.RegisterStock`、`news.StockEndpoint()` | 至少一条 `Links`，逐项填沪深北股票的规范 Instrument 和代码对应的 Day |
 | `news.Flash` 财经快讯 | `idx.RegisterFlash`、`news.FlashEndpoint()` | 按全球资讯频道筛选，可附已确认的内地股票关联 |
+| `news.Policy` [境内政策及监管文件](policy.md) | `idx.RegisterPolicy`、`news.PolicyEndpoint()` | 逐版填发文机关、类别和已知文号。落款、公开、施行与废止前版分开保存 |
 | `news.Program` 节目目录 | `idx.RegisterProgram`、`news.ProgramEndpoint()` | 必填播出日 `BroadcastDay`，另记目录版本的上线时间 |
 
 - `Feed` 的 Kind、Source、Channel、Language 共同定位一个栏目，查询时精确匹配。档案的 `Times` 按各版本公开时点取左闭右开区间。`Through` 是能确认补发及所有版本均已收齐的截止时刻，须有原始依据。
