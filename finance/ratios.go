@@ -135,5 +135,10 @@ func RatioEndpoint() *guanchao.Endpoint[RatioQuery, Ratio] { ep := *ratioEndpoin
 
 // RegisterRatios 将财务指标计算注册为独立能力。
 func (b *Book) RegisterRatios(c *guanchao.Client) error {
-	return guanchao.Register(c, RatioEndpoint(), b.index.source, model.MethodCompute, b.index.scopes(), reportProvider[RatioQuery, Ratio](b.Ratios))
+	return b.RegisterRatiosFor(c, guanchao.Local)
+}
+
+// RegisterRatiosFor 为指定环境注册财务指标计算，须核实底层资料的相应用途。
+func (b *Book) RegisterRatiosFor(c *guanchao.Client, env guanchao.Environment) error {
+	return registerBook(c, b, RatioEndpoint(), model.MethodCompute, b.Ratios, env)
 }

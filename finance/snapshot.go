@@ -129,12 +129,30 @@ func (p reportProvider[Q, T]) FetchPage(ctx context.Context, q Q, cursor string)
 	return guanchao.Page[T]{Result: r}, err
 }
 
+// 同一账簿各端点单独注册，不能依据计算授权同时开放底层报表。
+func registerBook[Q, T any](c *guanchao.Client, b *Book, ep *guanchao.Endpoint[Q, T], method model.Method, provider reportProvider[Q, T], env guanchao.Environment) error {
+	if b == nil || b.index == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(c, ep, b.index.source, method, b.index.scopes(), provider, env)
+}
+
 // RegisterStatements 注册单表查询。与摘要入口独立，不自动注册其他能力。
 func (b *Book) RegisterStatements(c *guanchao.Client) error {
-	return guanchao.Register(c, StatementEndpoint(), b.index.source, model.MethodCustom, b.index.scopes(), reportProvider[FilingQuery, Statement](b.Statement))
+	return b.RegisterStatementsFor(c, guanchao.Local)
+}
+
+// RegisterStatementsFor 为指定环境注册单表查询，不同时开放摘要。
+func (b *Book) RegisterStatementsFor(c *guanchao.Client, env guanchao.Environment) error {
+	return registerBook(c, b, StatementEndpoint(), model.MethodCustom, b.Statement, env)
 }
 
 // RegisterSnapshots 注册三表同版摘要查询。
 func (b *Book) RegisterSnapshots(c *guanchao.Client) error {
-	return guanchao.Register(c, SnapshotEndpoint(), b.index.source, model.MethodCustom, b.index.scopes(), reportProvider[SnapshotQuery, Snapshot](b.Snapshot))
+	return b.RegisterSnapshotsFor(c, guanchao.Local)
+}
+
+// RegisterSnapshotsFor 为指定环境注册三表摘要查询，仍按截止时刻选择同一报告版本。
+func (b *Book) RegisterSnapshotsFor(c *guanchao.Client, env guanchao.Environment) error {
+	return registerBook(c, b, SnapshotEndpoint(), model.MethodCustom, b.Snapshot, env)
 }

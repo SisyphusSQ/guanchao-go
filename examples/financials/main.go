@@ -41,6 +41,10 @@ func run(ctx context.Context, p qs.Product, raw string, end model.Date, server, 
 	if parent {
 		scope = f.Parent
 	}
+	env := gc.Local
+	if server {
+		env = gc.Server | gc.Scheduled
+	}
 	if p == "" {
 		k := f.ReportKey{ID: id, Period: model.DateRange{Start: "2025-01-01", End: end}, Scope: scope, Standard: "CAS", Currency: "CNY"}
 		filing := f.Filing{Report: k, Kind: f.BalanceSheet, Version: "1", Reference: "sample", Published: model.Publication{Day: "2026-03-27", Zone: "Asia/Shanghai"}}
@@ -51,7 +55,14 @@ func run(ctx context.Context, p qs.Product, raw string, end model.Date, server, 
 		if err != nil {
 			return err
 		}
-		r, err := b.Statement(ctx, f.FilingQuery{Report: k, Kind: f.BalanceSheet, Latest: true})
+		// 自编数据允许离线复算。只开放单表，不注册摘要、期间和指标计算。
+		env |= gc.Offline
+		c := gc.NewClient(gc.WithEnvironment(env))
+		if err := b.RegisterStatementsFor(c, env); err != nil {
+			return err
+		}
+		sel := gc.Selection{Source: "sample", Method: model.MethodCustom}
+		r, err := gc.Query(ctx, c, f.StatementEndpoint(), sel, f.FilingQuery{Report: k, Kind: f.BalanceSheet, Latest: true})
 		if err != nil {
 			return err
 		}
@@ -81,10 +92,6 @@ func run(ctx context.Context, p qs.Product, raw string, end model.Date, server, 
 	}
 	tr := &http.Transport{}
 	defer tr.CloseIdleConnections()
-	env := gc.Local
-	if server {
-		env = gc.Server | gc.Scheduled
-	}
 	c, err := qs.NewClient(qs.Config{Transport: tr, Products: []qs.Product{p}, Token: gc.NewTokenSource(gc.AccessToken{Value: os.Getenv("QUANTSONAR_API_KEY")}, nil)}, gc.WithEnvironment(env))
 	if err != nil {
 		return err

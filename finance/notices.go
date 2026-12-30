@@ -166,7 +166,10 @@ func GuidanceEndpoint() *guanchao.Endpoint[DisclosureQuery, Notice] {
 // FlashEndpoint 返回业绩快报端点。
 func FlashEndpoint() *guanchao.Endpoint[DisclosureQuery, Notice] { e := *flashEndpoint; return &e }
 
-func (d *Disclosures) register(c *guanchao.Client, stage Stage, ep *guanchao.Endpoint[DisclosureQuery, Notice]) error {
+func (d *Disclosures) register(c *guanchao.Client, stage Stage, ep *guanchao.Endpoint[DisclosureQuery, Notice], env guanchao.Environment) error {
+	if d == nil {
+		return model.ErrInvalidRequest
+	}
 	var scopes []guanchao.Scope
 	seen := make(map[guanchao.Scope]bool)
 	for key, byStage := range d.notices {
@@ -183,15 +186,25 @@ func (d *Disclosures) register(c *guanchao.Client, stage Stage, ep *guanchao.End
 	p := reportProvider[DisclosureQuery, Notice](func(ctx context.Context, q DisclosureQuery) (model.Result[Notice], error) {
 		return d.Lookup(ctx, q, stage)
 	})
-	return guanchao.Register(c, ep, d.source, model.MethodCustom, scopes, p)
+	return guanchao.RegisterFor(c, ep, d.source, model.MethodCustom, scopes, p, env)
 }
 
 // RegisterGuidance 只为已提供业绩预告的报告范围建立查询入口。
 func (d *Disclosures) RegisterGuidance(c *guanchao.Client) error {
-	return d.register(c, Guidance, GuidanceEndpoint())
+	return d.RegisterGuidanceFor(c, guanchao.Local)
+}
+
+// RegisterGuidanceFor 只为指定环境注册自备业绩预告。
+func (d *Disclosures) RegisterGuidanceFor(c *guanchao.Client, env guanchao.Environment) error {
+	return d.register(c, Guidance, GuidanceEndpoint(), env)
 }
 
 // RegisterFlash 只为已提供快报的报告范围建立查询入口。
 func (d *Disclosures) RegisterFlash(c *guanchao.Client) error {
-	return d.register(c, Flash, FlashEndpoint())
+	return d.RegisterFlashFor(c, guanchao.Local)
+}
+
+// RegisterFlashFor 只为指定环境注册自备业绩快报。
+func (d *Disclosures) RegisterFlashFor(c *guanchao.Client, env guanchao.Environment) error {
+	return d.register(c, Flash, FlashEndpoint(), env)
 }

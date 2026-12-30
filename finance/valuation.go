@@ -251,6 +251,14 @@ func ValuationEndpoint() *guanchao.Endpoint[ValuationQuery, ReportedValuation] {
 
 // Register 只注册已提供资料的市场和场所。不会从本地复算结果补列。
 func (b *Valuations) Register(c *guanchao.Client) error {
+	return b.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 为已获准的环境注册估值原报查询，使用自备资料的来源和场所。
+func (b *Valuations) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
+	if b == nil {
+		return model.ErrInvalidRequest
+	}
 	var scopes []guanchao.Scope
 	seen := make(map[model.Venue]bool)
 	for k := range b.rows {
@@ -259,5 +267,5 @@ func (b *Valuations) Register(c *guanchao.Client) error {
 			seen[k.ID.Venue] = true
 		}
 	}
-	return guanchao.Register(c, ValuationEndpoint(), b.source, model.MethodCustom, scopes, reportProvider[ValuationQuery, ReportedValuation](b.Lookup))
+	return guanchao.RegisterFor(c, ValuationEndpoint(), b.source, model.MethodCustom, scopes, reportProvider[ValuationQuery, ReportedValuation](b.Lookup), env)
 }

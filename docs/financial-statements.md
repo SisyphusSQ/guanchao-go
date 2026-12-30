@@ -16,7 +16,7 @@
 
 - `book.Statement(ctx, finance.FilingQuery{Report: k, Kind: finance.IncomeStatement, AsOf: t})` 按时点选择一张表。`Statement.Find(finance.Revenue, finance.Current)` 只查营业收入。`TotalRevenue` 是独立的营业总收入。原表名、币种、范围、期间、版本与发布依据分别见 `Filing` 与 `Item.Source`。
 - `book.Snapshot(ctx, finance.SnapshotQuery{Report: k, AsOf: t})` 选择同一报告口径和同一版号的三张表。每张表的发布依据见 `Filings`。不同版号不能拼接，更正后不得将未被重新确认的项目移入新版本。可回查指定 `Version`，也可按[版本选取规则](filings.md)显式选择 `Latest`。
-- 注册客户端时分别用 `RegisterStatements` 与 `RegisterSnapshots`，查询端点为 `StatementEndpoint()` 与 `SnapshotEndpoint()`，选择同名自有来源和 `model.MethodCustom`。不下载附件，也不提供自动抓取。
+- 本机注册分别用 `RegisterStatements` 与 `RegisterSnapshots`，其他用途见[按端点声明环境](filings.md#environments)，查询端点为 `StatementEndpoint()` 与 `SnapshotEndpoint()`，选择同名自有来源和 `model.MethodCustom`。不下载附件，也不提供自动抓取。
 - `Highlights` 只收录可唯一定位的本期项目，含资产、负债、权益、归母权益、营业收入、营业成本、营业利润、净利润、归母净利润、经营、投资及筹资净现金流、期末现金及现金等价物余额。未采集摘要科目时键不存在。某些表未取得时仍可读取其余同版表，必须同时检查 `model.ErrPartial` 与 `Failures`。三表均无依据时报未覆盖，三表都明确尚未披露时返回完整空集。
 
 ## 字段和期间
@@ -51,6 +51,12 @@
 会计期间和现金流列示可对照财政部[中期财务报告准则](https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46249.htm)和[现金流量表准则](https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46250.htm)。
 
 2026-12-29 在独立 Go 模块人工对照吉峰科技 2025 年一季度[更正说明第 2 页](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570883.PDF#page=2)及[更正后报告第 5 至 10 页](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570881.PDF#page=5)。按说明回到更正前，将合并三表的 17 个本期项目和 5 个比较项目在两个截止点分别核对。每版检查期末和比较日的资产负债平衡、三类现金流加汇率影响等于净增加额、期初加净增加额等于期末。44 次字段核对和 8 次勾稽均通过。更正日仅有日期依据，盘中回放明确报时点不确定。仅使用人工核对的单项事实，未验证自动解析文档或第三方在线覆盖。
+
+### 603398 的合并与母公司更正
+
+2026-12-31 在独立模块核对江西沐邦高科的 [2024 年报第 7、97～109 页](https://static.cninfo.com.cn/finalpage/2025-04-30/1223426841.PDF#page=7)、[2025-048 号公告第二部分](https://static.cninfo.com.cn/finalpage/2025-04-30/1223426854.PDF#page=2)和 [2025-100 号公告第一部分第 1～18 组](https://static.cninfo.com.cn/finalpage/2025-08-28/1224600459.PDF#page=2)。仅回放选取的公开字段，截止 2025-08-29 上海零时，未使用供应商账户。38 组前值加更正额与后值一致，其中 26 个前值另由 4 月披露核对。其余 12 项保留前版缺口。母公司现金流量表中汇率影响的横线不按零填入。更正公告未列明的现金余额不能沿用旧版。
+
+按 4 月更正后的累计归母净利润和同日原年报全年数推算，四个单季各自减原年报第 7 页所列数，差额依次为 134,937.90、−7,668,378.62、−2,061,122.27 和 9,594,562.99 元。合计为零，逐季差异仍须分别保留。更正前的依据不完整时须单独列出。[上交所披露记录](https://www.sse.com.cn/disclosure/credibility/supervision/measures/ident/c/10787761/files/9e8ca3e590214678a96978a92992d36c.pdf#page=2)还列有 3 月 1 日的更正，不能把 4 月所列的前值当成最初公告数。
 
 ## 利润表对齐
 

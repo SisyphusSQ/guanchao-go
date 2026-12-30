@@ -10,6 +10,35 @@
 4. `Collected` 记录零次或多次取得这份材料的时刻。相同业务键、版号、更正关系、公开证据和原始定位的重复输入合并为一条，保留取得时间。它们不决定版次。严格回放不返回截止点之后的取得时刻。
 5. `finance.NewIndex(source, filings)` 复制记录后可并发查询。使用 `idx.Lookup(ctx, q)`，或 `idx.Register(client)` 后将 `finance.FilingEndpoint()`、同名来源与 `model.MethodCustom` 交给 `guanchao.Query`。粒度为 `report`。可分派与确有该报告分别判断。
 
+## <a id="environments"></a>按用途选择自备财务资料
+
+每个端点分别声明。以下普通入口只注册本机使用的 `guanchao.Local`。需要在本人服务器定时使用时，先核实该份资料允许获取、保存和相应处理，再以 `guanchao.WithEnvironment(env)` 构造客户端，将同一环境传给指定端点的 `For` 方法。注册计算不同时开放底层报表查询。计算结果可能包含输入科目和引用，仍须核实结果展示和留存权限。
+
+| 资料 | 本机入口 | 指定环境的入口 | 端点 | 方式 |
+| --- | --- | --- | --- | --- |
+| 披露索引 | Index.Register | Index.RegisterFor | FilingEndpoint | MethodCustom |
+| [单表](financial-statements.md) | Book.RegisterStatements | Book.RegisterStatementsFor | StatementEndpoint | MethodCustom |
+| [三表摘要](financial-statements.md) | Book.RegisterSnapshots | Book.RegisterSnapshotsFor | SnapshotEndpoint | MethodCustom |
+| [期间计算](periods.md) | Book.RegisterPeriods | Book.RegisterPeriodsFor | PeriodEndpoint | MethodCompute |
+| [指标计算](earnings.md) | Book.RegisterRatios | Book.RegisterRatiosFor | RatioEndpoint | MethodCompute |
+| [预告](earnings.md) | Disclosures.RegisterGuidance | Disclosures.RegisterGuidanceFor | GuidanceEndpoint | MethodCustom |
+| [快报](earnings.md) | Disclosures.RegisterFlash | Disclosures.RegisterFlashFor | FlashEndpoint | MethodCustom |
+| [估值原报](valuation.md) | Valuations.Register | Valuations.RegisterFor | ValuationEndpoint | MethodCustom |
+
+[离线示例](../examples/financials/main.go)只注册一份自编资产负债表。在仓库根目录执行 `GOWORK=off CGO_ENABLED=0 go run ./examples/financials -server`，不指定产品，单次运行、不联网，差额为 1 元。
+
+```go
+env := guanchao.Server | guanchao.Scheduled | guanchao.Offline
+client := guanchao.NewClient(guanchao.WithEnvironment(env))
+if err := book.RegisterStatementsFor(client, env); err != nil {
+    return err
+}
+sel := guanchao.Selection{Source: source, Method: model.MethodCustom}
+result, err := guanchao.Query(ctx, client, finance.StatementEndpoint(), sel, query)
+```
+
+`source` 与创建账簿时使用的来源标识一致。必须一次声明该路径获准的全部环境。同一客户端不重复注册同一路径。声明未覆盖请求环境时返回 `model.ErrUnsupported`，不读取资料。注册只处理内存中的输入，不改变[内置来源准入](sources/admission.md)，也不创建调度任务。
+
 ## 选择版本
 
 `finance.FilingQuery` 必须给定 `Report` 和 `Kind`。下列时间模式只能选其一。需要回查旧版时，再指定 `Version`。
