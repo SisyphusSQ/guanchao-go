@@ -6,7 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
+	"strings"
 
 	"github.com/SisyphusSQ/guanchao-go/content"
 	"github.com/SisyphusSQ/guanchao-go/disclosure"
@@ -49,6 +51,16 @@ func main() {
 	for _, r := range stock.Records {
 		fmt.Printf("个股公告动作=%s，其他关联证券=%d\n", r.Value.Event, len(r.Value.Related))
 	}
+	// 示例有权读取该来源、该版本下指定的纯文本材料。目录本身不授予读取权。
+	const text = "自编更正正文"
+	latest := stock.Records[0].Value
+	resource := must(latest.Resource(disclosure.DocumentRequest{Source: latest.Sources[0].Origin.ID, Part: "body", Kind: content.Transcript, AsOf: later.Time(), ExpectedBytes: int64(len(text))}))
+	doc := must(content.OpenFile(ctx, resource, io.NopCloser(strings.NewReader(text)), 4096))
+	n := must(io.Copy(io.Discard, doc))
+	if err := doc.Close(); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("自编更正正文字节数=%d\n", n)
 	var after disclosure.Checkpoint
 	for _, end := range []model.Instant{first, later, later} {
 		q := disclosure.Query{Dates: dates, AsOf: end.Time(), PageSize: 2}

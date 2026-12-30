@@ -49,3 +49,12 @@ func (r Resource) check(data []byte, header string, online bool) error {
 	}
 	return nil
 }
+
+// CheckTranscript 校验已明确获权的 UTF-8 纯文本。expectedBytes 为零表示
+// 没有独立的原文长度，此时校验成功不能证明原文完整。函数不保存正文。
+func CheckTranscript(data []byte, expectedBytes int64) error {
+	if expectedBytes < 0 {
+		return model.ErrInvalidRequest
+	}
+	return (Resource{Kind: Transcript, ExpectedBytes: expectedBytes}).check(data, "", false)
+}
