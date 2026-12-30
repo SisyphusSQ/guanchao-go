@@ -160,6 +160,8 @@ func (p *provider) fetch(ctx context.Context, q stock.DailyRequest, cursor strin
 			}
 			in, bad := line.daily(q.ID, s)
 			if bad != nil {
+				// parseCSV 已逐行核实证券和日期，字段失败不代表缺少该交易日。
+				bad.cause = errors.Join(bad.cause, stock.ErrInvalidDailyRow)
 				dates := model.DateRange{Start: line.day, End: line.day}
 				result.Failures = append(result.Failures, bad.failure(q.ID, dates))
 				continue

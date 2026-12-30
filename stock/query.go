@@ -47,6 +47,10 @@ type DailyResult struct {
 	Gaps            []model.Date
 }
 
+// ErrInvalidDailyRow 表示适配器已收到并核实证券和交易日，但无法映射该行的字段。
+// Failure 需同时指定该证券和单日范围。保留原错误，勿用于缺页或身份不明的记录。
+var ErrInvalidDailyRow = errors.New("invalid daily row with known identity")
+
 var daily = guanchao.NewEndpoint[DailyRequest, DailyInput]("stock.daily", dailyScope)
 
 // DailyEndpoint 返回供注册、声明核对和取页使用的端点。单页仍是适配器原始映射，
@@ -107,13 +111,28 @@ func QueryDaily(ctx context.Context, c *guanchao.Client, selection guanchao.Sele
 	out := DailyResult{Result: model.Result[DailyBar]{
 		Meta: raw.Meta, Completeness: raw.Completeness, Failures: slices.Clone(raw.Failures),
 	}}
+	expected := make(map[model.Date]bool, len(q.Expected))
+	for _, day := range q.Expected {
+		expected[day] = true
+	}
+	observed := make(map[model.Date]bool)
 	// 客户端能核对市场、场所和资产。单票端点还须拒绝其他代码的失败项。
 	for _, f := range raw.Failures {
-		if f.Instrument != nil && *f.Instrument != q.ID {
+		if f.Instrument == nil {
+			continue
+		}
+		if *f.Instrument != q.ID {
 			return DailyResult{}, model.NewError(model.ErrProtocol, fieldError("id", model.ErrInvalidInstrumentID))
 		}
+		// 单日失败也可能是整页未取到。只有明确核实过行身份才计入已收到日期。
+		if d := f.Coverage.Dates; d != nil && d.Start == d.End && errors.Is(f.Err, ErrInvalidDailyRow) {
+			observed[d.Start] = true
+			if q.Expected != nil && !expected[d.Start] {
+				out.failure(q, d.Start, "unexpected_day", model.ErrData, ErrUnexpectedDay)
+			}
+		}
 	}
-	if raw.Completeness != model.Complete && raw.Completeness != model.Partial {
+	if raw.Completeness != model.Complete && raw.Completeness != model.Partial && len(observed) == 0 {
 		return out, readErr
 	}
 	if raw.Completeness == model.Complete && len(raw.Records) == 0 && raw.Meta.Origin != model.OriginRaw {
@@ -121,11 +140,6 @@ func QueryDaily(ctx context.Context, c *guanchao.Client, selection guanchao.Sele
 	}
 
 	out.ExpectedChecked = q.Expected != nil
-	expected := make(map[model.Date]bool, len(q.Expected))
-	for _, day := range q.Expected {
-		expected[day] = true
-	}
-	observed := make(map[model.Date]bool)
 	groups := make(map[model.Date][]model.Record[DailyBar])
 	for _, r := range raw.Records {
 		v := r.Value
@@ -209,9 +223,11 @@ func QueryDaily(ctx context.Context, c *guanchao.Client, selection guanchao.Sele
 	if len(out.Result.Failures) == len(raw.Failures) {
 		return out, readErr
 	}
-	out.Result.Completeness = model.Partial
-	if len(out.Result.Records) == 0 && raw.Completeness == model.Complete {
-		out.Result.Completeness = model.Failed
+	if raw.Completeness == model.Complete {
+		out.Result.Completeness = model.Partial
+		if len(out.Result.Records) == 0 {
+			out.Result.Completeness = model.Failed
+		}
 	}
 	return out, errors.Join(readErr, out.Result.Err())
 }
