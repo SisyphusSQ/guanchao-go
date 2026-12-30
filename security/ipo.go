@@ -18,6 +18,7 @@ type IPOField string
 const (
 	IssuePrice     IPOField = "issue_price" // 每股发行价，主币种单位。
 	IssuePE        IPOField = "issue_pe"    // 发行市盈率，倍数。
+	IssueDate      IPOField = "issue_date"  // 发行日期，与定价、申购和上市日分别核实。
 	Subscription   IPOField = "subscription"
 	Allotment      IPOField = "allotment" // 摇号或确定配售结果日。
 	AllotmentRate  IPOField = "allotment_rate"
@@ -26,27 +27,36 @@ const (
 	FirstDayReturn IPOField = "first_day_return" // 首日收盘相对发行价的涨跌幅。
 )
 
-// IPOKind 明确区分预告与已证实结果。
+// IPOKind 区分日程状态与实际结果。延期、中止和取消均修订对应计划，不更改实际记录。
 type IPOKind string
 
 const (
-	IPOPlan   IPOKind = "plan"
-	IPOActual IPOKind = "actual"
+	IPOPlan      IPOKind = "plan"
+	IPOActual    IPOKind = "actual"
+	IPOPostponed IPOKind = "postponed" // 暂缓或延期，尚无新日期。
+	IPOSuspended IPOKind = "suspended" // 中止该项安排，不能推定终止。
+	IPOCanceled  IPOKind = "canceled"  // 取消该项安排。
 )
 
 // IPOEvent 是一只证券某轮发行的一个字段版本。Day 为该字段的业务日期。
 // 修订保留原 Published，另记 Revised。计划与结果分别建链，不能以计划作实际依据。
+// 延期未定新日、中止或取消时，Day 保留受影响的原定日期，有新安排时再提交 IPOPlan 修订。
+// 代码仅填写该版公告已经披露的标识。Instrument 可为已公布的拟上市证券，不证明已经上市。
 type IPOEvent struct {
-	Scope     Scope
-	ID        ID
-	Offering  string
-	Field     IPOField
-	Kind      IPOKind
-	Day       model.Date
-	Value     *model.Value `json:",omitempty"`
-	Published model.Publication
-	Revised   *model.Publication `json:",omitempty"`
-	Reference string             `json:",omitempty"`
+	Scope            Scope
+	ID               ID
+	Offering         string
+	Field            IPOField
+	Kind             IPOKind
+	Day              model.Date
+	Value            *model.Value `json:",omitempty"`
+	Published        model.Publication
+	Revised          *model.Publication  `json:",omitempty"`
+	Reference        string              `json:",omitempty"`
+	IssueCode        string              `json:",omitempty"` // 来源明确的发行代码。
+	SubscriptionCode string              `json:",omitempty"` // 网上申购标识。
+	Instrument       *model.InstrumentID `json:",omitempty"` // 同一场所的股票身份。
+	Collected        *model.Instant      `json:",omitempty"` // 该版资料取得时间，不代替披露时间。
 }
 
 // IPORecord 只包含截止点可知的版本。已知原日发生变化时一并返回。
@@ -92,6 +102,14 @@ func (e IPOEvent) clone() IPOEvent {
 		rev := clonePublication(*e.Revised)
 		e.Revised = &rev
 	}
+	if e.Instrument != nil {
+		id := *e.Instrument
+		e.Instrument = &id
+	}
+	if e.Collected != nil {
+		at := *e.Collected
+		e.Collected = &at
+	}
 	if e.Value != nil {
 		v := *e.Value
 		if v.Number != nil {
@@ -105,12 +123,19 @@ func (e IPOEvent) clone() IPOEvent {
 
 func (e IPOEvent) valid() bool {
 	if strings.TrimSpace(string(e.ID)) == "" || strings.TrimSpace(e.Offering) == "" || e.Day.Validate() != nil ||
-		e.Kind != IPOPlan && e.Kind != IPOActual {
+		strings.TrimSpace(e.IssueCode) != e.IssueCode || strings.TrimSpace(e.SubscriptionCode) != e.SubscriptionCode ||
+		e.Collected != nil && e.Collected.String() == "" {
+		return false
+	}
+	if id := e.Instrument; id != nil && (id.Validate() != nil || id.Market != e.Scope.Market || id.Venue != e.Scope.Venue || id.Asset != e.Scope.Asset) {
 		return false
 	}
 	switch e.Field {
-	case Subscription, Allotment, Payment, ListingDate:
-		return e.Value == nil
+	case IssueDate, Subscription, Allotment, Payment, ListingDate:
+		return e.Value == nil && (e.Kind == IPOPlan || e.Kind == IPOActual || e.Kind == IPOPostponed || e.Kind == IPOSuspended || e.Kind == IPOCanceled)
+	}
+	if e.Kind != IPOPlan && e.Kind != IPOActual {
+		return false
 	}
 	v := e.Value
 	if v == nil || v.Validate() != nil {
@@ -182,7 +207,11 @@ func NewIPOCalendar(source string, coverage []IPOCoverage, events []IPOEvent) (*
 		if span == nil || !e.valid() || !span.Dates.Contains(e.Day) {
 			return nil, fmt.Errorf("ipo event %d: %w", i, model.ErrData)
 		}
-		key := eventKey{e.Scope, e.ID, e.Offering, e.Field, e.Kind}
+		kind := IPOPlan
+		if e.Kind == IPOActual {
+			kind = IPOActual
+		}
+		key := eventKey{e.Scope, e.ID, e.Offering, e.Field, kind}
 		n, ok := indices[key]
 		if !ok {
 			n = len(span.groups)
@@ -190,7 +219,17 @@ func NewIPOCalendar(source string, coverage []IPOCoverage, events []IPOEvent) (*
 			span.groups = append(span.groups, nil)
 		}
 		versions := span.groups[n]
-		if slices.ContainsFunc(versions, func(p Period[IPOEvent]) bool { return reflect.DeepEqual(p.Value, e) }) {
+		// 同版资料重复取得不产生修订。其余证据完全一致时保留最早的实际取得时刻。
+		duplicate := slices.IndexFunc(versions, func(p Period[IPOEvent]) bool {
+			p.Value.Collected = e.Collected
+			return reflect.DeepEqual(p.Value, e)
+		})
+		if duplicate >= 0 {
+			old := &versions[duplicate].Value
+			if e.Collected != nil && (old.Collected == nil || e.Collected.Time().Before(old.Collected.Time())) {
+				at := *e.Collected
+				old.Collected = &at
+			}
 			continue
 		}
 		e = e.clone()
@@ -272,7 +311,14 @@ func (c *IPOCalendar) lookup(ctx context.Context, q IPOQuery) (model.Result[IPOR
 			if item.Revised != nil {
 				r.OriginalDay = originalDay(versions, r.Day, q.AsOf)
 			}
-			out.Records = append(out.Records, model.Record[IPORecord]{Value: r})
+			record := model.Record[IPORecord]{Value: r}
+			if r.Collected != nil {
+				meta := out.Meta
+				meta.Collected = r.Collected
+				meta.Coverage.Dates = &model.DateRange{Start: r.Day, End: r.Day}
+				record.Meta = &meta
+			}
+			out.Records = append(out.Records, record)
 		}
 	}
 	if !requested {

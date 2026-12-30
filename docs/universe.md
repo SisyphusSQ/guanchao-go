@@ -24,17 +24,19 @@
 
 ## 按字段回放发行进度
 
+[新股时间链](ipo-history.md)给出发行代码、申购标识、暂缓、取消和原始资料核对方法。
+
 `security.NewIPOCalendar(source, coverage, events)` 接收每场所一项 `IPOCoverage` 和逐字段的 `IPOEvent`。用 `Scope`、场所时区 `Zone`、业务日期闭区间 `Dates`、覆盖声明公开时间 `Published` 表达可查范围。只有核实该范围内的已公开事件均收录时才设 `Complete`。零散样本、有断档的历史、只取得最新变更的资料都应标明不完整。
 
 调用 `ipo.Lookup(ctx, security.IPOQuery{Market: market, Dates: dates, AsOf: cutoff})`，按需指定 `Venue`、`ID`。内地市场不限定场所时核对沪深北三地，含未提供的场所。客户端使用 `ipo.Register(client)`、`security.IPOEndpoint()`、能力 `security.ipo` 和 `model.MethodCustom`。
 
 - 每个版本写明场所范围、稳定键、发行轮次 `Offering`、`Field`、`Kind` 与事件业务日 `Day`。可用 `Reference` 记录可公开的依据编号。申购代码如与上市代码不同，先核实身份，不以裸码归并。
-- 计划用 `IPOPlan`，确认结果用 `IPOActual`，同一轮次的不同字段和类型各自选版。每个字段独立填写首次公开时间 `Published`。变更沿用首次时间，另填 `Revised`，同时保留旧版。先选出截止点可见的版本，再按变更后的日期过滤并按日期升序返回。只查询旧日期不会让已延期的旧版重新出现。
+- 计划用 `IPOPlan`，暂缓、中止和取消修订对应计划。确认结果用 `IPOActual`，同一轮次的每个字段按计划链与实际链各自选版。每个字段独立填写首次公开时间 `Published`。变更沿用首次时间，另填 `Revised`，同时保留旧版。先选出截止点可见的版本，再按变更后的日期过滤并按日期升序返回。只查询旧日期不会让已延期的旧版重新出现。
 - `IPORecord.Revised` 表示变更。可确认首次版本且日期改变时 `OriginalDay` 给出原日。若缺原版或原日期不唯一，该项留空。计划到期不能自动生成实际结果。实际记录的业务日晚于场所当地截止日时报告冲突，日内先后由字段披露时间决定。日期级公告在当地披露日内无法确认可见，返回 `model.ErrTimeUncertain`，详见[时间约定](time.md)。
 
 | 字段 | 业务日期和数值 |
 | --- | --- |
-| `Subscription`、`Allotment`、`Payment`、`ListingDate` | 申购、摇号或配售、缴款、上市日期，`Value` 留空。缴款截止安排只能证明计划，不能证明个人缴款 |
+| `IssueDate`、`Subscription`、`Allotment`、`Payment`、`ListingDate` | 发行、申购、摇号或配售、缴款、上市日期，`Value` 留空。缴款截止安排只能证明计划，不能证明个人缴款 |
 | `IssuePrice`、`IssuePE` | 定价或相应指标的业务日。每股发行价用 `UnitCurrency` 并提供币种，发行市盈率用 `UnitRatio` 表示倍数 |
 | `AllotmentRate`、`FirstDayReturn` | 中签率确定日及首日收盘相对发行价的涨跌幅所属日，仅接收已公布结果。使用 `UnitRatio` 或 `UnitPercent`，例如 1% 分别写 0.01 或 1 |
 
