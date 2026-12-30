@@ -67,6 +67,11 @@ type MoveSourceReport struct {
 // Lookup 按触发日与信息截止点筛选，重复副本只计一次，同一事件有相互矛盾的明细时报错。
 // Count 仅统计已交付的资料，不证明该渠道的市场覆盖率。
 func (s MoveSource) Lookup(ctx context.Context, q MoveQuery) (MoveSourceReport, error) {
+	return s.lookup(ctx, q, false)
+}
+
+// indexed 时由文件的覆盖声明判断空集，仍保留所有公开时点不确定的记录缺口。
+func (s MoveSource) lookup(ctx context.Context, q MoveQuery, indexed bool) (MoveSourceReport, error) {
 	if !q.valid() || strings.TrimSpace(s.Namespace) == "" {
 		return MoveSourceReport{}, model.ErrInvalidRequest
 	}
@@ -140,7 +145,7 @@ func (s MoveSource) Lookup(ctx context.Context, q MoveQuery) (MoveSourceReport, 
 		return cmp.Or(cmp.Compare(a.Day, b.Day), cmp.Compare(a.ID.Rule, b.ID.Rule),
 			cmp.Compare(a.ID.Version, b.ID.Version), cmp.Compare(a.ID.EventID, b.ID.EventID))
 	})
-	if len(unique) == 0 && len(uncertain) == 0 {
+	if !indexed && len(unique) == 0 && len(uncertain) == 0 {
 		out.Count.Unknown = 1 // 未提供明细不能据此推断零次。
 	}
 	out.Count.finish()

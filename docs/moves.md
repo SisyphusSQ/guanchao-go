@@ -71,3 +71,42 @@ go test -count=1 -run 'Test(Move|Watch)' ./signal
 [深交所 2024 年 8 月 26 日至 30 日市场交易监管动态第二节](https://www.szse.cn/disclosure/supervision/dynamic/P020240830738436649390.pdf#page=1)提到对 `*ST景峰` 重点监控，但没有给出该项完整的生效与解除日期。周报起止日不能填作名单有效期。该项只用于核对披露边界，仓库未收录名单数据。调用方负责核实正式签发主体和使用授权，[来源事件](sources/access.md#x-moves)及[重点监控渠道](sources/access.md#x-watch)的授权状态不因离线计算而改变。
 
 [本地规则用例](../signal/moves_test.go)覆盖版本切换、同时命中、缺口、精确阈值、除权除息、重复及追加记录。[来源和名单用例](../signal/moves_source_test.go)覆盖同日多事件、汇总差异、日期级公开、期满和撤销。合成样本只验证计算与回放语义。
+
+## 获权交易所原件索引
+
+`signal.ReadRegulation(reader)` 读取单份 `signal.RegulationFile` JSON。将已核正式原件的公开索引信息交给 SDK。持有人负责逐项确认签发主体、编号、证券历史身份及处理许可。不要导入原文、账户信息或临时链接。文件只在内存中处理，可在本人已获许可的个人服务器非交互读取。不会访问任何公告网址。
+
+```go
+index, err := signal.ReadRegulation(reader)
+if err != nil {
+    return err
+}
+r, err := index.Watch(ctx, signal.WatchQuery{
+    Stock: &stock, Kind: signal.WatchPriority, Day: day, AsOf: cutoff,
+})
+for _, row := range r.Records {
+    fmt.Println(row.Value.Status)
+}
+return err
+```
+
+- 按场所和类别分别编制。用 `Venue` 选择场所，`Origin.Publisher` 及 `Origin.ID.Namespace` 分别填上海证券交易所与 `sse`、深圳证券交易所与 `szse`、北京证券交易所与 `bse`。核实本版的 `Origin.ID.Value`、`Version` 和实际 `Published`，日期级证据按上海日期与业务日对照。`Origin.URL` 仅在获准且符合[原件身份](../content/origin.go)约束时提供。名称核对不能鉴定文件真伪。券商转告、平台整理和本地命中不得登记成签发原件。
+- 事件文件的 `Events` 为 `[]MoveEvent`，`Kind` 留空，`Entries` 不填。用 `index.Events(ctx, signal.MoveQuery{...})` 查询指定证券、触发日期区间和可见截止时刻。`Rule`、`Version`、`EventID` 标识原件中一项实际认定。`Label` 写原件分类，`At` 仅在确有精确触发时间时填写。`Window` 是事件统计区间，`Fields` 可保留获权量值和单位。同版本相同事件去重，矛盾报 `model.ErrVersionConflict`。分开处理历次版本。
+- 名单文件的 `Kind` 取 `priority` 或 `risk`，`Entries` 为同类 `WatchList`，`Events` 不填。已核实的独立解除公告写在对应项 `Release` 中，使用独立原件身份和实际生效日。输出的 `WatchDetail.Status` 依前述规则判定。到期只记 `WatchExpired`，不能凭空补一份解除公告。
+- `Dates` 为有证据的触发日或名单业务日覆盖区间。`Collected` 记录实际取得索引的时刻，不参与历史可见性判断。`AsOf` 可早于采集时间，不能据此认定本人当时已取得资料。只有可确认截至采集时刻、场所和类别下所有相应版本且没有缺页，才可填 `Complete=true`。空集合显式写 `[]`，符合覆盖要求且无不确定项时才是完整空集。`Truncated=true` 时保留有效行并报告 `guanchao.ErrTruncated`。摘录、交叠但未覆盖整个查询区间或截止点晚于采集时刻时提示缺口。无交集为未覆盖，时点不明保留 `model.ErrTimeUncertain`。
+
+[深交所 2020 年 9 月 22 日决定书](https://www.szse.cn/disclosure/supervision/transaction/restrict/t20200922_581730.html)同份决定涉及两只证券的异常申报。账户的限制交易日期不能拿来填证券重点监控名单。[华西证券风险提示](https://www.hx168.com.cn/main/a/20260210/95684.shtml)给出两只证券的监控日期边界，签发者是券商，仍需核实交易所原公告与实际解除。参见[正式索引与合成解除用例](../signal/regulation_test.go)。
+
+## <a id="meoz"></a>猫爪日内交易监管原报
+
+2026-12-31 上海核对[交易监管 v1.0.52](https://meoz.cn/docs/query/stock/point-monitor)和[账户条件](https://meoz.cn/pricing)。`point_monitor` 仅提供交易所风险提示、严重异常波动两类供应商原报，缺少正式公告编号、公告版本和真实首次可知时点。不能作为交易所重点监控名单、风险名单、解除证明或异常交易行为认定。
+
+[运行示例](../examples/meoz/monitor/main.go)默认只检查配置。本人已确认产品和沪深当日单券、个人服务器及额度后才可提供 `MEOZ_API_KEY` 并追加 `-online`。该示例默认为深市 `000001`，可用 `-day YYYY-MM-DD` 指定交易日。
+
+```sh
+go run ./examples/meoz/monitor
+```
+
+- `meoz.NewMonitorClient` 只注册日内深圳节点，`meoz.MonitorEndpoint()` 使用 `meoz.Source`、`model.MethodOnline`、`admission.PersonalResearch`。单次 HTTPS POST 发往 `https://sz.meoz.cn:6688/api`，由受信任的单跳传输发送，`apikey` 只写入 JSON 请求体。`params.symbols` 为沪深单只 A 股六码，`enddate` 单独传入表示查该日。禁止记录请求体及响应。单并发、每秒最多两次，SDK 对本产品保守限制为滚动 24 小时 100 次。此为本地预算，实际档位、是否高频及[账户共享额度](sources/meoz-information.md#meoz)须另核。日内与历史客户端之间不自动协调，需统一预留，`Windows` 可以加严。无自动登录、付费、重试或切站。
+- `meoz.ReadMonitor` 可处理持有人有权本地使用的同一请求六列文件，`Page` 提供 HTTP 状态与真实采集时刻，不填分页参数。未授权留存时不要保存响应。`ReportedMonitor` 保留类型、原码、可选简称、起止日和原因，日期使用上海时区，不补造原件关系。空数组按未覆盖，非空原报仍有 `meoz.ErrMonitorCoverage`，示例报告缺口并以非零状态退出。拒权、限流或业务码 1002 时分别保留无权、限流或 `meoz.ErrNotReady`。
+- 网页样例仅说明结构。当前只完成[受控协议验证](../meoz/monitor_test.go)和公开材料的离线核对。未取得产品账户或可定时获取交易所原件的权限。恢复后在个人服务器运行无替换的独立工程，跨日期、证券和已开通市场核对真实目录，逐件查找原公告、独立解除记录及修订，复核生效前、有效期和解除后的状态。留存、展示与分发须另获许可。
