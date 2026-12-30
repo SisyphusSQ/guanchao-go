@@ -268,3 +268,21 @@ func TestProductEnvironments(t *testing.T) {
 		}
 	}
 }
+
+func TestRateRevisionBeforeBusinessDay(t *testing.T) {
+	raw := quote("1.25%", model.UnitPercent)
+	raw.Published = model.Publication{Day: raw.Date, Zone: "Asia/Tokyo"}
+	early := exact("2024-01-02T23:59:59")
+	raw.Revised = &early
+	makeBook := func() (*rate.Book, error) {
+		return rate.NewBook("mine", rate.Data{Series: []rate.Series{series(rate.Shibor, rate.OneWeek, raw)}})
+	}
+	if _, err := makeBook(); !errors.Is(err, model.ErrInvalidTime) {
+		t.Fatal("更正早于上海报价日", err)
+	}
+	valid := exact("2024-01-03T11:31:02")
+	raw.Revised = &valid
+	if _, err := makeBook(); err != nil {
+		t.Fatal("首发日期范围跨午夜不等于早于业务日", err)
+	}
+}

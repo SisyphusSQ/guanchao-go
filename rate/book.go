@@ -222,12 +222,18 @@ func (b *Book) addQuote(seq sequence, q Quote) error {
 	if day, ok := b.days[dayKey{d.Product, q.Date}]; ok && day.State != Due {
 		return model.ErrData
 	}
-	published, err := q.Published.DatesIn("Asia/Shanghai")
-	if err != nil {
-		return model.NewError(model.ErrData, err)
-	}
-	if published.End < q.Date {
-		return model.NewError(model.ErrData, model.ErrInvalidTime)
+	// 首发只有日期时可能跨上海两日，更正仍不能早于适用日。
+	for _, release := range []*model.Publication{&q.Published, q.Revised} {
+		if release == nil {
+			continue
+		}
+		window, err := release.DatesIn("Asia/Shanghai")
+		if err != nil {
+			return model.NewError(model.ErrData, err)
+		}
+		if window.End < q.Date {
+			return model.NewError(model.ErrData, model.ErrInvalidTime)
+		}
 	}
 	if q.Revised != nil {
 		if _, err := model.LatestPublished([]model.VersionTimes{q.times()}); err != nil {
