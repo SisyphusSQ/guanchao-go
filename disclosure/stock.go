@@ -43,8 +43,7 @@ func (idx *Index) StockNotices(ctx context.Context, q Query) (model.Result[Stock
 		return model.Result[StockNotice]{}, model.ErrInvalidRequest
 	}
 	requested := q.Security
-	q.Security = ""
-	all, err := idx.Notices(ctx, q)
+	all, err := idx.query(ctx, q, Notice, true)
 	if err != nil && all.Completeness != model.Partial {
 		return model.Result[StockNotice]{}, err
 	}
@@ -52,19 +51,6 @@ func (idx *Index) StockNotices(ctx context.Context, q Query) (model.Result[Stock
 	gap := func(day model.Date, object string, kind model.ErrorKind, err error) {
 		out.Completeness = model.Partial
 		out.Failures = append(out.Failures, model.Failure{Object: object, Coverage: model.Coverage{Market: model.MarketCN, Dates: &model.DateRange{Start: day, End: day}}, Err: model.NewError(kind, err)})
-	}
-	// 即使目录没有任何公告，证券名录在该日缺失也不能据此证明该券无公告。
-	for day := q.Dates.Start; ; day, _ = day.AddDays(1) {
-		if err := ctx.Err(); err != nil {
-			return model.Result[StockNotice]{}, err
-		}
-		_, err := idx.directory.Resolve(ctx, security.Query{Market: model.MarketCN, Venue: q.Venue, Asset: model.AssetStock, Day: day, AsOf: q.AsOf, ID: requested})
-		if err != nil {
-			gap(day, "security", model.ErrNotCovered, err)
-		}
-		if day == q.Dates.End {
-			break
-		}
 	}
 	links := make(map[noticeVersion][]int)
 	for i, rec := range all.Records {

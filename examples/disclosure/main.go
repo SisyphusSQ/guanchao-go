@@ -63,11 +63,13 @@ func main() {
 		archive(disclosure.Notice, first, fix), archive(disclosure.Notice, mirror), archive(disclosure.Hint, hint),
 	}))
 	index := must(disclosure.Read("demo-archive", bytes.NewReader(raw), directory))
-	c := guanchao.NewClient()
-	if err := index.RegisterNotices(c); err != nil {
+	// 本例的自编资料允许本人离线、定时、后台读取。公告和 F10 提示独立登记。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := index.RegisterNoticesFor(c, env); err != nil {
 		log.Fatal(err)
 	}
-	if err := index.RegisterHints(c); err != nil {
+	if err := index.RegisterHintsFor(c, env); err != nil {
 		log.Fatal(err)
 	}
 	sel := guanchao.Selection{Source: "demo-archive", Method: model.MethodFile}
@@ -81,7 +83,7 @@ func main() {
 		log.Fatal("公告未查全 ", err)
 	}
 	q.Parent = original
-	changes := must(index.Notices(ctx, q))
+	changes := must(guanchao.Query(ctx, c, disclosure.NoticeEndpoint(), sel, q))
 	fmt.Println("已关联的后续动作数", len(changes.Records))
 	history := must(index.History(ctx, disclosure.HistoryQuery{Security: stock.ID, Venue: venue, Dates: dates, AsOf: asOf, Reference: original}))
 	for _, row := range history.Records {
