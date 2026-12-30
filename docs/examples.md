@@ -4,6 +4,7 @@
 
 | 命令 | 预期与边界 |
 | --- | --- |
+| [`go run ./examples/subscription`](../examples/subscription/main.go) | [原生推送生命周期](subscription.md)。受控回执和快照，退出后释放，不访问供应商。 |
 | [`go run ./examples/consumer`](../examples/consumer/main.go) | 证券前导零、结果序列化和失败原因。检查 `unauthorized`、`not_covered`、`canceled` 与 `timeout`。 |
 | [`go run ./examples/markets`](../examples/markets/main.go) | 内存 CSV 的 `001234` 有两个场所和币种。交易日来自资料，场所自然日另由时区换算。没有推断秒级报价权限或兑换汇率。 |
 | [`go run ./examples/directory`](../examples/directory/main.go) | 同码有多个候选，限定范围后按来源原码反查。 |
