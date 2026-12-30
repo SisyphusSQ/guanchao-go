@@ -123,16 +123,16 @@ func (q Query) describe() (guanchao.Scope, error) {
 	if !eligible(id) || id.Venue == model.VenueBJSE && q.Dates.Start < "2025-10-09" {
 		return guanchao.Scope{}, model.ErrUnsupported
 	}
-	start, _ := time.Parse(time.DateOnly, string(q.Dates.Start))
-	end, _ := time.Parse(time.DateOnly, string(q.Dates.End))
-	if end.After(start.AddDate(10, 0, 0)) {
+	if overTenYears(q.Dates) {
 		return guanchao.Scope{}, model.ErrInvalidRequest
 	}
 	return guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Dates: &q.Dates, Granularity: "event"}, nil
 }
 
-func (q Query) params() map[string]any {
-	return map[string]any{"stockCode": q.ID.Code, "startDate": q.Dates.Start, "endDate": q.Dates.End, "limit": q.Limit}
+func overTenYears(d model.DateRange) bool {
+	start, _ := time.Parse(time.DateOnly, string(d.Start))
+	end, _ := time.Parse(time.DateOnly, string(d.End))
+	return end.After(start.AddDate(10, 0, 0))
 }
 
 type reply struct {
@@ -168,15 +168,19 @@ func post(ctx context.Context, p Product, args map[string]any) (reply, error) {
 }
 
 func rows[T any](ctx context.Context, p Product, q Query, cursor string, parse func(json.RawMessage) (T, error)) (guanchao.Page[T], error) {
+	return historyRows(ctx, p, q.ID.Code, q.Dates, q.Limit, cursor, parse)
+}
+
+func historyRows[T any](ctx context.Context, p Product, code string, dates model.DateRange, limit int, cursor string, parse func(json.RawMessage) (T, error)) (guanchao.Page[T], error) {
 	var page guanchao.Page[T]
 	if cursor != "" {
 		return page, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
 	}
-	args := q.params()
-	cov := model.Coverage{Market: q.ID.Market, Dates: &q.Dates}
+	args := map[string]any{"stockCode": code, "startDate": dates.Start, "endDate": dates.End, "limit": limit}
+	cov := model.Coverage{Market: model.MarketCN, Dates: &dates}
 	precision := model.PrecisionDate
 	if p == UnlockOutlooks {
-		args = map[string]any{"stockCodes": []string{q.ID.Code}}
+		args = map[string]any{"stockCodes": []string{code}}
 		cov.Dates = nil
 		precision = model.PrecisionUnknown
 	}
@@ -195,7 +199,7 @@ func rows[T any](ctx context.Context, p Product, q Query, cursor string, parse f
 		return page, nil
 	}
 	for i, r := range reply.Data {
-		if q.Limit > 0 && i >= q.Limit {
+		if limit > 0 && i >= limit {
 			break
 		}
 		if err := ctx.Err(); err != nil {
@@ -215,7 +219,7 @@ func rows[T any](ctx context.Context, p Product, q Query, cursor string, parse f
 		}
 		out.Records = append(out.Records, model.Record[T]{Value: v})
 	}
-	if q.Limit > 0 && len(reply.Data) >= q.Limit {
+	if limit > 0 && len(reply.Data) >= limit {
 		out.Failures = append(out.Failures, model.Failure{Coverage: cov, Err: model.NewError(model.ErrNotCovered, guanchao.ErrTruncated)})
 	}
 	out.Completeness = model.Complete
