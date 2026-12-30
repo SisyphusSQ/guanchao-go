@@ -209,3 +209,43 @@ func TestNoticeShortWindow(t *testing.T) {
 		t.Fatal(p, err)
 	}
 }
+
+func TestNoticeRenumberedConflict(t *testing.T) {
+	first, a, b := entry("one", "A"), entry("one", "B"), entry("one", "B")
+	a.Canonical = content.ID{Namespace: "issuerA", Value: "before", Version: "1"}
+	b.Canonical = content.ID{Namespace: "issuerA", Value: "after", Version: "1"}
+	b.Instrument.Code = "0000BB"
+	b.Day = dates.End
+	stamp, _ := model.ParseInstant("2025-06-03T18:00:00+08:00")
+	b.Origin.Published = model.Publication{At: &stamp}
+	scope := security.Scope{Market: stock.Market, Venue: stock.Venue, Asset: stock.Asset}
+	d, err := security.NewDirectory("demo", []security.Snapshot{{
+		Scope: scope, Dates: dates, Published: model.Publication{Day: "2025-05-31", Zone: "Asia/Shanghai"}, Complete: true,
+		Entries: []security.Entry{
+			{ID: query.Security, Instrument: stock, Dates: model.DateRange{Start: dates.Start, End: "2025-06-02"}},
+			{ID: query.Security, Instrument: b.Instrument, Dates: model.DateRange{Start: dates.End, End: dates.End}},
+		},
+	}}, scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal([]disclosure.Archive{archive("one", first, a, b)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx, err := disclosure.Read("own", bytes.NewReader(raw), d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []int{0, 1} {
+		q := query
+		q.PageSize = size
+		p, err := idx.Changes(t.Context(), q, disclosure.Checkpoint{})
+		if !errors.Is(err, guanchao.ErrKeyConflict) || len(p.Result.Records) > 0 || p.More {
+			t.Fatalf("size=%d items=%d more=%v err=%v", size, len(p.Result.Records), p.More, err)
+		}
+		if _, err := p.Checkpoint.MarshalBinary(); !errors.Is(err, guanchao.ErrCursor) {
+			t.Fatal(err)
+		}
+	}
+}

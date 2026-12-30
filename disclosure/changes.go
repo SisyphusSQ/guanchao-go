@@ -146,6 +146,8 @@ func (idx *Index) Changes(ctx context.Context, q Query, after Checkpoint) (Chang
 	next := position{Binding: old.Binding, End: q.Dates.End, AsOf: q.AsOf, Seen: maps.Clone(old.Seen)}
 	snapshot := sha256.New()
 	snapshot.Write([]byte(idx.snapshot))
+	// 换码前后可能复用同一渠道编号。先核对整份快照，连尚未交付的页也不能发生身份冲突。
+	seen := make(map[string]struct{}, len(rows))
 	matched := 0
 	more := false
 	for _, row := range rows {
@@ -153,6 +155,10 @@ func (idx *Index) Changes(ctx context.Context, q Query, after Checkpoint) (Chang
 			return failed, err
 		}
 		key := digest([]byte(row.Key()))
+		if _, duplicate := seen[key]; duplicate {
+			return failed, model.NewError(model.ErrData, guanchao.ErrKeyConflict)
+		}
+		seen[key] = struct{}{}
 		data, err := json.Marshal(row)
 		if err != nil {
 			return failed, model.NewError(model.ErrData, err)
