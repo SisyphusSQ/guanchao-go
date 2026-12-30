@@ -4,7 +4,7 @@
 
 2026-12-31 核对[开放平台接口目录](https://www.lixinger.com/api/open-api/url-doc)、[用户协议](https://www.lixinger.com/marketing/user-agreement)第 4.1、4.6 条和[免责声明](https://www.lixinger.com/marketing/disclaimer)。仅限本人已获相应 API、所选环境和用途权限的非商业个人研究。不在他人界面、共享库、日志或分发物中传播数据。网页权限不能代替开放平台产品。只有持有人另行核实个人服务器、定时调用、显示及留存范围后才可在相应条件下使用。没有核准长期存储或二次分发。
 
-`lixinger.NewClient` 只接受明确的产品和调用者已核实的 `Config.Windows` 请求窗口。传入本人令牌源与受信的单跳传输。同一实例单并发、所有产品共享滑动窗口，禁止在抓包、网关或诊断中记录正文。只有列明接口的 HTTPS POST 才注入 JSON 顶层 `token`，不接受其他路径、重定向或匿名探测。使用 `admission.PersonalResearch`。默认 Local，可选 Server 和 Scheduled。[公募基金资料](../fund-reference.md#lixinger)单独选择产品。公司产品使用者须核实股票代码及有效期间，沪深限支持的 A 股候选号段，北证只收 920 代码，区间起日限 2025-10-09 起。场所声明表示支持协议路由，并不证明相应历史都有数据。
+`lixinger.NewClient` 只接受明确的产品和调用者已核实的 `Config.Windows` 请求窗口。传入本人令牌源与受信的单跳传输。同一实例单并发、所有产品共享滑动窗口，禁止在抓包、网关或诊断中记录正文。只有列明接口的 HTTPS POST 才注入 JSON 顶层 `token`，不接受其他路径、重定向或匿名探测。使用 `admission.PersonalResearch`。默认 Local，可选 Server 和 Scheduled。[公募基金资料](../fund-reference.md#lixinger)与[大陆宏观原报](#macro)单独选择产品。公司产品使用者须核实股票代码及有效期间，沪深限支持的 A 股候选号段，北证只收 920 代码，区间起日限 2025-10-09 起。场所声明表示支持协议路由，并不证明相应历史都有数据。
 
 当前没有获权账户。费率、单账户调用频率、流量上限、可用日期与留存规则待逐产品核实。调用前在个人账户确认额度，跨客户端、进程、其他应用和流量消耗由持有人统筹。没有预置套餐，不试用或自动提额。不明时停用。
 
@@ -31,3 +31,22 @@
 `Ratio`、`Price`、`Issued` 分别按原报保留配股比例、配股价和实际配股数量，`Currency` 保留原币种。空项不补零。字段表未明确比例基数和数量倍率，不从大小猜每股或每十股。除权日不能替代登记或缴款，拿到实施公告和结果确认后再映射[公司事件](../actions.md)。没有方案版本或明确变更关系时，不合并同日记录。向特定对象增发需另有发行及上市资料。
 
 `go run ./examples/sharecapital -allotment` 离线显示请求。持有人核准账户和运行环境后可按前述说明加 `-online -server`，核对 601108 的 2022-04-12 除权日。示例只输出条数和日期匹配数。当前未持有对应产品，没有线上覆盖或计量单位验证。
+
+## <a id="macro"></a>大陆宏观原报
+
+2026-12-31 依据本页[个人账户与使用条件](#lixinger)核对以下独立的开放平台产品。每项都需要持有人事先确认对应接口和环境的权限。没有账户实测，未核清额度和单价前不得访问。大陆宏观产品没有证券代码与场所，不沿用公司或基金权限。
+
+`MacroQuery` 按北京时间闭区间发一次 HTTPS POST，请求字段为 `areaCode=cn`、`startDate`、`endDate`、`metricsList`、`limit`。起止相隔不超过十年，指标来自所选产品的明确清单，不能重复。`Limit` 为正，约束最近的来源日期行数，每行可能返回多项。到达上限时保留有效项及 `ErrTruncated`，由持有人核对额度后另选更短区间。
+
+日期只表示原报统计日，时间戳先转上海日期。`Collected` 只记录收到响应的时刻。原报没有可用于历史回放的首次发布、首次采集、适用起止和版本证明。来源空数组报未覆盖，空指针和矛盾的地区报协议错误。缺列与空值均报对应指标未覆盖，原报零保留。日期越界、同日重复而无可判别的版次分别报告 `ErrInvalidTime`、`ErrKeyConflict`，不挑选某一版。逐项保留未受影响的日期和指标，全缺时不返回完整结果。即使读取完整，也无法证明未列出的日期是休市、未到发布时间还是漏报。拒权或限流按本页通用规则停止。
+
+### 境内利率与国债
+
+| 选择与入口 | 已对照的产品和期限 | 边界 |
+| --- | --- | --- |
+| `InterestRates` · `InterestRateEndpoint` · `rate.reported_interest` | [大陆利率](https://www.lixinger.com/api/open-api/html-doc/macro/interest-rates)的 `shibor_on`、`shibor_w1/w2/m1/m3/m6/m9/y1` 和 `lpr_y1/y5`（斜杠后沿用相同前缀） | 隔夜、周、月、年各自保留。五年及以上 LPR 为 `5YPlus`。`Schedule` 按数据日引用 [rate 的报价规则](../../rate/rules.go)，该日尚无相应期限时报未覆盖。计划时刻不得作为实际发布时间 |
+| `NationalDebt` · `TreasuryYieldEndpoint` · `rate.reported_treasury` | [国债收益率](https://www.lixinger.com/api/open-api/html-doc/macro/national-debt)仅收大陆 `tcm_m3/m6/y1/y2/y3/y5/y7/y10/y20/y30` | 五年期为 `5Y`。未确认曲线编制口径、实际定价及披露时刻，不与其他来源的平价、即期或实际收益率曲线合并 |
+
+两项均要求 `areaCode` 回显为 `cn`。`ReportedRate.Raw` 精确保留数值。文档样本不能单独证明比例倍率，只有持有人确认原报为比率、百分值或基点后，才可将相应单位传入 `Percent`，结果同时保留原值和换算值。未将利率水平当作变动值。未取到对应期限时不插值、不携带前值。历史研究还需独立核实有效日期、实际发布、版本和口径，不能自动写入 [rate 历史账](../../rate/book.go)。
+
+`go run ./examples/lixingerrates` 默认离线显示利率请求，`-treasury` 单独选国债。持有人核准后在本机提供 `LIXINGER_TOKEN`，显式加 `-online -server` 才在个人服务器发一次请求，示例仅打印统计。需以实际发布表逐项比对多日、多期限、单位和生效日期，补齐未发布、缺报、限流及权限样本。受控响应不证明实际市场覆盖。
