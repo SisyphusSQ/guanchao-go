@@ -61,9 +61,20 @@ func (p *provider) fetch(ctx context.Context, q stock.BarRequest, cursor string)
 		if day == nil {
 			continue
 		}
+		plan, err := q.Calendar.Lookup(d, q.AsOf)
+		if err != nil {
+			return guanchao.Page[stock.BarInput]{}, err
+		}
+		// 只保留分桶内的右标签，不能把另一场的值报告为越界。
+		first := plan.Sessions[0].Period.Start.In(utc8)
+		last := plan.Sessions[len(plan.Sessions)-1].Period.End.In(utc8)
+		start, end := first.Hour()*60+first.Minute(), last.Hour()*60+last.Minute()
 		for _, item := range day.regular {
 			if err := ctx.Err(); err != nil {
 				return guanchao.Page[stock.BarInput]{}, err
+			}
+			if item.minute <= start || item.minute > end {
+				continue
 			}
 			at, in, err := item.convert(q.ID, d)
 			if err != nil {

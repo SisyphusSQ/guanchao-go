@@ -63,6 +63,10 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 	if err := guanchao.RegisterFor(c, IndicatorEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope}, values, guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}
+	annual := builtin.Bind(Source, model.MethodOnline, fetchAnnual)
+	if err := guanchao.RegisterFor(c, AnnualCreditEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope}, annual, guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 

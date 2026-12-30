@@ -16,8 +16,19 @@ var ErrDuplicateMember = errors.New("duplicate JSON member")
 // Decode 只接受一个 JSON 值，拒绝结构体的未知字段及任意层级的重名字段。
 // 自定义 UnmarshalJSON 仍需自行处理其内部的未知字段。出错时丢弃 dst。
 func Decode(raw []byte, dst any) error {
+	return decode(raw, dst, true)
+}
+
+// DecodeExtensible 用于允许增列的外部协议，仍拒绝重复字段和尾随数据。
+func DecodeExtensible(raw []byte, dst any) error {
+	return decode(raw, dst, false)
+}
+
+func decode(raw []byte, dst any, strict bool) error {
 	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
+	if strict {
+		d.DisallowUnknownFields()
+	}
 	if err := d.Decode(dst); err != nil {
 		return err
 	}

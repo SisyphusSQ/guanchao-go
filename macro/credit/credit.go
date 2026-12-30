@@ -29,12 +29,13 @@ const (
 	LoanWriteOffs     Item = "loan_write_offs"
 	OtherResidual     Item = "remaining_financing"   // 来源明确列出且不含已单列项目的余项
 	BankLoans         Item = "institution_rmb_loans" // 金融机构人民币各项贷款
+	M1                Item = "m1"                    // 狭义货币，2025 年 1 月起有新口径
 	M2                Item = "m2"
 )
 
 func (i Item) indicator() macro.Indicator {
 	switch i {
-	case M2:
+	case M1, M2:
 		return "money_supply"
 	case BankLoans:
 		return "institution_credit"

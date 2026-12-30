@@ -29,33 +29,6 @@ type tradingDay struct {
 	regular []row
 }
 
-// sessions 检查调用方核实的分桶时段，不隐式切换日历、合并临时场次或认定停牌。
-func sessions(ctx context.Context, q stock.BarRequest) (map[model.Date]*tradingDay, error) {
-	days, err := q.Calendar.TradingDays(ctx, q.Dates, q.AsOf)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[model.Date]*tradingDay)
-	for _, rec := range days.Records {
-		day := rec.Value
-		if q.Halted[day.Date] != "" {
-			continue
-		}
-		z, _ := time.ParseInLocation(time.DateOnly, string(day.Date), utc8)
-		at := func(m int) time.Time { return z.Add(time.Duration(m) * time.Minute) }
-		s := day.Sessions
-		if len(s) != 2 || !s[0].Period.Start.Equal(at(morningStart)) || !s[0].Period.End.Equal(at(morningEnd)) ||
-			!s[1].Period.Start.Equal(at(pmStart)) || !s[1].Period.End.Equal(at(pmEnd)) {
-			return nil, &calendar.DayError{Date: day.Date, Err: calendar.ErrSessions}
-		}
-		out[day.Date] = &tradingDay{}
-	}
-	if len(out) == 0 {
-		return nil, model.ErrNotCovered
-	}
-	return out, nil
-}
-
 // 按已固定的 v1 列契约识别文件。时间字段必须是本地钟面上的微秒。
 func schemaOK(schema *parquet.Schema) bool {
 	names := []string{"symbol", "exchange", "timestamp", "open", "high", "low", "close", "volume", "turnover"}

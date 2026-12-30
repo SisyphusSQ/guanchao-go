@@ -8,8 +8,10 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
+func (i Item) money() bool { return i == M1 || i == M2 }
+
 func (i Item) capability() string {
-	if i == M2 {
+	if i.money() {
 		return "macro.money"
 	}
 	return "macro.credit"
@@ -22,7 +24,7 @@ func endpoint(money bool) *guanchao.Endpoint[Query, Observation] {
 	}
 	return guanchao.NewEndpoint[Query, Observation](item.capability(), func(q Query) (guanchao.Scope, error) {
 		k := q.series()
-		if k.Indicator == "" || k.Basis == "" || (q.Item == M2) != money || strings.TrimSpace(q.Region) == "" || strings.TrimSpace(q.Edition) == "" ||
+		if k.Indicator == "" || k.Basis == "" || q.Item.money() != money || strings.TrimSpace(q.Region) == "" || strings.TrimSpace(q.Edition) == "" ||
 			q.Ends.Validate() != nil || q.AsOf.IsZero() != q.Latest {
 			return guanchao.Scope{}, model.ErrInvalidRequest
 		}
@@ -36,7 +38,7 @@ var moneyEndpoint = endpoint(true)
 // Endpoint 查询社融和金融机构贷款。
 func Endpoint() *guanchao.Endpoint[Query, Observation] { ep := *creditEndpoint; return &ep }
 
-// MoneyEndpoint 查询 M2。
+// MoneyEndpoint 查询 M1 与 M2。
 func MoneyEndpoint() *guanchao.Endpoint[Query, Observation] { ep := *moneyEndpoint; return &ep }
 
 type provider struct{ b *Book }

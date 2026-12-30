@@ -336,3 +336,28 @@ func TestUnconfirmedCreditAndConflict(t *testing.T) {
 		t.Fatalf("同一版本同种行动冲突 %v", err)
 	}
 }
+
+func TestCapitalizationPreservesCollectionAndActualShares(t *testing.T) {
+	issued := value(t, "101", model.UnitShare, "")
+	a := equity.Action{Kind: equity.Capitalization, Base: base(10), Amount: value(t, "4", model.UnitShare, ""), Issued: &issued, Dates: equity.Dates{Ex: "2024-06-06"}}
+	p := plan(t, "distribution", "v1", "", "2024-06-01T07:00:00Z", equity.Implemented, a)
+	early, late := instant(t, "2024-07-01T13:00:00Z"), instant(t, "2024-07-02T08:00:00Z")
+	p.Collected = &late
+	dup := p
+	dup.Collected = &early
+	b := book(t, p, dup)
+	cutoff := instant(t, "2024-06-07T08:00:00Z").Time()
+	r, err := b.Events(t.Context(), equity.EventQuery{ID: stock, Dates: june, AsOf: cutoff, By: equity.ExDate})
+	if err != nil || len(r.Records) != 1 {
+		t.Fatal(err, r)
+	}
+	e := r.Records[0]
+	if e.Meta == nil || e.Meta.Collected.String() != early.String() || e.Value.Action.Issued.Number.String() != "101" || e.Value.PerShare.Cmp(big.NewRat(2, 5)) != 0 {
+		t.Fatal(e)
+	}
+	*e.Meta.Collected = late
+	plans, err := b.Plans(t.Context(), equity.PlanQuery{ID: stock, AsOf: cutoff, History: true})
+	if err != nil || len(plans.Records) != 1 || plans.Records[0].Value.Collected.String() != early.String() {
+		t.Fatal(err, plans)
+	}
+}
