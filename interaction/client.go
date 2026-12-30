@@ -52,22 +52,35 @@ func (p provider[T]) FetchPage(ctx context.Context, q Query, cursor string) (gua
 	return filepage.Slice(r, p.idx.snapshot, binding, p.identity, q.PageSize, cursor)
 }
 
-func (p provider[T]) register(c *guanchao.Client, ep *guanchao.Endpoint[Query, T]) error {
+func (p provider[T]) register(c *guanchao.Client, ep *guanchao.Endpoint[Query, T], env guanchao.Environment) error {
 	var scopes []guanchao.Scope
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		if supports(p.kind, venue) {
 			scopes = append(scopes, scope(venue, nil))
 		}
 	}
-	return guanchao.Register(c, ep, p.idx.source, model.MethodFile, scopes, p)
+	if p.idx == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(c, ep, p.idx.source, model.MethodFile, scopes, p, env)
 }
 
 // RegisterQA 注册用户自备的沪深问答档案。
 func (idx *Index) RegisterQA(c *guanchao.Client) error {
-	return (provider[Thread]{idx, QA, idx.Questions, func(r Thread) any { return []any{r.Security, r.Instrument} }}).register(c, qaEndpoint)
+	return idx.RegisterQAFor(c, guanchao.Local)
+}
+
+// RegisterQAFor 仅登记自备投资者问答资料获准的使用环境。
+func (idx *Index) RegisterQAFor(c *guanchao.Client, env guanchao.Environment) error {
+	return (provider[Thread]{idx, QA, idx.Questions, func(r Thread) any { return []any{r.Security, r.Instrument} }}).register(c, qaEndpoint, env)
 }
 
 // RegisterSurveys 注册用户自备的沪深北调研档案。
 func (idx *Index) RegisterSurveys(c *guanchao.Client) error {
-	return (provider[Visit]{idx, Survey, idx.Surveys, func(r Visit) any { return []any{r.Security, r.Instrument} }}).register(c, surveyEndpoint)
+	return idx.RegisterSurveysFor(c, guanchao.Local)
+}
+
+// RegisterSurveysFor 仅登记自备机构调研资料获准的使用环境。
+func (idx *Index) RegisterSurveysFor(c *guanchao.Client, env guanchao.Environment) error {
+	return (provider[Visit]{idx, Survey, idx.Surveys, func(r Visit) any { return []any{r.Security, r.Instrument} }}).register(c, surveyEndpoint, env)
 }

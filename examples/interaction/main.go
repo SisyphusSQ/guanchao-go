@@ -65,11 +65,13 @@ func main() {
 	research.Kind, research.Sessions = interaction.Survey, []interaction.Session{visit}
 	raw := must(json.Marshal([]interaction.Archive{qa, research}))
 	idx := must(interaction.Read("demo-archive", bytes.NewReader(raw), directory))
-	client := guanchao.NewClient()
-	if err := idx.RegisterQA(client); err != nil {
+	// 仅对这组自编资料声明个人服务器定时离线用途。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := idx.RegisterQAFor(client, env); err != nil {
 		log.Fatal(err)
 	}
-	if err := idx.RegisterSurveys(client); err != nil {
+	if err := idx.RegisterSurveysFor(client, env); err != nil {
 		log.Fatal(err)
 	}
 	sel := guanchao.Selection{Source: "demo-archive", Method: model.MethodFile}

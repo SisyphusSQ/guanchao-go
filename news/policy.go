@@ -88,5 +88,10 @@ func PolicyEndpoint() *guanchao.Endpoint[Query, Item] { ep := *policyEndpoint; r
 
 // RegisterPolicy 注册对应文件中的政策及监管目录。
 func (idx *Index) RegisterPolicy(c *guanchao.Client) error {
-	return idx.register(c, Policy, policyEndpoint)
+	return idx.RegisterPolicyFor(c, guanchao.Local)
+}
+
+// RegisterPolicyFor 仅登记自备政策及监管资料获准的使用环境。
+func (idx *Index) RegisterPolicyFor(c *guanchao.Client, env guanchao.Environment) error {
+	return idx.register(c, Policy, policyEndpoint, env)
 }

@@ -76,8 +76,10 @@ func main() {
 	final := load(withdraw, b, a, late)
 	consume(final)
 
-	client := guanchao.NewClient()
-	if err := final.RegisterFlash(client); err != nil {
+	// 仅对这组自编资料声明个人服务器定时离线用途。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	client := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := final.RegisterFlashFor(client, env); err != nil {
 		log.Fatal(err)
 	}
 	selection := guanchao.Selection{Source: "demo-news", Method: model.MethodFile}

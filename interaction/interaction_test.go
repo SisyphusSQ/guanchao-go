@@ -292,3 +292,23 @@ func TestQuestionOverlappingCoverage(t *testing.T) {
 		t.Fatal("重叠窗口的同一问题存在真实差异", err)
 	}
 }
+
+func TestQuestionsAndSurveyEnvironments(t *testing.T) {
+	idx := open(t, questions(question("q1")), sessions(session("afternoon")))
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := idx.RegisterQAFor(c, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := idx.RegisterSurveysFor(c, env&^guanchao.Scheduled); err != nil {
+		t.Fatal(err)
+	}
+	r, err := guanchao.Query(t.Context(), c, interaction.QAEndpoint(), selection, query)
+	if err != nil || len(r.Records) != 1 {
+		t.Fatal(r, err)
+	}
+	visits, err := guanchao.Query(t.Context(), c, interaction.SurveyEndpoint(), selection, query)
+	if !errors.Is(err, model.ErrUnsupported) || len(visits.Records) != 0 {
+		t.Fatal(visits, err)
+	}
+}
