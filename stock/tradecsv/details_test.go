@@ -68,9 +68,13 @@ func TestDetailsReportedAmountAndUnmappedFields(t *testing.T) {
 }
 
 func TestDetailsVolumeOrAmountAlone(t *testing.T) {
-	o := detailOptions(model.VenueXSHE)
-	o.AmountUnit, o.VolumeUnit = model.UnitCurrency, model.UnitShare
 	for _, field := range []string{"成交量", "成交额"} {
+		o := detailOptions(model.VenueXSHE)
+		if field == "成交量" {
+			o.VolumeUnit, o.Currency = model.UnitShare, ""
+		} else {
+			o.AmountUnit = model.UnitCurrency
+		}
 		out, err := tradecsv.ReadDetails(strings.NewReader("时间,"+field+"\n10:00:00,0"), o)
 		if err != nil || len(out.Rows) != 1 {
 			t.Fatal(field, err)
@@ -82,6 +86,26 @@ func TestDetailsVolumeOrAmountAlone(t *testing.T) {
 		}
 		if present == nil || present.Number == nil || present.Number.Sign() != 0 || absent != nil || v.Price != nil {
 			t.Fatal("仅实报量或额时保留零，未给出的列不补值", field)
+		}
+	}
+}
+
+func TestDetailsRequireUnitsOnlyForMappedValues(t *testing.T) {
+	for _, tc := range []struct {
+		field    string
+		currency model.Currency
+		amount   model.Unit
+	}{
+		{"成交量", "", ""},
+		{"成交价", "", ""},
+		{"成交额", model.CurrencyCNY, ""},
+		{"成交金额", "", model.UnitCurrency},
+	} {
+		o := detailOptions(model.VenueXSHE)
+		o.Currency, o.AmountUnit = tc.currency, tc.amount
+		csv := "时间," + tc.field + "\n09:30:00,1"
+		if _, err := tradecsv.ReadDetails(strings.NewReader(csv), o); !errors.Is(err, model.ErrInvalidRequest) || errors.Is(err, model.ErrParse) {
+			t.Errorf("%s 缺少单位或币种应归为调用参数错误，实际为 %v", tc.field, err)
 		}
 	}
 }
@@ -102,6 +126,22 @@ func TestDetailsCheckSymbolWithoutInterpretingKind(t *testing.T) {
 	o.ID.Venue = model.VenueXSHG
 	if _, err := tradecsv.ReadDetails(strings.NewReader(csv), o); !errors.Is(err, model.ErrInvalidInstrumentID) {
 		t.Fatal("不应接受同代码、不同市场", err)
+	}
+}
+
+func TestDetailsMixedHeadersCheckSymbol(t *testing.T) {
+	o := detailOptions(model.VenueXSHE)
+	o.ID.Code = "000001"
+	for _, symbol := range []string{"sh600000", "sz000002", "600000", "xx000001"} {
+		csv := "symbol,时间,price\n" + symbol + ",09:30:00,12"
+		if _, err := tradecsv.ReadDetails(strings.NewReader(csv), o); !errors.Is(err, model.ErrInvalidInstrumentID) {
+			t.Errorf("混合表头未拒绝不符的 symbol %s", symbol)
+		}
+	}
+	const csv = "symbol,时间,最新价,开盘,最高,最低,收盘,买一价\n000001,09:30:00,12,11,13,10,11,11.99"
+	out, err := tradecsv.ReadDetails(strings.NewReader(csv), o)
+	if err != nil || len(out.Rows) != 1 || out.Rows[0].Price.Number.String() != "12" || out.Rows[0].Fields["买一价"] != "11.99" {
+		t.Fatal("仅有本地代码时核对元数据，保留原报最新价及附带报价", err)
 	}
 }
 
@@ -165,6 +205,8 @@ func TestDetailsRejectInvalidInputWithoutPrefix(t *testing.T) {
 		want      error
 	}{
 		{"bar", "时间,开盘,最高,最低,收盘,成交量,成交额\n10:00:00,1,1,1,1,1,1", table.ErrHeader},
+		{"bar with count", "时间,开盘价,最高价,最低价,收盘价,成交笔数\n10:00:00,1,1,1,1,2", table.ErrHeader},
+		{"bar with sequence", "时间,open,high,low,close,源序号\n10:00:00,1,1,1,1,7", table.ErrHeader},
 		{"ambiguous", "时间,成交价,成交价格\n10:00:00,1,2", table.ErrHeader},
 		{"empty", header, stock.ErrEventGap},
 		{"truncated", header + first + "XSHE,000008", table.ErrWidth},

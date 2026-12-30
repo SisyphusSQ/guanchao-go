@@ -49,11 +49,8 @@ func ReadDetails(r io.Reader, o DetailOptions) (Details, error) {
 	if len(raw.Rows) == 0 {
 		return Details{}, model.NewError(model.ErrData, stock.ErrEventGap)
 	}
-	if columns["成交量"] == "手数" {
-		if o.VolumeUnit != "" && o.VolumeUnit != model.UnitLot {
-			return Details{}, model.NewError(model.ErrInvalidRequest, model.ErrUnitMismatch)
-		}
-		o.VolumeUnit = model.UnitLot
+	if err := o.bindUnits(columns); err != nil {
+		return Details{}, model.NewError(model.ErrInvalidRequest, err)
 	}
 	zone, err := time.LoadLocation("Asia/Shanghai")
 	if err != nil {
@@ -103,24 +100,51 @@ func detailColumns(header []string) (map[string]string, error) {
 	if columns["时间"] == "ticktime" && columns["方向"] == "" {
 		columns["方向"] = columns["kind"]
 	}
-	if columns["成交价"] != "" || columns["成交笔数"] != "" || columns["方向"] != "" || columns["源序号"] != "" {
+	if columns["成交价"] != "" || columns["方向"] != "" {
 		return columns, nil
 	}
-	// 量额可以单独披露，但只有开高低收与周期量额的 K 线不能映射成成交记录。
-	hasAll := func(names ...string) bool {
+	// 量额、笔数或序号可以单独披露，附带这些统计的 K 线仍不能作为明细。
+	has := func(names ...string) bool {
 		for _, name := range names {
-			if columns[name] == "" {
-				return false
+			if columns[name] != "" {
+				return true
 			}
 		}
-		return true
+		return false
 	}
-	if columns["成交量"] == "" && columns["成交额"] == "" ||
-		hasAll("开盘", "最高", "最低", "收盘") || hasAll("开盘价", "最高价", "最低价", "收盘价") ||
-		hasAll("open", "high", "low", "close") {
+	bar := has("开盘", "开盘价", "open") && has("最高", "最高价", "high") &&
+		has("最低", "最低价", "low") && has("收盘", "收盘价", "close")
+	if bar || !has("成交量", "成交额", "成交笔数", "源序号") {
 		return nil, model.NewError(model.ErrParse, table.ErrHeader)
 	}
 	return columns, nil
+}
+
+func (o *DetailOptions) bindUnits(columns map[string]string) error {
+	if columns["成交量"] == "手数" {
+		if o.VolumeUnit != "" && o.VolumeUnit != model.UnitLot {
+			return model.ErrUnitMismatch
+		}
+		o.VolumeUnit = model.UnitLot
+	} else if columns["成交量"] != "" {
+		switch o.VolumeUnit {
+		case model.UnitLot, model.UnitShare, model.UnitTenThousandShares:
+		case "":
+			return model.ErrInvalidUnit
+		default:
+			return model.ErrUnitMismatch
+		}
+	}
+	if columns["成交价"] != "" || columns["成交额"] != "" {
+		if err := o.Currency.Validate(); err != nil {
+			return err
+		}
+	}
+	if columns["成交额"] != "" {
+		amount := model.Value{Unit: o.AmountUnit, Currency: o.Currency, Missing: model.MissingEmpty}
+		return amount.Validate()
+	}
+	return nil
 }
 
 func (o DetailOptions) detail(fields, columns map[string]string, zone *time.Location) (stock.TradeDetail, error) {
@@ -132,10 +156,8 @@ func (o DetailOptions) detail(fields, columns map[string]string, zone *time.Loca
 	if code := strings.TrimSpace(fields["证券代码"]); code != "" && code != o.ID.Code {
 		return stock.TradeDetail{}, model.NewError(model.ErrData, model.ErrInvalidInstrumentID)
 	}
-	if symbol := strings.TrimSpace(fields["symbol"]); columns["时间"] == "ticktime" && symbol != "" {
-		if len(symbol) <= 2 || detailVenue(symbol[:2]) != o.ID.Venue || symbol[2:] != o.ID.Code {
-			return stock.TradeDetail{}, model.NewError(model.ErrData, model.ErrInvalidInstrumentID)
-		}
+	if symbol := strings.TrimSpace(fields["symbol"]); symbol != "" && !matchesSymbol(symbol, o.ID) {
+		return stock.TradeDetail{}, model.NewError(model.ErrData, model.ErrInvalidInstrumentID)
 	}
 	for _, name := range []string{"日期", "交易日", "交易日期", "成交日期"} {
 		if d := strings.TrimSpace(fields[name]); d != "" && model.Date(d) != o.Day {
@@ -196,6 +218,13 @@ func (o DetailOptions) detail(fields, columns map[string]string, zone *time.Loca
 		return stock.TradeDetail{}, model.NewError(model.ErrData, err)
 	}
 	return v, nil
+}
+
+func matchesSymbol(symbol string, id model.InstrumentID) bool {
+	if len(symbol) == 6 && strings.Trim(symbol, "0123456789") == "" {
+		return symbol == id.Code
+	}
+	return len(symbol) > 2 && detailVenue(symbol[:2]) == id.Venue && symbol[2:] == id.Code
 }
 
 func detailVenue(s string) model.Venue {
