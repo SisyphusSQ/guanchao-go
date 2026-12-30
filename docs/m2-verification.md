@@ -96,6 +96,8 @@ mkdir empty
 
 对[提交 `b1fd937a8189`](https://github.com/SisyphusSQ/guanchao-go/commit/b1fd937a81897cbf634f649465ec9725e5c0de72)中的示例，按本页方法另建工程并对照更新后的[索引](examples.md)。用 Go 1.27.5、Darwin/arm64、`CGO_ENABLED=0` 和同版示例源码，禁用公网访问，只允许本机回环。命令行程序 163 个，其中 162 个正常退出，[通达信](tdx.md)按预期以状态码 1 停止并说明未打开文件。其余三个仅含测试的示例包 `providercontract`、`quota` 和 `reliability` 通过。没有为此访问数据服务或验证账户权限。
 
+在[提交 `fa83dca03249`](https://github.com/SisyphusSQ/guanchao-go/commit/fa83dca03249c6dd63a3e27b281519144ac7fa49)上按相同隔离条件另建工程。按完整提交号取得 `v0.1.1-0.20261230222522-fa83dca03249`，无本地替换。逐个对照示例源码与命令索引，169 个目录均可定位。166 个命令行程序中 165 个正常退出，通达信仍按预期报未打开文件。上述三个测试包均通过。所有命令行程序关闭标准输入，在独立的临时工作目录内执行，退出后该目录均为空。[恒生公告](sources/hscloud.md)的账户响应和文件站在本机模拟。
+
 [订阅接口](subscription.md)另用受控 TLS 与 WebSocket 回环核对接收、关闭与重连。合成事件不能验证真实推送权限、时延或交易时段可用性。Linux 原生验证的实际范围另见[持续集成](ci.md)，其中的隔离测试不代表该机器请求过数据产品。
 
 ## 选源、诊断与恢复
