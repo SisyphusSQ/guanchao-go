@@ -105,12 +105,11 @@
 | [`go run ./examples/options`](../examples/options/main.go) | [期权链与两侧报价](options.md)按调整系列和精确行权价配对，查看缺少的一侧。 |
 | [`go run ./examples/optionpricing`](../examples/optionpricing/main.go) | [期权定价](option-pricing.md)从日结算反解波动率，与来源披露的 IV 分开呈现。 |
 
-### 技术指标与成本估算
+### 技术指标
 
 | 命令 | 预期与边界 |
 | --- | --- |
 | [`go run ./examples/indicators`](../examples/indicators/main.go) | [九项技术指标](indicators.md)按窗口预热并在相同交易进度比较成交量。 |
-| [`go run ./examples/cyq`](../examples/cyq/main.go) | [估算筹码分布](cyq.md)改变衰减参数核对均价和成本区间。 |
 
 ### 市场信号和规则
 
