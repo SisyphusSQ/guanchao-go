@@ -19,6 +19,8 @@ type Query struct {
 	Alias                   *model.InstrumentID
 	Day                     model.Date
 	AsOf                    time.Time
+	Publisher               string // 发布方与编制方分别精确匹配。
+	Name                    string // 原名或业务日有效且已披露的别名。
 }
 
 func (q Query) valid() bool {
@@ -35,7 +37,49 @@ func (q Query) matches(i Info) bool {
 	k := i.Key
 	return k.Market == q.Market && (q.Compiler == "" || q.Compiler == k.Compiler) && (q.Code == "" || q.Code == k.Code) &&
 		(q.Version == "" || q.Version == k.Version) && (q.Kind == "" || q.Kind == k.Kind) && (q.Currency == "" || q.Currency == k.Currency) &&
-		(q.Alias == nil || slices.Contains(i.Aliases, *q.Alias))
+		(q.Publisher == "" || q.Publisher == i.Publisher) && q.matchesAlias(i)
+}
+
+func (q Query) matchesAlias(i Info) bool {
+	byID := q.Alias == nil || slices.Contains(i.Aliases, *q.Alias)
+	byName := q.Name == "" || q.Name == i.Name
+	if byID && byName {
+		return true
+	}
+	for _, a := range i.AliasPeriods {
+		if !a.Effective.Contains(q.Day) {
+			continue
+		}
+		if q.Alias != nil && a.ID != nil && *a.ID == *q.Alias {
+			byID = true
+		}
+		byName = byName || a.Name == q.Name
+	}
+	return byID && byName
+}
+
+// 先按业务日挑选相关候选，再按披露时点过滤别名。即使按编制方代码查询也不能泄漏未来名称。
+func (i Info) visibleAliases(q Query) (Info, error) {
+	aliases := i.AliasPeriods
+	i.AliasPeriods = nil
+	var uncertain error
+	for _, a := range aliases {
+		if !a.Effective.Contains(q.Day) {
+			continue
+		}
+		known, err := a.Evidence.Published.VisibleAt(q.AsOf)
+		if err != nil {
+			uncertain = err
+			continue
+		}
+		if !known {
+			continue
+		}
+		a.ID = copyOf(a.ID)
+		a.Evidence = a.Evidence.clone()
+		i.AliasPeriods = append(i.AliasPeriods, a)
+	}
+	return i, uncertain
 }
 
 func (d *Directory) meta(market model.Market, first, last model.Date) model.Provenance {
@@ -89,6 +133,14 @@ func (d *Directory) Lookup(ctx context.Context, q Query) (model.Result[Info], er
 		if !ok {
 			continue
 		}
+		i, err = i.visibleAliases(q)
+		if err != nil {
+			fail(&r, q.Day, "index.alias", err)
+		}
+		if !q.matchesAlias(i) {
+			continue
+		}
+		i.History = copyOf(i.History)
 		i.Aliases = slices.Clone(i.Aliases)
 		i.Evidence = i.Evidence.clone()
 		meta := r.Meta
@@ -98,9 +150,9 @@ func (d *Directory) Lookup(ctx context.Context, q Query) (model.Result[Info], er
 	return finish(r)
 }
 
-// Resolve 要求有代码或场所别名且候选唯一。同码多版本时须补充身份条件。
+// Resolve 要求有代码、名称或场所别名且候选唯一。同码多版本时须补充身份条件。
 func (d *Directory) Resolve(ctx context.Context, q Query) (Info, error) {
-	if q.Code == "" && q.Alias == nil {
+	if q.Code == "" && q.Alias == nil && q.Name == "" {
 		return Info{}, model.ErrInvalidRequest
 	}
 	r, err := d.Lookup(ctx, q)

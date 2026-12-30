@@ -2,17 +2,11 @@ package tickflow
 
 import (
 	"context"
-	"encoding/json"
-	"mime"
-	"net/http"
 	"net/url"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/internal/stocklist"
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
 )
@@ -91,82 +85,7 @@ func stockDetail(ctx context.Context, id model.InstrumentID, cursor string) (gua
 }
 
 func readStocks(ctx context.Context, path string, market directoryMarket, symbol string, expected int) (model.Result[security.StockProfile], error) {
-	var empty model.Result[security.StockProfile]
-	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: origin + path})
-	if err != nil {
-		return empty, err
-	}
-	kind, params, err := mime.ParseMediaType(resp.ContentType)
-	if resp.StatusCode != http.StatusOK || err != nil || kind != "application/json" ||
-		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
-		return empty, model.ErrProtocol
-	}
-	rows, err := stocklist.New(Source, model.PrecisionUnknown)
-	if err != nil {
-		return empty, err
-	}
-	var envelope struct {
-		Count    *int
-		Exchange string
-		Data     []json.RawMessage
-	}
-	if !utf8.Valid(resp.Body) || !json.Valid(resp.Body) {
-		return empty, model.ErrParse
-	}
-	if strictjson.Decode(resp.Body, &envelope) != nil || envelope.Data == nil {
-		return empty, model.ErrProtocol
-	}
-	if symbol == "" {
-		if envelope.Count == nil || *envelope.Count < 0 || envelope.Exchange != market.exchange {
-			return empty, model.ErrProtocol
-		}
-	} else {
-		if len(envelope.Data) > 1 || envelope.Exchange != "" && envelope.Exchange != market.exchange ||
-			envelope.Count != nil && *envelope.Count != len(envelope.Data) {
-			return empty, model.ErrProtocol
-		}
-		if len(envelope.Data) == 0 {
-			out := rows.Result()
-			out.Completeness = model.NotCovered
-			return out, nil
-		}
-	}
-	for _, raw := range envelope.Data {
-		if err := ctx.Err(); err != nil {
-			return empty, err
-		}
-		entry, err := stockProfile(raw, market.exchange, symbol)
-		rows.Add(entry, err)
-	}
-	if symbol == "" {
-		rows.Check(market.venue, len(envelope.Data), envelope.Count, expected)
-	}
-	return rows.Result(), nil
-}
-
-func stockProfile(raw []byte, exchange, symbol string) (security.StockProfile, error) {
-	var p security.StockProfile
-	var rec struct {
-		Code, Exchange, Symbol, Type, Region, Name string
-		Ext                                        struct {
-			Type        string
-			ListingDate string `json:"listing_date"`
-		}
-	}
-	if json.Unmarshal(raw, &rec) != nil || rec.Exchange != exchange || rec.Region != "CN" || rec.Type != "stock" ||
-		rec.Ext.Type != "cn_equity" || symbol != "" && rec.Symbol != symbol {
-		return p, model.ErrProtocol
-	}
-	id, err := stocklist.ID(rec.Symbol, rec.Exchange, rec.Code)
-	if err != nil {
-		return p, err
-	}
-	p = security.StockProfile{ID: id, Name: rec.Name, Symbol: rec.Symbol, Zone: zone, Version: "tickflow-v1.instruments"}
-	if rec.Ext.ListingDate != "" {
-		p.ListedOn, err = model.ParseDate(rec.Ext.ListingDate)
-		if err != nil {
-			return p, model.ErrInvalidTime
-		}
-	}
-	return p, nil
+	return readInstruments(ctx, path, market, symbol, model.AssetStock, expected, stocklist.New, func(p instrument) security.StockProfile {
+		return security.StockProfile{ID: p.id, Symbol: p.symbol, Name: p.name, ListedOn: p.listed, Zone: zone, Version: instrumentVersion}
+	})
 }

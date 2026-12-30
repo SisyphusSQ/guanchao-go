@@ -52,7 +52,13 @@ func Read(source string, input io.Reader) (*Directory, error) {
 	d := &Directory{source: source, data: make(map[Key]entry, len(items))}
 	for i, s := range items {
 		k := s.Info.Key
-		_, duplicate := d.data[k]
+		if s.Info.Name == "" {
+			return nil, model.NewError(model.ErrData, fmt.Errorf("%w at item %d name: %w", ErrInvalidSeries, i+1, ErrMissingField))
+		}
+		prev, duplicate := d.data[k]
+		if duplicate && given(s.Info.Publisher) && given(prev.info.Publisher) && s.Info.Publisher != prev.info.Publisher {
+			return nil, model.NewError(model.ErrData, fmt.Errorf("%w at item %d: %w", ErrInvalidSeries, i+1, model.ErrVersionConflict))
+		}
 		e, err := s.build()
 		if duplicate || err != nil {
 			return nil, model.NewError(model.ErrData, fmt.Errorf("%w at item %d", ErrInvalidSeries, i+1))
@@ -71,6 +77,16 @@ func (s Series) build() (entry, error) {
 	i := s.Info
 	if i.Key.Validate() != nil || !given(i.Name) || !given(i.Scope) || !i.Evidence.valid() || i.Effective.Validate() != nil {
 		return entry{}, ErrInvalidSeries
+	}
+	if i.Publisher != "" && !given(i.Publisher) || i.BaseDate != "" && i.BaseDate.Validate() != nil || i.History != nil && i.History.Validate() != nil {
+		return entry{}, ErrInvalidSeries
+	}
+	for _, a := range i.AliasPeriods {
+		if a.Effective.Validate() != nil || !i.Effective.Contains(a.Effective.Start) || !i.Effective.Contains(a.Effective.End) || !a.Evidence.valid() ||
+			a.Name == "" && a.ID == nil || a.Name != "" && !given(a.Name) ||
+			a.ID != nil && (a.ID.Validate() != nil || a.ID.Market != i.Key.Market || a.ID.Asset != model.AssetIndex) {
+			return entry{}, ErrInvalidSeries
+		}
 	}
 	for _, a := range i.Aliases {
 		if a.Validate() != nil || a.Market != i.Key.Market || a.Asset != model.AssetIndex {
