@@ -30,6 +30,8 @@
 | [`go run ./examples/publicminutes`](../examples/publicminutes/main.go) | 默认不联网。显式同意[研究条件](ashareminute.md)后，以 `-research -symbol 600519.SH` 获取固定历史档案，单列 09:30，核对常规分钟、缺口及四种合成粒度。 |
 | [`go run ./examples/quotes`](../examples/quotes/main.go) | [自有行情截面](stock-quotes.md)同时保留延迟、过期、未报价、未覆盖市场和缺失跌停价。 |
 | [`go run ./examples/intraday`](../examples/intraday/main.go) | [盘口与成交](stock-intraday.md)处理单侧五档、同秒两笔和未知方向，核对合成日线量额。 |
+| [`go run ./examples/tradedetails`](../examples/tradedetails/main.go) | [按源分笔](stock-intraday.md#按源返回分笔) 用四行自编数据区分同秒重复、零与缺失。无源序号和独立汇总。 |
+| [`go run ./examples/publictrades`](../examples/publictrades/main.go) | 默认不联网。核实[教学用途](sources/access.md#ddbsample)后用 `-research -symbol 000001.SZ` 读取单日明细，输出缺字段和未核对项。 |
 | [`go run ./examples/tradecsv`](../examples/tradecsv/main.go) | [自备分笔 CSV](stock-intraday.md#本地分笔-csv) 演示同秒两条合并记录，按来源序号分页，同窗股数相同、成交额少 1 元。全部使用合成输入。 |
 
 ### 财务报表、股本和估值

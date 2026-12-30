@@ -34,6 +34,8 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 
 [单股分钟快照](docs/ashareminute.md)限获权的个人非商业研究。核对后执行 `go run ./examples/publicminutes -research -symbol 600519.SH`，从本机读取一份固定版本的公开历史档案，复算 2024 年 1 月。省略 `-research` 时不访问数据源。
 
+[分笔按来源字段返回](docs/stock-intraday.md#按源返回分笔)。用 `go run ./examples/tradedetails` 查看同秒重复行、实报零和缺失的区别。本人确认[教学用途](docs/sources/access.md#ddbsample)后，可用 `go run ./examples/publictrades -research -symbol 000001.SZ` 免注册读取 2013-01-04 的单股历史样本。
+
 ## 选择数据路径
 
 ### 文件、证券和行情
@@ -45,6 +47,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 免注册日线和自备日终文件 | 选择[匿名在线](docs/moneytree.md)或[断网读档](docs/sh1.md)，也可[按交易日核对六个字段](docs/reconciliation.md)。 |
 | 已有未复权价格 | [股票日线](docs/stock-daily.md)按证券和日期闭区间查询。用 [两份自有表](examples/daily/main.go) 核对来源单位、金额、重复与冲突。 |
 | 分钟与周月行情 | [直读沪深北一分钟历史快照](docs/ashareminute.md)，分开报告 09:30、常规分钟和缺口。在本机逐段合成 5、15、30、60 分钟。也可[读取自备分钟 CSV](docs/minute-csv.md)。[周月线及跨源量额差异](docs/stock-bars.md)另列。 |
+| 成交明细 | [按源查询](docs/stock-intraday.md#按源返回分笔)保留原始列、同秒记录和未知字段。需要源序列或同窗对账时另用[严格分笔](docs/stock-intraday.md#本地分笔-csv)。 |
 | 分时快照、盘口和成交 | [报价截面](docs/stock-quotes.md)区分报价时间、采集时间和延迟。[盘口与成交](docs/stock-intraday.md)说明如何用自有档位和成交流水核对日线。 |
 | 停复牌与上市公告 | 结合[停复牌资料](docs/halts.md)、[新股日历与股票池](docs/universe.md)区分整日停牌、临时停牌、休市和行情缺失。 |
 
@@ -147,7 +150,7 @@ func main() {
 
 [免注册日线](docs/sources/daily.md)按来源和使用条件分别准入。长桥和通达信保留为可选扩展，真实账号及外部读档权限尚未核定。[深市日历文件](docs/szse.md)已用正式休市通知及独立月交易日数核对历史区间，网页 JSON 仍待核。
 
-[指数日线与估值](docs/index-series.md)按各自发布范围核对。[五档与逐笔](docs/stock-intraday.md)的实样覆盖沪市盘口和科创板盘后固定价格交易。[分笔 CSV](docs/stock-intraday.md#本地分笔-csv)支持按来源序号和实际合并口径读取，对照同一时间段的独立汇总。原生分笔仍待[真实样本核对](docs/stock-intraday.md#如何确认一份真实分笔样本)。[ETF 清单](docs/pcf.md)支持自备文件和[单份公告直读](docs/pcf.md#直读单份公开公告)。沪市校验当前文件，深市按指定日取件。另可按[易方达 159901 历史原件](docs/pcf.md#易方达深证-100-历史档案)核对同一篮子的禁止和允许替代。去重后共核 11 份、1,398 行。
+[指数日线与估值](docs/index-series.md)按各自发布范围核对。[五档与逐笔](docs/stock-intraday.md)的实样覆盖沪市盘口和科创板盘后固定价格交易。[按源分笔](docs/stock-intraday.md#dolphindb-教学样本核查)已逐格复核沪深各一份教材明细。源序号、粒度和方向含义未知，未证实全天覆盖或独立汇总。[ETF 清单](docs/pcf.md)支持自备文件和[单份公告直读](docs/pcf.md#直读单份公开公告)。沪市校验当前文件，深市按指定日取件。另可按[易方达 159901 历史原件](docs/pcf.md#易方达深证-100-历史档案)核对同一篮子的禁止和允许替代。去重后共核 11 份、1,398 行。
 
 代码的 Apache-2.0 许可不授予第三方数据访问或再分发权限。准备分发前还须核对[公开材料与依赖审查](docs/public-materials.md)的具体提交和待查项。
 
