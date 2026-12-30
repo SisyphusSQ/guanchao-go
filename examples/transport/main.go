@@ -67,6 +67,11 @@ func run() error {
 	}))
 	defer server.Close()
 
+	// 只在首次受限请求时获取，真实应用由已授权的非交互式回调提供。
+	tokens := guanchao.NewTokenSource(guanchao.AccessToken{}, func(ctx context.Context) (guanchao.AccessToken, error) {
+		return guanchao.AccessToken{Value: placeholder, ExpiresAt: time.Now().Add(time.Hour)}, nil
+	})
+	defer tokens.Revoke()
 	client := guanchao.NewClient(guanchao.WithHTTP(guanchao.HTTPConfig{
 		Source: source, Origin: server.URL, Transport: server.Client().Transport,
 		Policy: guanchao.HTTPPolicy{
@@ -74,8 +79,14 @@ func run() error {
 			MaxAttempts: 2, Backoff: 50 * time.Millisecond, MaxConcurrent: 1,
 		},
 		Credentials: func(ctx context.Context, request guanchao.HTTPRequest) (http.Header, error) {
-			// 实际应用在此按授权范围取用自己的令牌，按来源协议签名。
-			return http.Header{"Authorization": {"Bearer " + placeholder}}, nil
+			if request.Method != http.MethodGet || request.URL != server.URL+"/name?code=000001" {
+				return nil, guanchao.ErrPermissionDenied
+			}
+			value, err := tokens.Token(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return http.Header{"Authorization": {"Bearer " + value}}, nil
 		},
 		Diagnose: func(d guanchao.HTTPDiagnostic) {
 			fmt.Println(d.Source, d.Stage, d.StatusCode)

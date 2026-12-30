@@ -6,6 +6,22 @@
 
 在模块根目录执行 `GOWORK=off CGO_ENABLED=0 go run ./examples/transport`。[完整程序](../examples/transport/main.go) 启动一个临时 TLS 回环服务，以占位令牌查询一条合成名录。服务先返回 429，第二次返回 200。程序打印 `example-feed complete 200`、`发送次数 2` 和 `记录数 1`，退出时关闭服务。只需 Go 标准库。该程序不需要真实凭据，不能用于证明供应商权限或线上可用性。
 
+## 到期、撤销和权限不足
+
+[回环示例](../examples/transport/main.go)中 `NewTokenSource` 保存一个产品、账号和用途的凭据。只在该产品受限请求通过目标检查后，才从 `Credentials` 调用 `Token(ctx)`。已有来源若使用相同签名的回调，也可以传入 `tokens.Token`。不支持交互式登录，不读环境或磁盘，不会因账号变更或刷新失败而换源。匿名请求仍不执行凭据回调。
+
+`AccessToken.ExpiresAt` 是应用给出的可用截止时间，零值只表示没有已知期限。按需预留时钟和传输余量。初值为空或过期时，由应用提供的函数在请求上下文内刷新。并发调用共享正在进行的一次刷新。等待者可独立取消，首个请求取消后仍有效的等待者可接续获取。刷新服务报错时，这一轮等待者共同收到失败，后续独立请求才会按需再试。
+
+| 用 `errors.Is` 判断 | 应用处理 |
+| --- | --- |
+| `guanchao.ErrCredentialMissing` | 缺少有效初值和刷新入口，或未配置所需凭据。由应用显式注入 |
+| `guanchao.ErrCredentialExpired` | 已到截止时刻且无法取得有效新值。核实产品签发时钟和委托范围 |
+| `guanchao.ErrCredentialRevoked` | 调用 `Revoke()` 或刷新函数明确报告撤销。该实例及其副本永久停用，重新获权后另建实例 |
+| `guanchao.ErrCredentialRefresh` | 刷新失败，原始错误不进入公开错误链。应用在自己的可信边界处理详情 |
+| `guanchao.ErrPermissionDenied` | 目标返回 HTTP 403 或应用明确拒绝该产品权限。停止请求并核对权益，不能当成过期自动续签 |
+
+以上错误均属于 `model.ErrUnauthorized`，取消或超时另按上下文分类。只收到 HTTP 401 时保留拒权和状态码，不能推断过期或撤销。应用须检查每个产品的精确方法、路径与权限，不向第三方地址传递令牌。不要记录令牌、签名、临时地址或原始错误。停用时先取消该账号的在途查询并调用 `Revoke`。本机停用只能阻止继续取用和刷新，无法撤回已交出的值或替应用向上游注销。
+
 ## 无账号的签发站与文件站
 
 匿名文件接口可用 `WithPublicDownload(config, downloadOrigin)` 绑定签发站和独立的文件站。两站均须为预先核对的 HTTPS 源，共用同一个来源的传输、限速、诊断和响应上限。只允许无请求体、无认证头的 GET，配置凭据回调会使该来源无法发送。普通 `WithHTTP` 仍只允许一个站点。
@@ -17,6 +33,8 @@
 ## 为一个账号配置一个来源
 
 ```go
+tokens := guanchao.NewTokenSource(guanchao.AccessToken{Value: "<application-token>"}, nil)
+defer tokens.Revoke()
 transport := &http.Transport{} // 独立连接池，不使用环境代理
 defer transport.CloseIdleConnections()
 
@@ -25,8 +43,14 @@ client := guanchao.NewClient(guanchao.WithHTTP(guanchao.HTTPConfig{
     Origin: "https://feed.example.invalid",
     Transport: transport,
     Credentials: func(ctx context.Context, req guanchao.HTTPRequest) (http.Header, error) {
-        // 仅作占位。应用需按授权的接口核对方法和路径，使用自己的令牌或签名。
-        return http.Header{"Authorization": {"Bearer <application-token>"}}, nil
+        if req.Method != http.MethodPost || req.URL != "https://feed.example.invalid/v1/read" {
+            return nil, guanchao.ErrPermissionDenied
+        }
+        token, err := tokens.Token(ctx)
+        if err != nil {
+            return nil, err
+        }
+        return http.Header{"Authorization": {"Bearer " + token}}, nil
     },
     Diagnose: func(event guanchao.HTTPDiagnostic) {
         fmt.Println(event)
@@ -53,7 +77,7 @@ response, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{
 })
 ```
 
-1. 先验证来源和目标，再按需认证。只有 `RequireAuth` 为真才调用 `Credentials`。签名器接收请求副本，可读取方法、完整地址和正文字节。只返回本次必需的单值 `Authorization` 或 `X-*` 认证头。`Host`、`X-Forwarded-*`、`Cookie`、代理认证、正文控制头和含换行的值会被拒绝。SDK 不缓存认证结果，不代为登录或刷新令牌。应用负责密钥保管、有效期、轮换与撤销，回调须能并发执行。
+1. 先验证来源和目标，再按需认证。只有 `RequireAuth` 为真才调用 `Credentials`。签名器接收请求副本，可读取方法、完整地址和正文字节。只返回本次必需的单值 `Authorization` 或 `X-*` 认证头。`Host`、`X-Forwarded-*`、`Cookie`、代理认证、正文控制头和含换行的值会被拒绝。HTTP 传输不缓存认证头。可选的 `TokenSource` 保存令牌并按需调用应用的刷新函数。应用负责密钥保管、有效期、轮换与撤销，回调须能并发执行。
 2. 请求权限限当前来源的本次取页，嵌套分派不会继承，取页退出即撤销。不要将上下文交给取页结束后才运行的任务。无传输配置、离线路径和脱离分派的 `DoHTTP` 返回 `ErrUnsupported`。`Repeatable` 只在来源明确允许安全重复读取时设置。默认只发送一次，[显式策略](#超时限速与重试)可允许有限重试。
 3. 响应体在返回前关闭。`MaxResponseBytes` 默认每次 8 MiB，可按来源配置正数上限。读取中断或超限不会返回截断载荷。收到完整的 4xx 或 5xx 时，适配器可在本地读取 `response.Body` 核对业务错误。始终先检查 `err`，不可用业务内容把拒权或限流解释为成功。2xx 仍须验证业务状态、字段和覆盖。
 4. 响应有唯一的 `Content-Type` 时，`HTTPResponse.ContentType` 提供原值，禁止写入日志。单跳传输声明正数长度时须交齐字节，否则视为读取中断。成功状态的响应超过上限时，同时匹配 `model.ErrProtocol` 和 `guanchao.ErrHTTPResponseTooLarge`。见[原件访问矩阵](content.md)。

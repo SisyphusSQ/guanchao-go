@@ -151,7 +151,10 @@ func configure(c Config) (provider, guanchao.HTTPConfig, error) {
 				return nil, model.ErrUnauthorized
 			}
 			v, err := token(ctx)
-			if err != nil || !bearer.MatchString(v) {
+			if err != nil {
+				return nil, err
+			}
+			if !bearer.MatchString(v) {
 				return nil, model.ErrUnauthorized
 			}
 			return http.Header{"Authorization": {"Bearer " + v}}, nil
