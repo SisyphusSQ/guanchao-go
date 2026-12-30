@@ -1,19 +1,21 @@
 # 内置来源的准入与暂停
 
-`admission` 负责联网或读文件之前的离线判断。清单版本 `2026-12-29.2` 对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
+`admission` 负责联网或读文件之前的离线判断。清单原有条目沿用 `2026-12-29.2`，新增日线路径版本为 `2026-12-30.1`，对应 [来源审查](access.md) 与 [日线选型](daily.md)，随源码生效，不发起请求，也不更改用户账户。
 
 ## 当前范围
 
-[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 276 条，9 条有条件准入、151 条待核、116 条暂停。**所有内置联网路径均关闭。** 通过准入只说明所列用途可以进入下一步，实际解析、计算和真实验收进度见 [能力矩阵](../capabilities/matrix.md)。
+[参考入口表](../capabilities/references.csv) 的一项入口可以涉及多个来源、场所和访问方式。按完整路径展开并加入候选和本地路径后，本版清单共 279 条，12 条有条件准入、151 条待核、116 条暂停。**在线仅允许显式选择 MoneyTree 的两个日线路径。** 通过准入只说明所列用途可以进入下一步，实际解析、计算和真实验收进度见 [能力矩阵](../capabilities/matrix.md)。
 
 | 来源与场所 | 能力及粒度 | 准入条件 | 限制 |
 | --- | --- | --- | --- |
+| [MoneyTree](access.md#moneytree) · XSHG、XSHE | `stock.daily` · day | Online，PersonalResearch | 仅限本人有权用于非商业学习研究的人民币 A 股未复权日线，按匿名额度直连，禁止转发。 |
+| [SH1 Day](access.md#sh1) · XSHG | `stock.daily` · day | File，PersonalResearch | 合法自备的沪市主板 A 股日终文件，本人非商业学习研究，不自动下载。 |
 | [s14 上交所](access.md#s14) · XSHG | `calendar.sessions` · day | File，PersonalCalendar | 本人依法手动取得的普通休市通知，非商业自用，无额外限制。不能推定已覆盖整月。 |
 | [s15 深交所](access.md#s15) · XSHE | `calendar.sessions` · day | File，PersonalCalendar | 同样条件下的普通交易日历、休市安排，或用[正式通知和独立日数](../szse.md)复核已结束月份的交易日。不能自动下载、提取行情或分发原件。 |
 | [s19 统计局](access.md#s19) · CN | `macro.pmi` · month | File，PublishedStatistics | 按栏目规则取得本局发布文件，在本地分析并保留来源与指标解释。第三方序列和数据库调用单独审查。 |
 | [local](#local) · XSHG、XSHE、BJSE | `indicator.trend`、`indicator.cyq` · day | Compute，OwnInputs | 只使用自有且有权计算的股票日线输入。 |
 
-[Longbridge](access.md#longbridge) 为获权沪深 A 股未复权日线的开发候选。`stock.daily` 在线路径仍待核用户权益、量额单位和配对样本。持有令牌不改变该状态。[通达信盘后包](access.md#s23) 的 `file.tdx` 及相应日线文件路径待核外部读档权，自动取得路径暂停。[历史行情命令](access.md#s02) 保持暂停。其余限制按路径查 `Catalog.Entries()` 返回的 `Reason` 和 `Evidence`。未登记的组合一律拒绝。
+[Longbridge](access.md#longbridge) 与通达信为可选扩展。长桥仅为获权沪深 A 股未复权日线的开发候选。`stock.daily` 在线路径仍待核用户权益、量额单位和配对样本。持有令牌不改变该状态。[通达信盘后包](access.md#s23) 的 `file.tdx` 及相应日线文件路径待核外部读档权，自动取得路径暂停。[历史行情命令](access.md#s02) 保持暂停。其余限制按路径查 `Catalog.Entries()` 返回的 `Reason` 和 `Evidence`。未登记的组合一律拒绝。
 
 <a id="local"></a>
 ### 本地计算依据

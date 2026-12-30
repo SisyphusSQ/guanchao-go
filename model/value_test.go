@@ -25,6 +25,7 @@ func TestUnitConversion(t *testing.T) {
 		spec     *model.QuantitySpec
 		want     string
 	}{
+		{"1.23456", model.UnitThousand, model.UnitCurrency, model.CurrencyCNY, nil, "1234.56"},
 		{"1.2300", model.UnitTenThousand, model.UnitCurrency, model.CurrencyCNY, nil, "12300"},
 		{"1230", model.UnitCent, model.UnitCurrency, model.CurrencyCNY, nil, "12.30"},
 		{"-123456.70", model.UnitCurrency, model.UnitTenThousand, model.CurrencyHKD, nil, "-12.345670"},

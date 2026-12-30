@@ -61,6 +61,8 @@ func TestExternalProviderCannotClaimBuiltinIdentity(t *testing.T) {
 		p      guanchao.Provider[dailyRequest, dailySample]
 	}{
 		{"s15", model.MethodFile, custom},
+		{"moneytree", model.MethodOnline, custom},
+		{"SH1", model.MethodCustom, custom},
 		{"S15", model.MethodCustom, custom},
 		{"s15", model.MethodFile, embedded{bound}},
 		{"s14", model.MethodFile, bound},

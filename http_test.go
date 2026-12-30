@@ -59,6 +59,57 @@ func runHTTPContext(t *testing.T, ctx context.Context, request guanchao.HTTPRequ
 	return response, err
 }
 
+func TestPublicDownloadOnlyAllowsExplicitAnonymousGETs(t *testing.T) {
+	const api = "https://api.example.invalid"
+	const cdn = "https://cdn.example.invalid"
+	calls := 0
+	transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.Method != http.MethodGet || r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
+			t.Fatal("unexpected credentials or method")
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+	})
+	cfg := guanchao.HTTPConfig{Source: "feed", Origin: api, Transport: transport}
+	allow := guanchao.WithPublicDownload(cfg, cdn)
+	for _, target := range []string{api + "/link", cdn + "/daily?temporary=fixture"} {
+		if _, err := runHTTP(t, guanchao.HTTPRequest{Method: http.MethodGet, URL: target}, allow); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get := guanchao.HTTPRequest{Method: http.MethodGet, URL: cdn}
+	for _, req := range []guanchao.HTTPRequest{
+		{Method: http.MethodPost, URL: api},
+		{Method: http.MethodGet, URL: cdn, Body: []byte("data")},
+		{Method: http.MethodGet, URL: cdn, RequireAuth: true},
+		{Method: http.MethodGet, URL: cdn + ".evil.invalid"},
+		{Method: http.MethodGet, URL: "https://user@cdn.example.invalid"},
+		{Method: http.MethodGet, URL: "https:///relative"},
+	} {
+		if _, err := runHTTP(t, req, allow); !errors.Is(err, model.ErrInvalidRequest) {
+			t.Fatalf("accepted unsafe request: %v", err)
+		}
+	}
+	withAuth := cfg
+	withAuth.Credentials = func(context.Context, guanchao.HTTPRequest) (http.Header, error) {
+		t.Fatal("unexpected signing")
+		return nil, nil
+	}
+	for _, opt := range []guanchao.Option{
+		guanchao.WithHTTP(cfg),
+		guanchao.WithPublicDownload(cfg, ""),
+		guanchao.WithPublicDownload(cfg, cdn+"/path"),
+		guanchao.WithPublicDownload(withAuth, cdn),
+	} {
+		if _, err := runHTTP(t, get, opt); !errors.Is(err, model.ErrInvalidRequest) {
+			t.Fatalf("file host accepted without safe binding: %v", err)
+		}
+	}
+	if calls != 2 {
+		t.Fatalf("sent %d requests, want 2", calls)
+	}
+}
+
 func TestHTTPIsolatesAccountsAndSources(t *testing.T) {
 	defaultClient, defaultTransport := http.DefaultClient, http.DefaultTransport
 	var received, signed, completed atomic.Int32

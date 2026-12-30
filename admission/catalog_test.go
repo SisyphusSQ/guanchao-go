@@ -124,7 +124,9 @@ func TestDeclarations(t *testing.T) {
 		}
 		_, err := Builtin().Check(d.Path, d.RequiredUse)
 		if d.Status == Approved {
-			if err != nil || d.Mode == Online {
+			if err != nil || (d.Mode == Online && (d.Source != "moneytree" || d.RequiredUse != PersonalResearch ||
+				d.Market != model.MarketCN || d.Asset != model.AssetStock || d.Venue != model.VenueXSHG && d.Venue != model.VenueXSHE ||
+				d.Capability != "stock.daily" || d.Granularity != "day")) {
 				t.Errorf("不符合当前准入清单 %v %v", d, err)
 			}
 		} else if err == nil || d.Reason == "" {

@@ -50,7 +50,13 @@ func (target *httpTarget) prepare(ctx context.Context, in HTTPRequest) (*http.Re
 		return nil, HTTPPrepare, model.ErrInvalidRequest
 	}
 	req, err := http.NewRequestWithContext(ctx, in.Method, in.URL, bytes.NewReader(in.Body))
-	if err != nil || req.URL.Scheme != "https" || req.URL.Host != target.host || req.URL.User != nil {
+	if err != nil || req.URL.Scheme != "https" || req.URL.Host == "" || req.URL.User != nil {
+		return nil, HTTPPrepare, model.ErrInvalidRequest
+	}
+	if req.URL.Host != target.host && req.URL.Host != target.downloadHost {
+		return nil, HTTPPrepare, model.ErrInvalidRequest
+	}
+	if target.downloadHost != "" && (in.Method != http.MethodGet || in.RequireAuth || len(in.Body) != 0 || in.ContentType != "") {
 		return nil, HTTPPrepare, model.ErrInvalidRequest
 	}
 	if in.ContentType != "" {

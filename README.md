@@ -3,7 +3,7 @@
 
 观潮是可直接引入 Go 工程的金融数据 SDK。可以用自有数据回放证券状态、公司行为和当时已知的财报，核对成交与持仓，或在同一时区查看不同经济体的发布日程。统一客户端可接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
 
-**当前可以离线使用自有数据。** 内置在线行情尚未开放。SDK 不附带完整市场数据或凭据。在[能力矩阵](docs/capabilities/matrix.md)中查可用范围，按[跨领域验收记录](docs/acceptance.md)核对开发提交、独立安装结果和缺少的真实样本。
+**当前可以离线使用自有数据。** [免注册日线](docs/sources/daily.md)已完成选型，实际接入与样本核对分开记录。SDK 不附带完整市场数据或凭据。在[能力矩阵](docs/capabilities/matrix.md)中查可用范围，按[跨领域验收记录](docs/acceptance.md)核对开发提交、独立安装结果和缺少的真实样本。
 
 ## 快速开始
 
@@ -126,7 +126,7 @@ func main() {
 
 按[能力矩阵](docs/capabilities/matrix.md)查具体市场、访问方式、公开接口、版本和证据。[来源审查](docs/sources/access.md)记录各产品的依据和适用范围。[准入清单](docs/sources/admission.md)按路径核对所需用途，调用方须自行确认文件和输入的使用条件。可以用 `admission.Builtin().Entries()` 离线查看，不会触发请求。
 
-所有内置联网路径当前均关闭。[在线和文件日线对账](docs/reconciliation.md)仍需获权账号、量额规格和同区间的[通达信原件](docs/tdx.md)。[深市日历文件](docs/szse.md)已用正式休市通知及独立月交易日数核对历史区间，网页 JSON 仍待核。
+[免注册日线](docs/sources/daily.md)按来源和使用条件分别准入。长桥和通达信保留为可选扩展，真实账号及外部读档权限尚未核定。[深市日历文件](docs/szse.md)已用正式休市通知及独立月交易日数核对历史区间，网页 JSON 仍待核。
 
 [指数日线与估值](docs/index-series.md)按各自发布范围核对。[五档与逐笔](docs/stock-intraday.md)的实样覆盖沪市盘口和科创板盘后固定价格交易。[ETF 清单](docs/pcf.md)已核沪深三份管理人 XML，禁止现金替代行仍待实样。这些记录只说明离线读入范围。
 

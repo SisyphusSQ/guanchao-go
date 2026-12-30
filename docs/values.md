@@ -22,6 +22,7 @@
 | 来源单位 | 目标单位 | 规则与示例 |
 | --- | --- | --- |
 | `UnitCent` 百分之一主单位 | `UnitCurrency` | 同币种除以 100。1230 分 = 12.30 元，不表示所有币种的最小流通单位 |
+| `UnitThousand` | `UnitCurrency` | 同币种乘 1000。1.23456 千元 = 1234.56 元 |
 | `UnitTenThousand` | `UnitCurrency` | 同币种乘 10000。1.2300 万元 = 12300 元 |
 | `UnitHundredMillion`、`UnitTrillion` | `UnitCurrency` | 同币种分别乘 10 的 8 次方或 12 次方。1 万亿元 = 10000 亿元 |
 | `UnitTenThousandPeople` 万人 | `UnitPerson` 人 | 乘以 10000，与货币或证券数量不可互换 |
