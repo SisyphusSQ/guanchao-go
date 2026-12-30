@@ -24,7 +24,9 @@ type Position struct {
 // 只有累计进度时可以只填 Cumulative，不用它代替本次增减持。
 type HoldingChange struct {
 	Trade
-	Holder    Holder
+	Holder Holder
+	// Role 保留原披露中的股东或高管身份，不能代替稳定的 Holder.ID。
+	Role      string `json:",omitempty"`
 	Direction Direction
 	Before    Position
 	After     Position
@@ -41,11 +43,19 @@ func (h HoldingChange) clone() HoldingChange {
 	return h
 }
 
+func (r HoldingChange) withCollected(t model.Instant) HoldingChange { r.Collected = t; return r }
+
 func (h HoldingChange) holderID() string { return h.Holder.ID }
 
 func (h HoldingChange) validate() error {
 	if err := h.Trade.validate(); err != nil {
 		return err
+	}
+	if h.Withdrawn {
+		if h.Before.Shares != nil || h.After.Shares != nil || len(h.Before.Ratios)+len(h.After.Ratios) != 0 {
+			return model.ErrInvalidRequest
+		}
+		return nil
 	}
 	if h.Direction != Increase && h.Direction != Decrease {
 		return model.ErrInvalidRequest
@@ -85,7 +95,7 @@ func (h HoldingChange) reconcile() error {
 // 返回原始记录及相应失败，不重写余额，也不根据持股比例推测数量。
 func (b *OwnershipBook) Holdings(ctx context.Context, q OwnershipQuery) (model.Result[HoldingChange], error) {
 	var out model.Result[HoldingChange]
-	rows, err := selectNotices(ctx, b.source, b.holdings, q, &out)
+	rows, err := selectNotices(ctx, b.source, b.holdings, q, &out, nil)
 	if err != nil {
 		return out, err
 	}

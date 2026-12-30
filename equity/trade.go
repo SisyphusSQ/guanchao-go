@@ -199,6 +199,12 @@ func (t Trade) validate() error {
 	if err := t.Notice.validate(); err != nil {
 		return err
 	}
+	if t.Withdrawn {
+		if t.Limits != nil || t.Current != nil || t.Cumulative != nil {
+			return model.ErrInvalidRequest
+		}
+		return nil
+	}
 	switch t.Stage {
 	case Proposed, Revised, Approved, Postponed, Cancelled:
 		if t.Current != nil || t.Cumulative != nil || t.Cutoff != "" {

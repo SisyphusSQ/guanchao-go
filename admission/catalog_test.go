@@ -220,9 +220,9 @@ func reviewedOnline(p Path) bool {
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "lixinger"
 	case "holder.reported_numbers", "holder.reported_major", "holder.reported_unrestricted":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "lixinger"
-	case "equity.capital_changes":
+	case "equity.reported_major_changes", "equity.reported_executive_changes", "equity.reported_pledges", "equity.capital_changes":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "lixinger"
-	case "equity.dividends", "finance.disclosure_dates":
+	case "equity.reported_holder_trades", "equity.dividends", "finance.disclosure_dates":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "quantsonar"
 	case "security.stock_list":
 		return p.Venue == "" && p.Asset == model.AssetStock && p.Granularity == "snapshot" && (p.Source == "moneytree" || p.Source == "tickflow")

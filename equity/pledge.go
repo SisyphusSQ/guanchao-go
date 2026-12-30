@@ -61,6 +61,8 @@ type PledgePosition struct {
 	Base           *Notice      `json:",omitempty"`
 }
 
+func (r Pledge) withCollected(t model.Instant) Pledge { r.Collected = t; return r }
+
 func (p Pledge) holderID() string { return p.Holder.ID }
 func (p Pledge) planned() bool    { return false }
 
@@ -83,6 +85,12 @@ func (p Pledge) clone() Pledge {
 func (p Pledge) validate() error {
 	if err := p.Notice.validate(); err != nil {
 		return err
+	}
+	if p.Withdrawn {
+		if p.Movement != nil || p.Remaining != nil || p.Balance != nil || len(p.Ratios) != 0 {
+			return model.ErrInvalidRequest
+		}
+		return nil
 	}
 	if p.Due != "" && p.Due.Validate() != nil {
 		return model.ErrInvalidTime
@@ -211,7 +219,7 @@ func (b *OwnershipBook) Pledges(ctx context.Context, q OwnershipQuery) (model.Re
 	if q.View == PlanNotices {
 		return out, model.ErrInvalidRequest
 	}
-	rows, err := selectNotices(ctx, b.source, b.pledges, q, &out)
+	rows, err := selectNotices(ctx, b.source, b.pledges, q, &out, nil)
 	if err != nil {
 		return out, err
 	}
