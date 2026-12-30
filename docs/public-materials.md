@@ -129,6 +129,19 @@
 
 ## <a id="m2-inventory"></a>开发提交清点
 
+2026-12-31（上海）核对 [e8227f659686](https://github.com/SisyphusSQ/guanchao-go/tree/e8227f659686f98228c33cba7e0085b3bca01d74)，树 `4909d790921904cc1042a83dffdb43a1efdca701`。本次只覆盖该开发提交。选定发行候选后仍须核对后续变更和实际归档。
+
+| 对象 | 结果 |
+| --- | --- |
+| 归档 | Git 跟踪文件、`git archive --format=tar` 和下载的模块 ZIP 各 1,251 项。去除模块前缀后路径及内容逐项相符，均为 UTF-8 文本。此次 ZIP 的 SHA-256 为 `2ffc1ba9d79f9fdca30d5ae3d454ca3cec1285b4fbe67af87be0444ce84997e6` |
+| 模块 | Go 1.27.5 按完整提交解析为 `v0.1.1-0.20261230230226-e8227f659686`，无替换。模块 `h1:JvNZcsPN3e1q3xQqOsjbSsRPxH4loUZmzXgQ+Ao50KE=`，`go.mod` 为 `h1:+cV/G3g7SVLckxtBIf05RZX1eSUHJLLxCsYW1vIwpko=` |
+| 依赖与许可 | 与[上次记录](#inventory-b0fa57aa)相比，`go.mod`、`go.sum` 及 16 个依赖的 22 份许可与专利声明摘要均未变。4 个直接、12 个间接模块中，10 个进入含测试的编译清单。关闭 CGO 后 Darwin/arm64、Linux/arm64 分别为 240 个标准包、65 个外部包，Linux/amd64 为 241 和 66。这是本机列出的清单，[两种 Linux 原生执行](ci.md#native-development)另记实际提交 |
+| 新增与修改 | [变动 358 份](https://github.com/SisyphusSQ/guanchao-go/compare/b0fa57aa4e04...e8227f659686)，其中 116 份新增。包括 248 份 Go 文件、102 份 Markdown、7 份产品与证据清单和 1 份独立安装脚本。未见随包增加的受限原件 |
+| 复核线索 | 全树凭据、请求参数、本地路径特征分别有 112、24、3 处。新增凭据特征分布在示例 11 处、测试 11 处和库代码 1 处，核对为环境变量、合成值及分钟历史的调用方令牌传递。新增请求参数特征 1 处来自恒生客户端的合成测试。未发现可用凭据或签名地址。检索结果不授予实际数据的使用或再发布权 |
+| 依赖风险 | Darwin/arm64、Go 1.27.5、关闭 CGO，以 `govulncheck v1.8.0` 执行 `-test -show verbose ./...`。在 [Go 漏洞库](https://vuln.go.dev/) 2026-12-16 21:59:06 UTC 快照内未报告命中，后续公告及其他目标需另查 |
+
+## <a id="inventory-b0fa57aa"></a>较早开发提交 b0fa57aa4e04
+
 2026-12-31（上海），审查 [b0fa57aa4e04](https://github.com/SisyphusSQ/guanchao-go/tree/b0fa57aa4e04da613b8c4a9ab934003d08f4f011) 的源码树 `734a6206b7f6140ab74674fdb22787c599dc5a70`。这是开发期抽取的固定提交。后续变更和实际候选需要单独核对。
 
 | 对象 | 核对结果 |
