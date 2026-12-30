@@ -34,6 +34,8 @@ const (
 	TopList Product = "top-list"
 	// TopInst 为上榜的营业部与机构席位明细。
 	TopInst Product = "top-inst"
+	// Margins 为股票单日融资融券明细。
+	Margins Product = "margin"
 	// BlockTrades 为大宗交易当日披露原报。
 	BlockTrades Product = "block-trade"
 )
@@ -150,6 +152,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerStock(c, BusinessEndpoint(), "report", fetchBusiness)
 		case DisclosureDates:
 			err = registerStock(c, DisclosureDateEndpoint(), "event", fetchDisclosureDates)
+		case Margins:
+			err = registerStock(c, flow.ReportedMarginEndpoint(), "day", tradereport.Margins(origin+"/v1/market/margin"))
 		case MoneyFlows:
 			err = registerStock(c, MoneyFlowEndpoint(), "day", fetchMoneyFlow)
 		case Dividends:

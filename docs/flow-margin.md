@@ -6,10 +6,30 @@ go run ./examples/margin
 
 [离线示例](../examples/margin/main.go)中，当前标的的融资余额为 2 万元，合成总表含已调出标的，融资余额为 23,000 元。两个范围相减得到 3,000 元，但不能据此判断报错或认定差额全由某一只证券产生。当日融资买入额可比，差额为零。个股有融券余量 500 股，未披露余额金额。
 
+## 从单日原报进入对账
+
+| 产品 | 构造与端点 | 原始口径 |
+| --- | --- | --- |
+| [QuantSonar](sources/quantsonar.md#quantsonar) 的 PRO 两融明细 | `quantsonar.Margins`，`flow.ReportedMarginEndpoint()` | 单票元、股 |
+| [智元星火](sources/sparkdata.md#sparkdata) 的个股两融 | `sparkdata.NewMarginDetailClient`，同一明细端点 | 单票元、股 |
+| 智元星火两融市场交易统计 | `sparkdata.NewMarginMarketClient`，`sparkdata.MarginMarketEndpoint()` | 市场总表原数，倍率另证 |
+
+[单产品调用示例](../examples/marginreports/main.go)默认不联网。确认有对应账户、权益、运行许可、历史身份和剩余额度后，配置 `QUANTSONAR_API_KEY` 或 `SPARKDATA_API_KEY`，再给所选的一条命令加 `-online`。例中使用 2025-09-19 和沪市 600000，汇总的市场参数必须填已核实的字典编码。程序不试用、不自动换源，只输出状态与计数，部分结果也返回非零。
+
+```sh
+go run ./examples/marginreports
+go run ./examples/marginreports -product spark-detail -server
+go run ./examples/marginreports -product spark-market -server -market-code "$SPARKDATA_SHANGHAI_CODE"
+```
+
+使用 `flow.TradingDayQuery{ID: id, Day: day, ConfirmedCNY: true}` 获取单日单股原报。取每条记录的 `Fields` 对照下表。缺列无键，空数值带 `MissingEmpty`，实报零保留数字。未核实当日标的范围、正式披露时间和版本时，`flow.ErrMarginCoverage` 与可用记录并存。空响应是未覆盖，不能据此认定无资格、暂停披露或余额为零。
+
+本人另有原始依据时，才能把历史身份、`Published`、`Scope`、`Membership`、`BalanceScope` 和已知修订等写入不带数值的 `flow.MarginInput`，调用 `reported.WithDisclosure(input)` 关联明细。未确认的纳入状态留空。当前名单、抓取或服务生成时间不能代用。市场汇总要先独立核实场所、币种、量纲、统计范围和版本，按明示单位用原数构建无 ID 的总表。组合市场或混合股与份的总数不得归给单个交易所。不同来源分别建档，不把一个来源的明细混入另一来源的总表。
+
 ## 怎么查
 
 - 按[交易日历](../calendar)核实交易日期，按[证券目录](../security)还原当时的证券身份，并根据当时生效的两融标的范围判断纳入状态。不得用当前名单回填历史，停牌也不等于已被调出。每个场所的每个交易日对应一个 `flow.MarginSeries`，包括原始明细 `Details` 与来源实报总表 `Totals`。禁止将本地明细加总后填入总表。
-- 将有权处理的资料交给 `flow.NewMarginSource(name, pageSize, series...)`，查询前用 `source.Register(client)` 注册，选择 `model.MethodCustom`。`DetailsComplete`、`TotalsComplete` 只对各自当日披露范围生效。局部摘录保留 false，缺整表或缺日期时不从其他日期、市场或来源补数。
+- 将有权处理的资料交给 `flow.NewMarginSource(name, pageSize, series...)`，查询前用 `source.Register(client)` 注册，选择 `model.MethodCustom`。在本人已获准的服务器使用 `source.RegisterFor(client, guanchao.Server|guanchao.Scheduled)`。拒权、额度耗尽、限流或取消后停止其余请求，已取部分与错误一起返回，未查总表时 `Official` 为空。`DetailsComplete`、`TotalsComplete` 只对各自当日披露范围生效。局部摘录保留 false，缺整表或缺日期时不从其他日期、市场或来源补数。
 - `flow.QueryMargin(ctx, client, selection, q)` 要求 `Date` 和 `AsOf`。省略 `Venue` 和 `ID` 时分别核沪深北。指定场所只对该场所做明细和总表对账。指定完整证券标识 `ID` 时只查该标的明细。`MarginDetailEndpoint()` 和 `MarginTotalEndpoint()` 提供自定义适配器注册与原始分页，后者要求 `MarginRequest.Total` 为真。原始页未经截止时点筛选。使用外部 Provider 时应设上下文截止时间及 `guanchao.WithPageLimit`。
 - 先检查返回错误和 `MarginReport.Completeness`，再检查 `Markets` 中各场所的明细与总表。`Partial` 仍保留可见记录。缺报、续页中断和未覆盖不按零处理。`Complete` 表示请求的披露范围完整，不能保证每个字段都披露或可以直接作等式核对。
 
@@ -53,4 +73,6 @@ go run ./examples/margin
 
 北交所另选 2023 年 2 月 13 日业务首日。按[次日刊载的公开报道](https://www.36kr.com/p/2131236645432321)与[智新电子 2023 年报摘要](https://static.cninfo.com.cn/finalpage/2024-04-26/1219889785.PDF#page=1)确认当时标识，核对单券以元计的融资买入额与本市以万元计的融资买入额，以[中国投资者网投教资料第 10 页](https://www.investor.org.cn/xxzx/tjzl/tjnrgmjytx/bk/kj/jyxl_3786/202311/P020231121542928342775.pdf#page=10)核对市场总额。独立消费模块得到预期的局部差额，未标为完整可比。报道的融资余额前后数字不一致，未采纳该字段和以此推算的偿还额。
 
-[合成用例](../flow/margin_test.go)另核对调出范围一致与不一致、回补与修订、万股与万份分列、万元与亿元、缺报、缺列和分页中断。以上均为少量公开事实人工核对，未保存原表，未接入或验收交易所全量数据和供应商在线接口。内置路径按[来源准入](sources/access.md)继续关闭。
+[合成用例](../flow/margin_test.go)另核对调出范围一致与不一致、回补与修订、万股与万份分列、万元与亿元、缺报、缺列和分页中断。以上均为少量公开事实人工核对，未保存原表，不代表已验收交易所全量数据或供应商账户。交易所直连仍按[来源准入](sources/access.md)关闭。
+
+另以 2023 年 2 月 13 日北交所为例，对照[融资买入成交额前三只股票](https://www.ccnew.com/main/a/20230214/1905730.shtml)、[全场所报道](https://www.cs.com.cn/xwzx/hg/202302/t20230214_6323196.html)和[当期证券代码](https://static.cninfo.com.cn/finalpage/2023-03-30/1216287065.PDF#page=45)。三只的合计为 203.43 万元，较市场合计少 168.88 万元。只把 2 月 14 日当作所取报道的日期级公开依据，不能认作交易所的精确发布时间。五个沪深北个股摘录在所用报道日内均未提前展示，次日的摘录仍为部分覆盖。融券卖出金额不能换作股数。未使用付费产品验证这组历史事实。

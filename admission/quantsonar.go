@@ -8,6 +8,7 @@ func addQuantSonar(add func(Declaration)) {
 		{"finance.reported_forecast", "report", "PRO 业绩预告", "2026-12-31.38"},
 		{"finance.reported_express", "report", "PRO 业绩快报", "2026-12-31.38"},
 		{"finance.reported_indicators", "report", "PRO 财务指标", "2026-12-31.47"},
+		{"margin.reported_detail", "day", "PRO 融资融券明细", "2026-12-31.85"},
 		{"flow.reported_security", "day", "PRO 个股资金流向", "2026-12-31.81"},
 		{"finance.reported_valuation", "day", "PRO 每日估值", "2026-12-31.47"},
 		{"holder.reported_households", "report", "PRO 股东户数", "2026-12-31.48"},
