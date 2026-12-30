@@ -6,7 +6,7 @@
 
 | 检查对象 | 应当保留的证据 | 停止条件 |
 | --- | --- | --- |
-| 范围 | [能力表](capabilities/matrix.md)中的路径、版本、输入范围、字段单位、预期、实测与失败，对照[准入清单](sources/admission.md) | 必需的真实账号、文件或独立复算还未验收。其他市场、合成输入或仅能编译均不能补足 |
+| 范围 | [能力表](capabilities/matrix.md)中的路径、版本、输入范围、字段单位、预期、实测与失败，对照[准入清单](sources/admission.md) | 主路径免注册访问、所需原件或独立复算缺乏证据。长桥和通达信单列为未验证的可选扩展。其他市场、合成输入或仅能编译均不能补足 |
 | 内容 | 完整提交号、树对象、模块路径、Go 版本、源码清单及摘要、[许可和材料审查](public-materials.md) | 与综合验收的源码不符，缺文件、夹带本机配置、未审查材料或替换依赖 |
 | 接口 | 下列包清单、API 差异、受影响的历史调用、[字段与错误](results.md)、[示例](examples.md)和[变更说明](../CHANGELOG.md) | 未解释的不兼容、含义变化、文档所列入口无法调用 |
 | 消费 | 空缓存解析出的版本、来源与摘要，独立模块的 `go.mod`、构建信息和使用结果 | 使用私有目录、工作区、本地替换或解析到另一份源码 |
@@ -55,6 +55,12 @@ mkdir empty
 核对消费工程没有 `replace`，各依赖未被替换，选择的模块路径、版本和摘要与下载结果相同。示例给出两天自有日线和第三天的缺口，另有完整空集、未支持的分钟请求与取消。对照[日线示例](custom-daily.md)。检查空目录没有新增文件。以上为开发期消费验证，首次准备依赖可能需要网络。`go.work`、本地替换或直接运行源码的结果只能用于相应的开发场景。
 
 ### 开发提交的复核记录
+
+本次按 [ad1cada](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) 从 Git 直接下载。最低 Go 1.23.0、关闭 CGO、全新模块缓存、无本地替换。选中 `v0.0.0-20261230032917-ad1cada3f90b`，Go 模块摘要为 `h1:mkl4TpLDv2iXZLO9lLhXzeYL4xMnKdMv2zPUAoQx6Ic=`。将上述复制路径分别改为 `examples/publicdaily` 和 `examples/publicbars`，在不同目录构建。未确认用途时只提示用法，[验收记录](acceptance.md#免注册路径的独立消费)列明授权后的实际行为及中断情况。
+
+对照 `56ac89b`、`7fbf8c3` 和 `ad1cada`，公开包由 35 增至 37，再增至 38。新增 `moneytree`、`stock/sh1`、`tickflow`。原有包增加匿名传输与研究用途、千元单位、异常日线标记、无表头读取和独立对账等导出声明。`apidiff` 未发现删除或不兼容的声明变化。外部使用者应核对 `Report` 等类型新增字段及 `MarshalJSON` 的影响。建议用具名字段构造，避免无键结构体字面值。`IndependentDaily` 的快照 JSON 省略原始值、长桥规格和通达信布局。原 `Daily` 的结构单独保留。内置研究日线合成新增截止日限制，见[时间边界](stock-bars.md#时间边界)。
+
+以下为此前的开发基线。
 
 用 Go 1.23.0、Darwin/arm64 和空模块缓存，按完整提交从 Git 解析 [ee08dee](https://github.com/SisyphusSQ/guanchao-go/tree/ee08deecea50677e54a783057b2aee8808e9806b)。返回的来源提交一致，版本为 `v0.0.0-20261229135237-ee08deecea50`。从该提交生成的模块 ZIP 和下载结果均为 `h1:Uxrcuh32Pnzrkrf9fkLj/BJGC/T0xroPJW+jl6z0nqc=`。558 个源码文件与 Git 对象逐个相符。
 

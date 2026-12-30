@@ -97,4 +97,6 @@ derived 4 12.00 12.50 11.80 12.20 400 4850.00
 
 [TickFlow 免费通道](https://docs.tickflow.org/zh-Hans/quickstart)不提供分钟线。[AlphaKit 免费数据说明](https://alphakit.cn/help/sdk/free-data.html)列出 000001.SZ 和 600519.SH 的样本范围，须注册和确认使用规则。[五分钟示例](https://alphakit.cn/help/research/intraday-monitoring.html)的结束标签不能外推到其他周期。本次未注册或调用这些受限数据。
 
+[码力十足的 1 分钟展示](https://www.maliquant.com/data-share-db_a_stock_1m)列出 000001.SZ 下午收盘前的记录，无法确认复权口径、时间标签方向及量额单位。[准数据网盘举例](https://docs.zhundata.cn/hist-data-cloud.html)中的相邻两分钟也缺少这些证据。不能从另一版本的接口默认值、首末时刻或相邻两条的间距推定。两个片段均未用于正式核对。
+
 有权使用的沪深北未复权分钟原始样本须能核查标的、价格单位、股手倍率、金额、时间戳起止方向及覆盖日期。优先核一组跨午休的完整场次，用 1 分钟输入手算及合成 5、15、30、60 分钟，逐窗口对照量额。另列实际取得的原生周期和历史深度。不得根据周月线反推分钟、以台股样例替代沪深北实证或把合成周期计入原生覆盖。

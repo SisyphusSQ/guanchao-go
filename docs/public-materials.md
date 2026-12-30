@@ -1,6 +1,6 @@
 # 公开材料审查记录
 
-2026-12-29 · [审查提交 a6df885](https://github.com/SisyphusSQ/guanchao-go/tree/a6df885a7f8e18a59ba0973ace12e614cdc7dcce) · Git 树 `dcfa7fde173b7f085b17620fe442e1acd9691189`
+2026-12-30 · [免注册路径补充审查](#免注册路径补充审查) · 2026-12-29 [审查提交 a6df885](https://github.com/SisyphusSQ/guanchao-go/tree/a6df885a7f8e18a59ba0973ace12e614cdc7dcce) · Git 树 `dcfa7fde173b7f085b17620fe442e1acd9691189`
 
 **审查范围为这份源码、Git 归档和本地生成的开发版模块 ZIP。** 未发现仓内夹带的受限样本或可用凭据。本次补充了统计网站的显著署名、外汇与清单读取用到的第三方组件说明。尚未发行，真正选定提交后要比对增量和实际分发物。这里不授予数据使用权，也不代表已完成在线验收。
 
@@ -64,6 +64,10 @@
 
 本次仅审核源码分发。若另附预编译程序或复制依赖源码，先按产物实际包含的代码、时区和数据表核对归属。随附适用的 Apache、Go BSD、Unicode 和其他许可通知，不能以项目根许可、链接或这份清单替代原文。没有证据的组件不得加入分发包。
 
+## 免注册路径补充审查
+
+[ad1cada](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) 的 Git 树为 `6387deaac6765e3895a70aeb9119770b3eba7dc3`。Git 归档、开发模块 ZIP 与独立模块下载结果均为 593 个文件，地址、文件清单和摘要按[消费记录](acceptance.md#免注册路径的独立消费)复核。未引入新依赖。凭据模式和赋值规则分别命中 18 和 14 处，均为合成数据、文档、校验或诊断路径。新增的匿名接口只提交固定的公开主机、路径格式、合成应答与脱敏统计。未包含有效令牌、签发后的下载地址、历史样本、行情文件或真实原始行。后续文档更新不属于这个归档。
+
 ## 公开资料与用户权限
 
 | 内容 | 核对和处理 |
@@ -75,10 +79,10 @@
 | 资讯引用 | [快报索引](news.md)按 [Eurostat 说明](https://ec.europa.eu/eurostat/help/copyright-notice)补充原题名、发布日、访问日期及链接。未转载原始序列、图片或第三方正文 |
 | 宏观、外汇与固收 | 见[宏观](macro.md)、[事件](macro-calendar.md)、[外汇](fx.md)、[债券](bonds.md)中的具体出处。对照[国家统计局网站条款](https://www.stats.gov.cn/wzgl/202302/t20230217_1912857.html)和[波兰汇率表使用说明](https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf#page=1)补充来源、网站、复核及加工说明，不随附数据库或汇率表 |
 
-[来源审查](sources/access.md)逐项记录 37 个基线来源、额外产品路径和新增日线候选。[准入清单](sources/admission.md)覆盖 279 条精确路径，12 条有条件准入、151 条待核、116 条暂停。获准范围包括 2 条 MoneyTree 匿名日线、4 条用户文件和 6 条本地计算。新增 SH1 Day 只接收合法自备文件。联网及文件日线均限有权使用的个人非商业研究，不打包或转发原件，临时签名与原始价格不得写入公开材料。自定义来源由使用者核实访问资格。
+[来源审查](sources/access.md)逐项记录 37 个基线来源、额外产品路径和新增日线候选。[准入清单](sources/admission.md)覆盖 285 条精确路径，18 条有条件准入、151 条待核、116 条暂停。获准范围包括 MoneyTree 和 TickFlow 合计 8 条匿名在线路径、4 条用户文件和 6 条本地计算。新增 SH1 Day 只接收合法自备文件。联网及文件日线均限有权使用的个人非商业研究，不打包或转发原件，临时签名与原始价格不得写入公开材料。自定义来源由使用者核实访问资格。
 
 - 可选扩展 [Longbridge](longbridge.md) 待核账号、区域、具体行情权益和实际量额单位。[通达信](tdx.md)待核外部读档权限与文件格式。文件、连接和[双源核对](reconciliation.md)分别记录，不能以其中一项代替其他验收。
-- 深市整月日历、原生周期及分钟、盘口和逐笔、指数估值与 ETF 清单缺少全部或部分实物证据。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
+- [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。仍缺获权原生分钟、原生分笔与 ETF 禁止替代原件。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
 
 ## 地址、凭据与诊断
 

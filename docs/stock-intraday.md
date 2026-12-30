@@ -100,4 +100,6 @@ if err != nil {
 
 [合成验证](../stock/intraday_test.go)覆盖五档、单侧、缺档、同刻多帧、同秒多笔、乱序、重放、冲突、序号缺口、时间段中断、分页上限、分笔边界、分钟线隔离及金额尾差。**真实核对限于上述盘口及盘后固定价格成交。** 常规竞价全天逐笔、原生分笔、其他场所和实时权限未核。盘后快照是累计报告，不能作为逐笔或原生分笔。对原生分笔须另取有权使用的来源、记录序号、区间定义或实际合并笔数，在同一统计范围内核对独立记录数和量额。
 
+[金数源分笔说明](https://www.jinshuyuan.net/pdt/32)中，周期有过变化且无成交时可能不出记录，不能由间隔推定边界。未取得带源端序号的获权样本，见[使用条件](https://www.jinshuyuan.net/news/13)。[富途 A 股行情说明](https://support.futunn.com/topic67?from_platform=1&lang=zh-cn)提及三秒聚合，但[接口权限](https://openapi.futunn.com/futu-api-doc/intro/authority.html)仍涉及登录和协议确认，也未核实[成交接口](https://openapi.futunn.com/futu-api-doc/quote/get-ticker.html)在该市场返回的粒度及区间。未注册或订阅。
+
 [证监会公开通报](https://www.csrc.gov.cn/csrc/c100200/c1000619/content.shtml)可核对个别成交时刻和股价，未提供该时刻全市场逐档数量、源端成交序号或完整流水。复核新来源时请在仓库外抽核原始字段、时间精度、分页边界和日内总计。仅记录可公开的来源、版本、口径、缺口和差异结论，不发布真实样本。
