@@ -80,3 +80,7 @@ use(item.Value, item.Meta, list.Completeness)
 完整身份交集 5,899 条，名称文本差异 361 条、上市日期差异 2 条。仅 MoneyTree 收录的 4 条为北市退市记录，仅 TickFlow 收录的沪市 16 条、深市 19 条。上述差异原因未核，不强行对齐。对照 `600000.XSHG`、`000001.XSHE`、`920000.BJSE`，TickFlow 单券与其目录一致，三个名称和上市日与 MoneyTree 一致。`832317.BJSE` 在 MoneyTree 为退市，TickFlow 单券返回空数组。
 
 受控回归见 [MoneyTree](../moneytree/stock_list_test.go) 和 [TickFlow](../tickflow/stock_list_test.go)。本次仅验证本机一次在线取数。多交易日、无本地替换的个人服务器消费、缺失字段和独立全市场核对须分别留证。
+
+## 发行主体和证券
+
+公司名称、主营披露和更新日属于[发行主体资料](company.md)，不能从证券简称或行业标签推导。多证券主体按独立的稳定键逐一核对。
