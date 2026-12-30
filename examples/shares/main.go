@@ -46,11 +46,13 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	client := guanchao.NewClient()
-	if err := book.RegisterShares(client); err != nil {
+	// 本例完全使用自建资料。服务器定时查询须分别确认两个端点的使用权。
+	const use = guanchao.Server | guanchao.Scheduled
+	client := guanchao.NewClient(guanchao.WithEnvironment(use))
+	if err := book.RegisterSharesFor(client, use); err != nil {
 		log.Fatal(err)
 	}
-	if err := book.RegisterUnlocks(client); err != nil {
+	if err := book.RegisterUnlocksFor(client, use); err != nil {
 		log.Fatal(err)
 	}
 	ctx := context.Background()

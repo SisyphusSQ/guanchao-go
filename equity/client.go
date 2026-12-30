@@ -125,18 +125,28 @@ func UnlockEndpoint() *guanchao.Endpoint[UnlockQuery, UnlockDay] { ep := *unlock
 
 // RegisterShares 仅在具有股本资料的场所注册股本查询。
 func (b *CapitalBook) RegisterShares(c *guanchao.Client) error {
+	return b.RegisterSharesFor(c, guanchao.Local)
+}
+
+// RegisterSharesFor 在调用方已确认可用的环境中注册自备股本资料。
+func (b *CapitalBook) RegisterSharesFor(c *guanchao.Client, env guanchao.Environment) error {
 	venues := make(map[model.Venue]guanchao.Scope)
 	for key := range b.changes {
 		venues[key.id.Venue] = scope(key.id)
 	}
-	return guanchao.Register(c, ShareEndpoint(), b.source, model.MethodCustom, slices.Collect(maps.Values(venues)), provider[ShareQuery, Shares](b.Shares))
+	return guanchao.RegisterFor(c, ShareEndpoint(), b.source, model.MethodCustom, slices.Collect(maps.Values(venues)), provider[ShareQuery, Shares](b.Shares), env)
 }
 
 // RegisterUnlocks 仅在具有解禁资料的场所注册解禁日历。
 func (b *CapitalBook) RegisterUnlocks(c *guanchao.Client) error {
+	return b.RegisterUnlocksFor(c, guanchao.Local)
+}
+
+// RegisterUnlocksFor 在调用方已确认可用的环境中注册自备解禁日历。
+func (b *CapitalBook) RegisterUnlocksFor(c *guanchao.Client, env guanchao.Environment) error {
 	venues := make(map[model.Venue]guanchao.Scope)
 	for key := range b.unlocks {
 		venues[key.id.Venue] = scope(key.id)
 	}
-	return guanchao.Register(c, UnlockEndpoint(), b.source, model.MethodCustom, slices.Collect(maps.Values(venues)), provider[UnlockQuery, UnlockDay](b.Unlocks))
+	return guanchao.RegisterFor(c, UnlockEndpoint(), b.source, model.MethodCustom, slices.Collect(maps.Values(venues)), provider[UnlockQuery, UnlockDay](b.Unlocks), env)
 }
