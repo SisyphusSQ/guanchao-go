@@ -27,6 +27,35 @@ type OptionReference struct {
 	Reference   string
 }
 
+// ReportedMeasure 保留供应商原数和原单位。Number 为空表示缺数，Unit 为空表示来源未说明口径。
+type ReportedMeasure struct {
+	Number *model.Decimal
+	Unit   string
+}
+
+// ReportedRisk 只存来源披露的模型与数值，时点和出处沿用所属报价或日表。
+// Model 可留空，未披露的参数、年化口径及敏感度单位保持未知。
+type ReportedRisk struct {
+	Model            string
+	TheoreticalPrice ReportedMeasure
+	IV               ReportedMeasure
+	Delta            ReportedMeasure
+	Gamma            ReportedMeasure
+	Theta            ReportedMeasure
+	Vega             ReportedMeasure
+}
+
+func (r *ReportedRisk) clone() *ReportedRisk {
+	if r == nil {
+		return nil
+	}
+	v := *r
+	for _, m := range []*ReportedMeasure{&v.TheoreticalPrice, &v.IV, &v.Delta, &v.Gamma, &v.Theta, &v.Vega} {
+		m.Number = copyPointer(m.Number)
+	}
+	return &v
+}
+
 // OptionLevel 是实际档位，Number 从 1 开始。Price 缺失时该档仍算缺价，Quantity 可独立缺失。
 type OptionLevel struct {
 	Number   int
