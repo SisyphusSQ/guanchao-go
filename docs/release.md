@@ -2,6 +2,10 @@
 
 模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。首次发行没有前一正式版可供升级或回退。
 
+## M2 开发分支
+
+[v0.1.0 迁移说明](migration.md)逐项列出移除的声明、替代取数路径和回退办法。M2 沿用原模块路径。开发版本按需从 `v0.2.0` 递增，候选版本为 `v1.0.0-rc.N`，稳定目标为 `v1.0.0`。这些版本均须另行授权发行。稳定后，兼容修复升 PATCH，兼容新增升 MINOR，破坏性变更升 MAJOR。已发布标签保持不动。
+
 ## 安装正式版本
 
 2026-12-30 发布的 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0) 对应 [7a1dfebe0389](https://github.com/SisyphusSQ/guanchao-go/commit/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8)。在自己的 Go 模块中执行

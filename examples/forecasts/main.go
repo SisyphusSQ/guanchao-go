@@ -1,4 +1,4 @@
-// 自编资料演示机构评级、不同财年的预测、供应商原报和本地复算。
+// 自编资料演示机构评级、不同财年的预测、供应商原报和修订时点。
 package main
 
 import (
@@ -67,10 +67,11 @@ func main() {
 		fmt.Println(v.Metadata.Institution.ID, v.Rating.Label, "目标价", v.TargetPrice.Number, "下一财年 EPS", v.Estimates[0].EPS.Number)
 	}
 	for _, cut := range []time.Time{early, late} {
-		m := must(book.MeanEPS(ctx, research.MeanQuery{Catalog: catalog, Security: q.Security, Dates: days, AsOf: cut,
-			FiscalYear: fy, Basis: "合并基本", Currency: "CNY", RatingSystem: "示例体系-v1", Scale: 2}))
-		if m.EPS != nil {
-			fmt.Println(cut.Format(time.DateOnly), "本地均值", m.EPS.Number, m.EPS.Currency, "有效机构", m.Count)
+		q.AsOf = cut
+		rows := must(book.Lookup(ctx, research.ForecastQuery{Reports: q, FiscalYear: &fy}))
+		for _, r := range rows.Records {
+			v := r.Value
+			fmt.Println(cut.Format(time.DateOnly), v.Metadata.Institution.ID, "版本", v.Report.ID.Version, "本财年 EPS", v.Estimates[0].EPS.Number)
 		}
 	}
 

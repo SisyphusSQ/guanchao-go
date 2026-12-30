@@ -1,5 +1,7 @@
 # 观潮金融数据能力矩阵
 
+M2 精简后，原表保留 119 个用户任务、22 个支撑项和 6 个归档。升级时先读[逐项迁移说明](../migration.md)。[M2 来源盘点](../sources/m2-inventory.md)单列新需求、旧实现与待取证范围。
+
 先查 [用户任务表](tasks.csv) 的 `goal` 和 `scope`，再按 `id` 查 [参考入口表](references.csv) 的 `task` 和 `related`。反向查找时从入口的 `task` 找到唯一主责卡和验收条件。两个 CSV 都是 UTF-8，首行为列名，多值字段用 `|` 分隔。
 
 [跨领域验收记录](../acceptance.md)分别列出[基线任务表](https://github.com/SisyphusSQ/guanchao-go/blob/c6d5e17ffedfb4614703c15e086a3a5aa2fee5f9/docs/capabilities/tasks.csv)的开发验证、后续补验和[用户直连的独立消费结果](../acceptance.md#用户直连整合后的独立消费)。读取 `version` 和 `evidence` 时，按每一行的提交、用途和样本区间判断。基线结果不自动覆盖后续修订。

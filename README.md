@@ -5,6 +5,8 @@
 
 **沪深 A 股历史日线、周线和月线支持免费免注册查询。** 确认有权用于个人非商业研究后，可从本机选择 [MoneyTree 日线](docs/moneytree.md)或 [TickFlow 日周月线](docs/tickflow.md)，也可断网读取自备的[沪市 SH1 日终文件](docs/sh1.md)。无需券商账户。SDK 不附带完整市场数据或凭据。在[能力矩阵](docs/capabilities/matrix.md)中查可用范围，按[跨领域验收记录](docs/acceptance.md)核对开发提交、独立安装结果和缺少的真实样本。
 
+**从 v0.1.0 升级前请读[迁移清单](docs/migration.md)。** 当前开发分支已精简模型、统计及专用检索接口。以下安装命令固定已发行版本，源码示例对应所在提交。
+
 ## 快速开始
 
 使用 Go 1.25.0 或更高版本。在自己的 Go 模块中安装[首个正式版本 v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0)。
@@ -69,7 +71,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 股东披露与机构持仓 | 用[股东户数和持仓](docs/flow-holders.md)比较口径一致的相邻季末，区分未列示和已确认的净减少。 |
 | 公司公告、问答与调研 | 从[公告和 F10 提示](docs/disclosure.md)查原版、补充、更正与撤回。[问答和调研](docs/interaction.md)分别按提问和接待日期查当时已公开的版本。 |
 | 新闻、快讯和节目 | 在[频道目录](docs/news.md)检查补发、更正和撤回。登录页或损坏的附件按[内容访问](docs/content.md)规则分别处理。 |
-| 研报与盈利预测 | 用[研报目录](docs/research.md)筛选个股、行业和作者。[机构预测](docs/forecasts.md)按财年和评级体系复算均值，原报一致预期另查。 |
+| 研报与盈利预测 | 用[研报目录](docs/research.md)筛选个股、行业和作者。[机构预测](docs/forecasts.md)按财年和可知时点回查原始版本，原报一致预期另查。 |
 
 ### 资金、指数和基金
 
