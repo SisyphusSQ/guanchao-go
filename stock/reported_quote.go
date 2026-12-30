@@ -80,7 +80,7 @@ func (v ReportedQuote) FreshnessAt(observed time.Time, maxAge time.Duration) Fre
 }
 
 var reportedQuote = guanchao.NewEndpoint[model.InstrumentID, ReportedQuote]("stock.reported_quote", func(id model.InstrumentID) (guanchao.Scope, error) {
-	if id.Validate() != nil || id.Market != model.MarketCN || id.Asset != model.AssetStock || !cnVenue(id.Venue) {
+	if !validReportedID(id) {
 		return guanchao.Scope{}, model.ErrInvalidRequest
 	}
 	return guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: "snapshot"}, nil

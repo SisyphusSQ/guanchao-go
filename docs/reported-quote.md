@@ -1,6 +1,6 @@
 # 单只股票的报价时间和缺口
 
-`stock.ReportedQuoteEndpoint()` 接收一只完整的沪深北股票标识，返回 `model.Result[stock.ReportedQuote]`。来源各自声明获准的场所。与 v0.1.0 相比新增这个原报入口，已有 `stock.QueryQuote` 的未复权口径不变。当前两个在线产品均未证明可将报价作为未复权日线使用。
+`stock.ReportedQuoteEndpoint()` 接收一只完整的沪深北股票标识，返回 `model.Result[stock.ReportedQuote]`。来源各自声明获准的场所。多券请用[批量对账](reported-batches.md)。与 v0.1.0 相比新增这个原报入口，已有 `stock.QueryQuote` 的未复权口径不变。当前两个在线产品均未证明可将报价作为未复权日线使用。
 
 - 通过 `Date` 取交易日期，`Zone` 为上海时区，`At` 为来源实际行情时刻，`Received` 和 `Meta.Collected` 记录本次收到响应的时刻。使用 `v.AgeAt(v.Received.Time())` 计算收到时的报价年龄。只有日期时返回 `model.ErrTimeUncertain`，不能把接收时间、缓存年龄、刷新周期或本地开收盘时间当行情时间。
 - 用 `v.FreshnessAt(observed, maxAge)` 检查时效。同日有时刻、最新价有效、未降级且年龄未超过上限时为 `InWindow`。前日、来源标旧或超过上限为 `Stale`，不能确定时为 `FreshnessUnknown`。时效不能证明当前正在交易。
