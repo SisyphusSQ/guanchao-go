@@ -1,7 +1,22 @@
 package admission
 
+import "github.com/SisyphusSQ/guanchao-go/model"
+
 // 宏观统计按发布者、市场和频率逐项登记。不同机构的参考值和定盘价不共享准入。
 func addMacro(add func(Declaration)) {
+	for _, spec := range []struct{ capability, revision, product string }{
+		{"commodity.contract", "2026-12-31.122", "合约资料"},
+		{"commodity.session", "2026-12-31.123", "单场次原报"},
+	} {
+		for _, venue := range []string{"XCEC", "XNYM"} {
+			add(Declaration{
+				Path: Path{Source: "massive", Market: "US", Venue: model.Venue(venue), Asset: model.AssetFuture, Capability: spec.capability, Granularity: "day", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: spec.revision,
+				Conditions: "仅本人已核准 Massive " + spec.product + "实际档位、市场、环境、额度与留存且 CME 直接许可覆盖非展示自用研究。限定 GC、HG、CL 具体合约，不代理开通、不转发、不代算结算价",
+				Evidence:   "docs/sources/massive.md#massive",
+			})
+		}
+	}
 	add(Declaration{
 		Path: Path{Source: "bea", Market: "US", Capability: "macro.release_schedule", Granularity: "event", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.121",
