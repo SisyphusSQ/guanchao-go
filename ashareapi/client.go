@@ -60,6 +60,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	p := &provider{gate: make(chan struct{}, 1)}
 	for _, product := range cfg.Products {
 		switch product {
+		case CommodityBar:
+			if err := p.registerCommodity(c); err != nil {
+				return nil, err
+			}
 		case OverseasQuote:
 			if err := p.registerOverseas(c); err != nil {
 				return nil, err
@@ -124,6 +128,8 @@ func (p *provider) available(now time.Time) error {
 }
 
 type envelope struct {
+	RangeCapped json.RawMessage `json:"range_capped"`
+
 	OK       *bool             `json:"ok"`
 	Endpoint string            `json:"endpoint"`
 	Source   string            `json:"source"`

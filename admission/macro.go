@@ -58,4 +58,14 @@ func addMacro(add func(Declaration)) {
 			Evidence:   "docs/sources/overseas.md#ashareapi",
 		})
 	}
+	for _, path := range []Path{
+		{Source: "ashareapi", Market: "US", Venue: "COMEX", Asset: "future", Capability: "commodity.reported_day", Granularity: "day", Mode: Online},
+		{Source: "ashareapi", Market: "US", Venue: "NYMEX", Asset: "future", Capability: "commodity.reported_day", Granularity: "day", Mode: Online},
+	} {
+		add(Declaration{
+			Path: path, Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.29",
+			Conditions: "仅限已接受 AShareAPI 条款的本人非商业研究，按匿名脚本额度读取 fuGC、fuCL、fuHG 品种日线，保留合约及量纲缺口，不提额、建库、转发或向第三方展示",
+			Evidence:   "docs/sources/commodities.md#ashareapi",
+		})
+	}
 }
