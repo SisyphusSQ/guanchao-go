@@ -196,6 +196,28 @@ func TestRestrictedAndIncomplete(t *testing.T) {
 	}
 }
 
+func TestCatalogEnvironment(t *testing.T) {
+	const use = guanchao.Server | guanchao.Scheduled
+	c := guanchao.NewClient(guanchao.WithEnvironment(use))
+	denied := archive()
+	denied.Status = research.Denied
+	index := open(t, denied)
+	if err := index.RegisterSearch(c); err != nil {
+		t.Fatal(err)
+	}
+	if err := guanchao.Check(c, research.SearchEndpoint(), selection, query); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal("仅本机", err)
+	}
+	c = guanchao.NewClient(guanchao.WithEnvironment(use))
+	if err := index.RegisterSearchFor(c, use); err != nil {
+		t.Fatal(err)
+	}
+	r, err := guanchao.Query(t.Context(), c, research.SearchEndpoint(), selection, query)
+	if !errors.Is(err, model.ErrUnauthorized) || r.Empty() {
+		t.Fatal("拒权目录不能变成空集", r, err)
+	}
+}
+
 func TestResourceKeepsVersion(t *testing.T) {
 	before := report("same")
 	after := before

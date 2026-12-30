@@ -59,8 +59,10 @@ func main() {
 	}))
 
 	idx := must(research.Read("demo-index", bytes.NewReader(data), directory))
-	c := guanchao.NewClient()
-	if err := idx.RegisterSearch(c); err != nil {
+	// 演示自建目录仅用于本人服务器的离线定时检索。
+	const use = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(use))
+	if err := idx.RegisterSearchFor(c, use); err != nil {
 		log.Fatal(err)
 	}
 	sel := guanchao.Selection{Source: "demo-index", Method: model.MethodFile}

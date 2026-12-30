@@ -68,6 +68,11 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 
 // RegisterSearch 仅注册本地文件能力。查询不调用外部服务。
 func (idx *Index) RegisterSearch(c *guanchao.Client) error {
+	return idx.RegisterSearchFor(c, guanchao.Local)
+}
+
+// RegisterSearchFor 按已确认的使用环境注册自备研报目录，不授予原文或预测权限。
+func (idx *Index) RegisterSearchFor(c *guanchao.Client, env guanchao.Environment) error {
 	seen := map[guanchao.Scope]bool{}
 	var scopes []guanchao.Scope
 	for _, a := range idx.archives {
@@ -77,5 +82,5 @@ func (idx *Index) RegisterSearch(c *guanchao.Client) error {
 			seen[s] = true
 		}
 	}
-	return guanchao.Register(c, searchEndpoint, idx.source, model.MethodFile, scopes, provider{idx})
+	return guanchao.RegisterFor(c, searchEndpoint, idx.source, model.MethodFile, scopes, provider{idx}, env)
 }
