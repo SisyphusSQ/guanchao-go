@@ -7,7 +7,7 @@
 
 ## 快速开始
 
-使用 Go 1.23.0 或更高版本。在源码根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
+使用 Go 1.25.0 或更高版本。在源码根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
@@ -32,6 +32,8 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 
 [周月线示例](examples/publicbars/main.go)默认不联网。确认 [TickFlow 使用条件](docs/tickflow.md)后，用 `go run ./examples/publicbars -research` [核对春节月的 15 个交易日](docs/stock-bars.md#免注册核对一个月)。
 
+[单股分钟快照](docs/ashareminute.md)限获权的个人非商业研究。核对后执行 `go run ./examples/publicminutes -research -symbol 600519.SH`，从本机读取一份固定版本的公开历史档案，复算 2024 年 1 月。省略 `-research` 时不访问数据源。
+
 ## 选择数据路径
 
 ### 文件、证券和行情
@@ -42,7 +44,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 证券名录和交易日记录 | [历史状态](docs/history.md)分别选择上市阶段、名称和警示的可知版本。 [证券目录](docs/directory.md)保留换码前后身份和候选项。[交易日历](docs/calendar.md)按公布时点检查开休市、相邻交易日及场次。 |
 | 免注册日线和自备日终文件 | 选择[匿名在线](docs/moneytree.md)或[断网读档](docs/sh1.md)，也可[按交易日核对六个字段](docs/reconciliation.md)。 |
 | 已有未复权价格 | [股票日线](docs/stock-daily.md)按证券和日期闭区间查询。用 [两份自有表](examples/daily/main.go) 核对来源单位、金额、重复与冲突。 |
-| 分钟与周月行情 | [周期与聚合](docs/stock-bars.md)分开处理来源原生 K 线和本地合成结果。可[直接读自备分钟 CSV](docs/minute-csv.md)并逐段复算四价和量额。用交易日历检查午休、缺档和未结束区间。 |
+| 分钟与周月行情 | [直读沪深北一分钟历史快照](docs/ashareminute.md)，分开报告 09:30、常规分钟和缺口。在本机逐段合成 5、15、30、60 分钟。也可[读取自备分钟 CSV](docs/minute-csv.md)。[周月线及跨源量额差异](docs/stock-bars.md)另列。 |
 | 分时快照、盘口和成交 | [报价截面](docs/stock-quotes.md)区分报价时间、采集时间和延迟。[盘口与成交](docs/stock-intraday.md)说明如何用自有档位和成交流水核对日线。 |
 | 停复牌与上市公告 | 结合[停复牌资料](docs/halts.md)、[新股日历与股票池](docs/universe.md)区分整日停牌、临时停牌、休市和行情缺失。 |
 
@@ -151,7 +153,7 @@ func main() {
 
 ## 开发验证
 
-`go.mod` 声明最低 Go 1.23.0。开发中已在 Darwin/arm64 用 Go 1.23.0、1.23.6 和 1.27.2 分别验证纯 Go 构建与独立消费。Linux/amd64 目前只覆盖交叉编译。各次验证范围见下方本地记录。
+`go.mod` 声明最低 Go 1.25.0，受[分钟读取依赖](docs/file-dependencies.md#分钟档案)约束。当前组合已在 Darwin/arm64 使用 Go 1.25.0 和 1.27.5 验证纯 Go 构建与独立消费。Linux/amd64 只做交叉编译。依赖旧版 SDK 的工程请先核对[工具链升级说明](docs/release.md#兼容性升级和回退)。
 
 在源码根目录执行以下命令。先准备依赖，之后禁用模块下载、工作区自动发现和工具链自动切换。
 

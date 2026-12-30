@@ -44,7 +44,7 @@
 
 ## 模块图、编译与工具
 
-[模块声明](../go.mod)和[依赖校验值](../go.sum)固定实际使用的组件，无本地替换。完整模块图有 2 个直接和 4 个间接依赖，其中 3 个模块的 15 个包进入 SDK 或测试的依赖清单。各模块的代码出处、作者、许可原文、附加声明和文件格式依据见[依赖与格式说明](file-dependencies.md)。
+[模块声明](../go.mod)和[依赖校验值](../go.sum)固定实际使用的组件，无本地替换。完整模块图有 3 个直接和 12 个间接依赖。9 个模块进入 SDK 或测试的编译清单。下表列出原有表格和币种依赖，后文单列分钟档案的增量。各模块的代码出处、作者、许可原文、附加声明和文件格式依据见[依赖与格式说明](file-dependencies.md)。
 
 | 模块 | 版本和地位 | 编译内容与许可核对 |
 | --- | --- | --- |
@@ -53,14 +53,18 @@
 | `golang.org/x/text` | `v0.28.0` 直接 | 13 个包。表格及 PCF 解码、币种和相关语言表。BSD-3-Clause，另核生成表的上游依据 |
 | `golang.org/x/mod`、`x/sync`、`x/tools` | 分别为 `v0.26.0`、`v0.16.0`、`v0.35.0`，间接 | 来自 `x/text` 的模块图。四个目标清单均未编入，BSD-3-Clause |
 
-六份实际模块中未见独立 NOTICE 文件。两个 Apache 模块的 `LICENSE.txt` 摘要相同，为 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`。四个 Go 扩展模块的 `LICENSE` 摘要相同，为 `911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad`，均按 SHA-256 计算。Go 扩展模块另保留上游 PATENTS 的位置。
+上表六份实际模块中未见独立 NOTICE 文件。两个 Apache 模块的 `LICENSE.txt` 摘要相同，为 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`。四个 Go 扩展模块的 `LICENSE` 摘要相同，为 `911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad`，均按 SHA-256 计算。Go 扩展模块另保留上游 PATENTS 的位置。
 
-| 关闭 CGO 的依赖清单（含测试） | Darwin/arm64 标准包 | Linux/amd64 标准包 | 每个目标的外部包 |
+[分钟档案](file-dependencies.md#分钟档案)新增 1 个直接和 8 个间接模块。其中 6 个模块进入构建。复核 [e48bde3](https://github.com/SisyphusSQ/guanchao-go/tree/e48bde3f3f5965b38a6fdd5f6206416e23cc634c) 的模块清单、各目录声明、`go.sum` 和实际导入。无本地替换，无独立子模块。1.25.0 和 1.27.5 在 Linux/amd64 均比 Darwin/arm64 多一个外部包 `github.com/klauspost/compress/internal/cpuinfo`。
+
+| 关闭 CGO 的依赖清单（含测试） | Darwin/arm64 标准包 | Linux/amd64 标准包 | Darwin / Linux 外部包 |
 | --- | ---: | ---: | ---: |
-| Go 1.23.0 | 181 | 180 | 15 |
-| Go 1.27.2 | 232 | 233 | 15 |
+| Go 1.25.0 | 216 | 217 | 64 / 65 |
+| Go 1.27.5 | 238 | 239 | 64 / 65 |
 
 以上统计的是 `go list -deps -test` 的依赖范围。单个应用的链接结果还取决于实际导入。Darwin 原生执行和 Linux 交叉编译见[本地验证](local-verification.md)。[API 对比工具](release.md#保存和比较公开-api)在独立工程中单独构建，不随 SDK 附带。其依赖版本与表中 SDK 依赖区分记录。
+
+2026-12-30，Darwin/arm64、Go 1.27.5、`CGO_ENABLED=0`，在集成工作副本用 `govulncheck v1.8.0` 对 `./...` 做源码检查。更新压缩库及系统包后，扫描报告未发现命中实际调用的已知漏洞。`x/text v0.28.0` 模块还有 [GO-2026-6629](https://pkg.go.dev/vuln/GO-2026-6629) 和 [GO-2026-5970](https://pkg.go.dev/vuln/GO-2026-5970) 两条公告，所涉包未导入。结果限本次工具链和漏洞库，不涵盖其他 Go 版本。
 
 本次仅审核源码分发。若另附预编译程序或复制依赖源码，先按产物实际包含的代码、时区和数据表核对归属。随附适用的 Apache、Go BSD、Unicode 和其他许可通知，不能以项目根许可、链接或这份清单替代原文。没有证据的组件不得加入分发包。
 
@@ -82,7 +86,7 @@
 [来源审查](sources/access.md)逐项记录 37 个基线来源及新增候选。[准入清单](sources/admission.md)按方式区分在线、用户文件与本地计算。除 MoneyTree 和 TickFlow 外，单份沪深 [ETF 公告 XML](pcf.md#交易所正式公告抽查)和单只股票[分钟研究快照](sources/access.md#ashareminute)通过限定用途的直连审查。SH1 Day 只接收个人合法取得的文件。仅限本人有权进行的非商业研究，不能将准入推及行情传播或开发其他产品。不得提交原件、行情值、临时签名、带授权的地址或下载缓存。自定义来源由使用者核实访问资格。
 
 - 可选扩展 [Longbridge](longbridge.md) 待核账号、区域、具体行情权益和实际量额单位。[通达信](tdx.md)待核外部读档权限与文件格式。文件、连接和[双源核对](reconciliation.md)分别记录，不能以其中一项代替其他验收。
-- [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。[ETF 禁止替代](pcf.md#禁止现金替代实测)已用管理人正式档案核验，仓库只保留原件公开来源、格式说明、合成输入和核对统计。原生分钟和原生分笔仍待实证。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
+- [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。[ETF 禁止替代](pcf.md#禁止现金替代实测)已用管理人正式档案核验，仓库只保留原件公开来源、格式说明、合成输入和核对统计。[原生 1 分钟](stock-bars.md#公开快照的分钟核对)已核沪深北三个窗口。示例只含单件公开对象的路径参数、摘要和核对窗口。没有原始行情、Parquet 文件或 CDN 签名。原生分笔仍待实证。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
 - [分笔 CSV](stock-intraday.md#本地分笔-csv) 的演示和测试用自编记录。[DolphinDB 教学样本](stock-intraday.md#dolphindb-教学样本核查)及对照日线在仓库外核查。未带入原始文件、真实成交、下载缓存或签发地址，未从教学用途推定行情使用权。
 
 ## 地址、凭据与诊断

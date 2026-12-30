@@ -6,7 +6,7 @@
 
 [示例](../examples/publicdaily/main.go)使用[工商银行在上交所上市的 601398](https://www.icbc-ltd.com/icbcltd/投资者关系/投资者服务/常见问题/常见问题.htm)，交易日为 2023-06-01。更换标的时请另核对代码、场所、上市期和人民币币种。先看[来源条件](sources/access.md#moneytree)与[文件用途](sources/access.md#sh1)。不满足时只运行无参数命令。
 
-在准备好 Go 1.23.0 或更高版本和依赖的源码树执行。也可把示例的 `main.go` 复制到[已引用本模块的独立工程](../README.md#引用与安装)，复制后在独立工程运行 `GOWORK=off go mod tidy`，再把命令中的 `./examples/publicdaily` 换成 `.`。
+在准备好 Go 1.25.0 或更高版本和依赖的源码树执行。也可把示例的 `main.go` 复制到[已引用本模块的独立工程](../README.md#引用与安装)，复制后在独立工程运行 `GOWORK=off go mod tidy`，再把命令中的 `./examples/publicdaily` 换成 `.`。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0

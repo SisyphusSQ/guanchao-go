@@ -45,4 +45,4 @@ return errors.Join(err, onlineErr, fileErr)
 - `excel64` 只适用于 SH1 的 XLSX 开、高、低、收。按 [CIIS 手册 6.1.4 的价格精度](sh1.md#布局口径与限制)，工作簿数值就近取偶至三位小数必须等于未经舍入的在线原价。双方精确有理数转为最近的 binary64 必须得到同一位型，且相邻浮点数间距小于千分之一元。再将该位型恢复为精确有理数，按工作簿实际小数位就近取偶，必须重现文件中的十进制数。这只能说明表示精度足以解释差异，不能证明上游的实际写入过程。
 - `different` 保留其余数值差异。CSV、股数和成交额只做精确比较。合成价格 `9.15` 与 XLSX 的 `9.1500000000000004` 可重现尾数，差额为 `-0.0000000000000004`。改成 `9.1500000000000003` 就无法按相同位数重现，`9.1504` 也不能靠舍入通过。
 
-在已有 Go 1.23 工具链和依赖缓存的源码树运行 `GOWORK=off GOPROXY=off CGO_ENABLED=0 go test -mod=readonly ./stock/reconcile ./examples/reconcile` 可执行[合成对账用例](../stock/reconcile/independent_test.go)与可选扩展示例。真实范围和验证状态见[验收记录](acceptance.md)。
+在已有 Go 1.25.0 或更高版本的工具链和依赖缓存的源码树运行 `GOWORK=off GOPROXY=off CGO_ENABLED=0 go test -mod=readonly ./stock/reconcile ./examples/reconcile` 可执行[合成对账用例](../stock/reconcile/independent_test.go)与可选扩展示例。真实范围和验证状态见[验收记录](acceptance.md)。

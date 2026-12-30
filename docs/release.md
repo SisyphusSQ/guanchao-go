@@ -1,6 +1,6 @@
 # 版本、兼容与独立消费
 
-**尚未发行。** 本仓库的模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.23.0，支持 `CGO_ENABLED=0`。首版版本号提议为 `v0.1.0`，待确认。没有已发行的前版可供升级或回退。开发提交、Go 伪版本和下文的 API 对照均不表示已确定发行候选。
+**尚未发行。** 本仓库的模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。首版版本号提议为 `v0.1.0`，待确认。没有已发行的前版可供升级或回退。开发提交、Go 伪版本和下文的 API 对照均不表示已确定发行候选。
 
 ## 判断能否进入候选
 
@@ -29,7 +29,7 @@ export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOFLAGS=''
 export GOPATH="$work/path" GOMODCACHE="$work/modules" GOCACHE="$work/build"
 go version
 go mod init example.org/market-client
-go mod edit -go=1.23.0
+go mod edit -go=1.25.0
 go mod download -json "$module@$REV" > resolution.json
 ```
 
@@ -56,7 +56,7 @@ mkdir empty
 
 ### 开发提交的复核记录
 
-本次按 [ad1cada](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) 从 Git 直接下载。最低 Go 1.23.0、关闭 CGO、全新模块缓存、无本地替换。选中 `v0.0.0-20261230032917-ad1cada3f90b`，Go 模块摘要为 `h1:mkl4TpLDv2iXZLO9lLhXzeYL4xMnKdMv2zPUAoQx6Ic=`。将上述复制路径分别改为 `examples/publicdaily` 和 `examples/publicbars`，在不同目录构建。未确认用途时只提示用法，[验收记录](acceptance.md#免注册路径的独立消费)列明授权后的实际行为及中断情况。
+此前按 [ad1cada](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) 从 Git 直接下载。当时最低 Go 1.23.0、关闭 CGO、全新模块缓存、无本地替换。选中 `v0.0.0-20261230032917-ad1cada3f90b`，Go 模块摘要为 `h1:mkl4TpLDv2iXZLO9lLhXzeYL4xMnKdMv2zPUAoQx6Ic=`。将上述复制路径分别改为 `examples/publicdaily` 和 `examples/publicbars`，在不同目录构建。未确认用途时只提示用法，[验收记录](acceptance.md#免注册路径的独立消费)列明授权后的实际行为及中断情况。
 
 对照 `56ac89b`、`7fbf8c3` 和 `ad1cada`，公开包由 35 增至 37，再增至 38。新增 `moneytree`、`stock/sh1`、`tickflow`。原有包增加匿名传输与研究用途、千元单位、异常日线标记、无表头读取和独立对账等导出声明。`apidiff` 未发现删除或不兼容的声明变化。外部使用者应核对 `Report` 等类型新增字段及 `MarshalJSON` 的影响。建议用具名字段构造，避免无键结构体字面值。`IndependentDaily` 的快照 JSON 省略原始值、长桥规格和通达信布局。原 `Daily` 的结构单独保留。内置研究日线合成新增截止日限制，见[时间边界](stock-bars.md#时间边界)。
 
@@ -101,6 +101,8 @@ export PATH="$tools:$PATH"
 开发期在 Darwin/arm64 上对照 [4da20b6](https://github.com/SisyphusSQ/guanchao-go/tree/4da20b614fb589e4d674650be4cb5196c56b5018) 和 [ffe668e](https://github.com/SisyphusSQ/guanchao-go/tree/ffe668ec08fe365bf062ce7cd1865fde6201466f)。两边均为 35 个公开包，包名无增删，工具只报告新增 `model.Publication.SameEvidence`。分页截断、回购累计和收市边界修正会影响已有调用的结果，见[变更记录](../CHANGELOG.md)。该比较不覆盖更早的开发历史。
 
 ## 兼容性、升级和回退
+
+从 [e48bde3](https://github.com/SisyphusSQ/guanchao-go/tree/e48bde3f3f5965b38a6fdd5f6206416e23cc634c) 起，单模块最低 Go 版本从 1.23.0 升至 **1.25.0**。读取 Parquet 所选的[压缩库及系统包](file-dependencies.md#分钟档案)要求 Go 1.25。即使只导入根包也受 `go.mod` 的最低要求约束。先核对 `go version`、`GOTOOLCHAIN` 和消费工程的 `go` 指令，升级后对照依赖变化。固定旧工具链的工程无法使用本次提交。按组织要求使用已修补的受支持工具链，避免用旧的解压库绕开版本要求。
 
 - 按 [Go 模块版本](https://go.dev/doc/modules/version-numbers)编号。`v0` 阶段仍可能调整 API。破坏性变更须列出受影响调用、替代方案和数据迁移办法。保持模块路径大小写，主版本达到 v2 时按 Go 规则处理路径后缀。
 - 对照[兼容性建议](https://go.dev/blog/module-compatibility)。检查导出类型、方法集、泛型约束、接口、常量和 JSON 表示。调用方使用带字段名的结构体字面量。避免给既有 `Provider` 增加必需方法，扩展能力优先用独立可选接口。废弃接口在 Go 文档独立段落中以 `Deprecated:` 指向替代用法，同时更新示例、迁移说明和预计移除版本。
