@@ -2,7 +2,6 @@ package guanchao
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"regexp"
 	"sync"
@@ -107,18 +106,20 @@ type Provider[Q, T any] interface {
 
 // Client 按实例持有注册表和内置准入快照。可并发注册和查询，注册后不应复制。
 type Client struct {
-	mu        sync.RWMutex
-	catalog   admission.Catalog
-	routes    map[admission.Path]registration
-	http      map[string]*httpTarget
-	pageLimit uint
+	mu          sync.RWMutex
+	catalog     admission.Catalog
+	routes      map[admission.Path]registration
+	http        map[string]*httpTarget
+	pageLimit   uint
+	environment Environment
 }
 
 // 仅注册表内部擦除类型。取出时同时验证端点身份和适配器类型。
 type registration struct {
-	capability Capability
-	definition any
-	provider   any
+	capability   Capability
+	definition   any
+	provider     any
+	environments Environment
 }
 
 // Option 仅在构造客户端时生效。
@@ -140,9 +141,10 @@ func WithPageLimit(pages uint) Option {
 // NewClient 建立空注册表，不联网，不读取凭据，也没有默认共享实例。
 func NewClient(options ...Option) *Client {
 	c := &Client{
-		catalog: admission.Builtin(),
-		routes:  make(map[admission.Path]registration),
-		http:    make(map[string]*httpTarget),
+		environment: Local,
+		catalog:     admission.Builtin(),
+		routes:      make(map[admission.Path]registration),
+		http:        make(map[string]*httpTarget),
 	}
 	for _, opt := range options {
 		if opt.apply != nil {
@@ -169,10 +171,17 @@ func nilImplementation(impl any) bool {
 	return !v.IsValid() || (v.Kind() == reflect.Pointer || v.Kind() == reflect.Func) && v.IsNil()
 }
 
-// Register 一次性注册某个适配器的全部声明。同一精确路径不能覆盖或重复注册。
+// Register 一次性注册某个适配器的本机声明。其他环境使用 RegisterFor。同一精确路径不能覆盖或重复注册。
 // 适配器由调用方持有，使用结束后由调用方负责关闭。
 func Register[Q, T any](c *Client, ep *Endpoint[Q, T], source string, method model.Method, scopes []Scope, provider Provider[Q, T]) error {
+	return RegisterFor(c, ep, source, method, scopes, provider, Local)
+}
+
+// RegisterFor 为同一组路径声明适用环境。跨环境使用须显式列出全部允许的用途。
+// 在线获取不能声明为离线。内置来源仍须通过准入，外部来源由注册方核实授权。
+func RegisterFor[Q, T any](c *Client, ep *Endpoint[Q, T], source string, method model.Method, scopes []Scope, provider Provider[Q, T], environments Environment) error {
 	if c == nil || c.routes == nil || !ep.valid() || !publicName.MatchString(source) ||
+		!environments.valid() || method == model.MethodOnline && environments&Offline != 0 ||
 		!validMethod(method) || len(scopes) == 0 || nilImplementation(provider) {
 		return model.ErrInvalidRequest
 	}
@@ -192,7 +201,7 @@ func Register[Q, T any](c *Client, ep *Endpoint[Q, T], source string, method mod
 		}
 		entries[key] = registration{
 			capability: Capability{Name: ep.def.name, Source: source, Method: method, Scope: scope.clone(), Builtin: trusted},
-			definition: ep.def, provider: provider,
+			definition: ep.def, provider: provider, environments: environments,
 		}
 	}
 	c.mu.Lock()
@@ -243,19 +252,13 @@ func resolve[Q, T any](c *Client, ep *Endpoint[Q, T], selection Selection, q Q) 
 		return nil, Scope{}, err
 	}
 	key := pathFor(def.name, selection.Source, selection.Method, scope)
-	if builtin.ReservedASCII(key.Source) {
-		if _, err := c.catalog.Check(key, selection.Use); err != nil {
-			kind := model.ErrUnsupported
-			if errors.Is(err, admission.ErrConditions) {
-				kind = model.ErrUnauthorized
-			}
-			return nil, Scope{}, model.NewError(kind, err)
-		}
+	if err := c.admit(key, selection.Use); err != nil {
+		return nil, Scope{}, err
 	}
 	c.mu.RLock()
 	entry, ok := c.routes[key]
 	c.mu.RUnlock()
-	if !ok || entry.definition != def {
+	if !ok || entry.definition != def || !entry.supports(c.environment) {
 		return nil, Scope{}, model.ErrUnsupported
 	}
 	p, ok := entry.provider.(Provider[Q, T])
