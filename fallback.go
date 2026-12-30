@@ -217,7 +217,7 @@ func QueryWithFallback[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q,
 		return out, err
 	}
 
-	result, err := queryResolved(ctx, c, p, primary, scope, q)
+	result, _, err := queryResolved(ctx, c, p, primary, scope, q)
 	out.record(first, scope, result, err)
 	if err == nil || len(policy.On) == 0 || len(policy.Candidates) == 0 {
 		return out, err
@@ -255,7 +255,7 @@ func QueryWithFallback[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q,
 			continue
 		}
 		seen[a.Source] = true
-		result, err = queryResolved(ctx, c, next, candidate.Selection, scope, q)
+		result, _, err = queryResolved(ctx, c, next, candidate.Selection, scope, q)
 		out.record(a, scope, result, err)
 		if err == nil {
 			return out, nil

@@ -116,6 +116,49 @@ func TestInterruptedQueryPreservesRecords(t *testing.T) {
 	}
 }
 
+func TestQueryWithTotal(t *testing.T) {
+	integer := func(n int) *int { return &n }
+	for _, tc := range []struct {
+		name        string
+		first, last *int
+		empty       bool
+		want        *int
+		fail        error
+	}{
+		{name: "unknown"},
+		{name: "empty", last: integer(0), empty: true, want: integer(0)},
+		{name: "overlap", first: integer(1), want: integer(1)},
+		{name: "late", last: integer(2), want: integer(2)},
+		{name: "short", first: integer(3), fail: guanchao.ErrTruncated},
+		{name: "changed", first: integer(2), last: integer(1), fail: guanchao.ErrSnapshotChanged},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, sel := pagedClient(t, func(_ context.Context, q dailyRequest, cursor string) (dayPage, error) {
+				page := samplePage(q, "pages", model.MethodCustom, model.DecimalFromInt(10))
+				if tc.empty {
+					page.Result.Records = nil
+				}
+				if cursor == "" {
+					page.Next, page.Info.Total = "next", tc.first
+				} else {
+					page.Info.Total = tc.last
+				}
+				return page, nil
+			})
+			raw, total, err := guanchao.QueryWithTotal(context.Background(), c, sampleDaily, sel, sampleRequest())
+			if !errors.Is(err, tc.fail) || (total == nil) != (tc.want == nil) {
+				t.Fatalf("声明总数与成功状态不符: %v %v", total, err)
+			}
+			if total != nil && (*total != *tc.want || total == tc.first || total == tc.last) {
+				t.Fatal("未保留来源总数副本")
+			}
+			if tc.name == "overlap" && len(raw.Records) != 2 {
+				t.Fatal("通用取页不能提前按值去重")
+			}
+		})
+	}
+}
+
 func TestQueryRejectsConflictingProvenance(t *testing.T) {
 	for _, field := range []string{"source", "method", "market", "truncated", "record"} {
 		t.Run(field, func(t *testing.T) {

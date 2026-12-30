@@ -68,7 +68,9 @@ func CompareTradeDay(trades TradeResult, daily DailyResult, terms TradeDayTerms)
 		Basis: bar.Basis, Status: bar.Status, Reference: terms.Reference, Total: terms.Total,
 		Volume: bar.Volume.Normalized, Amount: bar.Amount.Normalized,
 	})
-	if err != nil && !errors.Is(err, ErrMissingAmount) {
+	// 仅在同窗核对已算出股数且确认明细缺额时保留结果。
+	// 来源的分页失败也可能携带 ErrMissingAmount，此时没有可用的股数对账。
+	if err != nil && (window.MissingAmounts == 0 || !errors.Is(err, ErrMissingAmount)) {
 		return fail(err)
 	}
 	terms.Total = copyOf(terms.Total)
