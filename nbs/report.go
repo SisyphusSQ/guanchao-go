@@ -48,6 +48,7 @@ type item struct {
 	Title   string `xml:"title"`
 	PubDate string `xml:"pubDate"`
 	PubTime string `xml:"pubTime"`
+	Content string `xml:"content"`
 }
 
 var (
@@ -103,6 +104,13 @@ func (v item) report(q ReleaseQuery) (Report, error) {
 	if r.Kind == "" {
 		return Report{}, nil
 	}
+	return v.identify(r, q.Zone)
+}
+
+func (v item) identify(r Report, location string) (Report, error) {
+	if v.Channel != "数据发布" {
+		return Report{}, model.ErrProtocol
+	}
 	if v.Source != "" && v.Source != "国家统计局" {
 		return Report{}, model.ErrNotCovered
 	}
@@ -115,18 +123,18 @@ func (v item) report(q ReleaseQuery) (Report, error) {
 	if e1 != nil || e2 != nil || date.Format(time.DateOnly) != clock.Format(time.DateOnly) {
 		return Report{}, model.ErrInvalidTime
 	}
-	r.ID, r.Zone, r.PubDate, r.PubTime = v.ID, q.Zone, v.PubDate, v.PubTime
+	r.ID, r.Zone, r.PubDate, r.PubTime = v.ID, location, v.PubDate, v.PubTime
 	r.Published = model.Publication{Day: model.Date(date.Format(time.DateOnly)), Zone: zone}
 	// PMI 存在当月结束前即发布的实例。统计期末与发布日期各自保留。
 	if r.Period.Start > r.Published.Day {
 		return Report{}, model.ErrData
 	}
-	days, err := r.Published.DatesIn(q.Zone)
+	days, err := r.Published.DatesIn(location)
 	r.LocalDates = days
 	return r, err
 }
 
-func decode(ctx context.Context, body []byte, q ReleaseQuery, result *model.Result[Report]) error {
+func parseFeed(body []byte) ([]item, error) {
 	var feed struct {
 		XMLName  xml.Name `xml:"rss"`
 		Channels []struct {
@@ -136,12 +144,15 @@ func decode(ctx context.Context, body []byte, q ReleaseQuery, result *model.Resu
 		} `xml:"channel"`
 	}
 	if err := xml.Unmarshal(body, &feed); err != nil {
-		return model.ErrParse
+		return nil, model.ErrParse
 	}
 	if len(feed.Channels) != 1 || feed.Channels[0].Title != "数据发布" || feed.Channels[0].Link != channel {
-		return model.ErrProtocol
+		return nil, model.ErrProtocol
 	}
-	rows := feed.Channels[0].Items
+	return feed.Channels[0].Items, nil
+}
+
+func decode(ctx context.Context, rows []item, q ReleaseQuery, result *model.Result[Report]) error {
 	if len(rows) == 0 {
 		result.Completeness = model.NotCovered
 		return nil

@@ -16,4 +16,10 @@ func addMacro(add func(Declaration)) {
 			Evidence:   "docs/sources/treasury.md#treasury",
 		})
 	}
+	add(Declaration{
+		Path: Path{Source: "nbs-rss", Market: "CN", Capability: "macro.indicators", Granularity: "event", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.14",
+		Conditions: "仅本人低频订阅国家统计局数据发布 RSS 中明确报告的全国指标，限个人非商业研究，保留来源和解释，不抓网页、转载、建库或转发",
+		Evidence:   "docs/sources/nbs-rss.md#nbs-rss",
+	})
 }
