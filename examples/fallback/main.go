@@ -35,7 +35,8 @@ func describe(q request) (guanchao.Scope, error) {
 var daily = guanchao.NewEndpoint[request, guanchao.Observation]("example.daily", describe)
 
 func contract() guanchao.SourceContract {
-	return guanchao.SourceContract{Definition: "close.v1", Basis: "unadjusted",
+	limit := 5 * time.Minute
+	return guanchao.SourceContract{Definition: "close.v1", Basis: "unadjusted", Delay: &limit,
 		Fields: map[string]guanchao.FieldUnit{"close": {Unit: model.UnitCurrency, Currency: model.CurrencyCNY}}}
 }
 
@@ -65,7 +66,8 @@ func (f feed) FetchPage(ctx context.Context, q request, cursor string) (guanchao
 			Close *string
 			Unit  model.Unit
 		}
-		Next string
+		Next  string
+		Delay string
 	}
 	if err := json.Unmarshal(response.Body, &wire); err != nil {
 		return page, model.ErrParse
@@ -77,6 +79,14 @@ func (f feed) FetchPage(ctx context.Context, q request, cursor string) (guanchao
 		Source: string(f), Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate,
 		Coverage: model.Coverage{Market: q.ID.Market, Dates: &q.Dates},
 	}}
+	// 只记录本页明确报告的延迟，不能将约定上限充当实测值。
+	if wire.Delay != "" {
+		delay, err := time.ParseDuration(wire.Delay)
+		if err != nil || delay < 0 {
+			return page, model.ErrData
+		}
+		result.Meta.Delay = &delay
+	}
 	for _, r := range wire.Rows {
 		if !q.Dates.Contains(r.Date) || r.Close == nil || (r.Unit != model.UnitCurrency && r.Unit != model.UnitCent) {
 			return page, model.ErrData
@@ -149,8 +159,8 @@ func run() error {
 	ctx := context.Background()
 	at := time.Unix(0, 0)
 	timeout := providertest.Reply{Err: &net.DNSError{IsTimeout: true}}
-	backup := providertest.Reply{Status: 200, Body: `{"rows":[{"date":"2024-04-01","close":"1230","unit":"cent"},{"date":"2024-04-02","close":"1250","unit":"cent"}]}`}
-	check := providertest.Reply{Status: 200, Body: `{"rows":[{"date":"2024-04-01","close":"12.30","unit":"currency"}]}`}
+	backup := providertest.Reply{Status: 200, Body: `{"delay":"4m","rows":[{"date":"2024-04-01","close":"1230","unit":"cent"},{"date":"2024-04-02","close":"1250","unit":"cent"}]}`}
+	check := providertest.Reply{Status: 200, Body: `{"delay":"3m","rows":[{"date":"2024-04-01","close":"12.30","unit":"currency"}]}`}
 	c, err := client("demo",
 		input{primary, providertest.NewRecorder(at, timeout, timeout)},
 		input{standby, providertest.NewRecorder(at, backup)},

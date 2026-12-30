@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/admission"
@@ -29,6 +30,7 @@ type syntheticDaily struct {
 	contract guanchao.SourceContract
 	err      error
 	partial  bool
+	rowMeta  *model.Provenance
 }
 
 func (p syntheticDaily) SourceContract(q dailyRequest) (guanchao.SourceContract, error) {
@@ -41,6 +43,8 @@ func (p syntheticDaily) SourceContract(q dailyRequest) (guanchao.SourceContract,
 func (p syntheticDaily) FetchPage(_ context.Context, q dailyRequest, _ string) (guanchao.Page[dailySample], error) {
 	*p.requests = append(*p.requests, p.source)
 	page := samplePage(q, p.source, model.MethodCustom, model.DecimalFromInt(12))
+	page.Result.Meta.Delay = p.contract.Delay
+	page.Result.Records[0].Meta = p.rowMeta
 	if p.err != nil {
 		page.Result.Failures = []model.Failure{{Instrument: &q.ID, Coverage: page.Result.Meta.Coverage, Err: model.NewError(model.ErrTimeout, p.err)}}
 		page.Result.Completeness = model.Failed
@@ -211,6 +215,76 @@ func TestFallbackForbiddenTrigger(t *testing.T) {
 				t.Fatal("已取得的部分记录丢失")
 			}
 		})
+	}
+}
+
+func TestFallbackScheduledDelay(t *testing.T) {
+	q := sampleRequest()
+	scope, _ := dailyScope(q)
+	const required = guanchao.Server | guanchao.Scheduled
+	client := guanchao.NewClient(guanchao.WithEnvironment(required))
+	var calls []string
+	zero, slow := time.Duration(0), 15*time.Minute
+	for _, name := range []string{"primary", "manual", "server", "delayed", "unknown", "eligible"} {
+		env := required
+		p := syntheticDaily{source: name, requests: &calls, contract: closeContract()}
+		p.contract.Delay = &zero
+		switch name {
+		case "primary":
+			p.err = model.ErrTimeout
+		case "manual":
+			env = guanchao.Local
+		case "server":
+			env = guanchao.Server
+		case "delayed":
+			p.contract.Delay = &slow
+		case "unknown":
+			p.contract.Delay = nil
+		}
+		if err := guanchao.RegisterFor(client, sampleDaily, name, model.MethodCustom, []guanchao.Scope{scope}, p, env); err != nil {
+			t.Fatal(err)
+		}
+	}
+	policy := fallbackPolicy("manual", "server", "delayed", "unknown", "eligible")
+	policy.Required.Delay = &zero
+	got, err := guanchao.QueryWithFallback(t.Context(), client, sampleDaily, selection("primary"), q, policy)
+	if err != nil || !slices.Equal(calls, []string{"primary", "eligible"}) || len(got.Attempts) != 6 ||
+		got.Result.Meta.Source != "eligible" || !errors.Is(got.Attempts[0].Err, model.ErrTimeout) {
+		t.Fatalf("实际请求 %v，错误 %v", calls, err)
+	}
+	for _, a := range got.Attempts[1:3] {
+		if a.Rejected != guanchao.RejectCapability || !errors.Is(a.Err, model.ErrUnsupported) {
+			t.Errorf("环境不匹配未拒选 %v", a)
+		}
+	}
+	for _, a := range got.Attempts[3:5] {
+		if a.Rejected != guanchao.RejectDelay {
+			t.Errorf("未经确认的时效 %v", a)
+		}
+	}
+	t.Logf("个人服务器定时，要求已知无延迟，实际请求 %v", calls)
+}
+
+func TestFallbackDelayOverrides(t *testing.T) {
+	q := sampleRequest()
+	scope, _ := dailyScope(q)
+	var calls []string
+	row := samplePage(q, "primary", model.MethodCustom, model.DecimalFromInt(12)).Result.Meta
+	zero := time.Duration(0)
+	p := syntheticDaily{source: "primary", requests: &calls, contract: closeContract(), rowMeta: &row}
+	p.contract.Delay = &zero
+	client := guanchao.NewClient()
+	registerDaily(t, client, scope, p)
+	policy := fallbackPolicy("unused")
+	policy.Required.Delay = &zero
+	got, err := guanchao.QueryWithFallback(t.Context(), client, sampleDaily, selection("primary"), q, policy)
+	if !errors.Is(err, model.ErrData) || got.Stopped != guanchao.RejectDelay || len(got.Attempts) != 1 ||
+		len(got.Result.Records) != 1 || got.Result.Records[0].Meta.Delay != nil {
+		t.Fatalf("独立出处缺少延迟，不能继承批次零延迟 %v %v", got, err)
+	}
+	policy.Required.Delay = nil
+	if _, err := guanchao.QueryWithFallback(t.Context(), client, sampleDaily, selection("primary"), q, policy); err != nil {
+		t.Fatalf("未设时效约束 %v", err)
 	}
 }
 
