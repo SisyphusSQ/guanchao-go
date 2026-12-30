@@ -129,6 +129,7 @@ type httpTarget struct {
 	HTTPConfig
 	host         string
 	downloadHost string
+	quotaOnly    bool // 先设置了窗口，尚未绑定传输。
 	limit        httpLimit
 }
 
@@ -159,12 +160,16 @@ func withHTTP(config HTTPConfig, download *string) Option {
 		if !publicName.MatchString(config.Source) {
 			return
 		}
-		if _, duplicate := c.http[config.Source]; duplicate {
+		target := c.http[config.Source]
+		if target == nil {
+			target = new(httpTarget)
+			c.http[config.Source] = target
+		} else if !target.quotaOnly {
 			c.http[config.Source] = &httpTarget{}
 			return
 		}
-		target := &httpTarget{HTTPConfig: config}
-		c.http[config.Source] = target
+		target.quotaOnly = false
+		target.HTTPConfig = config
 		host := originHost(config.Origin)
 		if host == "" || nilImplementation(config.Transport) {
 			return
@@ -204,7 +209,7 @@ func (c *Client) httpContext(ctx context.Context, selection Selection) (context.
 	}
 	// 嵌套查询也要遮蔽上层授权，尤其是未配置传输或只读文件的来源。
 	access := new(atomic.Pointer[httpAccess])
-	if target != nil {
+	if target != nil && !target.quotaOnly {
 		access.Store(&httpAccess{target: target, callerErr: ctx.Err})
 	}
 	ctx, cancel := context.WithCancel(ctx)

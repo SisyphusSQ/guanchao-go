@@ -66,14 +66,20 @@ func (t *httpTarget) execute(ctx context.Context, in HTTPRequest) (HTTPResponse,
 	var earliest time.Time
 	var previous HTTPResponse
 	var cause error
+	schedule := httpSchedule{httpTarget: t}
 	for {
-		response, stage, err := t.attempt(ctx, in, end, earliest)
-		if err == errWaitBudget {
-			// 下一次许可时间超过预算时立即停止。没有真正到达上下文截止时间，
+		response, stage, err := schedule.attempt(ctx, in, end, earliest)
+		if stopped, ok := err.(*stoppedWait); ok {
+			// 许可时间超过预算或签名后仍需要等待时停止。未真正到达截止时间，
 			// 不伪造 context.DeadlineExceeded，也不丢掉已收到的状态码和业务响应。
-			event.Exhausted = HTTPTimeBudget
-			event.RetryAfter = max(t.sourceDelay(), earliest.Sub(t.Clock.Now()))
-			if event.Attempts == 0 {
+			if stopped.exhausted {
+				event.Exhausted = HTTPTimeBudget
+			}
+			event.RetryAfter = stopped.delay
+			if stopped.signed && event.Kind != "" {
+				cause = errors.Join(event.Kind, cause)
+			}
+			if event.Attempts == 0 || stopped.signed {
 				event.Stage, event.Kind = HTTPWait, model.ErrRateLimited
 				event.Retryable = in.Repeatable
 			}
@@ -106,11 +112,11 @@ func (t *httpTarget) execute(ctx context.Context, in HTTPRequest) (HTTPResponse,
 		event.Retryable = sent && in.Repeatable && temporaryFailure(event, err)
 		if !event.Retryable {
 			if temporaryStatus(response.StatusCode) {
-				event.RetryAfter = t.sourceDelay()
+				event.RetryAfter = schedule.sourceDelay()
 			}
 			return response, event, cause
 		}
-		event.RetryAfter = max(backoff, t.sourceDelay())
+		event.RetryAfter = max(backoff, schedule.sourceDelay())
 		if event.Attempts >= t.Policy.MaxAttempts {
 			event.Exhausted = HTTPAttemptBudget
 			return response, event, cause

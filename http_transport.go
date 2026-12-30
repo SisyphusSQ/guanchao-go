@@ -72,15 +72,16 @@ func (target *httpTarget) prepare(ctx context.Context, in HTTPRequest) (*http.Re
 }
 
 // attempt 内的错误只在本次调用栈中用于分类。不得将其直接传给诊断或包装为公共错误。
-func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest, end, earliest time.Time) (HTTPResponse, HTTPStage, error) {
+func (target *httpSchedule) attempt(ctx context.Context, in HTTPRequest, end, earliest time.Time) (HTTPResponse, HTTPStage, error) {
 	var out HTTPResponse
 	req, stage, err := target.prepare(ctx, in)
 	if err != nil {
 		return out, stage, err
 	}
+	target.countWindow = req.URL.Host == target.host && len(target.limit.windows) > 0
 	// 退避期间不占用并发名额。签名前先等来源恢复，发送前再核准实际的时隙。
-	if !earliest.IsZero() {
-		if err := target.wait(ctx, end, earliest, false); err != nil {
+	if !earliest.IsZero() || target.countWindow {
+		if err := target.wait(ctx, end, earliest, beforeSend); err != nil {
 			return out, HTTPWait, err
 		}
 	}
@@ -92,7 +93,7 @@ func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest, end, earl
 			return out, HTTPWait, ctx.Err()
 		}
 	}
-	if err := target.wait(ctx, end, earliest, false); err != nil {
+	if err := target.wait(ctx, end, earliest, beforeSend); err != nil {
 		return out, HTTPWait, err
 	}
 	if timeout := target.Policy.AttemptTimeout; timeout > 0 {
@@ -103,7 +104,9 @@ func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest, end, earl
 			end = attemptEnd
 		}
 	}
+	mode := sendUnsigned
 	if in.RequireAuth {
+		mode = sendSigned
 		// 每次尝试重新签名，回调不能通过修改副本影响实际发送的请求。
 		in.Body = bytes.Clone(in.Body)
 		if err := target.checkAccess(ctx); err != nil {
@@ -120,7 +123,7 @@ func (target *httpTarget) attempt(ctx context.Context, in HTTPRequest, end, earl
 			return out, HTTPCredentials, model.ErrUnauthorized
 		}
 	}
-	if err := target.wait(ctx, end, earliest, true); err != nil {
+	if err := target.wait(ctx, end, earliest, mode); err != nil {
 		return out, HTTPWait, err
 	}
 	return target.roundTrip(req.WithContext(ctx))

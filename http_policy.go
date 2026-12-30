@@ -2,13 +2,14 @@ package guanchao
 
 import (
 	"context"
-	"errors"
 	"math"
 	"net/http"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/SisyphusSQ/guanchao-go/internal/httpquota"
 )
 
 // HTTPPolicy 控制当前客户端一个来源的请求。零值限制每次 DoHTTP 共 30 秒、一次发送。
@@ -51,9 +52,11 @@ func (systemHTTPClock) Wait(ctx context.Context, delay time.Duration) error {
 }
 
 type httpLimit struct {
-	slots chan struct{}
-	mu    sync.Mutex
-	next  time.Time
+	slots   chan struct{}
+	mu      sync.Mutex
+	next    time.Time
+	windows []httpquota.Window
+	issued  []time.Time
 }
 
 func (t *httpTarget) configurePolicy() bool {
@@ -82,10 +85,40 @@ func (t *httpTarget) configurePolicy() bool {
 	return true
 }
 
-var errWaitBudget = errors.New("insufficient HTTP wait budget")
+// httpSchedule 仅用于本次 DoHTTP。主站和文件站在 prepare 核准目标后分配额度。
+type httpSchedule struct {
+	*httpTarget
+	countWindow bool
+}
+
+type httpWaitStage int
+
+const (
+	beforeSend httpWaitStage = iota
+	sendUnsigned
+	sendSigned
+)
+
+// HTTP 限速会在认证期间改变。不得拿已生成的签名等待未知时长后再发送。
+type stoppedWait struct {
+	delay     time.Duration
+	exhausted bool
+	signed    bool
+}
+
+func (*stoppedWait) Error() string { return "HTTP send blocked by a wait" }
+
+// 调用方持有限速锁。文件站共享主站的最小间隔和服务端退避，但不计签发额度。
+func (t *httpSchedule) delay(now time.Time) time.Duration {
+	var window time.Duration
+	if t.countWindow {
+		t.limit.issued, window = httpquota.Delay(now, t.limit.issued, t.limit.windows)
+	}
+	return max(window, t.limit.next.Sub(now))
+}
 
 // 不提前预订未来时隙。等待期间可取消，唤醒后须重新核对其他请求更新的来源限制。
-func (t *httpTarget) wait(ctx context.Context, end, earliest time.Time, send bool) error {
+func (t *httpSchedule) wait(ctx context.Context, end, earliest time.Time, stage httpWaitStage) error {
 	for {
 		now := t.Clock.Now()
 		if err := t.checkAccess(ctx); err != nil {
@@ -95,31 +128,38 @@ func (t *httpTarget) wait(ctx context.Context, end, earliest time.Time, send boo
 			return context.DeadlineExceeded
 		}
 		t.limit.mu.Lock()
-		if t.limit.next.After(earliest) {
-			earliest = t.limit.next
-		}
-		ready := !earliest.After(now)
-		if ready && send {
-			t.limit.next = now.Add(t.Policy.MinInterval)
+		delay := max(earliest.Sub(now), t.delay(now))
+		if delay == 0 && stage != beforeSend {
+			if t.Policy.MinInterval > 0 {
+				t.limit.next = now.Add(t.Policy.MinInterval)
+			}
+			if t.countWindow {
+				// 时钟在锁外读取。并发获取许可的顺序若有交错，按较晚时刻记账。
+				if n := len(t.limit.issued); n > 0 && now.Before(t.limit.issued[n-1]) {
+					now = t.limit.issued[n-1]
+				}
+				t.limit.issued = append(t.limit.issued, now)
+			}
 		}
 		t.limit.mu.Unlock()
-		if !earliest.Before(end) {
-			return errWaitBudget
-		}
-		if ready {
+		if delay == 0 {
 			return nil
 		}
-		if err := t.Clock.Wait(ctx, earliest.Sub(now)); err != nil {
+		exhausted := delay >= end.Sub(now)
+		if exhausted || stage == sendSigned {
+			return &stoppedWait{delay: delay, exhausted: exhausted, signed: stage == sendSigned}
+		}
+		if err := t.Clock.Wait(ctx, delay); err != nil {
 			return err
 		}
 	}
 }
 
-func (t *httpTarget) sourceDelay() time.Duration {
+func (t *httpSchedule) sourceDelay() time.Duration {
 	now := t.Clock.Now()
 	t.limit.mu.Lock()
 	defer t.limit.mu.Unlock()
-	return max(t.limit.next.Sub(now), 0)
+	return t.delay(now)
 }
 
 // 在收到状态和响应头后立即限制该来源，不能等到读完错误体才通知后续请求。
