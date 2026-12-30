@@ -1,5 +1,7 @@
 # AShareHub 机构调研
 
+[沪深 ETF 申赎成分原报](../pcf-history.md#asharehub)使用独立产品和路径，与本页产品共用账号额度。
+
 <a id="asharehub"></a>
 ## 使用条件
 
