@@ -27,6 +27,20 @@
 | 同一应有日多条、达到计数上限 | 分别报告 `guanchao.ErrKeyConflict` 与 `guanchao.ErrTruncated`。冲突日不选版，其他可核日仍可读取 |
 | 错代码、列错位、时间越界或非零点 | `model.ErrProtocol`，不让其他行错配到请求日 |
 
+<a id="quantsonar"></a>
+## QuantSonar 账户指数日线
+
+2026-12-31（上海）对照[产品目录](https://quantsonar.com/capabilities)、[接口说明](https://quantsonar.com/docs)、[协议](https://quantsonar.com/openapi.json)和[条款](https://quantsonar.com/terms)。`index_daily` 属于 FREE，仍需本人账户 Key、本人非商业研究及对应运行环境权限。按[账户规则](sources/quantsonar.md#quantsonar)共享每分钟 30 次、滚动 24 小时 100 次额度，即使同时选择 PRO 产品也遵守 FREE 上限。不领取试用，不对外展示或转发原报，长期留存另核。
+
+选用 `quantsonar.NewClient` 和产品 `quantsonar.IndexDaily`，以 `quantsonar.IndexQuery{ID: id, Day: day}` 查询 `quantsonar.IndexDailyEndpoint()`。对已核实代码和日期的沪深北场所指数，显式发送一次 `GET /v1/indices/daily`，带 `symbol` 和 `trade_date`。不会用默认上证综指、取临近日期或自动改查另一来源。空数组表示未覆盖。错代码、错日逐行报错，同一日多条匹配时报 `guanchao.ErrKeyConflict`，不择一。触及常规上限 6,000 行时另报截断。
+
+- `quantsonar.IndexBar` 保留原始标识、带场所后缀的代码、上海业务日和时区。采集时刻见 `Meta.Collected`。当次回查不能证明盘中时点、首发时刻、修订关系或当时已知。
+- 开高低收、前收 `Previous` 和涨跌 `Change` 以点计，`ChangePercent` 按百分数保留。价格区间自相矛盾时四价一起置空，其余项目独立保留。缺项为 nil 并报告 `index.ErrMissingField`。仅有收盘也保留，不推算缺失值。
+- `VolumeLots` 为手，`AmountThousands` 为千元。任一可读时返回 `model.Partial` 和 `index.ErrUnverifiedTurnover`。未确认每手数量、币种或统计对象，不能按股票交易单位换算，也不能和其他来源直接合计。此接口没有 PE、PB 或股息率。
+- 运行 [`go run ./examples/indexdaily`](../examples/indexdaily/main.go) 默认只检查本地请求。本人已核实权限和代码后，从本人服务器设置 `QUANTSONAR_API_KEY`，再加 `-online -server -id CN:XSHG:index:000300 -day 2026-11-30`。示例只打印覆盖情况，部分结果仍以失败退出。遇拒权、限流立即停。
+
+本次只有协议与受控传输验证，未持有账户。获权后须在独立工程以对应版本核对跨场所、跨日期、休市、截断及拒权样本，并从来源另核成交定义。不能以 TickFlow 实测代替。
+
 ## 估值文件和迁移
 
 原有 `index.Read`、`Directory.Valuations` 和 `index.ValuationEndpoint()` 沿用获权文件口径，`Fields` 为空仍检查 `PETTM`、`PB`、`DividendYield`。需要静态市盈率或原报未说明期间的 PE 时，将原数写到 `Ratios.PE`，明确 `Basis.Method` 后显式请求 `index.PE`。未说明期间的单张不能当作滚动市盈率。同一披露可分别给出两个数。股本未知用 `index.UnknownCapital`，只查单日。空列不从同日其他口径、旧版或别日补齐。资料仅标月份时不要猜测交易日。
