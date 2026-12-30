@@ -52,7 +52,7 @@ func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanch
 	return guanchao.Page[Observation]{}, err
 }
 
-func (b *Book) register(c *guanchao.Client, kind Kind, ep *guanchao.Endpoint[Query, Observation]) error {
+func (b *Book) register(c *guanchao.Client, env guanchao.Environment, kind Kind, ep *guanchao.Endpoint[Query, Observation]) error {
 	if b == nil {
 		return model.ErrInvalidRequest
 	}
@@ -70,13 +70,25 @@ func (b *Book) register(c *guanchao.Client, kind Kind, ep *guanchao.Endpoint[Que
 	for i, m := range markets {
 		scopes[i] = guanchao.Scope{Market: m, Granularity: "day"}
 	}
-	return guanchao.Register(c, ep, b.source, model.MethodFile, scopes, provider{b})
+	return guanchao.RegisterFor(c, ep, b.source, model.MethodFile, scopes, provider{b}, env)
 }
 
-// RegisterFixings 仅在本库有中间价资料时注册。
+// RegisterFixings 仅为本机注册自备人民币中间价。
 func (b *Book) RegisterFixings(c *guanchao.Client) error {
-	return b.register(c, CNYFixing, fixingEndpoint)
+	return b.RegisterFixingsFor(c, guanchao.Local)
 }
 
-// RegisterQuotes 为本库有买卖报价的市场分别注册。
-func (b *Book) RegisterQuotes(c *guanchao.Client) error { return b.register(c, Spot, quoteEndpoint) }
+// RegisterFixingsFor 按已获准用途注册本库有人民币中间价的市场。
+func (b *Book) RegisterFixingsFor(c *guanchao.Client, env guanchao.Environment) error {
+	return b.register(c, env, CNYFixing, fixingEndpoint)
+}
+
+// RegisterQuotes 仅为本机注册自备买卖报价。
+func (b *Book) RegisterQuotes(c *guanchao.Client) error {
+	return b.RegisterQuotesFor(c, guanchao.Local)
+}
+
+// RegisterQuotesFor 按已获准用途注册本库有买卖报价的市场。
+func (b *Book) RegisterQuotesFor(c *guanchao.Client, env guanchao.Environment) error {
+	return b.register(c, env, Spot, quoteEndpoint)
+}

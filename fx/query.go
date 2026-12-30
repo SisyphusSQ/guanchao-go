@@ -45,6 +45,7 @@ func selectQuote(ctx context.Context, rows []Quote, asOf time.Time) (Quote, erro
 	var candidates []int
 	var versions []model.VersionTimes
 	var last time.Time
+	var firstKnown bool
 	for i, r := range rows {
 		if err := ctx.Err(); err != nil {
 			return Quote{}, err
@@ -63,9 +64,11 @@ func selectQuote(ctx context.Context, rows []Quote, asOf time.Time) (Quote, erro
 		// 日期级公开在当天还不能判定。仅当它可能是最新观测时才阻止输出。
 		if observed.After(last) {
 			last = observed
+			firstKnown = false
 			candidates = candidates[:0]
 			versions = versions[:0]
 		}
+		firstKnown = firstKnown || visible
 		candidates = append(candidates, i)
 		versions = append(versions, r.times())
 	}
@@ -74,10 +77,14 @@ func selectQuote(ctx context.Context, rows []Quote, asOf time.Time) (Quote, erro
 		return Quote{}, err
 	}
 	if best < 0 {
-		if len(candidates) > 0 {
-			return Quote{}, ErrHistory
+		if len(candidates) == 0 {
+			return Quote{}, ErrUnpublished
 		}
-		return Quote{}, ErrUnpublished
+		// 仅存更正时，必须先确认所选观测的原版已公开，才能断言历史缺档。
+		if !firstKnown {
+			return Quote{}, model.ErrTimeUncertain
+		}
+		return Quote{}, ErrHistory
 	}
 	return rows[candidates[best]].clone(), nil
 }
