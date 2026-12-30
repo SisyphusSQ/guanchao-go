@@ -79,4 +79,10 @@ func addIntraday(add func(Declaration)) {
 			})
 		}
 	}
+	add(Declaration{
+		Path: Path{Source: "ashareapi", Market: model.MarketCN, Capability: "sector.reported_board", Granularity: "snapshot", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.91",
+		Conditions: "仅本人已获权的付费整表，须核对按体积计费和剩余额度，限本人设备或本人服务器个人非商业研究，不共享或转发",
+		Evidence:   "docs/sector-board.md#ashareapi",
+	})
 }
