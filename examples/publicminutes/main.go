@@ -12,7 +12,7 @@ import (
 
 	"github.com/SisyphusSQ/guanchao-go/admission"
 	"github.com/SisyphusSQ/guanchao-go/ashareminute"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
+	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
 )
@@ -56,31 +56,8 @@ func sample(symbol string) (ashareminute.Request, error) {
 		return ashareminute.Request{}, model.ErrUnsupported
 	}
 
-	// 仅适用这三个已查休市安排的区间，期间没有周末以外的休市日。
-	confirmed, err := model.ParseInstant(time.Now().UTC().Format(time.RFC3339Nano))
-	if err != nil {
-		return ashareminute.Request{}, err
-	}
-	loc, err := time.LoadLocation("Asia/Shanghai")
-	if err != nil {
-		return ashareminute.Request{}, err
-	}
-	var days []calendar.Day
-	for d := span.Start; d <= span.End; d, _ = d.AddDays(1) {
-		t, _ := time.ParseInLocation(time.DateOnly, string(d), loc)
-		day := calendar.Day{Date: d, Status: calendar.Weekend, Published: model.Publication{At: &confirmed}}
-		if t.Weekday() != time.Saturday && t.Weekday() != time.Sunday {
-			day.Status = calendar.Open
-			// 两段是来源分桶范围。末段包含收盘集合竞价的时间。
-			for _, start := range []time.Duration{9*time.Hour + 30*time.Minute, 13 * time.Hour} {
-				period := model.TimeRange{Start: t.Add(start), End: t.Add(start + 2*time.Hour)}
-				day.Sessions = append(day.Sessions, calendar.Session{Kind: "minute_bars", Period: period})
-			}
-		}
-		days = append(days, day)
-	}
-	cal, err := calendar.New(calendar.Info{Market: id.Market, Venue: id.Venue, Zone: loc.String(), Dates: span,
-		Source: "sample-calendar", Method: model.MethodCustom, Origin: model.OriginRaw}, days)
+	// 按各场所年度计划核对开休市和场次。逐证券身份及有无全天停牌仍须另核。
+	cal, err := cn.Plan(id.Venue)
 	if err != nil {
 		return ashareminute.Request{}, err
 	}
@@ -132,6 +109,32 @@ func verify(ctx context.Context, s *ashareminute.Snapshot, span model.DateRange,
 	if len(missing) > 0 {
 		fmt.Println("逐日缺分钟数", missing, "仅核对实际参与值，不补报或推定停牌")
 	}
+	var outside int
+	for _, observation := range s.At0930 {
+		if amountOutside(observation.Input) {
+			outside++
+		}
+	}
+	fmt.Println("09:30 量额待核", outside)
+	outside = 0
+	for _, r := range raw.Result.Records {
+		if amountOutside(r.Value.Inputs[0].Value.DailyInput) {
+			outside++
+		}
+	}
+	fmt.Println("常规分钟量额待核", outside, "未剔除或舍入")
+	// 独立选择一天的一场。不能把早场缺报、午休或 09:30 单列混进下午。
+	for _, part := range []ashareminute.Session{ashareminute.Morning, ashareminute.Afternoon} {
+		hour, e := s.QuerySession(ctx, span.Start, part, stock.Minute60)
+		if e != nil {
+			return e
+		}
+		if len(hour.Result.Records) != 2 {
+			return errors.New("首日场次不全")
+		}
+		first, last := hour.Result.Records[0].Value, hour.Result.Records[1].Value
+		fmt.Println(span.Start, part, hour.From, "合成", first.Period, first.Window.Times.Start.Format("15:04"), last.Window.Times.End.Format("15:04"))
+	}
 	for _, width := range []int{5, 15, 30, 60} {
 		period := stock.Period(fmt.Sprintf("%dm", width))
 		result, err := s.Aggregate(ctx, span, period)
@@ -156,6 +159,17 @@ func verify(ctx context.Context, s *ashareminute.Snapshot, span model.DateRange,
 		fmt.Println(period, result.Result.Meta.Origin, len(result.Result.Records), "其中不完整", partial, "按参与行逐段量价 6/6，未定稿")
 	}
 	return nil
+}
+
+// 本快照的输入单位为股和人民币元。仅将有量且金额超出最低价与最高价乘股数
+// 范围的行列为待核，不能据此认定错误原因或修改报价。
+func amountOutside(in stock.DailyInput) bool {
+	if in.Volume.Number.Sign() <= 0 {
+		return false
+	}
+	shares, amount := in.Volume.Number.Rat(), in.Amount.Number.Rat()
+	return amount.Cmp(new(big.Rat).Mul(in.Low.Number.Rat(), shares)) < 0 ||
+		amount.Cmp(new(big.Rat).Mul(in.High.Number.Rat(), shares)) > 0
 }
 
 // 按原生右标签独立分组。每场从首个整分重新计时，缺分钟不使后续窗口前移。

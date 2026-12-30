@@ -1,6 +1,6 @@
 # 直接读取公开的 A 股一分钟历史快照
 
-[`ashareminute`](../ashareminute) 与观潮共用一个 Go 模块。使用者在本机读取一只股票，查询原生 1 分钟记录或按交易时段合成 5、15、30、60 分钟。只有引入该包的路径才编译 [Parquet 读取依赖](file-dependencies.md#分钟档案)。
+[`ashareminute`](../ashareminute) 与观潮共用一个 Go 模块。使用者在本机读取一只股票，查询原生 1 分钟记录或按交易时段合成 5、15、30、60 分钟。可按[所选上午或下午场次](minute-sessions.md)查询，在内存中复用同一数据。只有引入该包的路径才编译 [Parquet 读取依赖](file-dependencies.md#分钟档案)。
 
 资料来自 neigezhu 发布的 [China A-Share Equities 1-Minute OHLCV](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/blob/main/README.md)（2026），固定[快照版本](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/commit/ba589a11534825044fe5a6b84838f50ba8d8d188)和第一版列定义。发布者允许下载研究，标注 Apache-2.0，说明经过多路分钟流对齐、交叉核对、去重和规范化，未公开底层供应商。不能据此推断交易所或上游逐项授权，也不能确认逐笔成交、个别交易边界或当时可见的历史版本。
 
@@ -21,7 +21,7 @@ go run ./examples/publicminutes
 go run ./examples/publicminutes -research -symbol 000001.SZ
 ```
 
-[示例](../examples/publicminutes/main.go)还可选择 `600519.SH` 或 `920002.BJ`，每次仅选一只。输出时间范围、来源类别、常规分钟和 09:30 的数量、缺口与逐段核对结果。北交所示例会显示部分覆盖，独立复算只用每段实际参与行，缺失整个窗口时不输出价格。命令不请求外部日线，不打印行情行。
+[示例](../examples/publicminutes/main.go)还可选择 `600519.SH` 或 `920002.BJ`，每次仅选一只。输出时间范围、来源类别、常规分钟和 09:30 的数量、缺口、首日早午场次、量额待核数量与逐段核对结果。北交所示例会显示部分覆盖，独立复算只用每段实际参与行，缺失整个窗口时不输出价格。命令不请求外部日线，不打印行情行。
 
 ## 用自己的日期和股票
 
@@ -30,7 +30,7 @@ go run ./examples/publicminutes -research -symbol 000001.SZ
 1. 核实人民币 A 股、场所、实际上市与代码沿革。适配器限制在[沪深候选代码段](../internal/ashare/code.go)和北交所 `920xxx`。不会从股票代码推断历史归属或把旧代码拼到新代码上。
 2. 在该版本的 `metadata/coverage_by_instrument.csv` 核实单股路径及起止日，同时查看缺日分类和交易日历。标准文件位于 `data/stock_1m/{SH|SZ|BJ}/{六位代码}.parquet`。网页预览只含每只证券最早至多 64 行。快照总体覆盖 2010-01-04 至 2026-08-07 盘中，适配器可选上限为 2026-08-06，各股范围可能更窄。
 3. `SHA256` 可留空。SDK 从 Hub 首跳确认 `X-Repo-Commit` 是固定提交，读取 `X-Linked-Etag` 中的 [LFS SHA-256](https://huggingface.co/docs/huggingface_hub/en/package_reference/file_download)，只在直接返回文件时也接受对应的 `ETag`。收到单股文件后逐字节核对摘要。无须手抄散列或另发查询。自行固定单件版本时，可像示例一样预先传入已核实的 64 位十六进制摘要。直返文件时，`ETag`、`X-Linked-Etag` 和手填摘要中提供的值必须一致。跳转响应的 `ETag` 可能只标识跳转本身，不参与文件校验。若手填了摘要且首跳没有文件摘要，仍核对正文。两种模式均拒绝冲突的版本声明。摘要只能核对文件身份，不能证明上游数据准确。
-4. 提供同一场所的 [calendar.Calendar](calendar.md)，区间内交易日按上海时间 09:30–11:30、13:00–15:00 两场分桶。该定义包含收盘阶段，不代表全程连续竞价。仅按证据在 `Halted` 中列出整日不应报行的停牌日及依据。临时场次不符时停止。使用个人研究用途 `admission.PersonalResearch`，可传入已停用相应路径的准入清单来关闭读取。
+4. 提供同一场所的 [calendar.Calendar](calendar.md)，可以直接使用 [cn.Plan](cn-calendar.md)。区间内交易日按上海时间 09:30–11:30、13:00–15:00 两场分桶。该定义包含收盘阶段，不代表全程连续竞价。仅按证据在 `Halted` 中列出整日不应报行的停牌日及依据。临时场次不符时停止。使用个人研究用途 `admission.PersonalResearch`，可传入已停用相应路径的准入清单来关闭读取。
 
 ```go
 c := ashareminute.NewClient(admission.Builtin())

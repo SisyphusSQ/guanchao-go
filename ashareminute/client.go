@@ -29,7 +29,7 @@ const (
 
 // Request 指定已确认证券身份、人民币计价、上市范围、历史日期和使用权的单股文件。
 // SHA256 可指定已核实的 64 位十六进制文件摘要，留空时从固定提交的 Hub 元数据读取。
-// Calendar 描述每个应报日两段 09:30–11:30、13:00–15:00 的分钟分桶。
+// Calendar 使用场所日历（如 cn.Plan）或已核实的 09:30–11:30、13:00–15:00 两段分桶。
 // Halted 仅填已核实的全天停牌日及依据。
 type Request struct {
 	ID       model.InstrumentID
@@ -123,7 +123,7 @@ func (c *Client) Open(ctx context.Context, r Request) (*Snapshot, error) {
 	if err := guanchao.Check(s.client, stock.BarEndpoint(), s.sel, s.query); err != nil {
 		return nil, err
 	}
-	days, err := sessions(ctx, s.query)
+	days, err := sessions(ctx, &s.query)
 	if err != nil {
 		return nil, err
 	}
