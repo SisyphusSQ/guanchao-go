@@ -3,6 +3,7 @@
 package reconcile
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -39,8 +40,9 @@ type File struct {
 	Bars    stock.DailyResult        `json:"-"`
 }
 
-// Source 保留来源覆盖及失败定位。Rows 是原始核验记录数，Unique 为归并后无冲突的行数。
-// File 侧读档及日线各读一次，ReadFailures 单独保留读档故障。
+// Source 保留来源覆盖及失败定位。Rows 含重复和冲突，Unique 为归并后无冲突的行数。
+// Daily 另读原档，ReadFailures 单独保留读档故障。IndependentDaily 按映射成功的日线行计数，
+// 只有来源版本唯一时才汇总 Version，逐日版本见 Entry。
 type Source struct {
 	Meta             model.Provenance
 	Version          string
@@ -65,6 +67,8 @@ type Entry struct {
 	Duplicates, Conflicts []model.Record[stock.DailyBar] `json:"-"`
 	Missing, Affected     bool
 	Issues                []Issue
+	Version               string          `json:",omitempty"`
+	Status                stock.BarStatus `json:",omitempty"`
 }
 
 // Verdict 是一对可比字段的数值关系，不代表整日或整批通过。
@@ -75,20 +79,25 @@ const (
 	Equal Verdict = "equal"
 	// Binary32 表示金额不相等，但在线十进制元按最近偶数舍入可重现文件位型。
 	Binary32 Verdict = "binary32"
+	// Excel64 表示文件价格与在线原价不等，但能重现 SH1 工作簿的 binary64 十进制尾数。
+	Excel64 Verdict = "excel64"
 	// Different 表示未解释的实差。
 	Different Verdict = "different"
 )
 
 // Field 保留原值、归一值及换算依据，Converted 表示至少一侧进行了单位转换。
+// IndependentDaily 的 Delta 是归一后在线减文件的精确差额，仅供本机核验。
 type Field struct {
 	Name         string
 	Verdict      Verdict
 	Converted    bool
 	Online, File model.Conversion `json:"-"`
+	Delta        *model.Decimal   `json:"-"`
 }
 
 // Day 保留逐日安排及状态。日历未知时 CalendarError 非空，不计算该日应有数。
-// Fields 只在应有交易日双方有独立、定稿、无冲突且通过核验的唯一行时生成。
+// Fields 只在应有交易日双方各有一条通过核验的独立记录时生成。
+// Daily 要求定稿，IndependentDaily 用 Provisional 标记来源尚未定稿的历史快照。
 type Day struct {
 	Date                 model.Date
 	Status               calendar.Status
@@ -102,6 +111,7 @@ type Day struct {
 	Observations         []longbridge.Observation `json:"-"`
 	Records              []tdx.Record             `json:"-"`
 	Fields               []Field
+	Provisional          bool `json:",omitempty"`
 }
 
 // Report 区分日期数和字段数。Converted 另计发生单位换算的字段。
@@ -115,16 +125,36 @@ type Report struct {
 	Layout       tdx.Layout
 	Online, File Source
 	Days         []Day
+	Snapshot     bool `json:",omitempty"` // IndependentDaily 核对历史快照，不使用 Spec 或 Layout。
 
 	OpenDays, ExpectedDays    int
 	UnknownDays, ComparedDays int
 	UnresolvedDays            int
 	Equal, Converted          int
 	Binary32, Different       int
+	Excel64                   int `json:",omitempty"`
+	ProvisionalDays           int `json:",omitempty"` // 已比较且至少一侧未定稿的日期数。
+}
+
+// MarshalJSON 只在 Daily 报告中保存长桥规格与通达信布局。
+func (r Report) MarshalJSON() ([]byte, error) {
+	type plain Report
+	if !r.Snapshot {
+		return json.Marshal(plain(r))
+	}
+	return json.Marshal(struct {
+		plain
+		Spec   *longbridge.Specification `json:",omitempty"`
+		Layout *tdx.Layout               `json:",omitempty"`
+	}{plain: plain(r)})
 }
 
 // String 只打印计数，不展开受限记录。
 func (r Report) String() string {
+	if r.Snapshot {
+		return fmt.Sprintf("expected=%d compared=%d provisional=%d unknown=%d unresolved=%d equal=%d converted=%d excel64=%d different=%d",
+			r.ExpectedDays, r.ComparedDays, r.ProvisionalDays, r.UnknownDays, r.UnresolvedDays, r.Equal, r.Converted, r.Excel64, r.Different)
+	}
 	return fmt.Sprintf("expected=%d compared=%d unknown=%d unresolved=%d equal=%d converted=%d binary32=%d different=%d",
 		r.ExpectedDays, r.ComparedDays, r.UnknownDays, r.UnresolvedDays, r.Equal, r.Converted, r.Binary32, r.Different)
 }

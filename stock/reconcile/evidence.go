@@ -19,16 +19,24 @@ func values(b stock.DailyBar) [6]model.Conversion {
 	return [6]model.Conversion{b.Open, b.High, b.Low, b.Close, b.Volume, b.Amount}
 }
 
-// 归并结果必须能由来源原值和规格独立重建。即使双方归一值碰巧相等也不能跳过此步。
-func (e *Entry) verify(version string, count int, price, volume, amount model.Unit, shares int64) bool {
+func (e *Entry) rows() int {
 	want := len(e.Conflicts) + len(e.Duplicates)
 	if e.Record != nil {
 		want++
 	}
-	if want != count {
+	return want
+}
+
+func (e *Entry) verifyRaw(version string, count int, price, volume, amount model.Unit, shares int64) bool {
+	if e.rows() != count {
 		e.add("rows", "raw_count")
 	}
-	if e.Record == nil || count == 0 {
+	return count > 0 && e.verify(version, stock.Final, price, volume, amount, shares)
+}
+
+// 归并结果必须能由来源原值和规格独立重建。即使双方归一值碰巧相等也不能跳过此步。
+func (e *Entry) verify(version string, status stock.BarStatus, price, volume, amount model.Unit, shares int64) bool {
+	if e.Record == nil {
 		return false
 	}
 	b := e.Record.Value
@@ -38,14 +46,26 @@ func (e *Entry) verify(version string, count int, price, volume, amount model.Un
 			break
 		}
 	}
-	if b.Status != stock.Final {
+	if status == stock.Final && b.Status != stock.Final {
 		e.add("status", "not_final")
+	} else if b.Status != status {
+		e.add("status", "unexpected_status")
 	}
 	if b.Basis != stock.Unadjusted {
 		e.add("basis", "not_unadjusted")
 	}
 	if b.Version != version {
 		e.add("version", "version_mismatch")
+	}
+	units := [...]model.Unit{price, price, price, price, volume, amount}
+	for i, v := range values(b) {
+		currency := model.CurrencyCNY
+		if names[i] == "volume" {
+			currency = ""
+		}
+		if v.Source.Unit != units[i] || v.Source.Currency != currency {
+			e.add(names[i], "unit")
+		}
 	}
 	if len(e.Issues) > 0 {
 		return false
@@ -69,15 +89,10 @@ func (e *Entry) verify(version string, count int, price, volume, amount model.Un
 		e.add(field, "invalid_source")
 		return false
 	}
-	units := [...]model.Unit{price, price, price, price, volume, amount}
 	canonical := values(expected)
 	for i, v := range values(b) {
-		currency := model.CurrencyCNY
-		if names[i] == "volume" {
-			currency = ""
-		}
 		switch {
-		case v.Source.Unit != units[i] || v.Source.Currency != currency || !reflect.DeepEqual(v.Spec, canonical[i].Spec):
+		case !reflect.DeepEqual(v.Spec, canonical[i].Spec):
 			e.add(names[i], "unit")
 		case !reflect.DeepEqual(v.Normalized, canonical[i].Normalized):
 			e.add(names[i], "normalization")
@@ -88,7 +103,7 @@ func (e *Entry) verify(version string, count int, price, volume, amount model.Un
 
 func (d *Day) checkOnline(s longbridge.Specification) {
 	e := &d.Online
-	if !e.verify(s.Version(), len(d.Observations), s.PriceUnit, s.VolumeUnit, s.AmountUnit, s.SharesPerLot) {
+	if !e.verifyRaw(s.Version(), len(d.Observations), s.PriceUnit, s.VolumeUnit, s.AmountUnit, s.SharesPerLot) {
 		return
 	}
 	fields := values(e.Record.Value)
@@ -113,7 +128,7 @@ func (d *Day) checkOnline(s longbridge.Specification) {
 
 func (d *Day) checkFile(version string) {
 	e := &d.File
-	if !e.verify(version, len(d.Records), model.UnitCent, model.UnitShare, model.UnitCurrency, 0) {
+	if !e.verifyRaw(version, len(d.Records), model.UnitCent, model.UnitShare, model.UnitCurrency, 0) {
 		return
 	}
 	fields := values(e.Record.Value)

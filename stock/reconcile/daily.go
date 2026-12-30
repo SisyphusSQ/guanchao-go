@@ -55,7 +55,20 @@ func Daily(q Request, online Online, file File) (Report, error) {
 	if !builtin && !own {
 		return Report{}, model.ErrInvalidResult
 	}
-	r := Report{ID: q.ID, Dates: q.Dates, AsOf: q.AsOf, Spec: s, Layout: file.Layout}
+	r, index := newReport(q, false)
+	r.Spec, r.Layout = s, file.Layout
+	if err := r.collect(index, online, file); err != nil {
+		return Report{}, err
+	}
+	var readErr error
+	if file.Raw.Completeness != model.Complete {
+		readErr = file.Raw.Err()
+	}
+	return r.finish(online.Bars, file.Bars, readErr)
+}
+
+func newReport(q Request, snapshot bool) (Report, map[model.Date]int) {
+	r := Report{ID: q.ID, Dates: q.Dates, AsOf: q.AsOf, Snapshot: snapshot}
 	if q.Calendar != nil {
 		info := q.Calendar.Info()
 		r.Calendar = &info
@@ -68,6 +81,9 @@ func Daily(q Request, online Online, file File) (Report, error) {
 		} else {
 			d, err := q.Calendar.Lookup(date, q.AsOf)
 			day.Status, day.CalendarVersion, day.CalendarError = d.Status, d.Version, err
+			if snapshot && err == nil && strings.TrimSpace(d.Version) == "" {
+				day.CalendarError = calendar.ErrGap
+			}
 		}
 		if day.CalendarError != nil {
 			r.UnknownDays++
@@ -87,9 +103,10 @@ func Daily(q Request, online Online, file File) (Report, error) {
 		date, _ = date.AddDays(1)
 	}
 
-	if err := r.collect(index, online, file); err != nil {
-		return Report{}, err
-	}
+	return r, index
+}
+
+func (r Report) finish(online, file stock.DailyResult, readErr error) (Report, error) {
 	for i := range r.Days {
 		if !r.review(&r.Days[i]) {
 			r.Days[i].Unresolved = true
@@ -97,8 +114,8 @@ func Daily(q Request, online Online, file File) (Report, error) {
 		}
 	}
 	if r.ComparedDays == 0 || r.UnresolvedDays > 0 || r.Online.Completeness != model.Complete ||
-		r.File.Completeness != model.Complete || file.Raw.Completeness != model.Complete {
-		return r, errors.Join(ErrUnresolved, online.Bars.Result.Err(), file.Bars.Result.Err(), file.Raw.Err())
+		r.File.Completeness != model.Complete || readErr != nil {
+		return r, errors.Join(ErrUnresolved, online.Result.Err(), file.Result.Err(), readErr)
 	}
 	return r, nil
 }
@@ -110,8 +127,14 @@ func (r *Report) review(d *Day) bool {
 	} else if d.CalendarError == nil {
 		d.Unexpected = d.Online.Record != nil || d.File.Record != nil || len(d.Online.Conflicts)+len(d.File.Conflicts)+len(d.Records)+len(d.Observations) > 0
 	}
-	d.checkOnline(r.Spec)
-	d.checkFile(r.File.Version)
+	if r.Snapshot {
+		d.checkIndependent()
+		r.Online.count(d.Online)
+		r.File.count(d.File)
+	} else {
+		d.checkOnline(r.Spec)
+		d.checkFile(r.File.Version)
+	}
 	if d.CalendarError != nil || d.Unexpected || d.Online.Affected || d.File.Affected ||
 		len(d.Online.Issues)+len(d.File.Issues)+len(d.Online.Conflicts)+len(d.File.Conflicts) > 0 {
 		return false
@@ -129,6 +152,9 @@ func (r *Report) review(d *Day) bool {
 		return false
 	}
 	r.ComparedDays++
+	if d.Provisional {
+		r.ProvisionalDays++
+	}
 	return r.Different == before
 }
 
@@ -167,10 +193,14 @@ func (r *Report) collect(index map[model.Date]int, online Online, file File) err
 	r.Online.Rows, r.Online.Version = len(online.Raw), online.Spec.Version()
 	r.File.Rows, r.File.Version = len(raw.Records), file.Version
 	r.File.ReadCompleteness, r.File.ReadFailures = raw.Completeness, raw.Failures
-	if err := r.Online.group(r, index, online.Bars, func(d *Day) *Entry { return &d.Online }); err != nil {
+	return r.group(index, online.Bars, file.Bars)
+}
+
+func (r *Report) group(index map[model.Date]int, online, file stock.DailyResult) error {
+	if err := r.Online.group(r, index, online, func(d *Day) *Entry { return &d.Online }); err != nil {
 		return err
 	}
-	return r.File.group(r, index, file.Bars, func(d *Day) *Entry { return &d.File })
+	return r.File.group(r, index, file, func(d *Day) *Entry { return &d.File })
 }
 
 func belongsTo(meta *model.Provenance, batch model.Provenance, date model.Date) bool {
@@ -213,6 +243,21 @@ func (s *Source) group(r *Report, index map[model.Date]int, bars stock.DailyResu
 			s.ReadCompleteness == model.NotCovered || s.ReadCompleteness == model.Failed
 	}
 
+	if r.Snapshot {
+		for _, gap := range bars.Gaps {
+			i, ok := index[gap]
+			if !ok {
+				return model.ErrInvalidResult
+			}
+			entry(&r.Days[i]).add("date", "missing_day")
+		}
+	}
+	checkSource := func(e *Entry, p *model.Provenance, date model.Date) {
+		if !belongsTo(p, m, date) || r.Snapshot && p != nil &&
+			(p.Precision != model.PrecisionDate || !dates.Contains(p.Coverage.Dates.Start) || !dates.Contains(p.Coverage.Dates.End)) {
+			e.add("source", "provenance")
+		}
+	}
 	for i := range b.Records {
 		row := &b.Records[i]
 		day, ok := index[row.Value.Date]
@@ -224,9 +269,7 @@ func (s *Source) group(r *Report, index map[model.Date]int, bars stock.DailyResu
 			return model.ErrInvalidResult
 		}
 		e.Record = row
-		if !belongsTo(row.Meta, m, row.Value.Date) {
-			e.add("source", "provenance")
-		}
+		checkSource(e, row.Meta, row.Value.Date)
 	}
 	for _, group := range bars.Conflicts {
 		i, ok := index[group.Date]
@@ -241,6 +284,7 @@ func (s *Source) group(r *Report, index map[model.Date]int, bars stock.DailyResu
 			if row.Value.ID != r.ID || row.Value.Date != group.Date {
 				return model.ErrInvalidResult
 			}
+			checkSource(e, row.Meta, group.Date)
 		}
 		e.Conflicts = group.Records
 	}
@@ -250,8 +294,9 @@ func (s *Source) group(r *Report, index map[model.Date]int, bars stock.DailyResu
 			return model.ErrInvalidResult
 		}
 		e := entry(&r.Days[i])
-		if !belongsTo(row.Meta, m, row.Value.Date) {
-			e.add("source", "provenance")
+		checkSource(e, row.Meta, row.Value.Date)
+		if r.Snapshot && e.Record == nil && len(e.Conflicts) == 0 {
+			e.add("rows", "orphan_duplicate")
 		}
 		e.Duplicates = append(e.Duplicates, row)
 	}
