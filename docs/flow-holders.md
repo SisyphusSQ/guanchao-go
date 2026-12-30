@@ -2,6 +2,7 @@
 
 ```sh
 go run ./examples/holders
+go run ./examples/holders -server
 ```
 
 [合成示例](../examples/holders/main.go)在同一个半年报上重放三次。8 月 19 日尚无本期持仓，21 日可见原版，比上季少 10 股，24 日看到更正版，比上季少 20 股。两次变化都以一季度末为基准。更正只涉及持仓，户数仍沿用原披露。股本 2 万股，户数从 100 户增至 125 户，环比增长 25%，期末户均 160 股。
@@ -18,6 +19,17 @@ go run ./examples/holders
 | `flow.QueryHolderCounts` | `HolderCounts` | 原表明确的股东总户数，单位为户。不能用名单行数代替 |
 | `flow.QueryHolderPositions` | `MajorHolders` | 主要股东或无限售条件股东原榜，可含不同性质的股东 |
 | `flow.QueryHolderPositions` | `InstitutionHoldings` | 独立的机构或产品持仓披露。仅抽查基金季报中的某只股票时，不能扩展为全部机构 |
+
+### 按用途注册自备资料
+
+`source.Register(client)` 保留本机行为，注册资料中实际存在的户数和持仓端点。已有调用无需修改。只需其中一项或在其他环境运行时，改用相应的独立注册方法。先确认本人获准在目标环境使用资料，再为客户端和端点声明所需用途。
+
+| 注册方法 | 可用范围 |
+| --- | --- |
+| `source.RegisterCountsFor(client, env)` | `holder.count`，仅股东户数 |
+| `source.RegisterPositionsFor(client, env)` | `holder.positions`，主要股东和独立机构持仓。两种资料的授权不同时，构建来源时只装入本次获准的内容 |
+
+`-server` 让示例用 `guanchao.WithEnvironment(guanchao.Server | guanchao.Scheduled)`，两次注册都声明相同用途。示例在前台读取合成资料，不联网、不安装定时任务。每个端点只声明有资料的场所。未收录该类资料时，单项注册返回 `model.ErrUnsupported`。未注册的端点、缺少请求场所或环境声明不足时，客户端也会拒绝分派。若需要两项，分别检查注册结果，不能在同一客户端对同一路径重复注册。
 
 ## 可见版本与缺历史
 
@@ -48,6 +60,13 @@ go run ./examples/holders
 - 上证 50 ETF 的[2022 年一季报第 12 页](https://static.cninfo.com.cn/finalpage/2022-04-21/1213012424.PDF#page=12)和[二季报第 13 页](https://static.cninfo.com.cn/finalpage/2022-07-20/1214092221.PDF#page=13)。用两份报告第 3 页的主代码匹配基金产品，按股票代码核对贵州茅台的持股数量。7 月 19 日还看不到二季度变化，7 月 21 日复算相邻季度股数差额。未把受限证券的公允价值当股数，也未把占净值比例当作占股本比例。
 
 这些复核只覆盖获权本地输入与单项计算。未验证在线取数、完整榜单或供应商的历史深度，内置来源仍受[准入结论](sources/access.md)限制。
+
+### 同一主体在两张名单中的变化
+
+2026 年 12 月 31 日在[指定提交](https://github.com/SisyphusSQ/guanchao-go/commit/1c63f66208bde5b9f466cd65d01bc4b9b3754b70)的独立 Go 工程中，按本机路径核对贵州茅台[2025 年半年报](https://static.cninfo.com.cn/finalpage/2025-08-13/1224462930.PDF#page=21)与[三季报](https://static.cninfo.com.cn/finalpage/2025-10-30/1224764517.PDF#page=3)的股东信息。禁网、无本地替换，手工选取两期的户数及两张前十名表的前两行。保留披露次序，未给名次时不按行号补排。按 8 月 13 日和 10 月 30 日的档案日期回放，前一天未公布，公告日 15 时仍不能确定，次日可见。实际取得时刻与日内首发时间均不能由档案日期还原。
+
+- 普通股股东数增加 17,854 户，较上季增长约 8.091254%。参照[权益变动报告书第一节](https://static.cninfo.com.cn/finalpage/2020-12-26/1208996747.PDF#page=5)的主体标识和[增持计划中的既有持股说明](https://static.cninfo.com.cn/finalpage/2025-08-30/1224628637.PDF)，两张表中同一控股股东的股数均增加 745,915 股。两项不能相加，也不能把三季报附注中截至 10 月 20 日的增持进度当成 9 月末变化。
+- 另一行未核到可跨期使用的标识，两期分别保留为 `HoldingUnresolved`，不补零。未核实两期同口径股数分母时，只保留原报比例，不由资产负债表的金额或[拟注销安排](https://static.cninfo.com.cn/finalpage/2025-08-30/1224625694.PDF)推算期末股数、持股占比或户均股数。以上节选核对不代表已取得完整名单或数据服务授权。
 
 ## 个人账户的股东原报
 
