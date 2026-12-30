@@ -94,6 +94,9 @@ func NewsChanges(ctx context.Context, r model.Result[Bulletin], after NewsCheckp
 	}
 	old := after.pos
 	collected := r.Meta.Collected.Time()
+	if old.Pending != "" && !collected.Equal(old.Collected) {
+		return failed, model.NewError(model.ErrProtocol, guanchao.ErrSnapshotChanged)
+	}
 	if collected.Before(old.Collected) {
 		return failed, newsCursorError()
 	}

@@ -35,7 +35,7 @@ go run ./examples/nbs/news -online
 
 - `Bulletin` 给出 `Channel`、`ID`、`Title` 和原站 `Link`，核对栏目、域名、路径和编号。`Source` 是原报来源字段，空值保持为空；`Meta.Source` 固定为 `nbs-rss`。`Meta.Collected` 记录本次实际取得时间。`PubDate`、`PubTime` 仍为原文；`Published` 只标上海发布日期，未知更新时间、首发时分、交易时段和延迟。无证券、价格及单位含义。日期相同按编号字符串排序。顺序不代表盘中先后。
 - `NewsQuery{}` 限本次订阅窗口，不承诺历史全量或增量无遗漏。订阅没有总量、服务器分页及版本链。`Complete` 仅证明完整解析本次输入。栏目空报为 `model.ErrNotCovered`，全为第三方转载时得到范围内完整空集。坏链接、无效日期、同号不同属性、栏目错误、拒权与限流处理同发布索引。若有部分失败，先看原查询的有效记录和 `Failures`，不能推进续点。
-- `NewsChanges(ctx, result, after, limit)` 按完整原始查询结果在本地分页，`limit` 必须为正数。首次使用零值 `NewsCheckpoint`。每页成功处理后才以 `MarshalBinary` 保存候选续点，用 `ParseNewsCheckpoint` 从可信的本地私有存储恢复。续点含当前窗口已处理的编号、日期、属性摘要、窗口首日和采集时间，不含标题、链接或正文。损坏或采集时间倒退报 `guanchao.ErrCursor`。`More` 为真时必须保持同一份结果，换快照报 `guanchao.ErrSnapshotChanged`。无法恢复该快照时应回到上次完整处理的窗口续点，按编号防止重放。
+- `NewsChanges(ctx, result, after, limit)` 按完整原始查询结果在本地分页，`limit` 必须为正数。首次使用零值 `NewsCheckpoint`。每页成功处理后才以 `MarshalBinary` 保存候选续点，用 `ParseNewsCheckpoint` 从可信的本地私有存储恢复。续点含当前窗口已处理的编号、日期、属性摘要、窗口首日和采集时间，不含标题、链接或正文。损坏或完成后采集时间倒退报 `guanchao.ErrCursor`。`More` 为真时必须保持同一份结果，采集时间或内容变化报 `guanchao.ErrSnapshotChanged`。无法恢复该快照时应回到上次完整处理的窗口续点，按编号防止重放。
 - 最后一页之后可对账下次低频订阅。无新增返回完整空集，同日补报仍按独立编号返回。同号属性变化报 `guanchao.ErrKeyConflict`。允许早于新窗口首日的旧项自然滚出。窗口无交叠、首日倒退或交叠区已有条目消失（包括首日只剩部分条目）报 `guanchao.ErrTruncated`。错误均保留原续点。先核实缺口，必要时凭有权档案补齐后重新建立基线。没有依据时不能当作更正、撤稿或自动从头开始。
 
 2026-12-31 上海时间 00:21 结构核对、00:28 单次 SDK 开发读取。Go 1.25.0、Darwin arm64、`GOWORK=off`、`CGO_ENABLED=0`，独立工程本地替换。500 条原报中 2 条明确其他来源，剩余 498 条横跨 2024-07-31 至 2026-12-30 的 242 天。80 组同日，1 组原报时钟文本相同。按一条一页恢复 498 次，独立核对同次原报的编号、栏目、来源、标题、链接、时间原文和上海日期，差异为零。再次对账无新增。此项仅证实本地分页与当前统计新闻索引。真实跨时段持续更新、盘中财经快讯和全市场新闻仍须另有获权来源、逐次新增与异常证据。

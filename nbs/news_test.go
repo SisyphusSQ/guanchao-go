@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -90,7 +91,19 @@ func TestNewsCheckpoint(t *testing.T) {
 	if _, err := nbs.ParseNewsCheckpoint(raw); !errors.Is(err, guanchao.ErrCursor) {
 		t.Fatal(err)
 	}
-	p, err = nbs.NewsChanges(ctx, readNews(t, feed(d, c, b, a), nil), saved, 2)
+	again := r
+	later, err := model.ParseInstant(r.Meta.Collected.Time().Add(time.Minute).Format(time.RFC3339Nano))
+	if err != nil {
+		t.Fatal(err)
+	}
+	again.Meta.Collected = &later
+	p, err = nbs.NewsChanges(ctx, again, saved, 2)
+	if !errors.Is(err, guanchao.ErrSnapshotChanged) {
+		t.Fatal("同内容的新采集不能替换分页输入", err)
+	}
+	another := readNews(t, feed(d, c, b, a), nil)
+	another.Meta.Collected = r.Meta.Collected
+	p, err = nbs.NewsChanges(ctx, another, p.Checkpoint, 2)
 	if !errors.Is(err, guanchao.ErrSnapshotChanged) {
 		t.Fatal(p, err)
 	}
