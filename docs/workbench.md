@@ -37,10 +37,26 @@
 
 ## 查当时能用的财报
 
-先按报告主体、合并范围、期间和版本选择[三张报表](financial-statements.md)，再用同一版数字计算。下面两例仅核对所列原报。身份和财报分别判断可见性。
+### 2025 年 4 月 4 日 09:00 的四股资料
 
-- **浦发银行**的[2024 年报](https://news.spdb.com.cn/investor_relation/periodic_report/202503/P020250328685167204099.pdf#page=19)以人民币百万元列示。合并资产、负债、营业收入、归母净利润、经营现金净额换算后在同一版本可查。[发行人清单](https://news.spdb.com.cn/investor_relation/periodic_report/)列 2025-03-28，[另一归档渠道](https://static.cninfo.com.cn/finalpage/2025-03-29/1222948224.PDF)列 03-29。两者在 04-04 上午均已过日期边界，不能据此证明准确首发时刻。这个案例没有补齐其余三家当时的完整财报。
-- **吉峰科技**的[原一季报](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10955593&stockid=300022)、[更正说明](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570883.PDF)和[更正版](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570881.PDF)构成另一条时间线。原版日期 2025-04-25。05-16 之前不读更正版，05-16 当天不能判定具体更正时刻，次日按修订链选择。合并资产、负债、归母净利润和筹资现金净额逐项核对，归母净利润不变。
+对上面同一组历史证券，先用 `StockAt` 定位身份，再按[正式披露版本](filings.md)筛选截至当时可知的报告。在每个主体已核对的样本中取报告期末最晚的一份，以 `Book.Snapshot` 和 `Book.Statement` 读取同一版本的[三张合并报表](financial-statements.md)。身份日期和报告日期是两项独立条件。
+
+| 普通股 | 入选期间 | 核对依据 | 所查报告的披露日期 |
+| --- | --- | --- | --- |
+| 600000.SH 浦发银行 | 2024 全年 | [主要数据](https://news.spdb.com.cn/investor_relation/periodic_report/202503/P020250328685167204099.pdf#page=19)和[集团权益](https://news.spdb.com.cn/investor_relation/periodic_report/202503/P020250328685167204099.pdf#page=150) | [发行人清单](https://news.spdb.com.cn/investor_relation/periodic_report/)列 03-28，[另一渠道](https://static.cninfo.com.cn/finalpage/2025-03-29/1222948224.PDF)归档于 03-29 |
+| 000001.SZ 平安银行 | 2024 全年 | [关键指标](https://static.cninfo.com.cn/finalpage/2025-03-15/1222806505.PDF#page=16)和[集团权益](https://static.cninfo.com.cn/finalpage/2025-03-15/1222806505.PDF#page=123) | 2025-03-15 |
+| 600519.SH 贵州茅台 | 2024 全年 | [主要数据](https://static.cninfo.com.cn/finalpage/2025-04-03/1222993920.PDF#page=5)和[合并负债及权益](https://static.cninfo.com.cn/finalpage/2025-04-03/1222993920.PDF#page=60) | 2025-04-03 |
+| 000858.SZ 五粮液 | 2024 年初至三季度末 | [主要数据](https://static.cninfo.com.cn/finalpage/2024-10-31/1221573332.PDF#page=1)和[合并负债及权益](https://static.cninfo.com.cn/finalpage/2024-10-31/1221573332.PDF#page=6) | 2024-10-31 |
+
+每份核资产、负债、合并权益、营业收入、归母净利润、经营现金净额，共 24 项。前两家以人民币百万元列报，后两家为元。按原单位换算，四份资产负债表均核平。合并权益不能直接充作归母权益。部分 PDF 未能直接打开，字段据原报公开索引的对应页核读，未复核完整原件。
+
+五粮液的 [2024 年报](https://static.cninfo.com.cn/finalpage/2025-04-26/1223311527.PDF)到 4 月 26 日才在所查渠道归档，所以本次仍取三季报的年初累计列。在本次三表比对中，该年报及截点之后的四份一季报（[浦发](https://static.cninfo.com.cn/finalpage/2025-04-30/1223418954.PDF)、[平安](https://static.cninfo.com.cn/finalpage/2025-04-19/1223145614.PDF)、[茅台](https://static.cninfo.com.cn/finalpage/2025-04-30/1223413786.PDF)、[五粮液](https://static.cninfo.com.cn/finalpage/2025-04-26/1223311586.PDF)）仅作目录核对，不取其报表数值。以上九份资料逐一检查披露日前一刻、当日 23:00、次日零时，分别为未覆盖、时刻未定、可见。
+
+在 2025-03-30、03-31、04-01、04-04 各 09:00 能同时匹配身份和报表的依次为 0、0、3、4 家。最后一个截点的四项稳定标识、场所、代码与交易日能与上面八行行情对应，但**可证明当时已取得的定稿价格为零行**。未取得完整历史更正链、当时的行情存档和首见记录，不能给出当时的可交易股票池或历史估值。错配稳定标识、重复同源行、把五粮液年报换入三季报的受控反例均未获采纳。
+
+### 另核一次已公开的财报更正
+
+**吉峰科技**的[原一季报](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10955593&stockid=300022)、[更正说明](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570883.PDF)和[更正版](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570881.PDF)构成另一条时间线。原版日期 2025-04-25。05-16 之前不读更正版，05-16 当天不能判定具体更正时刻，次日按修订链选择。合并资产、负债、归母净利润和筹资现金净额逐项核对，归母净利润不变。
 
 ### 另核 2026 年第三季度单季值
 
