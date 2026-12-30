@@ -113,3 +113,6 @@ fmt.Println(len(plans.Records), len(reports.Records), len(history.Records))
 - 既有 `RegisterBuybacks`、`RegisterHoldings`、`RegisterPledges` 仍限本机。仅对本人已获环境许可的材料，改用相应的 `RegisterBuybacksFor`、`RegisterHoldingsFor`、`RegisterPledgesFor` 和显式的 `Server | Scheduled | Offline`。回退前将撤回、更正及采集信息另行保留，不能交给忽略新字段的旧版继续计算。
 
 2026-12-31 以开发工作副本独立核对上述九份公告的单项事实。000925 的末期较上月增加 1,137,000 股、9,999,536.00 元，重复一份进度不重复计入。600456 首次累计和后续期间量分开，603416 两个质权人分开。两家来源的实际额度、服务异常和覆盖仍需持权复核，未验证账户消费。
+### 沪深回购原报
+
+[买回自身股份的持权入口](sources/moomoo.md#moomoo)按已核实代码读取。`moomoo.BuybackEndpoint` 中拟回购上下限和已报执行分列。对照原公告的方案标识、费用、累计区间和可知时间后，才可转入公告账。没有这些依据的重复原报不相加。
