@@ -1,6 +1,6 @@
 # 开发版跨领域验收
 
-2026-12-30 · [用户直连验证提交](https://github.com/SisyphusSQ/guanchao-go/tree/794a9f90c05131567192165e51a9b00ecfc8ef4f) · [早期免注册路径的代码](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) · [基线及完整测试记录](https://github.com/SisyphusSQ/guanchao-go/blob/c6d5e17ffedfb4614703c15e086a3a5aa2fee5f9/docs/acceptance.md) · [早期补验覆盖的代码](https://github.com/SisyphusSQ/guanchao-go/tree/56ac89bdddfeefb9a99848e3559812214b959f75) · [当前准入清单](sources/admission.md)
+2026-12-30 · [明细整合提交](https://github.com/SisyphusSQ/guanchao-go/tree/b6e05b0a013e78468c8e2754c85fe0327e190e79) · [用户直连验证提交](https://github.com/SisyphusSQ/guanchao-go/tree/794a9f90c05131567192165e51a9b00ecfc8ef4f) · [早期免注册路径的代码](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) · [基线及完整测试记录](https://github.com/SisyphusSQ/guanchao-go/blob/c6d5e17ffedfb4614703c15e086a3a5aa2fee5f9/docs/acceptance.md) · [早期补验覆盖的代码](https://github.com/SisyphusSQ/guanchao-go/tree/56ac89bdddfeefb9a99848e3559812214b959f75) · [当前准入清单](sources/admission.md)
 
 **日线主路径已用免开户、免注册、无需自备密钥的在线来源和独立文件完成对账。** 仅限[获权的个人非商业研究](sources/daily.md)。长桥与通达信为可选扩展。[ETF 禁止替代](pcf.md#禁止现金替代实测)已用管理人原件核对。[原生分钟](stock-bars.md#公开快照的分钟核对)已核沪深北三个档案窗口。[按源分笔](stock-intraday.md#dolphindb-教学样本核查)核对两份原表共 7,003 行。严格汇总与全天覆盖的证据单列，不影响基础读取。版本状态以[发行说明](release.md)和实际标签为准。
 
@@ -15,6 +15,12 @@
 [106 个参考入口](capabilities/references.csv)中，103 个映射到已有验证的主责任务，2 个映射到仍待核的任务，1 个停用。只统计主责映射，不能据此推定参考入口的原供应商、备用渠道或所有市场可用。`content.remote` 仅适用于逐件获权、由调用方指定的 HTTPS 内容。
 
 146 个非归档条目中，143 个在表列范围内通过。分钟、分笔和 ETF 清单的审核提交分别见任务表。按 `id`、`execution` 和 `scope` 查阅下文和[矩阵说明](capabilities/matrix.md)。`version` 与 `evidence` 标出代码或说明所在提交。不同日期的单项核验不能合称在同一候选版本上全量通过。
+
+## 单日明细整合后的验证范围
+
+- [按源读取的两份实样](stock-intraday.md#dolphindb-教学样本核查)另行核过每一格原文、笔数、量额、时刻和缺项。[独立工程的离线示例](local-verification.md)用自编输入确认同秒等值行继续保留，读完仍显示覆盖未验证、汇总未核对。
+- [旧版的 72 个命令](#用户直连整合后的独立消费)之外，增加 [tradedetails](../examples/tradedetails/main.go) 和 [publictrades](../examples/publictrades/main.go)。复制示例时保留子目录与全部 Go 文件。无参数使用不触发外部行情，显式取数须另行核对权限与实样。
+- 核对指定提交时，按[候选检查表](release.md#判断能否进入候选)对齐源码、模块与消费记录。逐项区分本次重取的实样、实现和依赖未变时沿用的历史依据，以及新近复核的合成边界。不可从退出码推定实样成功，也不可把同一文件的多次访问计成多份独立材料。
 
 ## 用户直连整合后的独立消费
 
@@ -202,7 +208,7 @@
 
 | 领域 | 前置 | 任务与依据 | 输入、结果及限制 |
 | --- | --- | --- | --- |
-| 工程验收 | 直接 | [TOO-910 公开示例](examples.md) | `794a9f9` 的 73 个示例目录已复制至独立工程。72 个命令及 1 个测试目录，按文档区分执行和预期拒绝。 |
+| 工程验收 | 直接 | [TOO-910 公开示例](examples.md) | `794a9f9` 的 73 个示例目录已复制至独立工程。当时为 72 个命令及 1 个测试目录，按文档区分执行和预期拒绝。新增两条分笔示例见[整合记录](#单日明细整合后的验证范围)。 |
 |  | 直接 | [TOO-911 稳定性](stability.md) | 来源不断返回空页和新游标。调用方在第 2,048 次取页时取消，已确认 2,047 页、0 条记录。页数上限另测。既有内存、吞吐与并发记录见链接，不推算服务容量。 |
 |  | 直接 | [TOO-912 公开材料](public-materials.md) | 基线 562 个文件。`ad1cada` 共 593 个，`794a9f9` 共 618 个。对照 Git、归档、模块 ZIP 和下载文件，复核来源及新增依赖。 |
 
