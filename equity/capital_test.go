@@ -305,3 +305,44 @@ func TestCapitalUnrelatedDisclosures(t *testing.T) {
 		t.Fatal("涉及当日变动的未知发布时间被忽略", err)
 	}
 }
+
+func TestCapitalEnvironment(t *testing.T) {
+	balance := capitalChange(t, "snapshot", equity.Snapshot, "2024-06-03", counts(t, "100000", "80000", "20000", model.UnitShare))
+	proposal := unlock(t, "block", "proposal", "", "2024-05-20", equity.Proposed, "2024-06-05", "", "10000")
+	book := capitalBook(t, []equity.CapitalChange{balance}, proposal)
+	const env = guanchao.Server | guanchao.Scheduled
+	source := guanchao.Selection{Source: "own-capital", Method: model.MethodCustom}
+	shares := shareQuery(t, "2024-06-05")
+	events := equity.UnlockQuery{ID: stock, Class: equity.AShare, Dates: june, View: equity.CurrentSchedule, AsOf: shares.AsOf}
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := book.RegisterSharesFor(c, env); err != nil {
+		t.Fatal(err)
+	}
+	r, err := guanchao.Query(t.Context(), c, equity.ShareEndpoint(), source, shares)
+	if err != nil || len(r.Records) != 1 || r.Records[0].Value.Circulating.Number.String() != "80000" {
+		t.Fatalf("计划未生效时的流通股本 %v %v", r, err)
+	}
+	if err := guanchao.Check(c, equity.UnlockEndpoint(), source, events); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatalf("未注册解禁 %v", err)
+	}
+	if err := book.RegisterUnlocksFor(c, env); err != nil {
+		t.Fatal(err)
+	}
+	u, err := guanchao.Query(t.Context(), c, equity.UnlockEndpoint(), source, events)
+	if err != nil || len(u.Records) != 1 || u.Records[0].Value.Date != proposal.Planned {
+		t.Fatalf("解禁计划 %v %v", u, err)
+	}
+	restricted := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := book.RegisterShares(restricted); err != nil {
+		t.Fatal(err)
+	}
+	if err := book.RegisterUnlocksFor(restricted, guanchao.Server); err != nil {
+		t.Fatal(err)
+	}
+	if err := guanchao.Check(restricted, equity.ShareEndpoint(), source, shares); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatalf("仅本机 %v", err)
+	}
+	if err := guanchao.Check(restricted, equity.UnlockEndpoint(), source, events); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatalf("仅服务器 %v", err)
+	}
+}
