@@ -2,7 +2,7 @@
 
 [读取器](../stock/minutecsv/read.go)只读一只沪深北股票、一个原生周期、同一口径的文件。支持 1、5、15、30、60 分钟。用 [QueryBars 和 Aggregate](stock-bars.md)分别查原生周期、按实际场次合成。列名相同不能证明来源、授权、原价、单位、时区或定稿状态。
 
-已有合法 CSV 可按下文离线核对。另可用独立模块 [ashareminute](../adapters/ashareminute/README.md) 免注册直读公开研究快照的原生 1 分钟 Parquet。该快照额外保留 09:30 观察值，不能把 241 行直接作为下方的 240 根常规分钟输入。见[沪深北样本、缺口和金额差异](stock-bars.md#公开快照的分钟核对)。
+已有合法 CSV 可按下文离线核对。另可用[ashareminute](ashareminute.md) 免注册直读公开研究快照的原生 1 分钟 Parquet。该快照额外保留 09:30 观察值，不能把 241 行直接作为下方的 240 根常规分钟输入。见[沪深北样本、缺口和金额差异](stock-bars.md#公开快照的分钟核对)。
 
 ## 单日离线核对
 

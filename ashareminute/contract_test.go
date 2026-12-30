@@ -87,6 +87,8 @@ func response(status int, body []byte) *http.Response {
 
 func TestSnapshotAndSessions(t *testing.T) {
 	r, data := input(t, synthetic())
+	digest := r.SHA256
+	r.SHA256 = ""
 	c := NewClient(admission.Builtin())
 	calls := 0
 	const cdn = "https://us.aws.cdn.hf.co/object?ticket=private"
@@ -98,6 +100,8 @@ func TestSnapshotAndSessions(t *testing.T) {
 		switch req.URL.String() {
 		case prefix + "SZ/000001.parquet":
 			res := response(302, nil)
+			res.Header.Set("X-Repo-Commit", Revision)
+			res.Header.Set("X-Linked-Etag", strconv.Quote(digest))
 			res.Header.Set("Location", cdn)
 			res.Header.Set("Set-Cookie", "unused=dummy")
 			return res, nil
@@ -226,7 +230,7 @@ func TestAdmissionBeforeDownload(t *testing.T) {
 		t.Fatal(err)
 	}
 	invalid = r
-	invalid.SHA256 = ""
+	invalid.SHA256 = "ab"
 	if _, err := c.Open(ctx, invalid); !errors.Is(err, model.ErrInvalidRequest) {
 		t.Fatal(err)
 	}
@@ -238,6 +242,41 @@ func TestAdmissionBeforeDownload(t *testing.T) {
 	c.catalog = admission.Catalog{}
 	if _, err := c.Open(ctx, r); !errors.Is(err, admission.ErrUnregistered) {
 		t.Fatal(err)
+	}
+}
+
+func TestUnverifiedObjectStopsBeforeCDN(t *testing.T) {
+	r, _ := input(t, synthetic())
+	for _, tc := range []struct{ name, revision, digest, pin string }{
+		{"no revision", "", r.SHA256, ""},
+		{"wrong revision", "main", r.SHA256, r.SHA256},
+		{"no object digest", Revision, "", ""},
+		{"weak digest", Revision, "W/" + strconv.Quote(r.SHA256), ""},
+		{"pin mismatch", Revision, r.SHA256, strings.Repeat("0", 64)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := NewClient(admission.Builtin())
+			c.transport = mock(func(req *http.Request) (*http.Response, error) {
+				if req.URL.Host != "huggingface.co" {
+					t.Fatal("unexpected CDN request")
+				}
+				res := response(302, nil)
+				res.Header.Set("Location", "https://us.aws.cdn.hf.co/object")
+				res.Header.Set("ETag", r.SHA256)
+				if tc.revision != "" {
+					res.Header.Set("X-Repo-Commit", tc.revision)
+				}
+				if tc.digest != "" {
+					res.Header.Set("X-Linked-Etag", tc.digest)
+				}
+				return res, nil
+			})
+			q := r
+			q.SHA256 = tc.pin
+			if s, err := c.Open(context.Background(), q); s != nil || !errors.Is(err, ErrChecksum) {
+				t.Fatal("unverified object", err)
+			}
+		})
 	}
 }
 
@@ -268,7 +307,7 @@ func TestRestrictedDownload(t *testing.T) {
 				res.Header.Set("Location", tc.location)
 				return res, nil
 			})
-			data, err := c.download(context.Background(), "SZ/000001", nil)
+			data, err := c.download(context.Background(), "SZ/000001", make([]byte, sha256.Size))
 			wantCalls := 1
 			if tc.name == "another redirect" {
 				wantCalls = 2

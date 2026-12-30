@@ -23,13 +23,14 @@ import (
 const (
 	// Source 是本模块在根 SDK 中的内置来源名。
 	Source = "ashareminute"
-	// Revision 是研究快照的固定提交。文件摘要须另按证券核实。
+	// Revision 是研究快照的固定提交。每只股票另核对单件文件摘要。
 	Revision = "ba589a11534825044fe5a6b84838f50ba8d8d188"
 )
 
 // Request 指定已确认证券身份、人民币计价、上市范围、历史日期和使用权的单股文件。
-// SHA256 是事先独立核实的 64 位十六进制文件摘要。Calendar 描述分钟分桶，
-// 每个应报日两段 09:30–11:30、13:00–15:00。Halted 仅填已核实的全天停牌日及依据。
+// SHA256 可指定已核实的 64 位十六进制文件摘要，留空时从固定提交的 Hub 元数据读取。
+// Calendar 描述每个应报日两段 09:30–11:30、13:00–15:00 的分钟分桶。
+// Halted 仅填已核实的全天停牌日及依据。
 type Request struct {
 	ID       model.InstrumentID
 	SHA256   string
@@ -96,11 +97,11 @@ func (c *Client) Open(ctx context.Context, r Request) (*Snapshot, error) {
 	if ex == "" {
 		return nil, model.ErrUnsupported
 	}
-	if len(r.SHA256) != sha256.Size*2 || r.Dates.Validate() != nil || r.Calendar.Info().Zone != "Asia/Shanghai" {
+	if r.Dates.Validate() != nil || r.Calendar.Info().Zone != "Asia/Shanghai" {
 		return nil, model.ErrInvalidRequest
 	}
 	digest, err := hex.DecodeString(r.SHA256)
-	if err != nil {
+	if err != nil || len(digest) != 0 && len(digest) != sha256.Size {
 		return nil, model.ErrInvalidRequest
 	}
 	if r.Dates.Start < "2010-01-04" || r.Dates.End > "2026-08-06" {

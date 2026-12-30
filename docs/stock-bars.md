@@ -1,6 +1,6 @@
 # 股票周线、月线与分钟线
 
-[`stock.QueryBars` 和 `stock.Aggregate`](../stock/bar_query.go)分别查询原生数据和显式合成结果。可用于调用方有权在本机处理的未复权股票记录。[TickFlow](tickflow.md) 可免注册查沪深人民币 A 股未复权历史日线和完整周月线。独立模块 [ashareminute](../adapters/ashareminute/README.md) 供个人研究免注册读取沪深北公开历史快照的原生 1 分钟记录，在本机合成 5、15、30、60 分钟。
+[`stock.QueryBars` 和 `stock.Aggregate`](../stock/bar_query.go)分别查询原生数据和显式合成结果。可用于调用方有权在本机处理的未复权股票记录。[TickFlow](tickflow.md) 可免注册查沪深人民币 A 股未复权历史日线和完整周月线。[ashareminute](ashareminute.md) 供个人研究免注册读取沪深北公开历史快照的原生 1 分钟记录，在本机合成 5、15、30、60 分钟。
 
 ## 免注册核对一个月
 
@@ -12,13 +12,12 @@
 
 ## 公开快照的分钟核对
 
-2026-12-30 用 Go 1.23.0、`CGO_ENABLED=0` 在本机核对 neigezhu 的 [China A-Share Equities 1-Minute OHLCV](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/blob/main/README.md)（2026）。[固定版本](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/commit/ba589a11534825044fe5a6b84838f50ba8d8d188)总体从 2010-01-04 至 2026-08-07 盘中，适配器最晚选到 8 月 6 日。各股覆盖不同。仅核下表三个单股文件在指定时段的分钟值，沪市文件经内存回放核对，深市和北市通过开发中的适配器直接读取。只记录核对统计，不附行情。
+2026-12-30 用 Go 1.23.0、`CGO_ENABLED=0` 在本机核对 neigezhu 的 [China A-Share Equities 1-Minute OHLCV](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/blob/main/README.md)（2026）。[固定版本](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/commit/ba589a11534825044fe5a6b84838f50ba8d8d188)总体从 2010-01-04 至 2026-08-07 盘中，适配器最晚选到 8 月 6 日。各股覆盖不同。仅核下表三个单股文件在指定时段的分钟值，沪市文件经内存回放核对，深市和北市通过开发中的适配器直接读取。整合后用 Go 1.27.5、关闭 CGO 实查沪市同一窗口，未传摘要，由 SDK 从首跳核对版本与文件身份。得到相同的 5,280 根常规分钟和 22 条单列，四档逐段六项复算均符。该次不增加独立文件数。只记录核对统计，不附行情。
 
-确认[本人用途、证券、日历和单件 SHA-256](../adapters/ashareminute/README.md)后，在源码根目录运行下例。每次只选择一个标的。省略 `-research` 时不请求行情。
+确认[本人用途、证券、日历和文件核对方式](ashareminute.md)后，在源码根目录运行下例。每次只选择一个标的。省略 `-research` 时不请求行情。
 
 ```sh
-cd adapters/ashareminute
-GOWORK=off CGO_ENABLED=0 go run ./cmd/publicminutes -research -symbol 600519.SH
+GOWORK=off CGO_ENABLED=0 go run ./examples/publicminutes -research -symbol 600519.SH
 ```
 
 | 证券及身份依据 | 核对区间和场所休市安排 | 应报日 | 09:30 单列 | 常规 1 分钟 | 常规缺口 | 5 / 15 / 30 / 60 分钟合成条数 |

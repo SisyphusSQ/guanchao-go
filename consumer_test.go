@@ -37,6 +37,11 @@ func TestExternalPublicDaily(t *testing.T) {
 	testConsumer(t, "publicdaily", false, []string{"未联网", "-research", "-sh1"})
 }
 
+// TestExternalPublicMinutes 从独立模块引入分钟读取器。默认运行不访问档案或写入行情。
+func TestExternalPublicMinutes(t *testing.T) {
+	testConsumer(t, "publicminutes", false, []string{"未联网", "-research", "-symbol"})
+}
+
 // TestExternalReconciliation 用仓库外模块核对合成字段，并单独确认可选扩展的预检结果。
 func TestExternalReconciliation(t *testing.T) {
 	testConsumer(t, "reconcile", true, []string{"合成输入", "synthetic-decimal", "synthetic-binary", "equal=5", "binary32=1"})

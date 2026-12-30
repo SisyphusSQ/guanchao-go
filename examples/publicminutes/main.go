@@ -10,8 +10,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/adapters/ashareminute"
 	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/ashareminute"
 	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
@@ -26,7 +26,7 @@ func main() {
 		os.Exit(2)
 	}
 	if !*research {
-		fmt.Println("未联网。先核对 docs/stock-bars.md 中的快照、日期及使用条件。")
+		fmt.Println("未联网。先核对 docs/stock-bars.md 中的快照、日期及使用条件，再显式指定 -research 和 -symbol。")
 		return
 	}
 	if err := run(context.Background(), *symbol); err != nil {
@@ -35,7 +35,8 @@ func main() {
 	}
 }
 
-// 文件摘要来自固定提交上三个对象各自的 LFS 元数据。其余股票须另核摘要与日历。
+// 文件摘要来自固定提交上三个对象各自的 LFS 元数据。其他股票可以让 SDK
+// 在首跳核实摘要，证券身份和日历需要单独确认。
 func sample(symbol string) (ashareminute.Request, error) {
 	id := model.InstrumentID{Market: model.MarketCN, Asset: model.AssetStock}
 	span := model.DateRange{Start: "2024-01-02", End: "2024-01-31"}
