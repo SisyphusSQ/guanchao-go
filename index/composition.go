@@ -68,6 +68,8 @@ type WeightFile struct {
 	FileInfo
 	Day  model.Date
 	Rows []WeightRow
+	// Denominator 记录来源明确列出的权重分母或覆盖口径。空值为未知。
+	Denominator string `json:",omitempty"`
 }
 
 func (f FileInfo) valid() bool {
@@ -194,7 +196,8 @@ type WeightSet struct {
 	Key Key
 	Day model.Date
 	FileInfo
-	Rows    int
-	Weights []Weight
-	Issues  []Issue
+	Rows        int
+	Weights     []Weight
+	Issues      []Issue
+	Denominator string `json:",omitempty"`
 }
