@@ -67,3 +67,13 @@ CGO_ENABLED=0 go run ./examples/disclosure/changes
 `StockNotice.Item` 是原目录条目。`Related` 列出同窗中有相同动作、相同已核跨源版本或同一渠道版本的其他证券稳定 ID。冲突的跨源身份报 `guanchao.ErrKeyConflict`，不按相似标题归并。筛选条件和可知时刻同时约束关联方，目录覆盖缺口也可能影响关联清单。[示例](../examples/disclosure/changes/main.go)中的每个版本分别关联三个证券。[受控对照](../disclosure/stock_test.go)按 `Item.Key()` 核对全量与单券查询，包含换码、同标题、同号多券、跨渠道、同窗无公告和未覆盖情形。
 
 授权档案的时区、首发时间和版本条件仍须逐项满足。[账户端的单券公告](sources/ashare-information.md#notices)另有原始编号和字面时间，未证版本与时区时不可直接作为档案输入。
+
+<a id="documents"></a>
+## 公告版本与原件
+
+`Item.Resource(disclosure.DocumentRequest{...})` 从本条目的 `Sources` 精确选定某个渠道的 `Origin.ID`。`Source` 需包含渠道、编号、版本三项。跨源分组编号、其他版次或 F10 提示都不能代替。`AsOf` 必填，按所选渠道的实际可知时间检查。`Part` 必须另从授权目录获取，正文、主报告和每份附件各自指定。`Kind` 只支持 `content.Transcript` 纯文本或 `content.PDF` 原件。来源没有提供可信字节数时，`ExpectedBytes` 留零，不能声称已核完整长度。
+
+- `content.Resource.Validate()` 只核对身份、类型和时间，`Link()` 只返回这一版公告已有的永久入口。两者均不取件，也不保证附件存在。
+- 调用方先独立核实具体账户、版本、部件、读取和留存权，再用 `content.OpenFile` 读取获权文件，或通过 `content.RegisterRemote` 配置自己的受控来源与逐件授权回调，再调用 `content.OpenRemote`。临时签名只用于该次 `content.Target`，不能根据标题或永久入口推算。禁止自动跟随链接。不同材料的授权不可相互推定。
+- 校验通过后才交付内存流，用完须关闭。已知长度不合、跳转、失效、拒权、类型错误及受损 PDF 的判断见[原件访问说明](content.md)。失败保留目录，不能据此推断撤回。SDK 校验传输、结构和已知长度，不能证明持有人所给材料的签名或法定效力。
+- [档案示例](../examples/disclosure/changes/main.go)读取自编更正正文。[渠道切换检查](../disclosure/document_test.go)覆盖同公告不同发布时间和版本。[自制 PDF 与本地 TLS 检查](../content/disclosure_test.go)按件拒绝另一附件，核对完整和截断读取。上述均未接触真实账号原件。[单券公告详情](sources/ashare-information.md#notice-detail)仅按编号返回受限文本或链接存在证据，未核版本的详情不自动转成获权原件。

@@ -48,3 +48,17 @@ go run ./examples/ashareapi/news
 [运行示例](../../examples/ashareapi/notices/main.go) `go run ./examples/ashareapi/notices` 只校验参数。本人已核权并提供 `ASHAREAPI_KEY` 后显式加 `-online -pages 2`，每页最多 10 条，最多两次请求。达到上限且仍有余页时示例以非零状态退出，不打印内容或编号。
 
 [受控验证](../../ashareapi/notice_test.go)已覆盖同刻不同公告、冲突 ID、错码、限流、第二页拒权和多种分页边界。尚无本人付费账户，需授权后从个人服务器用独立工程核实真实页形、分类、计费、时区、更新记录和多日期样本，再与同一渠道同一时窗的全量授权目录逐个 ID 核对并持续观察。无法用猫爪无稳定编号的保留目录代替。
+
+<a id="notice-detail"></a>
+## 公告详情与正文
+
+2026-12-31 上海核对[公告接口](https://ashareapi.com/docs/endpoints/notice/)、[标准版](https://ashareapi.com/pricing/standard/)和[更新日志](https://ashareapi.com/changelog/)。公告列表和详情共用 `GET /v1/notice`，标准版起，不能用体验版代替。`StockNotices` 和 `NoticeDetails` 必须独立选用，分别核对目录与正文阅读权限。同一客户端按账户合并预算，逐篇发送一次请求。持有 Key 不能证明第三方文字、附件、跨站下载、转发或持久留存的权利。
+
+1. 从已获权的沪深单券公告目录取得 `NoticeItem`，调用 `item.DetailQuery()` 保留原编号、证券和更新时间。已另行确认 UTF-8 正文长度时填 `ExpectedBytes`。选择 `NoticeDetailEndpoint()` 和 `admission.PersonalResearch`，按 `id` 精确查询，不向详情地址传递其他材料的访问凭据。
+2. 官方说明给出 `text` 或 `url` 两种形态，尚无可用账户核对完整层次。当前按统一信封下的 `data` 对象取两字段，有一项即可。不识别的结构、错证券或错编号报 `model.ErrProtocol`，两侧都有更新时间且不一致时报 `guanchao.ErrSnapshotChanged`。回显缺失时保留原请求身份并报告 `identity`，不能把它当成已核实的证券归属。`RawUpdateTime` 不保证首发时点、修订号或时区。保留每次采集的 `Received`。
+3. 调用 `NoticeDetail.Text()` 只能读到本次响应通过格式和已知长度检查的纯文本。无正文或 JSON 回读后返回 `content.ErrUnavailable`。正文和原始链接不进入普通格式化或 JSON。`HasLink` 仅为存在提示，不能证明 PDF、附件类型或可达性，SDK 不跟随。原件须通过[另行获权渠道](../disclosure.md#documents)逐件核对，禁止把账户凭据转发到外站。
+4. `version` 始终标为未覆盖，因来源没有已验证的版本标识。无独立长度还会标记 `length`。即使正文能读，结果仍为 `model.Partial`。HTML、媒体类型和已知长度错配分别检查 `content.ErrHTML`、`content.ErrMediaType` 和 `content.ErrInterrupted`，不得把错误页面或截断文字当作完整公告。单次信封超过账户响应预算时直接失败。不要向日志输出身份、全文或授权材料。
+
+[示例](../../examples/ashareapi/noticedetail/main.go) `go run ./examples/ashareapi/noticedetail` 默认只核对本地请求。获权后设置 `ASHAREAPI_KEY`、`ASHAREAPI_NOTICE_STOCK`（如 `CN:XSHG:stock:600000`）、`ASHAREAPI_NOTICE_ID` 和可选的 `ASHAREAPI_NOTICE_UPDATE`，加 `-online` 才请求。只输出状态与数量，部分结果以非零状态退出。
+
+[受控响应](../../ashareapi/notice_detail_test.go)验证产品隔离、拒权、已知长度、链接、错误页面、错号及时间变化。真实响应层次、回显、原件授权、失效和更新语义仍需本人对应产品及独立版本依据。在个人服务器按原目录匹配编号，逐个核对正文、长报告和附件，记录时效、恢复结果及每项权限，未获权时不得请求。

@@ -44,12 +44,19 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	}
 	token := cfg.Token
 	paths := make(map[string]bool)
+	var noticeList, noticeDetail bool
 	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
 		MaxResponseBytes: 1 << 20, Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Minute / 120},
 		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
-			path, _, _ := strings.Cut(r.URL, "?")
+			path, query, _ := strings.Cut(r.URL, "?")
 			if r.Method != http.MethodGet || !paths[path] {
 				return nil, model.ErrUnauthorized
+			}
+			if path == origin+"/v1/notice" {
+				params, err := url.ParseQuery(query)
+				if err != nil || params.Has("id") && (!noticeDetail || params.Has("code")) || !params.Has("id") && (!noticeList || !params.Has("code")) {
+					return nil, model.ErrUnauthorized
+				}
 			}
 			key, err := token.Token(ctx)
 			if err != nil {
@@ -65,7 +72,12 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case NoticeDetails:
+			paths[origin+"/v1/notice"] = true
+			noticeDetail = true
+			err = a.registerNoticeDetails(c)
 		case StockNotices:
+			noticeList = true
 			paths[origin+"/v1/notice"] = true
 			err = a.registerNotices(c)
 		case StockNews:
@@ -145,7 +157,7 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	if wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
 		return out, model.ErrProtocol
 	}
-	if endpoint == "minute" && strings.EqualFold(wire.Tier, "trial") {
+	if (endpoint == "notice" || endpoint == "minute") && strings.EqualFold(wire.Tier, "trial") {
 		return out, model.ErrUnauthorized
 	}
 	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(wire.Data) == 0) {

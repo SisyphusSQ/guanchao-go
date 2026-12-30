@@ -48,7 +48,9 @@ type Resource struct {
 	ExpectedBytes int64
 }
 
-func (r Resource) validate() error {
+// Validate 核对身份、种类、附件标识、长度和可知时刻。
+// 不发起读取，也不证明账号具有原件访问权。
+func (r Resource) Validate() error {
 	if (r.Kind != PDF && r.Kind != Transcript) || (model.Coverage{Market: r.Market}).Validate() != nil ||
 		!identifier(r.Part) || r.ExpectedBytes < 0 || r.Origin.Validate() != nil {
 		return model.ErrInvalidRequest
@@ -63,7 +65,7 @@ func (r Resource) validate() error {
 
 // Link 只返回索引中已有的获准永久入口，不访问网络或索取凭据。
 func (r Resource) Link() (string, error) {
-	if err := r.validate(); err != nil {
+	if err := r.Validate(); err != nil {
 		return "", err
 	}
 	if r.Origin.URL == "" {
@@ -83,7 +85,7 @@ func OpenFile(ctx context.Context, r Resource, file io.ReadCloser, limit int64) 
 	if limit < 1 || limit == math.MaxInt64 {
 		return nil, model.ErrInvalidRequest
 	}
-	if err := r.validate(); err != nil {
+	if err := r.Validate(); err != nil {
 		return nil, err
 	}
 	if err := ctx.Err(); err != nil {

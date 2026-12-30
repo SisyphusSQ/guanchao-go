@@ -34,7 +34,7 @@ type remote struct {
 type payload struct{ data []byte }
 
 var endpoint = guanchao.NewEndpoint[Resource, payload]("content.remote", func(r Resource) (guanchao.Scope, error) {
-	return guanchao.Scope{Market: r.Market, Granularity: string(r.Kind)}, r.validate()
+	return guanchao.Scope{Market: r.Market, Granularity: string(r.Kind)}, r.Validate()
 })
 
 // RegisterRemote 在自定义来源下绑定一种原件及一个市场的授权规则。须另行配置 WithHTTP。
