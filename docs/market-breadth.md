@@ -1,0 +1,53 @@
+# 三地涨跌分布和来源榜单
+
+[示例](../examples/breadth/main.go)默认离线。第一条命令核对三只合成股票，第二、三条只做产品与环境检查。仅当已确认权限、用途、口径、剩余额度及共享出口的等待要求，才可在来源模式追加 `-online` 发一次请求。本人服务器另加 `-server`。SDK 内不含定时器、持久化或次日晋级信号。
+
+```sh
+go run ./examples/breadth
+go run ./examples/breadth -mode changedist
+go run ./examples/breadth -mode limit -kind Z -day 2026-02-27
+```
+
+## 用同一份三地名单逐只核对
+
+调用 `signal.AnalyzeBreadth(ctx, q)`，输入 `q.Snapshot` 为 [stock.QueryReportedSnapshot](reported-snapshot.md) 的实际结果，含沪深北三地名单与原报。用上海日期和 `MembershipAt` 确定名单。以同日 `AsOf` 再验报价时刻、收包时刻、实际行覆盖范围、采集时刻和 `MaxAge`。原快照的跨度限制仍有效。逐地及合计均要看 `DenominatorKnown` 与 `WithinWindow`。缺失场所的零计数只表示已核实的条目数。遇到未知分母、跨窗或部分成功，须保留原快照、失败明细和未读范围。
+
+每地及合计的 `Expected` 等于下列七项之和。
+
+| 字段 | 定义 |
+| --- | --- |
+| Up、Down、Flat | 已成交，有正现价和正昨收，按同币种原报精确比较 |
+| NoBase | 有正现价及成交，但昨收未报或为零 |
+| Halted | 股票池证实全天停牌，即使来源沿用旧价也不算平盘 |
+| NoTrade | 同日明确报告零量，不能据此判停牌 |
+| Missing | 未读、缺报、矛盾、过期、无实际报价时刻、无法确认成交或价格等 |
+
+按 `PercentCuts` 对涨跌平三组合计分桶。边界是百分值，精确计算 `(现价 / 昨收 - 1) × 100`，区间左闭右开。例如 `[-10, 0, 10]` 产生四段，恰好上涨 10% 进入末段。未提供边界时不分桶。
+
+限价独立检查。逐只传入 `BreadthBasis` 和 [适用规则](price-limits.md)，证据必须在截止点可见，覆盖当日证券、原报版本、未复权口径、交易状态、上市阶段、实际板块和风险警示。板块标识与 `LimitBoard` 同名时会核对冲突，其他自由文本需事先独立核实。场外时点须另证日内状态。参考价由 `Base` 单独给出，不自动用昨收填充。保留原报与规则推算上下限，能核对的原报优先。未提供参考价时可以核实原报上下限，不臆算除权参考价。规则、状态或价档不足时限价未知，仍可保留独立核实的方向。
+
+- `Limited`、`Unrestricted`、`LimitUnknown` 加全天停牌为全部已纳入证券。不限幅、临停状态未决、全天停牌均不强判封板。
+- `AtUpper/AtLower` 看当前价。触及看截至报价的高低价或当前已在限价，`TouchedUpper/TouchedLower` 的可核分母分别为 `UpperObserved/LowerObserved`。逐证券的 `nil` 表示未知。
+- `ClosedUpper/ClosedLower` 只在 `FinalCount` 内统计。另传对应场所日历及 `Final` 同日未复权定稿日线，检查收盘场次结束、原报采集与截止点、量价及盘中极值。收盘恰好在限价不能证明委托簿封住。未传定稿时这组统计没有样本，即使返回成功也不代表收盘没有涨跌停。
+
+<a id="ashareapi"></a>
+## AShareAPI 当期汇总
+
+2026-12-31 核对[产品文档](https://ashareapi.com/docs/endpoints/changedist/)、[匿名脚本条件](sources/m2-free.md#market)和[条款](https://ashareapi.com/terms/)。仅限本人控制的设备或个人服务器作非商业研究，调用方需同意条款并核实后台使用权。显式注册 `ashareapi.MarketBreadth`，用 `BreadthEndpoint()` 与 `BreadthQuery{}` 请求 `stock.reported_breadth`。匿名单次 `GET /v1/changedist`，不传密钥或证券。脚本每分钟最多两次，客户端至少间隔 35 秒，每次最多 30 行，每 IP 每日按 2,000 行及次两种上限从严统筹。不同进程和客户端须共用预算，不自动提额。
+
+仅按顶层 `structured` 的七个具名列读取上涨、下跌、平盘、停牌、涨停、跌停家数及带百分号的上涨占比。明确的零与缺报分开。跨行重复指标报 `ErrKeyConflict`，缺列、坏列可与其余有效指标并存。不解析 Markdown、分组表或用前一日概览补齐。来源的涨跌停家数按收盘触价统计，包含 ST 及收盘触价但未封住的证券，不与封板池或本地触及数直接对账。
+
+接收时间见 `Meta.Collected`。服务降级、陈旧、缓存年龄及响应体等待时间保留在行内，缓存年龄不代表行情延迟。有效汇总仍报 `Partial`，同时保留 `ErrBreadthCoverage` 与 `model.ErrTimeUncertain`，不能据此认定实际交易日、盘中时效、名单、全量或分场所家数。
+
+<a id="quantsonar"></a>
+## QuantSonar 指定日来源榜
+
+按[使用范围](sources/quantsonar.md)、[能力清单](https://quantsonar.com/capabilities)和 [OpenAPI](https://quantsonar.com/openapi.json) 核对 `limit_list`。须本人持有 PRO 或以上的整榜、服务器及个人研究权限，确认人民币股票计量条件后设置 `ConfirmedCNY`。显式注册 `quantsonar.LimitLists`，用 `LimitListEndpoint()` 请求 `stock.reported_limit_list`。示例只在联网模式从 `QUANTSONAR_TOKEN` 取 Key，使用 `X-API-Key`。单次 `GET /v1/market/limit-list` 指定一个交易日及一种来源榜，U 涨停、D 跌停、Z 炸板。仅 PRO 的客户端按每分钟 200 次控制间隔，混用 FREE 或更紧账户窗口时从严。
+
+按上海交易日和完整证券身份读取，核对榜别和日期，保留首末封板时间原文及打开次数。收盘价为人民币，涨跌幅和换手率为百分值，成交额、板上成交额和封单金额为千元，流通及总市值为万元。缺列不补零。重复身份保留并报冲突，不用重复数填总数。保留缺收盘价的来源成员并报缺口。来源无分母、独立版本或完整性证明，非空有效结果仍携带 `ErrLimitCoverage`，达到单次 6,000 条另报截断。不可按接收时刻或榜单标签构造逐笔路径、实际封单或历史可见版本。
+
+## 使用边界及复核
+
+两个来源均须选择 `admission.PersonalResearch` 并按实际环境声明。空报按未覆盖处理，不认定完整空集。先查看错误和 `Completeness` 再用有效记录，示例对带缺口的结果以非零状态退出。401、403、429 及配额耗尽立即停，尊重等待指令。拒权后须由本人核对并恢复既有授权，不换源、不代注册购买。不共享、转发、对外展示或长期保存原始数据。
+
+[三地用例](../signal/breadth_test.go)核对六只合成股票、警示与不限幅、收盘前的无效日线及缺口。两条来源的受控测试仅证明请求和解析契约。匿名初次观察已确认返回顶层数组，实际字段和不同市场时段仍需独立消费复核。尚缺获权的全市场同步截面、当时有效的完整三地名单与状态、独立收盘证据及 PRO 榜单。恢复后需在本人服务器用无替换工程持续核对分母、交易时点、量价及失败恢复，分别记录口径差异。
