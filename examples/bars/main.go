@@ -12,6 +12,7 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/stock/reconcile"
 )
 
 func main() {
@@ -62,7 +63,12 @@ func run() error {
 	// 另一份手写周线，按首个交易日标记。
 	weekly := stock.BarInput{DailyInput: base(id, day, 1200, 1250, 1180, 1220, 400, 485000), Period: stock.Week, Label: stock.StartLabel}
 	sel := guanchao.Selection{Source: "my-bars", Method: model.MethodCustom}
-	src, err := stock.NewBarSource(sel.Source,
+	// 自编场景中两组记录在 14:30 一起取得。实际使用时需另核每批资料的实收时刻。
+	collected, err := model.ParseInstant(at(14, 30).Format(time.RFC3339))
+	if err != nil {
+		return err
+	}
+	src, err := stock.NewCollectedBarSource(sel.Source, collected,
 		stock.BarSeries{ID: id, Period: stock.Minute1, Dates: one, Rows: minutes},
 		stock.BarSeries{ID: id, Period: stock.Week, Dates: one, Rows: []stock.BarInput{weekly}})
 	if err != nil {
@@ -100,6 +106,13 @@ func run() error {
 		fmt.Println(result.Result.Meta.Origin, b.Count, b.Open.Normalized.Number, b.High.Normalized.Number,
 			b.Low.Normalized.Number, b.Close.Normalized.Number, b.Volume.Normalized.Number, b.Amount.Normalized.Number)
 	}
+	report, err := reconcile.BarPairs(id, stock.Week, raw, derived, reconcile.Terms{
+		Prices: reconcile.SameScope, Trading: reconcile.SameScope, Reference: "example-two-sessions",
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Println("同源", report.SameSource, "取得时刻", report.Left.Input.Collected, "相符字段", report.Equal)
 	return nil
 }
 

@@ -268,5 +268,19 @@ func (b *barReader) take(s slot) (model.Record[BarInput], DailyBar, bool) {
 		b.gap(b.out.From, s.Window, &BarError{Date: bar.Date, At: r.Value.At, Field: "status", cause: ErrBarAlignment})
 		return zero, DailyBar{}, false
 	}
+	if s.closed && b.out.From.long() {
+		// 原生首日标签不能证明整周或整月已经取得。末个应报日已排除休市和整日停牌。
+		collected := b.out.Input.Collected
+		if r.Meta != nil {
+			collected = r.Meta.Collected
+		}
+		if collected != nil {
+			day, err := model.DateAt(collected.Time(), b.q.Calendar.Info().Zone)
+			if err != nil || day < s.last {
+				// 保留来源输入及其状态，emit 将有缺口的成品标为未定稿。
+				b.gap(b.out.From, s.Window, &BarError{Date: bar.Date, Field: "collected", cause: model.ErrTimeUncertain})
+			}
+		}
+	}
 	return r, bar, true
 }

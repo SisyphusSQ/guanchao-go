@@ -149,6 +149,8 @@ GOWORK=off CGO_ENABLED=0 go run ./examples/dailycomparison -personal-research -s
 
 自备日线有同一批资料的实际取得时刻时，用 [NewCollectedDailySource](stock-daily.md#自备资料的取得时刻) 保存该证据。原有 `NewDailySource` 不推测时间。若某侧取件时间缺失、早于该交易日或晚于核对时刻，`DailyPairs` 将该日记为未解决，查 `pair.Issue` 中的 `model.ErrTimeUncertain`。
 
+自备分钟、周线和月线用 [NewCollectedBarSource](stock-bars.md#自备周期资料的取得时刻) 声明同批取得时间。`NewBarSource` 可用于读取暂未核实取得时刻的原报，`BarPairs` 仍会跳过缺少时间证据的窗口。已结束的原生周月记录取得早于最后一个应报日时，原查询即报告时间缺口。对账保留原始输入与两侧 `Gaps`，不把这条记录计入六项比较。
+
 - `reconcile.DailyPairs` 接受原样的 `stock.QueryDaily` 结果与同一证券、日期和日历请求。`AsOf` 用于选择当时已披露的日历版本，不能据此声称两份报价当时已知。只用有依据的全天停牌排除应报日。双方都缺失的开市日保留在 `Pairs`。确认休市且双方无记录的日期通常不参与核对。如果 `Halted` 将同一天列作整日停牌，即使两侧均无行情，也会把该日保留为跳过的窗口。`errors.Is(pair.Issue, calendar.ErrConflict)` 为真，整体返回 `ErrUnresolved`。先核对日历和停牌依据，不能据此剔除矛盾。其他开市日仍可比较。
 - `reconcile.BarPairs` 接受 `stock.QueryBars` 或 `stock.Aggregate` 结果。调用者先核实两边采用的日历、停牌、时段、证券及币种，使用同一目标周期。分钟按实际起止时刻对齐，起始与结束标签可以不同。午休、分场和 09:30 单列按[分钟约定](minute-sessions.md)分别处理。周月按完整自然区间对齐。截断、仍在进行或一侧缺失的窗口不比较。若两侧均无成品行，查各侧的 `Gaps`、`Pending`、`Conflicts` 和 `Failures` 定位输入区间，不能只看 `Pairs`。
 - 两个函数都只比较未复权快照。输入在报告使用期间保持只读。`Input` 是底层来源，`Output` 可以是本地合成。`Sample` 保留版本、来源定稿状态、实际出处、原始单位、精度和归一值，合成时逐行原值见 `Inputs`，采集时间优先取输入行的 `Meta`，该行未指定出处才采用输入批次时间。每根分钟输入按自身结束时刻核实，无须等到整段合成完成才采集。已闭合窗口仍可为 `provisional`。取数早于交易日、分钟尚未结束或缺少采集时间的记录不作完整对照。收盘快照不能替代历史可见性证明。
