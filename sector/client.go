@@ -64,10 +64,20 @@ func (d *Directory) scopes() []guanchao.Scope {
 
 // RegisterMembers 注册用户文件的单日归属和板块成员查询。
 func (d *Directory) RegisterMembers(c *guanchao.Client) error {
-	return guanchao.Register(c, membersEndpoint, d.source, model.MethodFile, d.scopes(), provider[Query](d.Members))
+	return d.RegisterMembersFor(c, guanchao.Local)
+}
+
+// RegisterMembersFor 单独声明归属及板块成员读取可用的环境。
+func (d *Directory) RegisterMembersFor(c *guanchao.Client, env guanchao.Environment) error {
+	return guanchao.RegisterFor(c, membersEndpoint, d.source, model.MethodFile, d.scopes(), provider[Query](d.Members), env)
 }
 
 // RegisterHistory 注册用户文件的证券归属回放。
 func (d *Directory) RegisterHistory(c *guanchao.Client) error {
-	return guanchao.Register(c, historyEndpoint, d.source, model.MethodFile, d.scopes(), provider[HistoryRequest](d.History))
+	return d.RegisterHistoryFor(c, guanchao.Local)
+}
+
+// RegisterHistoryFor 单独声明证券归属的历史回放可用的环境。
+func (d *Directory) RegisterHistoryFor(c *guanchao.Client, env guanchao.Environment) error {
+	return guanchao.RegisterFor(c, historyEndpoint, d.source, model.MethodFile, d.scopes(), provider[HistoryRequest](d.History), env)
 }

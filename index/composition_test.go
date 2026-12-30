@@ -255,3 +255,35 @@ func TestExpiredReplacementDoesNotRestoreOldList(t *testing.T) {
 		t.Fatal("不能复用已被替代的更老名单", err)
 	}
 }
+
+func TestServerMembershipDoesNotGrantWeights(t *testing.T) {
+	series, q := fixture(t)
+	d := read(t, series)
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := d.RegisterMembersFor(c, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.RegisterWeights(c); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.RegisterHistoryFor(c, guanchao.Server|guanchao.Offline); err != nil {
+		t.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: "own-index", Method: model.MethodFile}
+	got, err := guanchao.Query(t.Context(), c, index.MembersEndpoint(), sel, q)
+	if err != nil || len(got.Records) != 1 {
+		t.Fatal(err, got)
+	}
+	if err := guanchao.Check(c, index.WeightsEndpoint(), sel, q); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal(err)
+	}
+	sel.Method = model.MethodCompute
+	req := index.HistoryRequest{CompositionRequest: q, WeightDay: q.Day}
+	if err := guanchao.Check(c, index.HistoryEndpoint(), sel, req); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal(err)
+	}
+	if err := d.RegisterDailyFor(c, env); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal(err)
+	}
+}

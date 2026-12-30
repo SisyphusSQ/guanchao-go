@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 
+	gc "github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/sector"
 	"github.com/SisyphusSQ/guanchao-go/security"
@@ -57,14 +58,23 @@ func main() {
 
 	data := must(json.Marshal([]sector.Archive{first, second}))
 	d := must(sector.Read("demo-sectors", bytes.NewReader(data), refs))
-	history := must(d.History(ctx, sector.HistoryRequest{Key: key, ID: stock.ID, Days: days, AsOf: asOf}))
+	const env = gc.Server | gc.Scheduled | gc.Offline
+	c := gc.NewClient(gc.WithEnvironment(env))
+	if err := d.RegisterHistoryFor(c, env); err != nil {
+		log.Fatal(err)
+	}
+	if err := d.RegisterMembersFor(c, env); err != nil {
+		log.Fatal(err)
+	}
+	sel := gc.Selection{Source: "demo-sectors", Method: model.MethodFile}
+	history := must(gc.Query(ctx, c, sector.HistoryEndpoint(), sel, sector.HistoryRequest{Key: key, ID: stock.ID, Days: days, AsOf: asOf}))
 	for _, record := range history.Records {
 		v := record.Value
 		path := v.Members[0].Paths[0]
 		fmt.Println(v.Day, v.Key.Version, path.Nodes[0].Name, path.Nodes[len(path.Nodes)-1].Code)
 	}
 	for _, day := range days[:2] {
-		r := must(d.Members(ctx, sector.Query{Key: first.Key, Day: day, AsOf: asOf, Code: "A"}))
+		r := must(gc.Query(ctx, c, sector.MembersEndpoint(), sel, sector.Query{Key: first.Key, Day: day, AsOf: asOf, Code: "A"}))
 		fmt.Println(day, "甲行业成员数", len(r.Records[0].Value.Members))
 	}
 }

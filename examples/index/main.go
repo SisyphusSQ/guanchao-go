@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	gc "github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/index"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -48,15 +49,32 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// 自编样本授予目录、日线和估值各自的离线使用权。
+	const env = gc.Server | gc.Scheduled | gc.Offline
+	c := gc.NewClient(gc.WithEnvironment(env))
+	if err := d.RegisterDirectoryFor(c, env); err != nil {
+		log.Fatal(err)
+	}
+	if err := d.RegisterDailyFor(c, env); err != nil {
+		log.Fatal(err)
+	}
+	if err := d.RegisterValuationsFor(c, env); err != nil {
+		log.Fatal(err)
+	}
+	sel := gc.Selection{Source: "demo-index", Method: model.MethodFile}
 	ctx := context.Background()
 	asOf := time.Date(2025, 6, 10, 12, 0, 0, 0, time.UTC)
-	info, err := d.Resolve(ctx, index.Query{Market: "CN", Compiler: "example", Code: "Q00987", Day: "2025-06-10", AsOf: asOf})
+	candidates, err := gc.Query(ctx, c, index.DirectoryEndpoint(), sel, index.Query{Market: "CN", Compiler: "example", Code: "Q00987", Day: "2025-06-10", AsOf: asOf})
 	if err != nil {
 		log.Fatal(err)
 	}
+	if len(candidates.Records) != 1 {
+		log.Fatal("目录未唯一定位所需指数")
+	}
+	info := candidates.Records[0].Value
 	fmt.Println(info.Key.Compiler, info.Key.Code, info.Key.Kind, info.Key.Currency, info.Key.Version)
 	query := index.Request{Key: info.Key, Days: []model.Date{"2025-06-09", "2025-06-10"}, AsOf: asOf}
-	bars, err := d.Daily(ctx, query)
+	bars, err := gc.Query(ctx, c, index.DailyEndpoint(), sel, query)
 	if err != nil && !errors.Is(err, model.ErrPartial) {
 		log.Fatal(err)
 	}
@@ -67,7 +85,7 @@ func main() {
 	for _, gap := range bars.Failures {
 		fmt.Println(gap.Coverage.Dates.Start, gap.Object, "无日线")
 	}
-	estimates, err := d.Valuations(ctx, index.ValuationRequest{Request: query, Basis: index.Basis{Method: "aggregate-v1", Capital: "total"}})
+	estimates, err := gc.Query(ctx, c, index.ValuationEndpoint(), sel, index.ValuationRequest{Request: query, Basis: index.Basis{Method: "aggregate-v1", Capital: "total"}})
 	if err != nil && !errors.Is(err, model.ErrPartial) {
 		log.Fatal(err)
 	}

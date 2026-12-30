@@ -57,6 +57,8 @@ fmt.Println(view.MemberDay, view.WeightDay, r.Completeness)
 | `directory.Weights(ctx, q)`，此时 Day 是权重日 | `RegisterWeights` 与 `index.WeightsEndpoint()`，index.weights | `model.MethodFile` |
 | `directory.History(ctx, req)` | `RegisterHistory` 与 `index.HistoryEndpoint()`，index.history | `model.MethodCompute` |
 
+[自备资料在个人服务器使用](index-series.md#统一客户端)时，用 `RegisterMembersFor`、`RegisterWeightsFor` 和 `RegisterHistoryFor` 分别声明环境。原方法仍限本机。名单和权重有不同的授权范围时，不能用名单权限读取权重，也不能借关联计算取得未获权的输入。只将允许关联及读取结果的材料交给计算。示例只注册 `MethodCompute`，结果可包含所用名单与权重，不会自动注册两张原表的直接查询。
+
 - 截止点 `AsOf` 同时用于指数资料和证券目录。先确认指数目录可见，再按生效首日和文件类型分组。同组视为同一份文件的完整版本替换，选择截至该时刻最新可知的一版。精确时刻冲突、日期级披露当天无法定序时报告冲突或时间不确定。
 - 从目标日向前找最近生效的已知基准，基准已过期时不复用更老版本。以基准为起点，按生效日顺序应用之后仍在有效区间的变更。同日同时提供全量和独立变更时无法确认是否已合入，返回冲突。只有变更而没有覆盖目标日的基准时报告未覆盖。`Applied` 保留选用版本、有效区间、行数和调样原行。成员的 `Effective` 是本次回放中最近确认其在列的文件日期，不代表首次入选历史。
 - 权重只取指定日期公开可知的文件。快照不跨日填充，多个版本整份选择，不拼接旧行。`Value.Source` 保留原精度和单位，`Value.Normalized` 是精确的小数比率。即使只拿到部分记录，也不按总和重标。

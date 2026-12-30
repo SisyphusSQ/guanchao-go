@@ -80,24 +80,39 @@ func (d *Directory) scopes(grain string, include func(entry) bool) []guanchao.Sc
 
 // RegisterDirectory 注册文件中声明的市场和指数目录。
 func (d *Directory) RegisterDirectory(c *guanchao.Client) error {
+	return d.RegisterDirectoryFor(c, guanchao.Local)
+}
+
+// RegisterDirectoryFor 单独声明指数目录可用的环境。
+func (d *Directory) RegisterDirectoryFor(c *guanchao.Client, env guanchao.Environment) error {
 	scopes := d.scopes("snapshot", func(entry) bool { return true })
-	return guanchao.Register(c, directoryEndpoint, d.source, model.MethodFile, scopes, provider[Query, Info](d.Lookup))
+	return guanchao.RegisterFor(c, directoryEndpoint, d.source, model.MethodFile, scopes, provider[Query, Info](d.Lookup), env)
 }
 
 // RegisterDaily 只为含原始日线文件的市场注册端点。
 func (d *Directory) RegisterDaily(c *guanchao.Client) error {
+	return d.RegisterDailyFor(c, guanchao.Local)
+}
+
+// RegisterDailyFor 单独声明指数原始日线可用的环境。
+func (d *Directory) RegisterDailyFor(c *guanchao.Client, env guanchao.Environment) error {
 	scopes := d.scopes("day", func(e entry) bool { return e.daily.rows != nil })
 	if len(scopes) == 0 {
 		return model.ErrUnsupported
 	}
-	return guanchao.Register(c, dailyEndpoint, d.source, model.MethodFile, scopes, provider[Request, Daily](d.Daily))
+	return guanchao.RegisterFor(c, dailyEndpoint, d.source, model.MethodFile, scopes, provider[Request, Daily](d.Daily), env)
 }
 
 // RegisterValuations 只为含估值文件的市场注册端点。
 func (d *Directory) RegisterValuations(c *guanchao.Client) error {
+	return d.RegisterValuationsFor(c, guanchao.Local)
+}
+
+// RegisterValuationsFor 单独声明指数估值可用的环境。
+func (d *Directory) RegisterValuationsFor(c *guanchao.Client, env guanchao.Environment) error {
 	scopes := d.scopes("day", func(e entry) bool { return len(e.values) > 0 })
 	if len(scopes) == 0 {
 		return model.ErrUnsupported
 	}
-	return guanchao.Register(c, valuationEndpoint, d.source, model.MethodFile, scopes, provider[ValuationRequest, Valuation](d.Valuations))
+	return guanchao.RegisterFor(c, valuationEndpoint, d.source, model.MethodFile, scopes, provider[ValuationRequest, Valuation](d.Valuations), env)
 }
