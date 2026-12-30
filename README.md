@@ -42,7 +42,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 证券名录和交易日记录 | [历史状态](docs/history.md)分别选择上市阶段、名称和警示的可知版本。 [证券目录](docs/directory.md)保留换码前后身份和候选项。[交易日历](docs/calendar.md)按公布时点检查开休市、相邻交易日及场次。 |
 | 免注册日线和自备日终文件 | 选择[匿名在线](docs/moneytree.md)或[断网读档](docs/sh1.md)，也可[按交易日核对六个字段](docs/reconciliation.md)。 |
 | 已有未复权价格 | [股票日线](docs/stock-daily.md)按证券和日期闭区间查询。用 [两份自有表](examples/daily/main.go) 核对来源单位、金额、重复与冲突。 |
-| 分钟与周月行情 | [周期与聚合](docs/stock-bars.md)分开处理来源原生 K 线和本地合成结果。分钟需自备记录。用交易日历检查午休、缺档和未结束区间。 |
+| 分钟与周月行情 | [周期与聚合](docs/stock-bars.md)分开处理来源原生 K 线和本地合成结果。可[直接读自备分钟 CSV](docs/minute-csv.md)并逐段复算四价和量额。用交易日历检查午休、缺档和未结束区间。 |
 | 分时快照、盘口和成交 | [报价截面](docs/stock-quotes.md)区分报价时间、采集时间和延迟。[盘口与成交](docs/stock-intraday.md)说明如何用自有档位和成交流水核对日线。 |
 | 停复牌与上市公告 | 结合[停复牌资料](docs/halts.md)、[新股日历与股票池](docs/universe.md)区分整日停牌、临时停牌、休市和行情缺失。 |
 

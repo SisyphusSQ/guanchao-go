@@ -12,7 +12,9 @@
 
 ## 自备分钟记录的运行方法
 
-工具链与模块缓存已准备好时，在源码目录运行以下命令。
+使用[自备分钟 CSV](minute-csv.md)可直接映射中英文表头或无表头八列输入，逐段核对一个已结束交易日。该页另列 AKShare 分钟接口的字段差异、权限限制和公开教材的量额差异。
+
+使用自编数据时，工具链与模块缓存已准备好后，在源码目录运行以下命令。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOPROXY=off GONOPROXY=none
