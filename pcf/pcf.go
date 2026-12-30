@@ -1,5 +1,5 @@
 // Package pcf 读取用户有权使用的沪深 ETF 申购赎回清单。
-// Read 和文件适配器离线运行。只有显式选择交易所在线端点才会下载单份公告。
+// Read 和文件适配器离线运行。只有显式选择在线端点才会下载单份公告。
 // 它按文件还原单个篮子的披露值，不发送申赎委托，不判断当日是否可交易。
 package pcf
 
@@ -21,6 +21,7 @@ const (
 	SSEXML           Format = "sse-xml"            // 同一规范的 XML 公告文件。
 	SSEDefinitionXML Format = "sse-definition-xml" // 同一规范表 5，管理人提供的 XML 定义文件。
 	SZSE10           Format = "szse-1.0"           // 深交所基金公司接口 1.31，PCF 内部版本 1.0。
+	EFunds100        Format = "efunds-etf100"      // 易方达深证 100 历史档案，[ETF100] 八列文本，Version 为字面量 null。
 )
 
 func (f Format) shanghaiXML() bool {
@@ -34,7 +35,7 @@ type Query struct {
 	Day      model.Date
 	Format   Format
 	Input    io.Reader
-	Encoding table.Encoding // 仅 SSE21 可选 GBK 或 GB18030，默认 UTF-8。
+	Encoding table.Encoding // 文本支持 UTF-8、GBK 或 GB18030。SSE21 默认 UTF-8，EFunds100 默认 GBK。
 	SZRoot   string         // 深市按同版 schema 或发布方另一份已核实的清单指定根元素本地名。
 }
 
@@ -43,17 +44,21 @@ func (q Query) validate() error {
 		q.ETF.Market != model.MarketCN || q.ETF.Asset != model.AssetETF {
 		return model.ErrInvalidRequest
 	}
-	if q.Format != SSE21 && q.Encoding != "" || q.Format != SZSE10 && q.SZRoot != "" {
+	if q.Format != SSE21 && q.Format != EFunds100 && q.Encoding != "" || q.Format != SZSE10 && q.SZRoot != "" {
 		return model.ErrInvalidRequest
+	}
+	switch q.Encoding {
+	case "", table.UTF8, table.GBK, table.GB18030:
+	default:
+		return model.ErrUnsupported
 	}
 	switch q.Format {
 	case SSE21, SSEXML, SSEDefinitionXML:
-		switch q.Encoding {
-		case "", table.UTF8, table.GBK, table.GB18030:
-		default:
-			return model.ErrUnsupported
-		}
 		if q.ETF.Venue != model.VenueXSHG {
+			return model.ErrInvalidRequest
+		}
+	case EFunds100:
+		if q.ETF.Venue != model.VenueXSHE || q.ETF.Code != "159901" {
 			return model.ErrInvalidRequest
 		}
 	case SZSE10:
@@ -171,8 +176,8 @@ func parse(ctx context.Context, q Query, raw []byte) (Basket, error) {
 
 	doc := document{header: newRow(1, 0)}
 	var err error
-	if q.Format == SSE21 {
-		err = doc.text(ctx, raw, q.Encoding)
+	if q.Format == SSE21 || q.Format == EFunds100 {
+		err = doc.text(ctx, raw, q.Format, q.Encoding)
 	} else {
 		err = doc.xml(ctx, raw, q)
 	}

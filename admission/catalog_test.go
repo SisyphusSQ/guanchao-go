@@ -179,7 +179,7 @@ func reviewedOnline(p Path) bool {
 		return shsz && p.Source == "tickflow" && (p.Granularity == "week" || p.Granularity == "month")
 	case "etf.basket":
 		return p.Asset == model.AssetETF && p.Granularity == "day" &&
-			(p.Source == "s14" && p.Venue == model.VenueXSHG || p.Source == "s15" && p.Venue == model.VenueXSHE)
+			(p.Source == "s14" && p.Venue == model.VenueXSHG || (p.Source == "s15" || p.Source == "efunds100") && p.Venue == model.VenueXSHE)
 	}
 	return false
 }
