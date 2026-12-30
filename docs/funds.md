@@ -2,7 +2,7 @@
 
 在仓库根目录运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/funds`。[合成示例](../examples/funds/main.go)先按名称片段找到两家管理人的三个候选，再按产品代码和类别定位 A 类。例中的份额代码为 `000077`，场内交易代码为 `100077`。用交易所和场内代码反查，得到同一份额键。场外 C 类和另一只跨境 ETF 分开返回。
 
-`fund.NewDirectory(source, snapshots)` 接收调用方[有权使用的基金资料](sources/access.md#s36)。来源使用自有的公开标识。目录构造时复制资料，支持并发只读查询。SDK 不下载基金公司公告或第三方基金表，不自动开通数据源，不执行交易或申赎。
+`fund.NewDirectory(source, snapshots)` 接收调用方[有权使用的基金资料](sources/access.md#s36)。来源使用自有的公开标识。目录构造时复制资料，支持并发只读查询。目录构造不访问网络。已获权的账户可另行读取[基金信息、基金概况与场内 ETF 原报](fund-reference.md)。SDK 不自动开通数据源，不执行交易或申赎。
 
 ## 先确定身份层级
 

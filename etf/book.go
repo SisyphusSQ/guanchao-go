@@ -147,28 +147,51 @@ func (b *Book) meta(dates *model.DateRange) model.Provenance {
 	return model.Provenance{Source: b.source, Origin: model.OriginRaw, Method: model.MethodCustom, Precision: model.PrecisionDate, Coverage: model.Coverage{Market: model.MarketCN, Dates: dates}}
 }
 
-func (b *Book) currency(ctx context.Context, l Listing, day model.Date, at time.Time) (model.Currency, error) {
-	c, err := b.directory.Resolve(ctx, fund.Query{Market: l.Key.Market, Product: l.Key.Product, Share: l.Key.Share, Day: day, AsOf: at})
-	if err != nil {
-		return "", errors.Join(WrongListing, err)
+// ResolveListing 按业务日和当时可知的目录，从沪深场内工具反查唯一产品、份额键，
+// 再核对正向映射及存续期。未知类别、目录缺口、多解和错场所都不产生绑定。
+func ResolveListing(ctx context.Context, d *fund.Directory, id model.InstrumentID, day model.Date, asOf time.Time) (Listing, error) {
+	if d == nil || id.Validate() != nil {
+		return Listing{}, model.ErrInvalidRequest
 	}
-	id, err := c.Instrument(l.Instrument.Venue)
-	if err != nil || id != l.Instrument {
-		return "", WrongListing
+	if id.Market != model.MarketCN || id.Asset != model.AssetETF || id.Venue != model.VenueXSHG && id.Venue != model.VenueXSHE {
+		return Listing{}, model.ErrUnsupported
 	}
-	// 以场所代码反查一次，拒绝同日同工具映射到多个本地份额键。
-	other, err := b.directory.Resolve(ctx, fund.Query{Market: id.Market, Venue: id.Venue, TradingCode: id.Code, Day: day, AsOf: at})
+	listing, _, err := resolve(ctx, d, id, day, asOf)
+	return listing, err
+}
+
+func resolve(ctx context.Context, d *fund.Directory, id model.InstrumentID, day model.Date, at time.Time) (Listing, model.Currency, error) {
+	other, err := d.Resolve(ctx, fund.Query{Market: id.Market, Venue: id.Venue, TradingCode: id.Code, Day: day, AsOf: at})
 	if err != nil {
-		return "", errors.Join(WrongListing, err)
+		return Listing{}, "", errors.Join(WrongListing, err)
 	}
 	key, err := other.Key()
-	if err != nil || key != l.Key {
-		return "", WrongListing
+	if err != nil {
+		return Listing{}, "", errors.Join(WrongListing, err)
+	}
+	c, err := d.Resolve(ctx, fund.Query{Market: key.Market, Product: key.Product, Share: key.Share, Day: day, AsOf: at})
+	if err != nil {
+		return Listing{}, "", errors.Join(WrongListing, err)
+	}
+	actual, err := c.Instrument(id.Venue)
+	if err != nil || actual != id {
+		return Listing{}, "", errors.Join(WrongListing, err)
 	}
 	for _, life := range []fund.Lifecycle{c.Product.Life, c.Share.Life} {
 		if life.Established > day || life.Terminated != "" && day > life.Terminated {
-			return "", WrongListing
+			return Listing{}, "", WrongListing
 		}
 	}
-	return c.Share.Currency, nil
+	return Listing{Key: key, Instrument: id}, c.Share.Currency, nil
+}
+
+func (b *Book) currency(ctx context.Context, l Listing, day model.Date, at time.Time) (model.Currency, error) {
+	listing, currency, err := resolve(ctx, b.directory, l.Instrument, day, at)
+	if err != nil {
+		return "", err
+	}
+	if listing != l {
+		return "", WrongListing
+	}
+	return currency, nil
 }
