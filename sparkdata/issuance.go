@@ -17,7 +17,7 @@ import (
 )
 
 // IssuanceQuery 每次显式请求一只股票的一页。先核实来源证券代码及其有效期。
-// Page 从 1 开始，Size 为 1 到 2000。不按当前证券身份合并历史发行方案。
+// Page 从 1 开始，Size 为 1 到 2000，聚合多返时按返回顺序只读前 Size 行并报截断。不按当前证券身份合并历史发行方案。
 type IssuanceQuery struct {
 	ID         model.InstrumentID
 	Page, Size int
@@ -103,8 +103,9 @@ func fetch(ctx context.Context, q IssuanceQuery, cursor string) (guanchao.Page[I
 	if err != nil {
 		return page, err
 	}
+	// 来源允许业务聚合多返。按用户请求限制读取行数，满页或多返都明确标缺。
 	if len(rows) > q.Size {
-		return page, model.ErrProtocol
+		rows = rows[:q.Size]
 	}
 	out := &page.Result
 	cov := model.Coverage{Market: q.ID.Market}

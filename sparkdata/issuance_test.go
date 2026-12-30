@@ -101,7 +101,8 @@ func TestContract(t *testing.T) {
 	if _, err := queryMeta(t, 200, one, "2099-10-01T01:00:00Z", "null"); !errors.Is(err, model.ErrInvalidTime) {
 		t.Fatal(err)
 	}
-	if got, err := query(t, 200, `"rows":[{},{},{},{},{}]`); !errors.Is(err, model.ErrProtocol) || len(got.Records) > 0 {
+	data := `"rows":[` + strings.Repeat(`{"stockcode":"301162","issuevol":3},`, 4) + `{"stockcode":"301162","issuevol":5}]`
+	if got, err := query(t, 200, data); !errors.Is(err, gc.ErrTruncated) || len(got.Records) != 4 || got.Records[3].Value.Volume.String() != "3" {
 		t.Fatalf("超出页大小 %v", err)
 	}
 }

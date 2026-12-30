@@ -27,7 +27,7 @@
 
 ## 失败与回退
 
-产品页的 `data.rows` 和网关的 `data.provider_data.raw` 分开解析。两套行并存、操作名错配、业务失败、超过请求大小或结构不符报协议错误。空表为未覆盖，坏行按页内行号和字段定位，有效行照常返回。到达页上限提示 `guanchao.ErrTruncated`。无稳定方案、修订和披露时间序列，即使短页也有 `sparkdata.ErrCoverage`，调用者需同步检查 `model.ErrPartial`、记录和失败范围。
+产品页的 `data.rows` 和网关的 `data.provider_data.raw` 分开解析。两套行并存、操作名错配、业务失败或结构不符报协议错误。空表为未覆盖，坏行按页内行号和字段定位，有效行照常返回。产品说明允许聚合多返，按返回顺序仅处理请求大小以内的行。达到或超过页上限均提示 `guanchao.ErrTruncated`。无稳定方案、修订和披露时间序列，即使短页也有 `sparkdata.ErrCoverage`，调用者需同步检查 `model.ErrPartial`、记录和失败范围。
 
 [示例](../../examples/issuance/main.go)默认离线。仅在具备上述授权并已在本人环境配置 `SPARKDATA_API_KEY` 时才可运行第二行。示例只统计与[发行人确认](../actions.md)所载 301162 上市日相符的行数。存在匹配也不证明股数、价格、状态和历史版本一致，未匹配不证明没有发行。
 
