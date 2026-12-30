@@ -164,7 +164,13 @@ func TestNonMonthly(t *testing.T) {
 			t.Fatal("无到期日的序列化", err)
 		}
 	}
-	_, err := c.Session(ctx, derivative.SessionQuery{Key: continuous.Key, At: instant(t, "2024-06-17T12:00:00Z"), AsOf: query(t, continuous).AsOf})
+	q := query(t, continuous)
+	q.Code = continuous.ID.Code
+	result, err := c.Contracts(ctx, q)
+	if err != nil || len(result.Records) != 1 || result.Records[0].Meta == nil || result.Records[0].Meta.Origin != model.OriginDerived || result.Records[0].Value.Reference != continuous.Reference {
+		t.Fatal("供应商连续标识须保留定义出处和派生标记", result, err)
+	}
+	_, err = c.Session(ctx, derivative.SessionQuery{Key: continuous.Key, At: instant(t, "2024-06-17T12:00:00Z"), AsOf: query(t, continuous).AsOf})
 	if !errors.Is(err, derivative.ErrContinuous) {
 		t.Fatal("主连没有独立可交易场次", err)
 	}

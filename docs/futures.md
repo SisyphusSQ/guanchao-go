@@ -1,14 +1,14 @@
-# 期货日表、日结算与会员排名
+# 期货快照、日表、结算与会员排名
 
 `derivative.ReadFutures` 读取用户有权处理的自备表格。先用[合约目录](contracts.md)确定交易所、品种、合约月和交易日有效规则，再按信息截止时刻查询当时已知的表格版本。用户提供来源和文件，不需要联网或账号。
 
-逐日选择主力、检查换月差值或按场次定位盘中报价，见[期货快照与连续回放](continuous.md)。
+**从 v0.1.0 迁移**　开发版移除了 `Futures.Continuous`、`RegisterContinuous`、`FutureContinuousEndpoint` 和专用的主力选择、换月、价差调整与回放类型。查询原始价格时指定具体合约和完整月份，按场次读快照或按交易日读日表。SDK 不再自动选月或拼接。重现旧算法可[固定 v0.1.0](release.md#安装正式版本)并查阅[历史说明](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/continuous.md)。
 
 **覆盖边界**　下述五个场所支持各自的自备日表列名，会员榜使用统一的自备长表。没有内置原厂文件下载或交易所账号，不能直接交入含多行表头、多个品种分区或合并单元格的网页导出。公开报道的单项事实只用于核对映射，不能证明持有交易所完整历史资料、日结算或完整会员榜。内置来源状态见[准入表](sources/admission.md)。
 
 ## 从两张 CSV 开始
 
-在模块根目录执行 `CGO_ENABLED=0 go run ./examples/futures`。[示例](../examples/futures/main.go)使用自建合约和两张合成表，日表收盘 105、结算 103 元/吨，成交额 25.75 万元精确换算为 257500 元。成交榜两名会员共 150 手，持买榜一名。缺持卖榜时只在 `future.members.short` 报缺，不影响另外两榜。
+在模块根目录执行 `CGO_ENABLED=0 go run ./examples/futures`。[示例](../examples/futures/main.go)使用自建合约、合成快照和两张合成表。`demo2409` 在 2024-06-17 下午场买一 102、卖一 104，可用时差 2 秒，查询时年龄 3 秒。同一交易日日表原码为 `2409`，收盘 105、结算 103 元/吨，成交额 25.75 万元精确换算为 257500 元。成交榜两名会员共 150 手，持买榜一名。缺持卖榜时只在 `future.members.short` 报缺，不影响另外两榜。
 
 ```go
 book, err := derivative.ReadFutures(ctx, "my-futures", catalog, prices, ranks)
@@ -43,6 +43,23 @@ for _, item := range bars.Records {
 - `AsOf` 必填。精确时刻含边界，日期级披露从发布地下一日才能确认。披露窗口起点不得早于交易日上海零时。同一范围的更正需另给整版文件，按最新可知版本读取。同一时点的冲突、时间精度不足或新版损坏均不回退拼接。不同分组和不同日期互不覆盖。
 - `VolumeBasis` 说明成交量与成交额的统计方式，`PositionBasis` 说明持仓及变化的统计方式。支持 `SingleSided`（单边）和 `DoubleSided`（双边），原数不变。空值表示资料未说明，有数量或金额而对应口径缺失时单列 `ErrCountingMissing`。不能沿用今天的统计口径解释历史文件，也不能拿会员榜某方向的和直接代替合约持仓。
 - 使用独立的自备来源标识。装入时拒绝占用内置来源标识。无法定位文件范围或分组的输入会拒绝装入，能定位的表格读取、列、版本和业务错误随查询返回。成功建立 `Futures` 不能证明所有表格有效。
+
+## 具体合约快照
+
+用 `derivative.NewFutureSnapshots` 载入有权使用的自备快照，再调用 `Snapshot`。也可以通过 `RegisterSnapshots` 注册 `FutureSnapshotEndpoint()`，使用 `model.MethodCustom` 查询。报价出处为 `model.OriginRaw`。支持范围限下表五所，须提供品种场次、目录和规则。未内置在线报价，拒权后不改用其他来源。
+
+1. `FutureTick.Key` 必须是带场所、品种、完整合约月和原码的 `Listed` 期货。`Reference` 填可安全公开的材料编号。`At` 为报价时刻，`Available` 为这个版本实际可用的时刻，均用带偏移的 `model.Instant`。不能用文件名或抓取日期冒充任一时刻。
+2. `SnapshotQuery{Key, AsOf, MaxAge}` 先过滤 `Available > AsOf` 的行，再取最新 `At`，同一时刻取最后可用版本。完全重复行合并，同一报价时刻、同一可用时刻出现相互矛盾的记录则报 `model.ErrVersionConflict`。用报价原始时刻匹配实际场次和当时的交易日规则。场外、停夜盘或超出合约期限时不回退到旧报价。
+3. `Last` 只表示最新成交，`Bid`、`Ask` 为买一和卖一，允许单侧缺失。价格用 `Session.Rule.PriceUnit` 解释。数量按整数手，零手与未知有别。累计成交和时点持仓各有单边或双边口径。日线的 `Close`、`Settlement`、`ReferencePrice` 分别表示收盘、正式日结算、结算参考，任何两项都不相互替代。
+4. `Meta.Delay = Available − At` 是这条记录的实测可用时差，`Age = AsOf − At` 为报价年龄。两者均为 `time.Duration`。`MaxAge > 0` 且年龄超过上限时，保留带原时刻的记录，返回 `ErrStaleQuote` 和 `model.ErrPartial`。上限为零表示未指定新鲜度要求，可能读到上一场次甚至更早的报价。历史记录不承诺实时或仍可交易。
+
+[快照测试](../derivative/future_snapshot_test.go)覆盖单侧盘口、零手、迟到修订、延迟、过期、停市边界和自定义来源拒权。跨周末夜盘按实际场次定位至对应交易日。
+
+## 供应商连续标识与 A50
+
+供应商连续代码单独存为 `Kind = Continuous`，保留其自身市场、场所、原码和 `Contract.Reference`，在 `Catalog.Contracts` 标作派生。缺少供应商的选月指标、时间、切换映射或调整定义时只能定位目录标识。它没有具体月份的场次或报价，不能填入 `FutureTick` 或作为具体合约查询日线。
+
+[SGX 富时中国 A50 指数期货](https://www.sgx.com/derivatives/products/chinaA50)可在自有目录以市场 `SG`、[衍生品场所 `XSIM`](https://www.tradinghours.com/mic/s/xsim)、品种 `CN` 和资产 `future` 分开表达。`CN` 是该产品的交易代码，不能据此将其归入内地市场，月份合约还要有实际原码和完整月份。SGX 的 T 与 T+1 时段不能借用境内日历。参见 [SGX 数据政策](https://www.datadirect.sgx.com/Market-Data-Policy)与[境外报价准入记录](sources/access.md)。交易所、指数商、地区及使用方式许可尚未核准，本组快照与日表均未开放 A50，也未验证其实时性或盘口深度。
 
 ## 各所日表
 

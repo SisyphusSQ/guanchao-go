@@ -81,8 +81,8 @@ row,line,entry,role,name,sources,task,related,decision,rationale
 79,320,78,primary,期权日行情,s29|s30|s31|s32|s33,option.daily,option.greeks,file,按系列或合约区分披露层级，缺失敏感度不补造
 80,321,79,primary,会员持仓排名,s29|s30|s31|s32,future.members,,file,仅四个场所的候选排名，会员与品种汇总不可混用
 81,322,80,primary,实时期货,s10,future.quote,,review,快照时效与各场所字段需分核，不能替代结算
-82,323,81,primary,期货日 K,s10,future.history,future.daily|future.roll,review,区分具体合约与供应商连续序列，不能据此补结算价
-83,324,82,primary,A50 期指,s10,future.quote,future.roll,review,A50 单列境外市场与连续标识，不能按境内合约处理
+82,323,81,primary,期货日 K,s10,future.history,future.daily,review,区分具体合约与供应商连续序列，不能据此补结算价
+83,324,82,primary,A50 期指,s10,future.quote,,review,A50 单列境外市场与连续标识，不能按境内合约处理
 84,325,83,primary,上海金现货,s34,metal.daily,,review,现货与延期分开判断，先核成色和重量单位
 85,335,84,primary,业绩预告,s03,finance.guidance,,review,区间预告保留修订与上下界，不当作正式值
 86,336,85,primary,机构调研,s03,interaction.survey,,metadata,按场次核已披露的机构范围，不推断完整名单

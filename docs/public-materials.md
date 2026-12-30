@@ -86,7 +86,7 @@
 | --- | --- |
 | 自编样例和附件 | [文件读取](files.md)、[PCF](pcf.md)、[交易日历](szse.md)和[附件读取](content.md)使用自编输入覆盖格式。W3C WAI 测试 PDF 仅在独立工程中内存核验，仓内只留依据和结果。未打包真实原件、业务明细或私有配置 |
 | 公司与市场 | [历史回放](historical-replay.md)、[复权](adjustments.md)、[股东与回购](ownership.md)、[涨跌停](price-limits.md)按公开披露或报道定位个别事实，保留计算方法、精度、日期和未核范围。没有原始行情表、研报正文或下载镜像 |
-| 指数、基金与衍生品 | [指数资料](index-series.md)、[基金持仓](fund-holdings.md)、[期货](futures.md)、[连续合约](continuous.md)分开注明手工观察、独立复算和缺失项。不能由单项事实推出批量使用、自动访问或文件再发行权 |
+| 指数、基金与衍生品 | [指数资料](index-series.md)、[基金持仓](fund-holdings.md)、[期货](futures.md)、[连续合约](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/continuous.md)分开注明手工观察、独立复算和缺失项。不能由单项事实推出批量使用、自动访问或文件再发行权 |
 | 期权金额 | [单位核对](options.md#合约条款与权利金单位核对)采用三组自编权利金。删除教学报价与例题，分别标明合约规格、档数、换算和实际适用边界。未附手册、合约表或交易记录 |
 | 资讯引用 | [快报索引](news.md)按 [Eurostat 说明](https://ec.europa.eu/eurostat/help/copyright-notice)补充原题名、发布日、访问日期及链接。未转载原始序列、图片或第三方正文 |
 | 宏观、外汇与固收 | 见[宏观](macro.md)、[事件](macro-calendar.md)、[外汇](fx.md)、[债券](bonds.md)中的具体出处。对照[国家统计局网站条款](https://www.stats.gov.cn/wzgl/202302/t20230217_1912857.html)和[波兰汇率表使用说明](https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf#page=1)补充来源、网站、复核及加工说明，不随附数据库或汇率表 |
