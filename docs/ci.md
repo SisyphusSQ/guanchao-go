@@ -30,10 +30,12 @@
 
 ### <a id="native-development"></a>主线开发提交的原生执行
 
-[2026-12-31 上海时间的运行记录](https://github.com/SisyphusSQ/guanchao-go/actions/runs/52826507036)使用 [b0fa57aa4e04](https://github.com/SisyphusSQ/guanchao-go/tree/b0fa57aa4e04da613b8c4a9ab934003d08f4f011)，选版及模块校验值见[材料清点](public-materials.md#m2-inventory)。Linux/amd64 和 Linux/arm64 的原生任务均使用 Go 1.27.5，关闭 CGO，无本地替换。
+[2026-12-31 上海时间的运行记录](https://github.com/SisyphusSQ/guanchao-go/actions/runs/52826507036)使用 [b0fa57aa4e04](https://github.com/SisyphusSQ/guanchao-go/tree/b0fa57aa4e04da613b8c4a9ab934003d08f4f011)，选版及模块校验值见[材料清点](public-materials.md#inventory-b0fa57aa)。Linux/amd64 和 Linux/arm64 的原生任务均使用 Go 1.27.5，关闭 CGO，无本地替换。
 
 - 在两个架构上各运行 12 轮资源回收，12 个工作协程，并发峰值 4。各自发出 49 次回环请求，关闭全部 49 个响应体，停止服务后没有存活连接，请求处理函数均已退出，协程数从 2 回到 2。
 - 各有三轮容量记录。另对所下载模块的 `subscription` 包核对 WebSocket 拒绝、取消、重新连接、限流、撤权和缓冲溢出。受控上游只在隔离网络内运行，实际行情订阅、生产凭据及全天连续连接仍须独立取证。
+
+[同日稍后的原生运行](https://github.com/SisyphusSQ/guanchao-go/actions/runs/52856358470)使用 [1a7f8727ed56](https://github.com/SisyphusSQ/guanchao-go/tree/1a7f8727ed56746f4dd965fdd3ff0aac0f88f166)。两种架构均按上述条件独立安装，分别运行新增的[跨时段恢复测试](../examples/tradinghours/recovery_test.go)。在受控的三次会话、五条样本和两次中断中核对午间重订及跨日旧快照。另行运行的 HTTP 回环在各自 12 轮中都关闭了 49/49 个响应体，连接与处理函数归零，协程数均从 2 回到 2。该次运行没有连接真实交易所或行情服务。
 
 ## 核对结果与失败
 
