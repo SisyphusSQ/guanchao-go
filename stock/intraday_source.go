@@ -113,10 +113,15 @@ func (s *EventSource[Q, I]) load(name string, info EventSeries, rows []I, grain 
 
 // Register 声明该来源的精确路径，方式固定为 MethodCustom。
 func (s *EventSource[Q, I]) Register(c *guanchao.Client) error {
+	return s.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 指定这一个盘口、成交或分笔来源可用的环境，不连带注册其他粒度。
+func (s *EventSource[Q, I]) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	if s == nil {
 		return model.ErrInvalidRequest
 	}
-	return guanchao.Register(c, s.endpoint, s.meta.Source, s.meta.Method, []guanchao.Scope{s.scope}, s)
+	return guanchao.RegisterFor(c, s.endpoint, s.meta.Source, s.meta.Method, []guanchao.Scope{s.scope}, s, env)
 }
 
 // FetchPage 按源记录位置续取。已知时间缺口在末页与可读行同时交付。

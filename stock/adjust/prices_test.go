@@ -458,3 +458,25 @@ func TestQuoteTradingDayBoundary(t *testing.T) {
 		})
 	}
 }
+
+func TestOwnFactorEnvironment(t *testing.T) {
+	b := factors(t, sourceFactor(t, dates.Start, "1.200"))
+	sel := guanchao.Selection{Source: "own-factors", Method: model.MethodCustom}
+	q := adjust.FactorQuery{ID: id, Dates: model.DateRange{Start: dates.Start, End: dates.Start}, AsOf: cutoff}
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := b.RegisterFor(c, env); err != nil {
+		t.Fatal(err)
+	}
+	r, err := guanchao.Query(t.Context(), c, adjust.FactorEndpoint(), sel, q)
+	if err != nil || len(r.Records) != 1 || r.Records[0].Value.Value.Number.String() != "1.200" {
+		t.Fatal(r, err)
+	}
+	local := guanchao.NewClient()
+	if err := b.RegisterFor(local, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := guanchao.Check(local, adjust.FactorEndpoint(), sel, q); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal(err)
+	}
+}

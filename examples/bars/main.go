@@ -68,8 +68,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	c := guanchao.NewClient()
-	if err = src.Register(c); err != nil {
+	// 自编输入在个人服务器定时离线回放，不代表其他数据源也具备相同授权。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err = src.RegisterFor(c, env); err != nil {
 		return err
 	}
 	q := stock.BarRequest{ID: id, Dates: one, Period: stock.Minute5, Calendar: cal, AsOf: at(15, 0)}

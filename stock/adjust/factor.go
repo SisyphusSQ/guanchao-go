@@ -183,11 +183,19 @@ func FactorEndpoint() *guanchao.Endpoint[FactorQuery, Factor] { ep := *factorEnd
 
 // Register 为账簿内有资料的交易场所注册本地因子查询。
 func (b *FactorBook) Register(c *guanchao.Client) error {
+	return b.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 指定自备因子可用的环境，原价与公司行为的许可需另核。
+func (b *FactorBook) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
+	if b == nil {
+		return model.ErrInvalidRequest
+	}
 	venues := make(map[model.Venue]guanchao.Scope)
 	for id := range b.rows {
 		venues[id.Venue] = guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: "day"}
 	}
-	return guanchao.Register(c, FactorEndpoint(), b.source, model.MethodCustom, slices.Collect(maps.Values(venues)), b)
+	return guanchao.RegisterFor(c, FactorEndpoint(), b.source, model.MethodCustom, slices.Collect(maps.Values(venues)), b, env)
 }
 
 // FetchPage 供统一客户端读取本地因子，不接受外部游标。

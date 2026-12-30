@@ -21,7 +21,9 @@ func main() {
 func run() error {
 	ctx := context.Background()
 	sel := guanchao.Selection{Source: "synthetic", Method: model.MethodCustom}
-	c := guanchao.NewClient(guanchao.WithPageLimit(3))
+	// 自编输入在个人服务器定时离线回放，不代表其他数据源也具备相同授权。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env), guanchao.WithPageLimit(3))
 	at, err := model.ParseInstant("2000-02-02T10:00:12+08:00")
 	if err != nil {
 		return err
@@ -43,7 +45,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err = book.Register(c); err != nil {
+	if err = book.RegisterFor(c, env); err != nil {
 		return err
 	}
 	books, err := stock.QueryBook(ctx, c, sel, stock.BookRequest{EventWindow: w, Depth: 5})
@@ -65,7 +67,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err = trades.Register(c); err != nil {
+	if err = trades.RegisterFor(c, env); err != nil {
 		return err
 	}
 	ticks, err := stock.QueryTrades(ctx, c, sel, stock.TradeRequest{EventWindow: w, Grain: grain, Expected: &stock.SequenceRange{First: 21, Last: 22}})
@@ -84,7 +86,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err = source.Register(c); err != nil {
+	if err = source.RegisterFor(c, env); err != nil {
 		return err
 	}
 	daily, err := stock.QueryDaily(ctx, c, sel, stock.DailyRequest{ID: w.ID, Dates: dates})

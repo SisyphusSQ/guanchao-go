@@ -80,6 +80,11 @@ func (s *BarSource) Depth(id model.InstrumentID, p Period) (model.DateRange, boo
 
 // Register 只注册有快照的场所及原生周期，不自动合成或切换路线。
 func (s *BarSource) Register(c *guanchao.Client) error {
+	return s.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 指定自备周期序列的使用环境。只开放声明的原生周期。
+func (s *BarSource) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	if s == nil {
 		return model.ErrInvalidRequest
 	}
@@ -98,7 +103,7 @@ func (s *BarSource) Register(c *guanchao.Client) error {
 		}
 		scopes[key] = guanchao.Scope{Market: key.market, Venue: key.venue, Asset: model.AssetStock, Granularity: string(key.period), Dates: &dates}
 	}
-	return guanchao.Register(c, BarEndpoint(), s.name, model.MethodCustom, slices.Collect(maps.Values(scopes)), s)
+	return guanchao.RegisterFor(c, BarEndpoint(), s.name, model.MethodCustom, slices.Collect(maps.Values(scopes)), s, env)
 }
 
 // FetchPage 按交易日选择全部来源记录。快照的实际可见性须由持有人保证。

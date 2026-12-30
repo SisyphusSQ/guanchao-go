@@ -359,3 +359,49 @@ func TestQuoteAllVenues(t *testing.T) {
 		t.Fatalf("未知分母与额外返回: %v %+v", err, partial.QuoteCoverage)
 	}
 }
+
+func TestOwnQuoteEnvironments(t *testing.T) {
+	id := stockID(model.VenueXSHE, "000001")
+	w := quoteWindow(t)
+	sel := guanchao.Selection{Source: "owned", Method: model.MethodCustom}
+	src, err := stock.NewQuoteSource(sel.Source, w.Day, w.Version, 1, stock.QuoteSet{Venue: id.Venue, Rows: []stock.QuoteObservation{observed(t, id)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := stock.QuoteRequest{Day: w.Day, Venue: id.Venue, Version: w.Version, IDs: []model.InstrumentID{id}}
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	for _, tc := range []struct {
+		name    string
+		allowed guanchao.Environment
+		ok      bool
+	}{
+		{"old_local", 0, false},
+		{"no_schedule", guanchao.Server | guanchao.Offline, false},
+		{"authorized", env, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := guanchao.NewClient(guanchao.WithEnvironment(env))
+			var err error
+			if tc.allowed == 0 {
+				err = src.Register(c)
+			} else {
+				err = src.RegisterFor(c, tc.allowed)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, ep := range []*guanchao.Endpoint[stock.QuoteRequest, stock.QuoteInput]{stock.QuoteEndpoint(), stock.SnapshotEndpoint()} {
+				r, queryErr := guanchao.Query(t.Context(), c, ep, sel, q)
+				if !tc.ok {
+					if !errors.Is(queryErr, model.ErrUnsupported) || len(r.Records) != 0 {
+						t.Fatal(r, queryErr)
+					}
+					continue
+				}
+				if queryErr != nil || len(r.Records) != 1 || r.Records[0].Value.ID != id {
+					t.Fatal(r, queryErr)
+				}
+			}
+		})
+	}
+}

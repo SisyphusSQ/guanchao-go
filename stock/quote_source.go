@@ -141,6 +141,11 @@ func (r QuoteInput) clone() QuoteInput {
 
 // Register 在客户端按场所注册两条 MethodCustom 路径。调用方应在开始查询前完成注册。
 func (s *QuoteSource) Register(c *guanchao.Client) error {
+	return s.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 指定同版自备单券和快照共同允许的环境。两者都须已核准。
+func (s *QuoteSource) RegisterFor(c *guanchao.Client, env guanchao.Environment) error {
 	if s == nil || c == nil || len(s.markets) == 0 {
 		return model.ErrInvalidRequest
 	}
@@ -161,10 +166,10 @@ func (s *QuoteSource) Register(c *guanchao.Client) error {
 		}
 		scopes = append(scopes, scope)
 	}
-	if err := guanchao.Register(c, QuoteEndpoint(), s.meta.Source, s.meta.Method, scopes, s); err != nil {
+	if err := guanchao.RegisterFor(c, QuoteEndpoint(), s.meta.Source, s.meta.Method, scopes, s, env); err != nil {
 		return err
 	}
-	return guanchao.Register(c, SnapshotEndpoint(), s.meta.Source, s.meta.Method, scopes, s)
+	return guanchao.RegisterFor(c, SnapshotEndpoint(), s.meta.Source, s.meta.Method, scopes, s, env)
 }
 
 // FetchPage 按本次查询的 ID 顺序或本地快照中的首现顺序分页。

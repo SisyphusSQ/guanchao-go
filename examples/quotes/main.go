@@ -58,8 +58,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	c := guanchao.NewClient(guanchao.WithPageLimit(2)) // 合成名单每个场所最多读取两页。
-	if err = source.Register(c); err != nil {
+	// 自编输入在个人服务器定时离线回放，不代表其他数据源也具备相同授权。
+	const env = guanchao.Server | guanchao.Scheduled | guanchao.Offline
+	c := guanchao.NewClient(guanchao.WithEnvironment(env), guanchao.WithPageLimit(2)) // 合成名单每个场所最多读取两页。
+	if err = source.RegisterFor(c, env); err != nil {
 		return err
 	}
 	one, err := stock.QueryQuote(ctx, c, sel, first, w)
