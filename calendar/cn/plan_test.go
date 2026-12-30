@@ -158,3 +158,71 @@ func TestRuleAndSpecialArrangements(t *testing.T) {
 		t.Fatalf("场次串日 %v", err)
 	}
 }
+
+func TestSpecialArrangementSurvivesRuleRevision(t *testing.T) {
+	cal, err := cn.Plan(model.VenueXSHG)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ordinary, err := cal.Lookup("2026-07-06", cutoff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	april := func(day int) time.Time { return time.Date(2026, 4, day, 0, 0, 0, 0, time.UTC) }
+	late := ordinary
+	late.Status, late.Sessions = calendar.TemporaryClosure, nil
+	late.Version, late.Reason = "later", "晚于常规规则发布的临时休市"
+	late.Revised = &model.Publication{Day: "2026-04-28", Zone: cal.Info().Zone}
+	withLate, err := cn.Plan(model.VenueXSHG, late)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if day, err := withLate.Lookup(late.Date, april(25)); err != nil || len(day.Sessions) != 5 {
+		t.Fatalf("后发专项通知不能影响公布前的常规规则 %v %v", day, err)
+	}
+	late.Revised = &model.Publication{Day: "2026-04-24", Zone: cal.Info().Zone}
+	sameDay, err := cn.Plan(model.VenueXSHG, late)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sameDay.Lookup(late.Date, april(25)); !errors.Is(err, calendar.ErrConflict) {
+		t.Fatalf("不能推断同日公开的专项与常规规则先后 %v", err)
+	}
+	for _, tc := range []struct {
+		name     string
+		status   calendar.Status
+		sessions int
+	}{
+		{"全天休市", calendar.TemporaryClosure, 0},
+		{"仅上午开市", calendar.Open, 2},
+		{"场次未定", calendar.Open, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			change := ordinary
+			change.Status, change.Sessions = tc.status, ordinary.Sessions[:tc.sessions]
+			change.Version, change.Reason = "change", tc.name
+			change.Revised = &model.Publication{Day: "2026-04-20", Zone: cal.Info().Zone}
+			restore := ordinary
+			restore.Version, restore.Reason = "restore", "明确恢复当日常规交易"
+			restore.Revised = &model.Publication{Day: "2026-04-28", Zone: cal.Info().Zone}
+			plan, err := cn.Plan(model.VenueXSHG, restore, change)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before, err := plan.Lookup(change.Date, april(19))
+			if err != nil || before.Status != calendar.Open || len(before.Sessions) != 4 {
+				t.Fatalf("提前使用临时安排 %v %v", before, err)
+			}
+			for _, day := range []int{21, 24, 25} {
+				got, err := plan.Lookup(change.Date, april(day))
+				if err != nil || got.Version != change.Version || got.Status != tc.status || len(got.Sessions) != tc.sessions {
+					t.Fatalf("4 月 %d 日应保留专项调整 %v %v", day, got, err)
+				}
+			}
+			after, err := plan.Lookup(change.Date, april(29))
+			if err != nil || after.Version != restore.Version || len(after.Sessions) != 5 {
+				t.Fatalf("未按专项通知恢复交易 %v %v", after, err)
+			}
+		})
+	}
+}

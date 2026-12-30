@@ -38,6 +38,29 @@ func Plan(venue model.Venue, revisions ...calendar.Day) (*calendar.Calendar, err
 		priorRule = "-2021"
 	}
 	var days []calendar.Day
+	special := make(map[model.Date]bool, len(revisions))
+	for _, revision := range revisions {
+		if revision.Revised == nil || revision.Version == "" || revision.Reason == "" || revision.Status == calendar.Unpublished {
+			return nil, &calendar.DayError{Date: revision.Date, Err: model.ErrInvalidRequest}
+		}
+		// 通用日历允许夜盘。这里的股票场次必须属于修订的上海自然日。
+		for _, s := range revision.Sessions {
+			if s.Period.Start.In(loc).Format(time.DateOnly) != string(revision.Date) ||
+				s.Period.End.In(loc).Format(time.DateOnly) != string(revision.Date) {
+				return nil, &calendar.DayError{Date: revision.Date, Err: model.ErrInvalidTime}
+			}
+		}
+		// 专项安排早于常规规则公布时，后者不能撤销已经明确的整日调整。
+		// 时间窗重叠时保留两版，由可知时间判断冲突，不能猜测发布顺序。
+		window, err := revision.Revised.DatesIn(zone)
+		if err != nil {
+			return nil, &calendar.DayError{Date: revision.Date, Err: err}
+		}
+		if window.End < revisedOn {
+			special[revision.Date] = true
+		}
+		days = append(days, revision)
+	}
 	for _, n := range notices {
 		id := n.id[venue]
 		if id == "" {
@@ -60,6 +83,9 @@ func Plan(venue model.Venue, revisions ...calendar.Day) (*calendar.Calendar, err
 				original := day
 				original.Version += priorRule
 				days = append(days, original)
+				if special[date] {
+					continue
+				}
 			}
 			if date >= effectiveOn {
 				day.Version += "-2026"
@@ -73,19 +99,6 @@ func Plan(venue model.Venue, revisions ...calendar.Day) (*calendar.Calendar, err
 				days = append(days, day)
 			}
 		}
-	}
-	for _, revision := range revisions {
-		if revision.Revised == nil || revision.Version == "" || revision.Reason == "" || revision.Status == calendar.Unpublished {
-			return nil, &calendar.DayError{Date: revision.Date, Err: model.ErrInvalidRequest}
-		}
-		// 通用日历允许夜盘。这里的股票场次必须属于修订的上海自然日。
-		for _, s := range revision.Sessions {
-			if s.Period.Start.In(loc).Format(time.DateOnly) != string(revision.Date) ||
-				s.Period.End.In(loc).Format(time.DateOnly) != string(revision.Date) {
-				return nil, &calendar.DayError{Date: revision.Date, Err: model.ErrInvalidTime}
-			}
-		}
-		days = append(days, revision)
 	}
 	return calendar.New(info, days)
 }
