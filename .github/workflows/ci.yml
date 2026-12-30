@@ -18,9 +18,9 @@ jobs:
         include:
           - {runner: ubuntu-24.04, arch: amd64, go: '1.25.0', mode: pure}
           - {runner: ubuntu-24.04-arm, arch: arm64, go: '1.25.0', mode: pure}
-          - {runner: ubuntu-24.04, arch: amd64, go: '1.27.2', mode: pure}
-          - {runner: ubuntu-24.04-arm, arch: arm64, go: '1.27.2', mode: pure}
-          - {runner: ubuntu-24.04, arch: amd64, go: '1.27.2', mode: race}
+          - {runner: ubuntu-24.04, arch: amd64, go: '1.27.5', mode: pure}
+          - {runner: ubuntu-24.04-arm, arch: arm64, go: '1.27.5', mode: pure}
+          - {runner: ubuntu-24.04, arch: amd64, go: '1.27.5', mode: race}
     env:
       GOWORK: 'off'
       GOENV: 'off'

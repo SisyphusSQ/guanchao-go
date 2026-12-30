@@ -28,14 +28,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.2'
+          go-version: '1.27.5'
           cache: false
       - name: 从公开仓库解析本次 main 提交并准备独立模块
         run: |
           uname -srm
           go version
           test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = 'linux/${{ matrix.arch }}'
-          test "$(go env GOVERSION)" = go1.27.2
+          test "$(go env GOVERSION)" = go1.27.5
           mkdir "$RUNNER_TEMP/consumer"
           cd "$RUNNER_TEMP/consumer"
           GOMODCACHE="$RUNNER_TEMP/modules" "$GITHUB_WORKSPACE/scripts/verify-consumer.sh" prepare "$GITHUB_SHA"
