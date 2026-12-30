@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -169,10 +169,8 @@ func NewBook(source string, data Data) (*Book, error) {
 	if provenance(source, nil).Validate() != nil || len(data.Series) == 0 {
 		return nil, model.ErrInvalidRequest
 	}
-	for _, d := range admission.Builtin().Entries() {
-		if strings.EqualFold(source, d.Source) {
-			return nil, model.ErrUnsupported
-		}
+	if builtin.Reserved(source) {
+		return nil, model.ErrUnsupported
 	}
 	b := &Book{source: source, series: make(map[key][]sequence), days: make(map[dayKey]Day)}
 	for i, d := range data.Days {

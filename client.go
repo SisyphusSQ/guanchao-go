@@ -5,7 +5,6 @@ import (
 	"errors"
 	"reflect"
 	"regexp"
-	"strings"
 	"sync"
 
 	"github.com/SisyphusSQ/guanchao-go/admission"
@@ -110,7 +109,6 @@ type Provider[Q, T any] interface {
 type Client struct {
 	mu        sync.RWMutex
 	catalog   admission.Catalog
-	reserved  map[string]bool
 	routes    map[admission.Path]registration
 	http      map[string]*httpTarget
 	pageLimit uint
@@ -142,13 +140,9 @@ func WithPageLimit(pages uint) Option {
 // NewClient 建立空注册表，不联网，不读取凭据，也没有默认共享实例。
 func NewClient(options ...Option) *Client {
 	c := &Client{
-		catalog:  admission.Builtin(),
-		reserved: make(map[string]bool),
-		routes:   make(map[admission.Path]registration),
-		http:     make(map[string]*httpTarget),
-	}
-	for _, d := range c.catalog.Entries() {
-		c.reserved[strings.ToLower(d.Source)] = true
+		catalog: admission.Builtin(),
+		routes:  make(map[admission.Path]registration),
+		http:    make(map[string]*httpTarget),
 	}
 	for _, opt := range options {
 		if opt.apply != nil {
@@ -183,7 +177,7 @@ func Register[Q, T any](c *Client, ep *Endpoint[Q, T], source string, method mod
 		return model.ErrInvalidRequest
 	}
 	bound, trusted := provider.(*builtin.Provider[Q, Page[T]])
-	if trusted != c.reserved[strings.ToLower(source)] || (trusted && !bound.Matches(source, method)) {
+	if trusted != builtin.ReservedASCII(source) || (trusted && !bound.Matches(source, method)) {
 		return model.ErrUnsupported
 	}
 
@@ -249,7 +243,7 @@ func resolve[Q, T any](c *Client, ep *Endpoint[Q, T], selection Selection, q Q) 
 		return nil, Scope{}, err
 	}
 	key := pathFor(def.name, selection.Source, selection.Method, scope)
-	if c.reserved[strings.ToLower(key.Source)] {
+	if builtin.ReservedASCII(key.Source) {
 		if _, err := c.catalog.Check(key, selection.Use); err != nil {
 			kind := model.ErrUnsupported
 			if errors.Is(err, admission.ErrConditions) {

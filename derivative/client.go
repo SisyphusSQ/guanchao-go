@@ -3,10 +3,9 @@ package derivative
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -56,10 +55,8 @@ func SessionEndpoint() *guanchao.Endpoint[SessionQuery, Session] { ep := *sessio
 
 // 自有数据不能占用内置来源标识，直接调用和客户端使用相同的边界。
 func checkLocalSource(source string) error {
-	for _, entry := range admission.Builtin().Entries() {
-		if strings.EqualFold(source, entry.Source) {
-			return model.ErrUnsupported
-		}
+	if builtin.Reserved(source) {
+		return model.ErrUnsupported
 	}
 	return nil
 }

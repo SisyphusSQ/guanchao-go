@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -224,10 +224,8 @@ func checkSource(source string) error {
 	if provenance(source, model.MarketCN, nil).Validate() != nil {
 		return model.ErrInvalidRequest
 	}
-	for _, d := range admission.Builtin().Entries() {
-		if strings.EqualFold(d.Source, source) {
-			return model.ErrUnsupported
-		}
+	if builtin.Reserved(source) {
+		return model.ErrUnsupported
 	}
 	return nil
 }
