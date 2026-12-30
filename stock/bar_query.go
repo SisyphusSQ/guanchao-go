@@ -19,7 +19,7 @@ func QueryBars(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, 
 
 // Aggregate 从指定的原生细周期查询后合成目标周期。Day 使用日线端点。
 // 分钟合成分钟只接受更短且能整除目标的周期。周月只能由交易日或完整场次的分钟输入合成。
-// 内置沪深研究日线只提供日级历史快照，区间末日须早于 AsOf 的上海当地日。
+// 内置沪深北研究日线只提供日级历史快照，区间末日须早于 AsOf 的上海当地日。
 func Aggregate(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, q BarRequest, from Period) (BarResult, error) {
 	fine, coarse := from.width(), q.Period.width()
 	if q.Period.long() {

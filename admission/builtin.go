@@ -117,8 +117,9 @@ func declarations() []Declaration {
 		for _, grain := range []string{"week", "month"} {
 			add(Declaration{
 				Path: Path{Source: "tickflow", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.bars", Granularity: grain, Mode: Online},
-				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.2",
-				Conditions: "仅限本人有权在本机非商业研究的沪深人民币 A 股，2024 年起已结束的未复权日线和完整自然周月线，直连免费研究接口，禁止对外提供查询或分发",
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.16",
+				Evidence:   "docs/stock-periods.md#tickflow",
+				Conditions: "限本人本机或个人服务器非商业研究，直连免费接口查询沪深人民币 A 股 2024 年起已结束的未复权完整自然周月线，禁止对外提供行情",
 			})
 		}
 	}

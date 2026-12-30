@@ -124,7 +124,8 @@ func TestSessionAnchorsAndCutoff(t *testing.T) {
 	c, sel = native(t, q, stock.Minute1, rows[0], rows[6])
 	agg, err = stock.Aggregate(ctx, c, sel, q, stock.Minute1)
 	if err != nil || len(agg.Pending) != 1 || len(agg.Gaps) != 0 || len(agg.Result.Records) != 1 ||
-		agg.Result.Records[0].Value.Status != stock.Provisional || agg.Result.Records[0].Value.Count != 2 {
+		agg.Result.Records[0].Value.Status != stock.Provisional || !agg.Result.Records[0].Value.InProgress ||
+		agg.Result.Records[0].Value.Incomplete || agg.Result.Records[0].Value.Count != 2 {
 		t.Fatalf("进行中与缺口混淆: %v", err)
 	}
 }

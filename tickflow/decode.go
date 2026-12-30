@@ -23,7 +23,7 @@ type columns struct {
 	Timestamp, Open, High, Low, Close, Volume, Amount []json.RawMessage
 }
 
-func readColumns(resp guanchao.HTTPResponse, symbol string, count int, period stock.Period) (columns, error) {
+func readColumns(resp guanchao.HTTPResponse, symbol string, count int) (columns, error) {
 	contentType, params, err := mime.ParseMediaType(resp.ContentType)
 	if resp.StatusCode != http.StatusOK || err != nil || contentType != "application/json" ||
 		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
@@ -39,7 +39,7 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int, period st
 		return columns{}, model.ErrProtocol
 	}
 	// 休市日实报空对象，不含请求证券。只有带正确证券键的七个空列才是可核的空集。
-	if period == stock.Day && len(payload.Data) == 0 {
+	if len(payload.Data) == 0 {
 		return columns{}, model.ErrNotCovered
 	}
 	fields := payload.Data[symbol]
@@ -60,14 +60,14 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int, period st
 			return columns{}, model.ErrProtocol
 		}
 	}
-	if len(col.Timestamp) > count || len(col.Timestamp) == count && period != stock.Day {
+	if len(col.Timestamp) > count {
 		return columns{}, model.NewError(model.ErrProtocol, stock.ErrSourceLimit)
 	}
 	return col, nil
 }
 
 func (p provider) decode(ctx context.Context, resp guanchao.HTTPResponse, id model.InstrumentID, symbol string, count int, period stock.Period, out *model.Result[stock.DailyInput]) error {
-	col, err := readColumns(resp, symbol, count, period)
+	col, err := readColumns(resp, symbol, count)
 	if err != nil {
 		return err
 	}

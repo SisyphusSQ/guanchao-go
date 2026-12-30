@@ -7,7 +7,7 @@ import (
 )
 
 func (b *barReader) emit(target slot, clipped bool, inputs []slot) {
-	out := Bar{Window: target.Window, Period: b.q.Period, Incomplete: clipped}
+	out := Bar{Window: target.Window, Period: b.q.Period, Incomplete: clipped, InProgress: !target.closed}
 	native := b.q.Period == b.out.From
 	if !native && target.Times != nil {
 		inputs = nil
@@ -60,7 +60,7 @@ func (b *barReader) emit(target slot, clipped bool, inputs []slot) {
 		}
 	}
 	out.Incomplete = out.Incomplete || len(b.out.Gaps) > gaps
-	if !target.closed || out.Incomplete {
+	if out.InProgress || out.Incomplete {
 		out.Status = Provisional
 	}
 	b.out.Result.Records = append(b.out.Result.Records, model.Record[Bar]{Value: out, Meta: meta})
