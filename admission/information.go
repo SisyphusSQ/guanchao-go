@@ -4,6 +4,12 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 // 公告、新闻和研报的目录与正文权限逐产品声明，不能从匿名行情继承。
 func addInformation(add func(Declaration)) {
+	add(Declaration{
+		Path: Path{Source: "hscloud", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_market_originals", Granularity: "day", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.129",
+		Conditions: "限本人核实实名订购、第三方授权、后台环境、预算和响应契约后，单独批准 896 沪深跨场所公告目录。显式单页，证券归属另核，不保证增量、版次或完整，不含原件、存档及展示权",
+		Evidence:   "docs/sources/hscloud.md#hscloud",
+	})
 	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
 		for _, spec := range []struct{ capability, grain, revision, conditions string }{
 			{"disclosure.reported_originals", "day", "2026-12-31.125", "896 单券公告原文目录，按公告日期条件逐页查，未证完整或版本。不含正文、附件"},
