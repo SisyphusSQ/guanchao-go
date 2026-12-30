@@ -631,3 +631,70 @@ func TestPageLimitSpansWindows(t *testing.T) {
 		t.Fatal(s.Checkpoint, calls, err)
 	}
 }
+
+func TestOnlineBatchStopsAtSourceRestriction(t *testing.T) {
+	q := sampleRequest()
+	for _, tc := range []struct {
+		kind      model.ErrorKind
+		failAt    int
+		wantCalls int
+	}{
+		{model.ErrUnauthorized, 1, 1},
+		{model.ErrRateLimited, 2, 2},
+		{model.ErrQuota, 2, 2},
+		{model.ErrNotCovered, 2, 3},
+	} {
+		t.Run(tc.kind.Error(), func(t *testing.T) {
+			s := guanchao.Selection{Source: "feed", Method: model.MethodOnline}
+			c := guanchao.NewClient()
+			calls := 0
+			registerRead(t, c, s, func(context.Context) error {
+				calls++
+				if calls == tc.failAt {
+					return errors.Join(model.ErrProtocol, tc.kind)
+				}
+				return nil
+			})
+			plan := guanchao.Pagination[dailyRequest, dailySample]{Key: func(v dailySample) string { return v.ID.Code }}
+			items, err := guanchao.QueryBatch(t.Context(), c, sampleDaily, s, []dailyRequest{q, q, q}, plan)
+			if len(items) != 3 || calls != tc.wantCalls || !errors.Is(err, tc.kind) || errors.Is(err, model.ErrPartial) != (tc.failAt > 1) {
+				t.Fatalf("发送 %d 次，返回 %d 项，汇总 %v", calls, len(items), err)
+			}
+			if tc.failAt > 1 && (items[0].Err != nil || !items[0].Checkpoint.Progress().Done || len(items[0].Result.Records) != 1) {
+				t.Fatal("首项成功记录或续点丢失")
+			}
+			if tc.wantCalls == 3 && items[2].Err != nil {
+				t.Fatal("未覆盖一项不应阻断后续查询")
+			}
+			for _, item := range items[tc.wantCalls:] {
+				if item.Request != q || !errors.Is(item.Err, guanchao.ErrBatchStopped) || !errors.Is(item.Err, tc.kind) ||
+					item.Checkpoint.Progress().Source != "" || item.Pending != nil || item.Result.Completeness != "" {
+					t.Fatal("未发送项须保留请求及停止原因，不能生成来源结果或续点", item)
+				}
+			}
+		})
+	}
+}
+
+func TestOnlineBatchCancellationAndDenial(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	s := guanchao.Selection{Source: "feed", Method: model.MethodOnline}
+	c := guanchao.NewClient()
+	calls := 0
+	registerRead(t, c, s, func(context.Context) error {
+		calls++
+		cancel()
+		return model.ErrUnauthorized
+	})
+	plan := guanchao.Pagination[dailyRequest, dailySample]{Key: func(v dailySample) string { return v.ID.Code }}
+	items, err := guanchao.QueryBatch(ctx, c, sampleDaily, s, []dailyRequest{sampleRequest(), sampleRequest()}, plan)
+	if calls != 1 || len(items) != 2 || !errors.Is(items[1].Err, guanchao.ErrBatchStopped) {
+		t.Fatal("已取消且拒权，未停止在线批次", calls, err)
+	}
+	for _, got := range []error{err, items[1].Err} {
+		if !errors.Is(got, model.ErrUnauthorized) || !errors.Is(got, context.Canceled) || !errors.Is(got, model.ErrCanceled) || errors.Is(got, model.ErrPartial) {
+			t.Fatal("没有成功项，汇总和未派发项均应保留拒权和取消", got)
+		}
+	}
+}

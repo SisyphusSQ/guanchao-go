@@ -14,6 +14,7 @@
 - bugFix
   - [股票周期行情](docs/stock-bars.md#时间边界)遇到整日停牌与场所休市矛盾时报告冲突，原生和合成周月线不再把该窗口当作完整记录参与对账。
   - [报价时效](docs/reported-quote.md)按实际接收时刻判断当时能否看到报价。[周月线与日线合成](docs/stock-bars.md)在有场次记录时核对最后应报场次的结束时刻。
+  - [批量查询](docs/pagination.md)遇同一在线来源拒权、限流或额度不足后停止分派。用 `ErrBatchStopped` 识别因前项限制而跳过的请求。
   - [新股安排](docs/ipo-history.md)和[实际复牌](docs/stock-suspensions.md)按披露版本核对执行日期，避免把计划当成已经发生的结果。
   - [USGS 年报](docs/sources/usgs.md)在启用原件读取时将默认响应上限调至 20 MiB，支持完整读取 2026 年第 1.3 版。只查目录的客户端默认仍为 16 MiB。
   - [HTTP 传输](docs/transport.md)在读响应时取消或到期，仍保留已收到的拒权、限流及 429 的剩余等待时间。
