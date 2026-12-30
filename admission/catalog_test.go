@@ -210,8 +210,11 @@ func reviewedOnline(p Path) bool {
 	case "stock.trade_details":
 		return shsz && p.Asset == model.AssetStock && p.Source == "ddbsample" && p.Granularity == "trade_detail"
 	case "stock.daily":
-		return p.Asset == model.AssetStock && p.Granularity == "day" &&
-			(p.Source == "moneytree" && (shsz || p.Venue == model.VenueBJSE) || p.Source == "tickflow" && shsz)
+		return p.Asset == model.AssetStock && p.Granularity == "day" && (shsz || p.Venue == model.VenueBJSE) &&
+			(p.Source == "moneytree" || p.Source == "tickflow")
+	case "stock.reported_bars":
+		return p.Asset == model.AssetStock && p.Venue == model.VenueBJSE && p.Source == "tickflow" &&
+			(p.Granularity == "day" || p.Granularity == "week" || p.Granularity == "month")
 	case "stock.bars":
 		if p.Asset != model.AssetStock {
 			return false
@@ -219,7 +222,7 @@ func reviewedOnline(p Path) bool {
 		if p.Source == "ashareminute" {
 			return (shsz || p.Venue == model.VenueBJSE) && p.Granularity == "1m"
 		}
-		return shsz && p.Source == "tickflow" && (p.Granularity == "week" || p.Granularity == "month")
+		return (shsz || p.Venue == model.VenueBJSE) && p.Source == "tickflow" && (p.Granularity == "week" || p.Granularity == "month")
 	case "macro.releases":
 		return p.Source == "nbs-rss" && p.Venue == "" && p.Asset == "" && p.Granularity == "event"
 	case "etf.basket":
