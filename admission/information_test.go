@@ -3,6 +3,9 @@ package admission
 import "github.com/SisyphusSQ/guanchao-go/model"
 
 func reviewedInformation(p Path) bool {
+	if (p.Capability == "research.reported_list" || p.Capability == "research.reported_text") && (p.Asset == model.AssetStock || p.Asset == "") {
+		return p == (Path{Source: "ashareapi", Market: model.MarketCN, Asset: p.Asset, Capability: p.Capability, Granularity: "event", Mode: Online})
+	}
 	if p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE {
 		if p.Source == "asharehub" && (p.Capability == "interaction.reported_surveys" || p.Capability == "interaction.reported_participants") {
 			return p == (Path{Source: "asharehub", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: p.Capability, Granularity: "day", Mode: Online})

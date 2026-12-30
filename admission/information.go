@@ -4,6 +4,16 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 // 公告、新闻和研报的目录与正文权限逐产品声明，不能从匿名行情继承。
 func addInformation(add func(Declaration)) {
+	for _, capability := range []string{"research.reported_list", "research.reported_text"} {
+		for _, asset := range []model.AssetClass{model.AssetStock, ""} {
+			add(Declaration{
+				Path: Path{Source: "ashareapi", Market: model.MarketCN, Asset: asset, Capability: capability, Granularity: "event", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.59",
+				Conditions: "仅已核专业研报产品、本人后台环境及共享预算的账户。沪深 A 股或本人已核所属行业的 pt 板块。目录和逐篇文字独立确认，不含 PDF、存档、展示或转载权",
+				Evidence:   "docs/sources/ashare-information.md#ashareapi",
+			})
+		}
+	}
 	add(Declaration{
 		Path: Path{Source: "meoz", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_day", Granularity: "day", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.50",

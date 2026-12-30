@@ -62,3 +62,16 @@ go run ./examples/ashareapi/news
 [示例](../../examples/ashareapi/noticedetail/main.go) `go run ./examples/ashareapi/noticedetail` 默认只核对本地请求。获权后设置 `ASHAREAPI_KEY`、`ASHAREAPI_NOTICE_STOCK`（如 `CN:XSHG:stock:600000`）、`ASHAREAPI_NOTICE_ID` 和可选的 `ASHAREAPI_NOTICE_UPDATE`，加 `-online` 才请求。只输出状态与数量，部分结果以非零状态退出。
 
 [受控响应](../../ashareapi/notice_detail_test.go)验证产品隔离、拒权、已知长度、链接、错误页面、错号及时间变化。真实响应层次、回显、原件授权、失效和更新语义仍需本人对应产品及独立版本依据。在个人服务器按原目录匹配编号，逐个核对正文、长报告和附件，记录时效、恢复结果及每项权限，未获权时不得请求。
+
+## 专业研报列表与文字
+
+上海 2026-12-31 核对[接口页](https://ashareapi.com/docs/endpoints/report/)和[专业档清单](https://ashareapi.com/pricing/pro/)。按当前个人账户条件，另核实研报来源与所选产品授权。`ResearchLists` 和 `ResearchTexts` 分别注册，均走 `GET /v1/report`，仅目录发送 `code`，仅文字发送 `id`。成功响应明确为体验或标准档时拒绝。与本客户端其他产品共用额度。免费行情与新闻栏目不附带本功能。
+
+- `ReportSubject` 只选 `Stock` 或 `Sector`。前者限已核身份和历史区间的沪深 A 股，后者限本人已查明分类、版本及有效期的 `pt` 加八位数字行业板块。接口也能接收其他板块，不能仅凭代码证明行业归属。沪深目录会核对带前缀的 `symbol`，板块同样要求代码回显。港股及无法确认回显的结果另核。
+- `ReportListEndpoint` 查询指定偏移的一页。`Limit` 为 1 至 20。来源提示实际可能多一条，保留余量。`Offset` 非负。手动翻页按实际行数递增，须先核验各行、剩余预算及相邻页重叠，不能当作跨时点续点。相同编号同值合并，同号冲突隔离并报 `ErrKeyConflict`。非空页保留 `ErrNotCovered`，非零偏移另带 `ErrTruncated`。短页、空页和历史总数都不足以证实目录完整。空页只表示此次没取得记录。
+- `ReportItem` 保留 `id`、`title`、`type`、`typeStr`、`time`、`tzpj` 及对应接收时点。`time` 缺时区，零时不能认作精确发布日期或当日首次可见。空评级不补值。公开字段表缺少可靠版本、独立机构和研究员字段，禁止从标题推断。结构化条件查询、版本和原件回查见[研报索引](../research.md)。
+- 对已逐篇获权的条目，用 `item.TextQuery()` 构造 `ReportTextEndpoint` 请求。`ExpectedBytes` 有独立的正文 UTF-8 字节数时才填写。`Text()` 只返回本次获权的 Markdown 文本，按不可信纯文本处理，不自动渲染或跟随内嵌链接。身份和编号沿用请求。缺独立回显与版本证据，取得正文也保留 `ErrReportVersion` 和 `ErrPartial`。不序列化正文，JSON 回读不恢复。未开通、无权、无正文、超限、登录页及非预期结构均不得当作原件成功。目录查询独立，不因正文受限而删除合法的元数据。
+
+[示例](../../examples/ashareapi/reports/main.go)默认离线。仅已核权和预算的持有人在受控环境分别提供 `ASHAREAPI_KEY`，加 `-list` 查沪市 600000 或另传 `-sector` 查已核行业板块。单篇另行确认阅读权，将对应目录编号通过 `ASHAREAPI_REPORT_ID` 传入，选 `-text` 且沿用对应标的。每次最多一个请求，只打印计数和缺口。
+
+接口页给出列表字段与文字形式，未列正文完整 JSON 示例。受控响应按 `data` 为目录数组或 Markdown 字符串验证，其他形态按协议错误处理。未使用账户实取。恢复后先核实账号、来源及运行环境，检查真实目录、回显、历史范围与偏移规则，再按单篇许可核验实际结构、合法内容、精确版本及时间。不得用摘要代替研报或把服务端文字当作有权直接获取原 PDF 的证明。
