@@ -51,6 +51,7 @@ type Header struct {
 	Scope     string // 资料实际覆盖的证券范围。
 	Snapshot  bool
 	Complete  bool
+	Collected *model.Instant `json:",omitempty"` // 取得这批资料的时刻，不决定历史可见性。
 }
 
 // Change 表示一个生效边界及对应公告。二者独立。
