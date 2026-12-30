@@ -44,6 +44,15 @@ func validPDF(data []byte) bool {
 		return false
 	}
 	if len(first.rest) == 0 {
+		// 普通增量流的 Prev 只能指向更早的字节。线性化首页缺少末段时，
+		// 即使文件尾还在，也不能退回单流路径。
+		if header := linearHeader.FindSubmatch(data[:offset]); header != nil && linearVersion.Match(header[1]) {
+			return false
+		}
+		if p := pdfPrev.FindSubmatch(first.dict); p != nil {
+			at := number(p[1])
+			return at > 0 && at < offset
+		}
 		return true
 	}
 	return validLinearized(data, offset, i, first)

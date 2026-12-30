@@ -30,6 +30,11 @@ func TestLinearizedPDF(t *testing.T) {
 	if err := open(raw); err != nil {
 		t.Fatal(err)
 	}
+	// 截去首页引用流之后的内容，再接回文件尾，不能当作普通单流。
+	truncated := raw[:strings.Index(raw, "startxref")] + raw[strings.LastIndex(raw, "startxref"):]
+	if err := open(truncated); !errors.Is(err, content.ErrInvalidPDF) {
+		t.Fatal("漏检引用流及正文截断", err)
+	}
 	for old, sub := range map[string]string{
 		"%PDF-1.7":             "%PDF-1.4",
 		"/Linearized 1":        "/Linearized 2",
