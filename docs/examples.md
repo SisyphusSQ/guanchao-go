@@ -1,6 +1,6 @@
 # 公开示例和升级核对
 
-下列路径以模块根目录为起点。使用[快速开始](../README.md#快速开始)中的工具链和环境变量。下面的命令默认只用合成数据、显示用法或执行准入检查，无须真实账户。传输和附件示例会启动临时 TLS 回环服务，分页示例会在临时目录保存进度并清理。自备输入须先确认适用的使用条件。
+下列路径以模块根目录为起点。使用[快速开始](../README.md#快速开始)中的工具链和环境变量。下面的命令默认仅使用本地示例资料、显示用法或执行准入检查，无须真实账户。传输和附件示例会启动临时 TLS 回环服务，分页示例会在临时目录保存进度并清理。自备输入须先确认适用的使用条件。
 
 | 命令 | 预期与边界 |
 | --- | --- |
@@ -38,6 +38,10 @@
 | [`go run ./examples/warnings`](../examples/warnings/main.go) | [风险警示](risk-history.md) | 分别核对并存的警示及解除依据 |
 | [`go run ./examples/suspensions`](../examples/suspensions/main.go) | [停复牌](stock-suspensions.md) | 保留日内停牌区间和动作 |
 | [`go run ./examples/iposchedule`](../examples/iposchedule/main.go) | [新股日程](ipo-history.md) | 申购与上市事件分开，缺项返回部分结果 |
+| [`go run ./examples/meoz/stocks`](../examples/meoz/stocks/main.go) | [猫爪证券资料](sources/meoz-stocks.md) | 核对曾用名请求。基础资料、风险标记及停复牌须分别选用 |
+| [`go run ./examples/meoz/ipo`](../examples/meoz/ipo/main.go) | [猫爪新股申购](sources/meoz-stocks.md) | 限定单券和申购区间，上市日期另核 |
+| [`go run ./examples/rqdata`](../examples/rqdata/main.go) | [米筐证券变更](sources/ricequant.md) | 核对沪深上市变动区间，警示变更另需单券全历史权限 |
+| [`go run ./examples/sparkhalts`](../examples/sparkhalts/main.go) | [SparkData 停复牌](sources/spark-halts.md) | 核对单券、区间和单页请求 |
 
 ### 盘中行情、成交和市场状态
 
@@ -48,6 +52,7 @@
 | [`go run ./examples/reportedsnapshot`](../examples/reportedsnapshot/main.go) | [同屏快照](reported-snapshot.md) | 比较行情与接收时间跨度 |
 | [`go run ./examples/reportedbook`](../examples/reportedbook/main.go) | [五档](reported-book.md) | 核对 TickFlow 请求 |
 | [`go run ./examples/reportedtrades`](../examples/reportedtrades/main.go) | [逐笔成交](reported-trades.md) | 检查成交请求，须另核产品权益 |
+| [`go run ./examples/meoz/level2`](../examples/meoz/level2/main.go) | [猫爪历史逐笔](sources/meoz-level2.md) | 检查单券、交易日、分页和授权产品 |
 | [`go run ./examples/sh2`](../examples/sh2/main.go) | [沪市成交](sh2.md) | 解析合成成交文件与坏行 |
 | [`go run ./examples/auction`](../examples/auction/main.go) | [开盘竞价](opening-auction.md) | 检查股票竞价范围 |
 | [`go run ./examples/breadth`](../examples/breadth/main.go) | [市场涨跌](market-breadth.md) | 按给定名单核对分母、平盘及缺报 |
@@ -58,6 +63,7 @@
 | 命令 | 说明 | 默认行为 |
 | --- | --- | --- |
 | [`go run ./examples/historicaldaily`](../examples/historicaldaily/main.go) | [历史日线](historical-daily.md) | 保留证券在当日的上市阶段 |
+| [`go run ./examples/minutehistory`](../examples/minutehistory/main.go) | [历史分钟线](minute-history.md) | 核对单券单日五分钟请求，不猜测时间戳代表起点还是终点 |
 | [`go run ./examples/dailybatch`](../examples/dailybatch/main.go) | [日线批次](daily-batch.md) | 显示代码、日期与来源参数 |
 | [`go run ./examples/dailycomparison`](../examples/dailycomparison/main.go) | [日线对账](reconciliation.md) | 说明原生与合成周期的比较范围 |
 | [`go run ./examples/beijingbars`](../examples/beijingbars/main.go) | [北市行情](beijing-bars.md) | 合成样本演示北市周线与覆盖 |
@@ -82,11 +88,14 @@
 | 命令 | 说明 | 默认行为 |
 | --- | --- | --- |
 | [`go run ./examples/ashareapi/notices`](../examples/ashareapi/notices/main.go) | [公告目录](sources/ashare-information.md) | 检查沪市单券请求 |
+| [`go run ./examples/ashareapi/noticechanges`](../examples/ashareapi/noticechanges/main.go) | [两轮单券目录变化](sources/ashare-notice-changes.md) | 只核对请求。比较须提供获准留存的上轮目录 |
 | [`go run ./examples/ashareapi/noticedetail`](../examples/ashareapi/noticedetail/main.go) | [公告详情](sources/ashare-information.md) | 单独确认详情的使用条件 |
 | [`go run ./examples/meoz/announcements`](../examples/meoz/announcements/main.go) | [历史公告](sources/meoz-information.md) | 回放历史记录与缺口 |
 | [`go run ./examples/disclosure/changes`](../examples/disclosure/changes/main.go) | [公告更正](disclosure.md) | 核对更正动作和关联证券 |
 | [`go run ./examples/meoz/questions`](../examples/meoz/questions/main.go) | [互动问答](sources/meoz-information.md) | 按原报版本核对覆盖 |
 | [`go run ./examples/ashareapi/news`](../examples/ashareapi/news/main.go) | [个股新闻](sources/ashare-information.md) | 检查用途和参数 |
+| [`go run ./examples/ashareapi/flash`](../examples/ashareapi/flash/main.go) | [全市场快讯](sources/ashare-flash.md) | 检查快讯请求，不能沿用个股新闻权限 |
+| [`go run ./examples/lawstar`](../examples/lawstar/main.go) | [法规订阅增量](sources/lawstar.md) | 解析合成批次，按目录版本对照施行日期 |
 | [`go run ./examples/asharehub`](../examples/asharehub/main.go) | [调研活动](sources/asharehub.md) | 说明如何按接待日查活动或选择参与记录 |
 | [`go run ./examples/ashareapi/reports`](../examples/ashareapi/reports/main.go) | [研报](sources/ashare-information.md) | 说明如何选择目录或逐篇获权文字，不下载附件 |
 | [`go run ./examples/reportedforecasts`](../examples/reportedforecasts/main.go) | [盈利预期](forecasts.md) | 说明可选择机构原报或供应商一致预期 |
@@ -139,10 +148,15 @@
 | [`go run ./examples/nbs/news`](../examples/nbs/news/main.go) | [统计局发布](sources/nbs-rss.md) | 核对数据发布栏目 |
 | [`go run ./examples/nbs/indicators`](../examples/nbs/indicators/main.go) | [统计指标](sources/nbs-rss.md) | 核对用途与统计期 |
 | [`go run ./examples/nbs/credit`](../examples/nbs/credit/main.go) | [公报信贷](sources/nbs-credit.md) | 核对公报项目 |
+| [`go run ./examples/lixingercredit`](../examples/lixingercredit/main.go) | [理杏仁货币与信贷](sources/lixinger.md) | 检查货币供应量，社融和人民币贷款另选 |
+| [`go run ./examples/lixingerrates`](../examples/lixingerrates/main.go) | [理杏仁利率](sources/lixinger.md) | 检查利率请求，国债期限另选 |
 | [`go run ./examples/treasury`](../examples/treasury/main.go) | [美国国债](sources/treasury.md) | 核对曲线请求 |
+| [`go run ./examples/beaschedule`](../examples/beaschedule/main.go) | [美国经济分析局发布日程](sources/bea.md) | 核对准入和显示时区，不读取日历 |
+| [`go run ./examples/bearevisions`](../examples/bearevisions/main.go) | [美国 GDP 发布与修订](sources/bea.md) | 按公告日期离线回放十个截点，区分延期、取消与实际发布 |
 | [`go run ./examples/ecb`](../examples/ecb/main.go) | [欧元参考汇率](sources/ecb.md) | 核对参考汇率请求 |
 | [`go run ./examples/ashareapi/overseas`](../examples/ashareapi/overseas/main.go) | [境外行情](sources/overseas.md) | 核对标的参数和准入 |
 | [`go run ./examples/ashareapi/commodities`](../examples/ashareapi/commodities/main.go) | [商品报价](sources/commodities.md) | 单品种请求 |
+| [`go run ./examples/massive`](../examples/massive/main.go) | [美国商品期货](sources/massive.md) | 仅提示供应商和交易所的两层授权，不自行选主力合约 |
 | [`go run ./examples/nbu`](../examples/nbu/main.go) | [乌克兰央行](sources/commodities.md) | 核对参数及用途 |
 | [`go run ./examples/usgs`](../examples/usgs/main.go) | [矿产品](sources/usgs.md) | 分开目录与原件 |
 
@@ -257,6 +271,19 @@
 | [`go run ./examples/tdx -id CN:XSHE:stock:000008`](../examples/tdx/main.go) | [可选通达信文件](tdx.md)当前预期非零退出，提示未打开文件。标识仅用于准入检查。 |
 | [`go run ./examples/reconcile`](../examples/reconcile/) | [长桥与通达信扩展演示](reconciliation.md#可选扩展)默认只用合成输入，五项相等，一项成交额可由存储精度解释。加 `-live` 后当前预期非零退出，该组合的实样对账未执行。 |
 | [`go run ./examples/pcf`](../examples/pcf/main.go) | [ETF 申购赎回清单](pcf.md)按交易日区分预估现金和前日现金差额，第二份异常输入报告第 15 行替代标记未知。也可[明确研究用途、场所和业务日](pcf.md#免注册核对交易所公告)，从标准输入核对沪深交易所公告 XML。另加 [`-online`](pcf.md#直读单份公开公告) 才请求所选交易所的单份文件，只输出汇总。用 [`-online -efunds-url`](pcf.md#易方达深证-100-历史档案) 可改选用户确认的易方达 159901 单份历史档案。 |
+
+## 在个人服务器使用自备资料
+
+先核实资料能否用于所选环境，再把环境同时传给 `WithEnvironment` 和对应的注册方法。即使不需要联网，运行位置和调度方式也可能受资料许可限制。下面的程序都可以用随附输入在本地观察结果。
+
+| 资料 | 消费者示例 | 所选环境和授权范围 |
+| --- | --- | --- |
+| 上市历史与风险警示 | [history](../examples/history/main.go) | `Server` 与 `Scheduled`。两种查询分别注册，不能据此推断整市名录完整 |
+| 财报与股本 | [financials](../examples/financials/main.go)、[shares](../examples/shares/main.go) | 前者不选在线产品时只注册合成单表，默认为 `Local` 和 `Offline`，加 `-server` 后声明 `Server`、`Scheduled` 和 `Offline`。后者以 `Server` 和 `Scheduled` 分别注册股本和解禁 |
+| 持仓 | [holdings](../examples/holdings/main.go) | `Server` 与 `Scheduled`。披露日和首次可用时刻分开 |
+| 研报、预测和一致预期 | [research](../examples/research/main.go)、[forecasts](../examples/forecasts/main.go) | `Server`、`Scheduled` 和 `Offline` 同时声明。目录、机构预测和供应商原报各自注册，不授予全文权限 |
+
+注册只决定允许分派的用途。`Scheduled` 不会安装定时任务，`Offline` 也不能代替操作系统的网络隔离。每个具体产品的取数、留存和展示条件仍按[来源要求](sources/m2-server.md)确认。
 
 ## 在已有消费模块使用
 
