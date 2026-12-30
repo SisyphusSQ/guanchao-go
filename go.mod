@@ -3,6 +3,7 @@ module github.com/SisyphusSQ/guanchao-go
 go 1.25.0
 
 require (
+	github.com/gorilla/websocket v1.5.3
 	github.com/parquet-go/parquet-go v0.25.1
 	github.com/richardlehane/mscfb v1.0.10
 	golang.org/x/text v0.28.0

@@ -52,7 +52,7 @@ type Event[T any] struct {
 	Phase        Phase
 	Zone         string
 	At           *model.Instant
-	TradingDay   model.Date
+	TradingDay   model.Date `json:",omitempty"`
 	Meta         model.Provenance
 	Value        T
 }
@@ -73,6 +73,7 @@ type Connect[T any] func(ctx context.Context, request Request) (Connection[T], e
 type Provider[T any] struct {
 	paths   []Path
 	connect Connect[T]
+	check   func(Request) error
 }
 
 var publicName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]{0,63}$`)
@@ -122,6 +123,9 @@ func (p *Provider[T]) Check(q Request) error {
 		}) {
 			return model.ErrUnsupported
 		}
+	}
+	if p.check != nil {
+		return p.check(q)
 	}
 	return nil
 }

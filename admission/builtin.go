@@ -136,6 +136,7 @@ func declarations() []Declaration {
 			}
 		}
 	}
+	addSubscription(add)
 	addRestrictions(add)
 	return entries
 }

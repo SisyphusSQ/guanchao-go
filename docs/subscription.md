@@ -4,6 +4,8 @@
 
 先运行 [`go run ./examples/subscription`](../examples/subscription/main.go)。合成的 `example-feed` 确认一只沪市证券，交付一条有单位的快照，再释放连接。它不会访问供应商，不能证明账号享有实时权限。
 
+具备对应产品权益时，另见 [TickFlow 逐证券报价与五档](tickflow-push.md)。受控协议与真实市场证据分开记录。
+
 ## 怎样开始和停止
 
 1. 由获权的调用方提供 `NewProvider` 的原生接入函数和逐场所 `Path`。普通的分页 Provider 不具备这个能力，不能把轮询包装成推送。内置来源名保留给相应的专用构造函数。
