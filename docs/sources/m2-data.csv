@@ -32,8 +32,8 @@ I02,TOO-990,P0,L4,指数历史行情与估值,历史,index.daily|index.valuation
 I03,TOO-991,P0,L4,指数成分股及历史权重,历史,index.members|index.weights|index.history,dbb7381|dbb7381|dbb7381,文件|计算,中证|国证|Tushare,需临时与定期调整、权重分母、披露和生效日
 I04,TOO-992,P0,L4,行业分类、成员及变更,同屏|历史,sector.members|sector.history,dbb7381|dbb7381,文件,申万|Tushare,需分类版本、层级及变更前后双向查询
 I05,TOO-993,P0,L4,概念板块与成分股,同屏,sector.members|sector.history|signal.concepts,dbb7381|dbb7381|dbb7381,文件,TickFlow板块|Tushare,补多对多及历史覆盖，分清撤销、缺席和未覆盖
-I06,TOO-994,P0,L4,板块实时和历史行情,开盘|同屏,sector.rank,dbb7381,自备|缺失,TickFlow板块|Tushare,历史榜单非盘中时序，需对齐板块与个股、指数实际时间
-I07,TOO-1005,P0,L4,板块资金流、涨跌幅及来源排名,盘后,sector.rank|sector.flow,dbb7381|dbb7381,自备|计算,TickFlow板块|Tushare,需同源同窗排名、总体及并列口径，禁止跨体系补名次
+I06,TOO-994,P0,L4,板块实时和历史行情,开盘|同屏,sector.rank,dbb7381,自备|计算|缺失,TickFlow板块|Tushare,文件仅含分类成员，需自备截面和日历复算，缺盘中和历史时序
+I07,TOO-1005,P0,L4,板块资金流、涨跌幅及来源排名,盘后,sector.rank|sector.flow,dbb7381|dbb7381,自备|计算|缺失,TickFlow板块|Tushare,文件仅含分类成员，另需快照、日历及资金来源。缺同源同窗原排名、总体和并列规则
 F01,TOO-977,P0,L4,上市公司基本资料及主营业务,晚间,,,缺失,巨潮数据服务|Tushare,补上市主体与证券映射、名称沿革及主营业务披露时点
 F02,TOO-979,P0,L5,资产负债表,晚间|历史,finance.statements|finance.snapshot,dbb7381|dbb7381,自备,巨潮数据服务|Tushare,分合并与母公司、比较期和重述，核期末平衡
 F03,TOO-980,P0,L5,利润表,晚间|历史,finance.statements|finance.periods,dbb7381|dbb7381,自备|计算,巨潮数据服务|Tushare,核累计值、可比前期与单季度差分
@@ -57,7 +57,7 @@ N09,TOO-1019,P1,L3,机构调研记录,晚间,interaction.survey,dbb7381,文件,�
 N10,TOO-1020,P1,L3,研报目录及获权原文,晚间,research.search|content.pdf|content.remote,dbb7381|dbb7381|dbb7381,文件|自定义,研报发布机构|Tushare,普通目录与逐件获权原文分列，补真实权限
 N11,TOO-1021,P1,L3,机构评级、盈利预测及一致预期,晚间,research.forecast|research.consensus,dbb7381|dbb7381,自备,研报发布机构|Tushare,补跨财年修订、样本与原报统计口径，不自制一致预期
 L01,TOO-1003,P1,L4,个股资金流向,盘后,flow.security,dbb7381,自备,Tushare,需按供应商档位与版本核净额，估算不是交易所事实
-L02,TOO-1004,P1,L4,板块资金流向,盘后,sector.flow,dbb7381,文件,Tushare,补分类、成员版本和行业概念原报，不混算缺成分的局部值
+L02,TOO-1004,P1,L4,板块资金流向,盘后,sector.flow,dbb7381,自备|计算|缺失,Tushare,文件仅含分类成员，另选资金来源按成员复算，缺行业及概念原报、成员版本与完整覆盖
 L03,TOO-1006,P1,L4,龙虎榜与营业部明细,盘后,flow.seats|flow.leaders,dbb7381|dbb7381,自备,交易所盘后披露|Tushare,需同券多原因、日榜与多日榜，席位双侧不重复
 L04,TOO-1007,P1,L4,大宗交易,盘后,block.trades|block.premium,dbb7381|dbb7381,自备|计算,交易所盘后披露|Tushare,同日多笔复算量额，缺同日基准不报折溢价
 L05,TOO-1008,P1,L4,融资融券,盘后,margin.detail|margin.total,dbb7381|dbb7381,自备,交易所盘后披露|Tushare,补券级与总表、额与量及实际公布时刻
