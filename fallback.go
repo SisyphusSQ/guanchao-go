@@ -253,8 +253,13 @@ func QueryWithFallback[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q,
 	}
 
 	query := func(provider Provider[Q, T], selection Selection, attempt SourceAttempt) error {
-		result, _, err := queryResolved(ctx, c, provider, selection, scope, q)
-		if err == nil && enabled && limit != nil && !withinDelay(result, *limit) {
+		var inspect func(model.Result[T])
+		timely := true
+		if enabled && limit != nil {
+			inspect = func(page model.Result[T]) { timely = timely && withinDelay(page, *limit) }
+		}
+		result, _, err := queryResolved(ctx, c, provider, selection, scope, q, inspect)
+		if err == nil && !timely {
 			out.Stopped, err = RejectDelay, model.ErrData
 		}
 		out.record(attempt, scope, result, err)

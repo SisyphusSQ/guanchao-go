@@ -38,7 +38,8 @@ selected, err := guanchao.QueryWithFallback(ctx, client, endpoint, primary, requ
 策略启用时，`Required.Delay` 指定本次可接受的来源延迟上限。未指定时沿用原有行为，零要求已知无延迟，负值在发送前返回 `model.ErrInvalidRequest`。按上例，先查主源。
 
 * 主源发生可切换故障时，先核实主源、再核实各候选的 `SourceContract.Delay`。声明未知或超过 5 分钟时，主源停止切换，候选被拒选。只有已声明上限不高于 5 分钟的来源可参与。
-* 主源或候选查到完整结果时，再核对[实际延迟](results.md)。逐行优先采用独立 `Record.Meta.Delay`，没有独立出处才继承对应页的批次延迟。完整空集使用批次延迟。不能把未知当零，也不能用约定上限填补实际报告。即便只有后续页的一条记录超限或缺延迟，仍保留原结果和来源，返回 `model.ErrData` 和 `Stopped == guanchao.RejectDelay`，不继续换源。完整性只说明范围，应先检查错误。
+* 查询时逐页核对[实际延迟](results.md)。逐行优先采用独立 `Record.Meta.Delay`，没有独立出处才继承对应页的批次延迟。每个空页都检查本页的批次延迟，即使其他页有记录。不能把未知当零，也不能用约定上限填补实际报告。
+* 整次查询成功后，只要一条记录或一个空页超限或缺延迟，就保留原结果和来源，返回 `model.ErrData` 和 `Stopped == guanchao.RejectDelay`，不继续换源。完整性只说明范围，应先检查错误。续页拒权、中断或截断时保留原始失败和部分结果，时效检查不会覆盖这些错误。
 * 延迟与采集时刻 `Collected`、业务日期、历史截止时点和报价年龄各自独立。产品报告无延迟也可能只有上一场交易的报价。独立调用 `Compare` 对齐业务字段，不代替本次选源的时效检查。
 
 从 v0.1.0 迁移时，`SourceContract` 新增末字段 `Delay *time.Duration`。原来按位置填写四个值的字面量需改为上例的具名写法，无时效约束时可省略 `Delay`。既有 `Provider`、`ContractProvider` 的方法签名保持不变。

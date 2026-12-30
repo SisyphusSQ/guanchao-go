@@ -55,13 +55,18 @@ func QueryWithTotal[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T]
 	if err != nil {
 		return model.Result[T]{}, nil, err
 	}
-	return queryResolved(ctx, c, p, selection, scope, q)
+	return queryResolved(ctx, c, p, selection, scope, q, nil)
 }
 
-func queryResolved[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection Selection, scope Scope, q Q) (model.Result[T], *int, error) {
+// inspect 在聚合前读取成功页的原始出处。空页合并后没有记录可以承载自己的元数据。
+func queryResolved[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection Selection, scope Scope, q Q,
+	inspect func(model.Result[T])) (model.Result[T], *int, error) {
 	page, err := fetch(ctx, c, p, selection, scope, q, "", 0)
 	if err != nil {
 		return page.Result, nil, err
+	}
+	if inspect != nil {
+		inspect(page.Result)
 	}
 
 	out := page.Result
@@ -90,6 +95,9 @@ func queryResolved[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], s
 		}
 		if page.Info.Total != nil {
 			total = *page.Info.Total
+		}
+		if err == nil && inspect != nil {
+			inspect(page.Result)
 		}
 		// 后续页的采集时刻、延迟等证据可能变化，不能误继承第一页出处。
 		meta := page.Result.Meta
