@@ -7,7 +7,13 @@
 
 ## 快速开始
 
-使用 Go 1.25.0 或更高版本。在源码根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
+使用 Go 1.25.0 或更高版本。在自己的 Go 模块中安装[首个正式版本 v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0)。
+
+```sh
+GOWORK=off CGO_ENABLED=0 go get github.com/SisyphusSQ/guanchao-go@v0.1.0
+```
+
+在工程中可直接使用[完整示例](examples/consumer/main.go)。如果已检出源码，可在仓库根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
@@ -103,11 +109,9 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 
 仓库只有一个 Go Module，路径区分大小写。根包 `guanchao` 提供调用入口，公开子包 `model` 定义调用方与数据源共用的类型。只依赖公共包即可使用。
 
-从源码试用时，在仓库根目录运行 `GOWORK=off CGO_ENABLED=0 go run ./examples/consumer`。在独立工程中引用时，按[安装说明](docs/release.md#从独立工程读取一份开发提交)锁定完整提交或核实可用的正式版本。
+从源码试用时，在仓库根目录运行 `GOWORK=off CGO_ENABLED=0 go run ./examples/consumer`。独立工程可按[快速开始](#快速开始)安装正式版本，也可以[锁定开发提交](docs/release.md#从独立工程读取一份开发提交)。
 
 核对公开 API、独立解析指定提交和后续升级方法见[版本说明](docs/release.md)与[变更记录](CHANGELOG.md)。上游变动、资料更正和暂停单个来源见[维护手册](docs/maintenance.md)。
-
-正式版本以 [GitHub Releases](https://github.com/SisyphusSQ/guanchao-go/releases) 和对应标签为准。选定已发行的 `vX.Y.Z` 后，在自己的 Go 工程执行 `go get github.com/SisyphusSQ/guanchao-go@vX.Y.Z`，可直接使用[完整示例](examples/consumer/main.go)。
 
 ```go
 package main
