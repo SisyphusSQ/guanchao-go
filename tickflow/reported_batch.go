@@ -12,6 +12,7 @@ import (
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
+	"github.com/SisyphusSQ/guanchao-go/internal/stocklist"
 	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
@@ -59,11 +60,25 @@ func (p quoteProvider) batch(ctx context.Context, ids []model.InstrumentID, curs
 	return p.collectQuotes(ctx, ids, target)
 }
 
+func (p quoteProvider) market(ctx context.Context, ids []model.InstrumentID, cursor string) (guanchao.Page[stock.ReportedQuote], error) {
+	if cursor == "" {
+		for _, id := range ids {
+			if p.symbols[id] != "" {
+				return p.collectQuotes(ctx, ids, marketQuotePath)
+			}
+		}
+	}
+	return guanchao.Page[stock.ReportedQuote]{}, model.ErrUnsupported
+}
+
 func (p quoteProvider) collectQuotes(ctx context.Context, ids []model.InstrumentID, target string) (guanchao.Page[stock.ReportedQuote], error) {
 	var page guanchao.Page[stock.ReportedQuote]
 	r := &page.Result
 	r.Meta = model.Provenance{Source: Source, Origin: model.OriginRaw, Method: model.MethodOnline, Precision: model.PrecisionMillisecond, Coverage: model.Coverage{Market: model.MarketCN}}
 	rows, received, readErr := readQuotes(ctx, target)
+	if readErr != nil && target == marketQuotePath {
+		return guanchao.Page[stock.ReportedQuote]{}, readErr
+	}
 	if received.String() != "" {
 		r.Meta.Collected = &received
 	}
@@ -96,7 +111,12 @@ func (p quoteProvider) collectQuotes(ctx context.Context, ids []model.Instrument
 		}
 		id, ok := wanted[identity.Symbol]
 		if !ok {
-			fail(nil, "unexpected", model.ErrProtocol)
+			code, venue, _ := strings.Cut(identity.Symbol, ".")
+			if extra, err := stocklist.ID(identity.Symbol, venue, code); err == nil {
+				fail(&extra, "unexpected", model.ErrProtocol)
+			} else {
+				fail(nil, "unexpected", model.ErrProtocol)
+			}
 			continue
 		}
 		seen[id] = true

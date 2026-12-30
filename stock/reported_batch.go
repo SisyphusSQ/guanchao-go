@@ -74,6 +74,10 @@ func validReportedID(id model.InstrumentID) bool {
 // QueryReportedBatch 按指定来源逐组取数。TickFlow 账号 REST 每组至多五只，其他来源逐只调用
 // ReportedQuoteEndpoint。拒权、限额、截断或取消后不再分派。已确认的记录与缺口一并返回。
 func QueryReportedBatch(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, ids []model.InstrumentID) (ReportedBatch, error) {
+	return queryReported(ctx, c, sel, ids, false, 0)
+}
+
+func queryReported(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, ids []model.InstrumentID, market bool, maxBatches int) (ReportedBatch, error) {
 	if c == nil || len(ids) == 0 {
 		return ReportedBatch{}, model.ErrInvalidRequest
 	}
@@ -94,10 +98,15 @@ func QueryReportedBatch(ctx context.Context, c *guanchao.Client, sel guanchao.Se
 		out.Items[i].Positions = append(out.Items[i].Positions, pos)
 	}
 	size := 1
-	if sel.Source == builtin.TickFlow && sel.Method == model.MethodOnline {
+	if market {
+		size = len(unique)
+	} else if sel.Source == builtin.TickFlow && sel.Method == model.MethodOnline {
 		size = tickFlowBatchSize
 	}
 	var stop error
+	if maxBatches > 0 && (len(unique)-1)/size+1 > maxBatches {
+		stop = model.NewError(model.ErrQuota, ErrSnapshotBudget)
+	}
 	for first := 0; first < len(unique); first += size {
 		end := min(first+size, len(unique))
 		chunk := ReportedChunk{First: first, Count: end - first}
@@ -110,7 +119,9 @@ func QueryReportedBatch(ctx context.Context, c *guanchao.Client, sel guanchao.Se
 		} else {
 			var raw model.Result[ReportedQuote]
 			var err error
-			if size == 1 {
+			if market {
+				raw, chunk.Total, err = guanchao.QueryWithTotal(ctx, c, ReportedMarketEndpoint(), sel, unique)
+			} else if size == 1 {
 				raw, chunk.Total, err = guanchao.QueryWithTotal(ctx, c, ReportedQuoteEndpoint(), sel, unique[first])
 			} else {
 				raw, chunk.Total, err = guanchao.QueryWithTotal(ctx, c, ReportedBatchEndpoint(), sel, unique[first:end:end])
@@ -201,10 +212,14 @@ func (ch *ReportedChunk) reconcile(items []ReportedItem, raw model.Result[Report
 			causes = append(causes, model.ErrRateLimited)
 		}
 	}
-	if ch.Total != nil && distinct < *ch.Total {
-		causes = append(causes, model.NewError(model.ErrNotCovered, guanchao.ErrTruncated))
-	} else if ch.Total != nil && distinct > *ch.Total {
-		causes = append(causes, model.ErrProtocol)
+	if ch.Total != nil && distinct != *ch.Total {
+		// 来源总数针对整组，不能把差异只归因于出现重复行的证券或场所。
+		mismatch := model.NewError(model.ErrProtocol, nil)
+		if distinct < *ch.Total {
+			mismatch = model.NewError(model.ErrNotCovered, guanchao.ErrTruncated)
+		}
+		ch.Failures = append(ch.Failures, model.Failure{Object: "total", Coverage: raw.Meta.Coverage, Err: mismatch})
+		causes = append(causes, mismatch)
 	}
 	for i := range items {
 		item := &items[i]

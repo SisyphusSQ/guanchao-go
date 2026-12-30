@@ -18,9 +18,10 @@ import (
 
 const (
 	// QuoteVersion 标识 REST 报价协议，与推送和历史行情分开。
-	QuoteVersion = "tickflow-v1.quotes"
-	quoteOrigin  = "https://api.tickflow.org"
-	quotePath    = quoteOrigin + "/v1/quotes?symbols="
+	QuoteVersion    = "tickflow-v1.quotes"
+	quoteOrigin     = "https://api.tickflow.org"
+	quotePath       = quoteOrigin + "/v1/quotes?symbols="
+	marketQuotePath = quoteOrigin + "/v1/quotes?universes=CN_Equity_A"
 )
 
 // QuoteConfig 仅用于账号 REST 报价。ConfirmedCNY 列出已核实人民币股票及本人产品权限的标的。
@@ -42,6 +43,30 @@ func (c QuoteConfig) GoString() string { return c.String() }
 // NewQuoteClient 注册受账号及市场权益约束的单券与批量 REST 报价。不读取环境变量，不自动开通。
 // 单并发，每分钟至多十次，一次至多五只，使用者须与该账号的其他客户端合计。
 func NewQuoteClient(cfg QuoteConfig, opts ...guanchao.Option) (*guanchao.Client, error) {
+	return newQuoteClient(cfg, 0, opts)
+}
+
+// MarketQuoteConfig 只用于拥有沪深北 A 股整池查询权的本人账户。
+// ConfirmedCNY 是允许解释为人民币股票的标的，不能限制上游整池交付。
+// MinInterval 按账号实际剩余频率给出，客户端还会保留至少六秒的间隔。
+type MarketQuoteConfig struct {
+	QuoteConfig
+	ConfirmedPool bool
+	MinInterval   time.Duration
+}
+
+// NewMarketQuoteClient 只注册 CN_Equity_A 全量 REST 端点，不自动切换为逐券请求。
+func NewMarketQuoteClient(cfg MarketQuoteConfig, opts ...guanchao.Option) (*guanchao.Client, error) {
+	if !cfg.ConfirmedPool {
+		return nil, model.ErrUnauthorized
+	}
+	if cfg.MinInterval <= 0 {
+		return nil, model.ErrInvalidRequest
+	}
+	return newQuoteClient(cfg.QuoteConfig, cfg.MinInterval, opts)
+}
+
+func newQuoteClient(cfg QuoteConfig, marketInterval time.Duration, opts []guanchao.Option) (*guanchao.Client, error) {
 	p := quoteProvider{symbols: map[model.InstrumentID]string{}, units: realtime.Units{Volume: cfg.VolumeUnit, Amount: cfg.AmountUnit}}
 	if cfg.Transport == nil || len(cfg.ConfirmedCNY) == 0 || p.units.Validate() != nil {
 		return nil, model.ErrInvalidRequest
@@ -59,11 +84,16 @@ func NewQuoteClient(cfg QuoteConfig, opts ...guanchao.Option) (*guanchao.Client,
 			scopes = append(scopes, guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: "snapshot"})
 		}
 	}
+	market := marketInterval > 0
+	maxBytes := int64(1 << 20)
+	if market {
+		maxBytes = 8 << 20
+	}
 	token := cfg.Token
-	h := guanchao.HTTPConfig{Source: Source, Origin: quoteOrigin, Transport: cfg.Transport, Diagnose: cfg.Diagnose, MaxResponseBytes: 1 << 20,
-		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: 6 * time.Second},
+	h := guanchao.HTTPConfig{Source: Source, Origin: quoteOrigin, Transport: cfg.Transport, Diagnose: cfg.Diagnose, MaxResponseBytes: maxBytes,
+		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: max(6*time.Second, marketInterval)},
 		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
-			if r.Method != http.MethodGet || !strings.HasPrefix(r.URL, quotePath) {
+			if r.Method != http.MethodGet || market && r.URL != marketQuotePath || !market && !strings.HasPrefix(r.URL, quotePath) {
 				return nil, model.ErrUnauthorized
 			}
 			key, err := token.Token(ctx)
@@ -76,11 +106,19 @@ func NewQuoteClient(cfg QuoteConfig, opts ...guanchao.Option) (*guanchao.Client,
 		},
 	}
 	c := guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, opts...)...)
+	scope := guanchao.Scope{Market: model.MarketCN, Asset: model.AssetStock, Granularity: "snapshot"}
+	if market {
+		if err := guanchao.RegisterFor(c, stock.ReportedMarketEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope},
+			builtin.Bind(Source, model.MethodOnline, p.market), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
+			return nil, err
+		}
+		return c, nil
+	}
 	if err := guanchao.RegisterFor(c, stock.ReportedQuoteEndpoint(), Source, model.MethodOnline, scopes,
 		builtin.Bind(Source, model.MethodOnline, p.quote), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}
-	scope := guanchao.Scope{Market: model.MarketCN, Asset: model.AssetStock, Granularity: "snapshot"}
+
 	if err := guanchao.RegisterFor(c, stock.ReportedBatchEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope},
 		builtin.Bind(Source, model.MethodOnline, p.batch), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
