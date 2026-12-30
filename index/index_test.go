@@ -455,3 +455,32 @@ func TestIdenticalFiguresPublishedLater(t *testing.T) {
 		}
 	}
 }
+
+func TestPublishedPEKeepsItsBasis(t *testing.T) {
+	s := sample()
+	h := &s.Valuations[0]
+	h.Basis = index.Basis{Method: "previous annual profit", Capital: index.UnknownCapital}
+	h.Rows[0].PE = point("13.00")
+	h.Rows[0].PETTM = nil
+	d := read(t, s)
+	q := index.ValuationRequest{Request: index.Request{Key: s.Info.Key, Days: []model.Date{first}, AsOf: asOf}, Basis: h.Basis, Fields: []index.Indicator{index.PE}}
+	result, err := d.Valuations(t.Context(), q)
+	if err != nil || len(result.Records) != 1 || result.Records[0].Value.PE.String() != "13.00" || result.Records[0].Value.PETTM != nil {
+		t.Fatal(result, err)
+	}
+	*result.Records[0].Value.PE = *point("99")
+	q.Fields = nil
+	result, err = d.Valuations(t.Context(), q)
+	if !errors.Is(err, index.ErrMissingField) || len(result.Failures) != 2 || result.Records[0].Value.PE.String() != "13.00" {
+		t.Fatal(result, err)
+	}
+	q.Fields = []index.Indicator{index.PETTM}
+	if _, err := d.Valuations(t.Context(), q); !errors.Is(err, index.ErrMissingField) {
+		t.Fatal(err)
+	}
+	q.Fields = []index.Indicator{index.PE}
+	q.Basis = s.Valuations[1].Basis
+	if _, err := d.Valuations(t.Context(), q); !errors.Is(err, index.ErrMissingField) {
+		t.Fatal(err)
+	}
+}

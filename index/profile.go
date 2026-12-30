@@ -27,12 +27,14 @@ func listScope(venue model.Venue) (guanchao.Scope, error) {
 
 var listEndpoint = guanchao.NewEndpoint[model.Venue, Profile]("index.list", listScope)
 
-var detailEndpoint = guanchao.NewEndpoint[model.InstrumentID, Profile]("index.detail", func(id model.InstrumentID) (guanchao.Scope, error) {
+var detailEndpoint = guanchao.NewEndpoint[model.InstrumentID, Profile]("index.detail", detailScope)
+
+func detailScope(id model.InstrumentID) (guanchao.Scope, error) {
 	if id.Market != model.MarketCN || id.Asset != model.AssetIndex || len(id.Code) != 6 || strings.Trim(id.Code, "0123456789") != "" {
 		return guanchao.Scope{}, model.ErrInvalidRequest
 	}
 	return listScope(id.Venue)
-})
+}
 
 // ListEndpoint 按单个交易场所读取来源当前提供的指数名录。
 func ListEndpoint() *guanchao.Endpoint[model.Venue, Profile] { ep := *listEndpoint; return &ep }

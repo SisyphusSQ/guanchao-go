@@ -111,12 +111,14 @@ const UnknownCapital = "unknown"
 
 func (b Basis) valid() bool { return given(b.Method) && given(b.Capital) }
 
-// Ratios 原样保留估值日的滚动市盈率、市净率（倍）以及股息率（来源单位）。
+// Ratios 原样保留估值日的市盈率、市净率（倍）及股息率（来源单位）。
+// PE 记录静态或未注明期间的市盈率，依据写入 Basis.Method。滚动口径只填 PETTM。
 type Ratios struct {
 	Day           model.Date
 	Evidence      Evidence
 	PETTM, PB     *model.Decimal
 	DividendYield *model.Value
+	PE            *model.Decimal `json:",omitempty"`
 }
 
 // Estimates 是同一方法和股本口径的一组估值。
@@ -191,6 +193,7 @@ func (b Bar) clone() Bar {
 
 func (v Ratios) clone() Ratios {
 	v.Evidence = v.Evidence.clone()
+	v.PE = copyOf(v.PE)
 	v.PETTM, v.PB, v.DividendYield = copyOf(v.PETTM), copyOf(v.PB), copyValue(v.DividendYield)
 	return v
 }
