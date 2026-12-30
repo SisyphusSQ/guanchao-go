@@ -6,11 +6,13 @@
 2026-12-30 核对[服务条款第六条](https://quantsonar.com/terms)、[REST 数据约定](https://quantsonar.com/docs)、[产品清单](https://quantsonar.com/capabilities)和 [OpenAPI](https://quantsonar.com/openapi.json)。本人持有对应产品权益时，可按条款使用个人研究工具。请核对实际订购范围、场所和运行环境。团队使用、商业交付、共享 Key、转售和对外分发均不在这个入口内。接口不替用户注册、试用或变更套餐。未经确认的留存、展示及再分发权不随读取权限取得。
 
 - 在可信单跳传输上使用 `quantsonar.NewClient`。显式列出本人有权使用的 `Products`。用 [TokenSource](../transport.md) 在出站前设置 `X-API-Key`，固定直连 `https://quantsonar.com`，不记录凭据、明文响应和请求地址。没有凭据时直接拒绝。调用程序负责关闭空闲 HTTP 连接。
-- 选用 `admission.PersonalResearch` 并按真实环境声明 Local、Server 或 Server 与 Scheduled。本人服务器也要逐产品核实。单客户端单并发。仅 PRO 产品按每分钟 200 次控制间隔。含 FREE 股票资料或[申万行业](../industry.md)时整个客户端按每分钟 30 次、滚动 24 小时 100 次控制。所有进程共用同一账户额度，可在 `Config.Windows` 中叠加更紧的[窗口](../quota.md)。已有内置或配置窗口时重复传入 `WithHTTPQuota` 将拒绝请求。不要轮换密钥或借试用配额。到达 401、403、429 或账户撤权立即停止。422 保留参数错误。不会自动换源。
+- 选用 `admission.PersonalResearch` 并按真实环境声明 Local、Server 或 Server 与 Scheduled。本人服务器也要逐产品核实。单客户端单并发。仅 PRO 产品按每分钟 200 次控制间隔。含 FREE 股票资料、[申万行业](../industry.md)或[指数日线](../index-history.md#quantsonar)时整个客户端按每分钟 30 次、滚动 24 小时 100 次控制。所有进程共用同一账户额度，可在 `Config.Windows` 中叠加更紧的[窗口](../quota.md)。已有内置或配置窗口时重复传入 `WithHTTPQuota` 将拒绝请求。不要轮换密钥或借试用配额。到达 401、403、429 或账户撤权立即停止。422 保留参数错误。不会自动换源。
 - 当前按协议和受控传输验证。没有实测 FREE 或 PRO 权限、线上空值及截断样本、实时报价或个人服务器证据。以 [D04 产品条件](m2-accounts.md#quantsonar)和实际账户核对。可分别禁用目录中的来源、场所和能力。
 - `quantsonar` 成为保留来源名。历史上若使用同名自有来源，应改为独立自定义标识并保留旧缓存来源映射。回退时先停用直连，再按原版本读取自有资料。
 
 ## 指数
+
+[指数日线](../index-history.md#quantsonar)须获 FREE 的 `index_daily` 权限，按指数和日期读取原报点位，保留手、千元及成交统计范围缺口。
 
 [单日成分和权重](../index-members.md#quantsonar)须获 PRO 的 `index_weight` 权限，保留来源日及百分数。
 

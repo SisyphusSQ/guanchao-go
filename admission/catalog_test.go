@@ -177,7 +177,7 @@ func reviewedOnline(p Path) bool {
 	}
 	shsz := p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE
 	switch p.Capability {
-	case "index.reported_weights":
+	case "index.reported_weights", "index.reported_bar":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "quantsonar"
 	case "sector.concepts":
 		return p.Venue == "" && p.Asset == "" && p.Granularity == "day" && p.Source == "quantsonar"

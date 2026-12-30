@@ -71,7 +71,7 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 		},
 	}
 	var windows []guanchao.HTTPWindow
-	if slices.Contains(cfg.Products, Industries) || slices.Contains(cfg.Products, Stocks) {
+	if slices.Contains(cfg.Products, Industries) || slices.Contains(cfg.Products, Stocks) || slices.Contains(cfg.Products, IndexDaily) {
 		h.Policy.MinInterval = time.Minute / 30
 		windows = []guanchao.HTTPWindow{{Requests: 30, Period: time.Minute}, {Requests: 100, Period: 24 * time.Hour}}
 	}
@@ -83,6 +83,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case IndexDaily:
+			err = registerIndex(c, IndexDailyEndpoint(), fetchIndexDaily)
 		case IndexWeights:
 			err = registerIndex(c, IndexWeightEndpoint(), fetchIndexWeights)
 		case Concepts:

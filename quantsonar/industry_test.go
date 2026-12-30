@@ -115,20 +115,22 @@ func TestIndustryIsolation(t *testing.T) {
 	}
 }
 
-func TestIndustryFreeQuota(t *testing.T) {
+func TestFreeQuota(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		windows []gc.HTTPWindow
 		limit   int
+		free    qs.Product
 	}{
-		{"mixed", []gc.HTTPWindow{{Requests: 9999, Period: time.Hour}}, 100},
-		{"tighter", []gc.HTTPWindow{{Requests: 2, Period: time.Hour}}, 2},
+		{"mixed", []gc.HTTPWindow{{Requests: 9999, Period: time.Hour}}, 100, qs.Industries},
+		{"index", nil, 100, qs.IndexDaily},
+		{"tighter", []gc.HTTPWindow{{Requests: 2, Period: time.Hour}}, 2, qs.Industries},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				var sent int
 				var last time.Time
-				c, err := qs.NewClient(qs.Config{Products: []qs.Product{qs.Dividends, qs.Industries}, Windows: tc.windows, Token: gc.NewTokenSource(gc.AccessToken{Value: secret}, nil),
+				c, err := qs.NewClient(qs.Config{Products: []qs.Product{qs.Dividends, tc.free}, Windows: tc.windows, Token: gc.NewTokenSource(gc.AccessToken{Value: secret}, nil),
 					Transport: transport(func(r *http.Request) (*http.Response, error) {
 						if time.Since(last) < 2*time.Second {
 							t.Fatal("未共享免费限额")
@@ -142,7 +144,9 @@ func TestIndustryFreeQuota(t *testing.T) {
 					t.Fatal(err)
 				}
 				for i := 0; i <= tc.limit; i++ {
-					if i%2 == 0 {
+					if i%2 == 0 && tc.free == qs.IndexDaily {
+						_, err = gc.Query(t.Context(), c, qs.IndexDailyEndpoint(), selection, indexDay)
+					} else if i%2 == 0 {
 						_, err = gc.Query(t.Context(), c, qs.IndustryEndpoint(), selection, qs.IndustryQuery{ID: requested.ID})
 					} else {
 						_, err = gc.Query(t.Context(), c, qs.DividendEndpoint(), selection, requested)
