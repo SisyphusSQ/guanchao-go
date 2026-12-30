@@ -59,6 +59,8 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 股份身份、名录与历史 | [股票目录](docs/stock-directory.md)、[历史身份](docs/stock-history.md)、[交易日历](docs/cn-calendar.md)、[指数目录](docs/index-directory.md)。跨期查询保留生效日和可知日期 |
 | 行情及订阅 | [原报快照](docs/reported-quote.md)、[批次](docs/reported-batches.md)、[分钟数据](docs/stock-minutes.md)、[原生订阅](docs/subscription.md)。按权限区分延迟查询、历史档案与推送，不能以采集时刻替代数据时刻 |
 | 研究资料 | [定期报告](docs/filings.md)、[财务报表](docs/financial-statements.md)、[基金净值](docs/reported-nav.md)、[资金披露](docs/flow-margin.md)、[宏观事件](docs/macro-calendar.md)。字段、单位、发布及修订时间按产品核对 |
+| 晨报 | [美国发布日程与修订](docs/sources/bea.md)、[国债收益率](docs/sources/treasury.md)、[港美股](docs/sources/overseas.md)。分别核对当地交易日、数据所属日和上海截点 |
+| 自备资料 | 根据[个人服务器的用途示例](docs/examples.md#在个人服务器使用自备资料)分别登记服务器、定时与离线用途。按市场和产品核实，避免把一个账户的权限套用到其他资料 |
 | 是否可在后台运行 | 分别查[免注册](docs/sources/m2-free.md)、[账号与付费](docs/sources/m2-accounts.md)及[个人服务器](docs/sources/m2-server.md)条件。预检用 [`Discover` 与 `Check`](docs/client.md#查询与准入)，拒权或限流时按[维护手册](docs/maintenance.md)处理 |
 
 ### 文件、证券和行情
@@ -84,7 +86,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 历史市值与估值 | 查[输入和公式](docs/valuation.md)，再按[回放对照表](docs/historical-replay.md)核实各时点可用的股本、原价和报告版本。 |
 | 回购、持股与质押 | 沿[公司披露](docs/ownership.md)核对计划、实际变动和未解除余额。 |
 | 股东披露与机构持仓 | 用[股东户数和持仓](docs/flow-holders.md)比较口径一致的相邻季末，区分未列示和已确认的净减少。 |
-| 公司公告、问答与调研 | 从[公告和 F10 提示](docs/disclosure.md)查原版、补充、更正与撤回。[问答和调研](docs/interaction.md)分别按提问和接待日期查当时已公开的版本。 |
+| 公司公告、问答与调研 | 从[公告和 F10 提示](docs/disclosure.md)查原版、补充、更正与撤回。[恒生公告](docs/sources/hscloud.md)的目录、正文和文件需分别确认权限。[问答和调研](docs/interaction.md)分别按提问和接待日期查当时已公开的版本。 |
 | 新闻、快讯和节目 | 在[频道目录](docs/news.md)检查补发、更正和撤回。登录页或损坏的附件按[内容访问](docs/content.md)规则分别处理。 |
 | 研报与盈利预测 | 用[研报目录](docs/research.md)筛选个股、行业和作者。[机构预测](docs/forecasts.md)按财年和可知时点回查原始版本，原报一致预期另查。 |
 
@@ -107,7 +109,7 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 | 债券与曲线 | 从[条款和兑付日历](docs/bonds.md)区分净价、全价与应计利息。对[国债与信用债曲线](docs/curves.md)检查观测日，再算利差。 |
 | 可转债 | 查[转股价和条款事件](docs/convertibles.md)，用同日正股原价和债券全价[复算转股价值及溢价率](docs/conversion-value.md)。 |
 | 合约、夜盘与期货日行情 | 用[合约目录和场次](docs/contracts.md)确认乘数、最小价位和跨午夜交易日。读[期货日表和会员榜](docs/futures.md)时分别核对收盘、结算及各榜的披露范围。 |
-| 期货与贵金属 | 按合约月和实际交易场次读取[盘中快照](docs/futures.md#具体合约快照)。用[贵金属日表](docs/metals.md)区分现货、延期和重量单位。 |
+| 期货与贵金属 | 按合约月和实际交易场次读取[盘中快照](docs/futures.md#具体合约快照)。用[贵金属日表](docs/metals.md)区分现货、延期和重量单位。读取[台湾期交所日表](docs/sources/taifex.md)前确认条款，分开最后成交和每日结算。 |
 | 期权行情与风险字段 | 在[期权链](docs/options.md)定位缺侧和缺档，分别读取快照与日表披露的 IV、Greeks 和原始单位。 |
 
 ### 离线计算和数据接入

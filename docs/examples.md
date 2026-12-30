@@ -91,6 +91,7 @@
 | [`go run ./examples/ashareapi/noticechanges`](../examples/ashareapi/noticechanges/main.go) | [两轮单券目录变化](sources/ashare-notice-changes.md) | 只核对请求。比较须提供获准留存的上轮目录 |
 | [`go run ./examples/ashareapi/noticedetail`](../examples/ashareapi/noticedetail/main.go) | [公告详情](sources/ashare-information.md) | 单独确认详情的使用条件 |
 | [`go run ./examples/meoz/announcements`](../examples/meoz/announcements/main.go) | [历史公告](sources/meoz-information.md) | 回放历史记录与缺口 |
+| [`go run ./examples/hscloud`](../examples/hscloud/main.go) | [恒生 896 沪深公告](sources/hscloud.md) | 以自编目录、正文与本机 TLS 文件站演示逐项授权。实际版次和附件对应关系须由获权资料确认 |
 | [`go run ./examples/disclosure/changes`](../examples/disclosure/changes/main.go) | [公告更正](disclosure.md) | 核对更正动作和关联证券 |
 | [`go run ./examples/meoz/questions`](../examples/meoz/questions/main.go) | [互动问答](sources/meoz-information.md) | 按原报版本核对覆盖 |
 | [`go run ./examples/ashareapi/news`](../examples/ashareapi/news/main.go) | [个股新闻](sources/ashare-information.md) | 检查用途和参数 |
@@ -283,7 +284,16 @@
 | 上市历史与风险警示 | [history](../examples/history/main.go) | `Server` 与 `Scheduled`。两种查询分别注册，不能据此推断整市名录完整 |
 | 财报与股本 | [financials](../examples/financials/main.go)、[shares](../examples/shares/main.go) | 前者不选在线产品时只注册合成单表，默认为 `Local` 和 `Offline`，加 `-server` 后声明 `Server`、`Scheduled` 和 `Offline`。后者以 `Server` 和 `Scheduled` 分别注册股本和解禁 |
 | 持仓 | [holdings](../examples/holdings/main.go) | `Server` 与 `Scheduled`。披露日和首次可用时刻分开 |
+| 股票快照、逐笔和盘口 | [quotes](../examples/quotes/main.go)、[intraday](../examples/intraday/main.go) | `Server`、`Scheduled` 与 `Offline`。读取盘中档案不代表具备原生推送权限 |
+| 指数与板块 | [index](../examples/index/main.go)、[indexmembers](../examples/indexmembers/main.go)、[sectors](../examples/sectors/main.go) | `Server`、`Scheduled` 与 `Offline`。区分目录、价格和成分。调样生效日期不能代替披露时点 |
+| 警示事项和股东资料 | [warnings](../examples/warnings/main.go)、[holders](../examples/holders/main.go) | 加 `-server` 选择 `Server` 和 `Scheduled`。`warnings` 登记警示明细，综合风险状态见 `history`。户数和持仓各按原表查询 |
+| 公告、快讯与调研 | [disclosure](../examples/disclosure/main.go)、[news](../examples/news/main.go)、[interaction](../examples/interaction/main.go) | `Server`、`Scheduled` 与 `Offline`。按公告、快讯、问答及接待记录分别登记。目录访问不包含正文权限 |
+| 经济日历 | [events](../examples/events/main.go)、[bearevisions](../examples/bearevisions/main.go) | `Server`、`Scheduled` 与 `Offline`。按信息截点回看计划、取消与修订，未发布的值保留为空 |
+| 货币、利率与外汇 | [credit](../examples/credit/main.go)、[rates](../examples/rates/main.go)、[curves](../examples/curves/main.go)、[fx](../examples/fx/main.go) | 加 `-server` 选择 `Server` 和 `Scheduled`。统计期间、利率期限、曲线观测日、货币对与每份数量按各表核对 |
+| 合约与贵金属 | [contracts](../examples/contracts/main.go)、[futures](../examples/futures/main.go)、[metals](../examples/metals/main.go) | 使用 `Server`、`Scheduled` 和 `Offline`。按资产分开目录和场次。日表、快照和金属历史分别登记，不会取得期权或会员榜权限 |
 | 研报、预测和一致预期 | [research](../examples/research/main.go)、[forecasts](../examples/forecasts/main.go) | `Server`、`Scheduled` 和 `Offline` 同时声明。目录、机构预测和供应商原报各自注册，不授予全文权限 |
+
+产品示例中的 `-server` 参数也可能只选择 `Server`，例如[单笔盘口查询](../examples/reportedbook/main.go)。迁移时看各程序的 `WithEnvironment`，用 `Discover` 读取登记结果，再以 `Check` 检查所选请求。若使用条件还包含定时或离线要求，调用方与登记方都要显式声明这些用途。不能只改启动参数就将一次服务器查询放进定时任务。
 
 注册只决定允许分派的用途。`Scheduled` 不会安装定时任务，`Offline` 也不能代替操作系统的网络隔离。每个具体产品的取数、留存和展示条件仍按[来源要求](sources/m2-server.md)确认。
 
