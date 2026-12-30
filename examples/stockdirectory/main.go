@@ -1,4 +1,4 @@
-// 本例只打印计数及核对结果。显式选择来源并确认用途后才会访问真实服务。
+// 本例只打印传输摘要、计数及核对结果。显式选择来源并确认用途后才会访问真实服务。
 package main
 
 import (
@@ -44,7 +44,12 @@ func main() {
 func run(source string, id model.InstrumentID, env guanchao.Environment) error {
 	transport := &http.Transport{DisableKeepAlives: true}
 	defer transport.CloseIdleConnections()
-	cfg := security.StockListConfig{Transport: transport}
+	cfg := security.StockListConfig{
+		Transport: transport,
+		Diagnose: func(d guanchao.HTTPDiagnostic) {
+			log.Print(d)
+		},
+	}
 	var client *guanchao.Client
 	var err error
 	switch source {
