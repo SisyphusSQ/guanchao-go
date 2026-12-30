@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 
+	gc "github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/index"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
@@ -61,9 +62,19 @@ func main() {
 	raw := must(json.Marshal([]index.Series{series}))
 	directory := must(index.Read("own-index", bytes.NewReader(raw)))
 	q := index.CompositionRequest{Key: key, Day: dates.End, AsOf: asOf.Time(), Securities: table}
-	r, err := directory.History(ctx, index.HistoryRequest{CompositionRequest: q, WeightDay: dates.Start})
+	// 两类输入均允许本次关联计算。只注册计算端点，不同时开放两张原表。
+	const env = gc.Server | gc.Scheduled | gc.Offline
+	c := gc.NewClient(gc.WithEnvironment(env))
+	if err := directory.RegisterHistoryFor(c, env); err != nil {
+		log.Fatal(err)
+	}
+	sel := gc.Selection{Source: "own-index", Method: model.MethodCompute}
+	r, err := gc.Query(ctx, c, index.HistoryEndpoint(), sel, index.HistoryRequest{CompositionRequest: q, WeightDay: dates.Start})
 	if err != nil && !errors.Is(err, model.ErrPartial) {
 		log.Fatal(err)
+	}
+	if len(r.Records) == 0 {
+		log.Fatal("指定日未能恢复成分")
 	}
 	v := r.Records[0].Value
 	fmt.Println("成员日", v.MemberDay, "权重日", v.WeightDay, r.Completeness)

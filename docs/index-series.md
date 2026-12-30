@@ -24,6 +24,10 @@
 | `d.RegisterDaily(c)` | `index.DailyEndpoint()` · index.daily | `index.Request` | `index.Daily` |
 | `d.RegisterValuations(c)` | `index.ValuationEndpoint()` · index.valuation | `index.ValuationRequest` | `index.Valuation` |
 
+[自编示例](../examples/index/main.go)分别用 `RegisterDirectoryFor(c, env)`、`RegisterDailyFor(c, env)` 和 `RegisterValuationsFor(c, env)`，对应目录、日线和估值。示例同时声明 `Server`、`Scheduled` 和 `Offline`，在客户端通过 `WithEnvironment` 请求这些用途。实际资料必须逐项确认允许的环境与覆盖市场。只有目录权限时不开放序列，只有日线权限时不能顺带读取估值。
+
+未带 `For` 的方法保留 `v0.1.0` 的本机用途。回退后撤下依赖新入口的服务器查询。不同资料的环境许可不同时应先拆分输入，再分别注册。以上声明不授予发行人或数据商权益。
+
 ## 文件与字段
 
 同一 JSON 对象内不得重复字段，大小写折叠或转义后同名也会拒绝。可用 `errors.Is(err, index.ErrDuplicateMember)` 识别。不同交易日、不同记录可使用相同列名。

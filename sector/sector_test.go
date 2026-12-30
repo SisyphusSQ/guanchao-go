@@ -354,3 +354,26 @@ func TestMissingListAndUncertainReceipt(t *testing.T) {
 		t.Fatal("诊断泄露尚不能确认的归属")
 	}
 }
+
+func TestServerSectorHistoryNeedsSeparatePermission(t *testing.T) {
+	f := fixture()
+	d := read(t, f)
+	const env = guanchao.Server | guanchao.Scheduled
+	c := guanchao.NewClient(guanchao.WithEnvironment(env))
+	if err := d.RegisterMembersFor(c, env); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.RegisterHistory(c); err != nil {
+		t.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: "demo-sectors", Method: model.MethodFile}
+	req := sector.Query{Key: f.Key, Day: after, Code: "R", AsOf: cutoff}
+	r, err := guanchao.Query(t.Context(), c, sector.MembersEndpoint(), sel, req)
+	if err != nil || len(r.Records) != 1 {
+		t.Fatal(r, err)
+	}
+	h := sector.HistoryRequest{Key: f.Key, ID: "a", Days: []model.Date{after}, AsOf: cutoff}
+	if err := guanchao.Check(c, sector.HistoryEndpoint(), sel, h); !errors.Is(err, model.ErrUnsupported) {
+		t.Fatal(err)
+	}
+}

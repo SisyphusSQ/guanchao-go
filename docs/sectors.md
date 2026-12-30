@@ -45,6 +45,8 @@ for _, m := range view.Members {
 | 取得一套分类的完整查询截面 | ID、Code 均留空。查看 `Completeness` 和 `Issues` 后再决定是否可汇总 |
 | 追溯一只证券 | `History(ctx, sector.HistoryRequest{Key: key, ID: stockID, Days: days, AsOf: cutoff})`。日期须严格递增，只返回指定日期，逐日检查适用版本和缺口 |
 
+[自编示例](../examples/sectors/main.go)在本人服务器定时离线回放。按持有人确认的许可分别用 `RegisterMembersFor(c, env)` 和 `RegisterHistoryFor(c, env)` 开放单日归属与历史回放。用 `WithEnvironment` 传客户端所需条件，未获准的查询返回 `model.ErrUnsupported`。声明覆盖同一份输入对应的市场，不按文件内行逐一授权。不同发布方、板块类型或可用环境的资料，若许可不同请分别装载。旧入口保持本机用途，回退时停用新环境的注册。
+
 客户端分别使用 `RegisterMembers` 和 `RegisterHistory`，对应 `sector.MembersEndpoint()` 与 `sector.HistoryEndpoint()`，能力标识为 `sector.members`、`sector.history`。选择同一个已注册的自有来源和 `model.MethodFile`，粒度为日。
 
 - 请求的 Key 可以省略 Version，此时每天必须只有一个适用且已公开的版本。多个版本并行时需显式指定。一个版本的不同覆盖窗口不能相互重叠。同一窗口有修订时，选择截止点已公开的最新整批，不合并旧行。同刻版本冲突或仅凭日期无法定序时拒绝猜测。
