@@ -23,7 +23,7 @@ const (
 
 func fundURL(p Product) string {
 	switch p {
-	case Funds, FundProfiles, FundSizes, FundNetValues, FundTotalNetValues:
+	case Funds, FundProfiles, FundManagers, FundSizes, FundNetValues, FundTotalNetValues:
 		return origin + "/api/cn/" + string(p)
 	}
 	return ""
@@ -35,6 +35,8 @@ func registerFund(c *guanchao.Client, p Product) error {
 	scopes := []guanchao.Scope{fundScope}
 	env := guanchao.Local | guanchao.Server | guanchao.Scheduled
 	switch p {
+	case FundManagers:
+		return guanchao.RegisterFor(c, FundManagerEndpoint(), Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, fetchManagers), env)
 	case FundSizes:
 		return guanchao.RegisterFor(c, FundSizeEndpoint(), Source, model.MethodOnline, []guanchao.Scope{dailyFund}, builtin.Bind(Source, model.MethodOnline, fetchFundSize), env)
 	case FundNetValues, FundTotalNetValues:

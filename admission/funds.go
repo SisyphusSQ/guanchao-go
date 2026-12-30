@@ -3,6 +3,12 @@ package admission
 import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addFunds(add func(Declaration)) {
+	add(Declaration{
+		Path: Path{Source: "lixinger", Market: model.MarketCN, Asset: model.AssetFund, Capability: "fund.reported_managers", Granularity: "snapshot", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.75",
+		Conditions: "本人已确认基金经理名单产品、个人服务器或当前设备及账户额度，仅供本人非商业研究，任免版本另核，不作共享与分发",
+		Evidence:   "docs/fund-managers.md#lixinger",
+	})
 	for _, spec := range []struct{ capability, name string }{
 		{"fund.reference", "基金基础信息"},
 		{"fund.profile", "基金概况"},
