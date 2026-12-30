@@ -1,0 +1,159 @@
+package reconcile_test
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/calendar"
+	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
+	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/providertest"
+	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/stock/reconcile"
+	"github.com/SisyphusSQ/guanchao-go/tickflow"
+)
+
+var aligned = reconcile.Terms{Prices: reconcile.SameScope, Trading: reconcile.SameScope, Reference: "matching-auction-session"}
+
+func TestDailyPairs(t *testing.T) {
+	q, a, b := pair(t, calendar.Open, calendar.Closed, calendar.Open)
+	stamp, _ := model.ParseInstant("2001-01-05T01:00:00Z")
+	a.Result.Meta.Collected, b.Result.Meta.Collected = &stamp, &stamp
+	row := &b.Result.Records[0].Value
+	row.Volume, _ = value(t, "1120", model.UnitShare).Convert(model.UnitShare, nil)
+	h, err := reconcile.DailyPairs(q, a, b, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.SameSource || h.Independent || h.Equal != 5 || h.Different != 1 || h.Skipped != 1 || len(h.Pairs) != 2 {
+		t.Fatal(h, err)
+	}
+	if h.Pairs[0].Deltas[4].Value.Cmp(model.DecimalFromInt(1)) != 0 || !errors.Is(h.Pairs[1].Issue, model.ErrNotCovered) {
+		t.Fatal(h)
+	}
+	terms := aligned
+	terms.Trading = reconcile.UnknownScope
+	h, err = reconcile.DailyPairs(q, a, b, terms)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Equal != 4 || h.Unconfirmed != 2 || h.Pairs[0].Deltas[4].Value.Sign() != 1 {
+		t.Fatal(h, err)
+	}
+	terms.Trading = reconcile.DifferentScope
+	h, err = reconcile.DailyPairs(q, a, b, terms)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Pairs[0].Deltas[4].Value != nil {
+		t.Fatal(h, err)
+	}
+	data, e := json.Marshal(h)
+	if e != nil || strings.Contains(string(data)+fmt.Sprintf("%#v", h), "10.291001") {
+		t.Fatal("输出含有原始量额", e)
+	}
+	row.Basis = stock.Adjusted
+	h, err = reconcile.DailyPairs(q, a, b, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || !errors.Is(h.Pairs[0].Issue, stock.ErrPriceBasis) || len(h.Pairs[0].Deltas) != 0 {
+		t.Fatal(h, err)
+	}
+}
+
+func minute(t *testing.T, shift int, label stock.Label) stock.BarResult {
+	t.Helper()
+	_, a, _ := pair(t, calendar.Open)
+	v := a.Result.Records[0].Value
+	meta := a.Result.Meta
+	meta.Source = "local-minute"
+	meta.Method = model.MethodCustom
+	meta.Precision = model.PrecisionMinute
+	stamp, _ := model.ParseInstant("2001-01-05T01:00:00Z")
+	meta.Collected = &stamp
+	start := time.Date(2001, 1, 2, 9, 30+shift, 0, 0, time.FixedZone("Asia/Shanghai", 28800))
+	end := start.Add(time.Minute)
+	tm := start
+	if label == stock.EndLabel {
+		tm = end.UTC()
+	}
+	at, _ := model.ParseInstant(tm.Format(time.RFC3339))
+	raw := stock.BarInput{DailyInput: stock.DailyInput{ID: v.ID, Date: v.Date, Basis: v.Basis, Status: v.Status, Version: v.Version, Open: v.Open.Source, High: v.High.Source, Low: v.Low.Source, Close: v.Close.Source, Volume: v.Volume.Source, Amount: v.Amount.Source, Lot: v.Volume.Spec}, Period: stock.Minute1, Label: label, At: &at}
+	row := stock.Bar{DailyBar: v, Window: stock.Window{Dates: *meta.Coverage.Dates, Times: &model.TimeRange{Start: start, End: end}}, At: &at, Period: stock.Minute1, Label: label, Count: 1, Inputs: []model.Record[stock.BarInput]{{Value: raw}}}
+	return stock.BarResult{Input: meta, From: stock.Minute1, Result: model.Result[stock.Bar]{Meta: meta, Completeness: model.Complete, Records: []model.Record[stock.Bar]{{Value: row}}}}
+}
+
+func TestBarPairs(t *testing.T) {
+	a, b := minute(t, 0, stock.StartLabel), minute(t, 0, stock.EndLabel)
+	id := a.Result.Records[0].Value.ID
+	h, err := reconcile.BarPairs(id, stock.Minute1, a, b, aligned)
+	if err != nil || !h.SameSource || h.Independent || h.Equal != 6 {
+		t.Fatal(h, err)
+	}
+	terms := aligned
+	terms.IndependentReference = "unsupported"
+	if _, e := reconcile.BarPairs(id, stock.Minute1, a, b, terms); !errors.Is(e, model.ErrInvalidRequest) {
+		t.Fatal(e)
+	}
+	h, err = reconcile.BarPairs(id, stock.Minute1, a, minute(t, 1, stock.StartLabel), aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Skipped != 2 || h.Equal != 0 {
+		t.Fatal("不同区间误并", h, err)
+	}
+	b.Result.Records[0].Value.InProgress = true
+	h, err = reconcile.BarPairs(id, stock.Minute1, a, b, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Skipped != 1 || h.Equal != 0 {
+		t.Fatal("未完窗口", h, err)
+	}
+	b.Result.Records[0].Value.InProgress = false
+	b.Result.Records[0].Value.Volume.Normalized.Number = nil
+	h, err = reconcile.BarPairs(id, stock.Minute1, a, b, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Equal != 0 {
+		t.Fatal("归一列失真", h, err)
+	}
+}
+
+func TestBarPairsEvidence(t *testing.T) {
+	a, b := minute(t, 0, stock.StartLabel), minute(t, 0, stock.EndLabel)
+	id := a.Result.Records[0].Value.ID
+	win := a.Result.Records[0].Value.Window
+	tooEarly, _ := model.ParseInstant(win.Times.Start.Format(time.RFC3339))
+	b.Input.Collected = &tooEarly
+	h, err := reconcile.BarPairs(id, stock.Minute1, a, b, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Skipped != 1 || !errors.Is(h.Pairs[0].Issue, model.ErrTimeUncertain) {
+		t.Fatal("过早取得", h, err)
+	}
+	a.Result.Records, b.Result.Records = nil, nil
+	a.Pending = []stock.Window{win}
+	b.Gaps = []stock.BarGap{{Period: stock.Minute1, Window: win, Reason: stock.ErrBarGap}}
+	h, err = reconcile.BarPairs(id, stock.Minute1, a, b, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || len(h.Pairs) != 0 || len(h.Left.Pending) != 1 || len(h.Right.Gaps) != 1 || !errors.Is(h.Right.Gaps[0].Reason, stock.ErrBarGap) {
+		t.Fatal("两侧均缺时保留窗口", h, err)
+	}
+}
+
+func TestNativeVersusComputed(t *testing.T) {
+	// 春节前一周只有 2025-01-27 开市。原生周线与日线聚合取自同一个服务。
+	id := model.InstrumentID{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Code: "600008"}
+	cal, err := cn.Plan(id.Venue)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: tickflow.Source, Method: model.MethodOnline, Use: admission.PersonalResearch}
+	q := stock.BarRequest{ID: id, Period: stock.Week, Dates: model.DateRange{Start: "2025-01-27", End: "2025-02-02"}, Calendar: cal, AsOf: time.Date(2025, 2, 3, 0, 0, 0, 0, time.UTC)}
+	client := func() *guanchao.Client {
+		r := providertest.NewRecorder(time.Time{}, providertest.Reply{Status: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: `{"data":{"600008.SH":{"timestamp":[1737907200000],"open":[11],"high":[12],"low":[10],"close":[11.5],"volume":[9],"amount":[10200.00]}}}`})
+		c, err := tickflow.NewClient(tickflow.Config{Transport: r, ConfirmedCNY: []model.InstrumentID{id}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	a, err := stock.QueryBars(t.Context(), client(), sel, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := stock.Aggregate(t.Context(), client(), sel, q, stock.Day)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := reconcile.BarPairs(id, stock.Week, a, b, aligned)
+	if err != nil || h.Equal != 6 || !h.SameSource || h.Independent || h.Right.From != stock.Day || h.Right.Output.Origin != model.OriginDerived || len(h.Pairs[0].Right.Inputs) != 1 || h.Pairs[0].Left.Status != stock.Provisional {
+		t.Fatal(h, err)
+	}
+}
