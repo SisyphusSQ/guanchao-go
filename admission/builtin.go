@@ -113,6 +113,23 @@ func declarations() []Declaration {
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.1",
 		Conditions: "限本人合法取得且有权本地核对的沪市主板 A 股 SH1 Day 文件，个人非商业学习研究，不自动下载或转发",
 	})
+	for _, source := range []string{"moneytree", "tickflow"} {
+		declaration := Declaration{
+			Path:   Path{Source: source, Market: model.MarketCN, Asset: model.AssetStock, Capability: "security.stock_list", Granularity: "snapshot", Mode: Online},
+			Status: Approved, Role: Primary, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.8",
+			Evidence:   "docs/stock-directory.md#" + source,
+			Conditions: "本人有权用于非商业研究的沪深北股票目录，按共享出口限额在本人控制的设备或服务器匿名获取，禁止对外提供原始名录服务",
+		}
+		add(declaration)
+		if source == "tickflow" {
+			declaration.Capability = "security.stock_detail"
+			declaration.Conditions = "本人有权用于非商业研究的单只股票资料，按共享出口限额在本人控制的设备或服务器匿名获取，不转发"
+			for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
+				declaration.Venue = venue
+				add(declaration)
+			}
+		}
+	}
 	addRestrictions(add)
 	return entries
 }

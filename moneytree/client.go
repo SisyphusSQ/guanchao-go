@@ -1,4 +1,4 @@
-// Package moneytree 通过发财树公开的短期链接接口读取沪深人民币 A 股未复权日线。
+// Package moneytree 通过发财树公开的短期链接接口读取沪深北股票目录及沪深人民币 A 股未复权日线。
 // 仅供有权使用所选数据的个人非商业学习研究，调用时须声明 admission.PersonalResearch。
 package moneytree
 
@@ -63,14 +63,13 @@ func (o Observation) GoString() string { return o.String() }
 // NewClient 注册沪深股票日线。构造时不联网，不读取账号或环境变量。
 // 一个客户端串行签发与下载，不自动重试。共享出口的其它流量由应用另行协调。
 func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, error) {
-	policy := config.Policy
-	if len(config.ConfirmedCNY) == 0 || config.Transport == nil || policy.MaxConcurrent < 0 || policy.MaxAttempts < 0 || policy.MaxAttempts > 1 ||
-		policy.MinInterval < 0 || policy.AttemptTimeout < 0 || policy.RequestTimeout < 0 || policy.Backoff < 0 {
+	if len(config.ConfirmedCNY) == 0 {
 		return nil, model.ErrInvalidRequest
 	}
-	policy.MaxConcurrent = 1
-	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: config.Transport, Policy: policy, Diagnose: config.Diagnose}
-	client := guanchao.NewClient(append([]guanchao.Option{guanchao.WithPublicDownload(h, downloadOrigin)}, options...)...)
+	client, err := httpClient(config.Transport, config.Policy, config.Diagnose, options)
+	if err != nil {
+		return nil, err
+	}
 	p := &provider{byDate: config.ByDate, gate: make(chan struct{}, 1), observe: config.Observe, symbols: make(map[string]bool)}
 	for _, id := range config.ConfirmedCNY {
 		sym := symbol(id)
@@ -97,4 +96,14 @@ type provider struct {
 	gate   chan struct{}
 	issued []time.Time
 	last   *snapshot
+}
+
+func httpClient(transport http.RoundTripper, policy guanchao.HTTPPolicy, diagnose func(guanchao.HTTPDiagnostic), options []guanchao.Option) (*guanchao.Client, error) {
+	if transport == nil || policy.MaxConcurrent < 0 || policy.MaxAttempts < 0 || policy.MaxAttempts > 1 ||
+		policy.MinInterval < 0 || policy.AttemptTimeout < 0 || policy.RequestTimeout < 0 || policy.Backoff < 0 {
+		return nil, model.ErrInvalidRequest
+	}
+	policy.MaxConcurrent = 1
+	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: transport, Policy: policy, Diagnose: diagnose}
+	return guanchao.NewClient(append([]guanchao.Option{guanchao.WithPublicDownload(h, downloadOrigin)}, options...)...), nil
 }

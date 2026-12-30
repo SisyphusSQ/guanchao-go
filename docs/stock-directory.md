@@ -1,0 +1,82 @@
+# 沪深北股票目录与单券详情
+
+`security.StockListEndpoint()` 查询所选来源当前提供的沪深北股票记录。按交易场所、资产类别和本地代码区分身份，保留带后缀的来源原码。目录可能同时包含已上市和退市证券。结果只覆盖该来源的股票口径，不能代表交易所所有证券品种、完整历史股票池或盘中可交易名单。基金、债券和指数另查各自的能力。
+
+## 从独立工程运行
+
+从已引用本开发版本的独立 Go 工程运行[公开示例](../examples/stockdirectory/main.go)，或在仓库根目录执行以下命令。仅限本人已核实有权使用的非商业研究。默认不访问网络，指定来源并确认用途后才发送请求。两条命令相互独立，按需选择。
+
+```sh
+go run ./examples/stockdirectory -source moneytree -personal-research
+go run ./examples/stockdirectory -source tickflow -personal-research -id CN:XSHE:stock:000001
+```
+
+示例只打印各场所数量、覆盖状态和单券核对结果。指定 `-scheduled` 可按本人控制的服务器定时任务核对准入。SDK 不调度任务。使用[能力预检](client.md)和 `admission.PersonalResearch`，支持 `Local`、`Server`、`Scheduled`，不支持 `Offline` 或自动换源。复核[各产品使用范围](sources/m2-server.md)和共享出口已有消耗，不要公开原始目录、下载链接、请求参数或响应。
+
+```go
+cfg := security.StockListConfig{Transport: transport}
+client, err := moneytree.NewDirectoryClient(cfg,
+    guanchao.WithEnvironment(guanchao.Server | guanchao.Scheduled))
+if err != nil {
+    return err
+}
+sel := guanchao.Selection{
+    Source: moneytree.Source, Method: model.MethodOnline, Use: admission.PersonalResearch,
+}
+list, listErr := guanchao.Query(ctx, client, security.StockListEndpoint(), sel, security.StockListRequest{})
+if listErr != nil && !(len(list.Failures) == 1 && errors.Is(listErr, security.ErrUnverifiedStockCount)) {
+    return listErr
+}
+item, err := security.FindStock(list, id)
+if err != nil {
+    return err
+}
+// 单券查找成功不改变 list.Completeness，整份目录的缺口仍需分别处理。
+use(item.Value, item.Meta, list.Completeness)
+```
+
+`transport` 由应用注入，必须遵守[匿名单跳传输要求](transport.md)。两家均禁止自动重试。`security.StockListConfig.Policy` 可设置更严格的超时和间隔。完整列表和后续单券查询的总截止时间由调用方上下文限制。使用后由调用方关闭连接。
+
+<a id="moneytree"></a>
+## MoneyTree
+
+[股票基础列表](https://money-tree.eyunzhu.com/api)使用 `/stocks/stocks_list.csv`。一次签发和一次文件下载完成一次查询。签发、主站直链和签发缓存命中共享出口额度，每分钟 5 次、每小时 50 次、每天 200 次。目录和日线客户端分别计数，同一出口须合并核算。目录客户端串行获取短链与文件，拒绝重定向和过期链接。`security.FindStock` 在同一份清单内查详情，不产生额外请求。
+
+- 逐行核对六位代码、交易所简称、交易所代码和原码。按表头读取名称、全称、板块、地区、行业、币种、上市与退市日以及观察日。附加资料留空时不补值。
+- 上市状态 L、D、G、P 分别映射为 `Listed`、`Delisted`、`BeforeListing`、`ListingSuspended`。已报告未来摘牌日的上市证券仍保留原状态。暂停上市不能当作临时停牌。
+- 文件未声明三场所应有总数。HTTP 读完、表格结构正确和三个场所均有记录，也无法发现所有按整行截尾的文件。默认返回可用记录、`Partial` 和 `ErrUnverifiedStockCount`。可用 `errors.Is` 判断，检查其他失败项后继续查单券。
+- 若有与本版本及收录范围一致的独立统计，可在 `StockListRequest.Expected` 填入以 `VenueXSHG`、`VenueXSHE`、`VenueBJSE` 为键的三个正整数，核对各场所全部身份数。不能用同一份响应计算预期，也不能代入另一来源的条数。校验通过仅表示符合这组预期。
+
+<a id="tickflow"></a>
+## TickFlow
+
+[免注册研究模式](https://docs.tickflow.org/zh-Hans/quickstart)使用独立匿名主机，共享 IP 每分钟 60 次。客户端串行发送，间隔至少一秒。账户套餐和匿名入口不可混用。
+
+- [按交易所查询](https://docs.tickflow.org/zh-hans/api-reference/交易所/获取交易所的标的列表)固定选择 `type=stock`，沪、深、北各一页。`Query` 顺序读取三次，`QueryPage` 只返回本页，须继续处理非空 `Next`。核对每个场所自己的 `count`、交易所和身份，不能将某一页条数当作三场所总数。某页失败即停止，保留先前成功的记录。三页不承诺同一原子时点，后续页采集时间在记录元数据中。
+- [单券接口](https://docs.tickflow.org/zh-hans/api-reference/标的/查询标的元数据)使用 `security.StockDetailEndpoint()` 和完整 `model.InstrumentID` 查询，一次一个标的。只接受与请求相同的唯一股票。空数组表示本次未覆盖，不能推断股票不存在。
+- 名录含部分历史股票。未提供币种、上市状态和观察日，这些字段留空。扩展资料未报上市日时也留空。清单通过不代表所有股票已上市或均为人民币股票。不会从另一来源拼接缺失字段。
+
+## 身份、时点与错误
+
+`StockProfile.ID` 使用 `CN`、交易场所、`stock` 和六位本地代码，保留前导零。`Symbol` 是来源原码，`Version` 是字段口径。`ObservedOn` 仅指来源逐行观察日，`Zone` 为沪深北业务日期适用的 `Asia/Shanghai`。采集时刻见 `Meta.Collected`，不能当作上市日、披露时间或历史已知时间。涉及跨期身份和历史别名时需要[有效期及发布证据](directory.md)。
+
+| 观察结果 | 处理 |
+| --- | --- |
+| 目录中找到唯一完整身份 | 可取单券记录及其元数据，保留目录整体的覆盖状态 |
+| 同一身份重复或字段冲突 | 同一来源响应内排除冲突身份，保留其他有效记录。用 `ErrKeyConflict` 和失败范围定位 |
+| 数量不足、缺场所或有未读范围 | 检查 `ErrTruncated`、`ErrPageLimit`、`ErrPartial` 及失败原因，不把已取记录作为全量 |
+| 请求被拒、限流或取消 | 分别检查 `ErrUnauthorized`、`ErrRateLimited` 或 `ErrQuota`、`ErrCanceled`，停止继续发送 |
+| 正文损坏、身份不符或结构变化 | 查看 `ErrParse`、`ErrData`、`ErrProtocol` 和失败对象，禁止按相似代码猜测身份 |
+
+## 开发期核对
+
+2026-12-30 上海时间 22:40，Darwin arm64，独立 Go 1.25.0 工程，CGO 关闭，使用本地源码替换。本人研究匿名调用，无凭据、无重试。表内是这次调查的统计，不能作为未来查询的预期。
+
+| 来源 | 上海 | 深圳 | 北京 | 覆盖结论 |
+| --- | ---: | ---: | ---: | --- |
+| MoneyTree | 2,455 | 3,084 | 364 | 共 5,903 条。观察日为 2026-12-30 的 5,585 条，2026-05-24 的 318 条，独立总数未核 |
+| TickFlow | 2,471 | 3,103 | 360 | 共 5,934 条，三个场所各自声明的数量均相符。3 条未报上市日 |
+
+完整身份交集 5,899 条，名称文本差异 361 条、上市日期差异 2 条。仅 MoneyTree 收录的 4 条为北市退市记录，仅 TickFlow 收录的沪市 16 条、深市 19 条。上述差异原因未核，不强行对齐。对照 `600000.XSHG`、`000001.XSHE`、`920000.BJSE`，TickFlow 单券与其目录一致，三个名称和上市日与 MoneyTree 一致。`832317.BJSE` 在 MoneyTree 为退市，TickFlow 单券返回空数组。
+
+受控回归见 [MoneyTree](../moneytree/stock_list_test.go) 和 [TickFlow](../tickflow/stock_list_test.go)。本次仅验证本机一次在线取数。多交易日、无本地替换的个人服务器消费、缺失字段和独立全市场核对须分别留证。
