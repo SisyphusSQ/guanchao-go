@@ -290,6 +290,8 @@ func reviewedOnline(p Path) bool {
 		return (shsz || p.Venue == model.VenueBJSE) && p.Source == "tickflow" && (p.Granularity == "week" || p.Granularity == "month")
 	case "rate.reported_interest", "rate.reported_treasury":
 		return p.Source == "lixinger" && p.Venue == "" && p.Asset == "" && p.Granularity == "day"
+	case "macro.reported_money", "macro.reported_financing", "macro.reported_loans":
+		return p.Source == "lixinger" && p.Venue == "" && p.Asset == "" && p.Granularity == "month"
 	case "macro.releases":
 		return p.Source == "nbs-rss" && p.Venue == "" && p.Asset == "" && p.Granularity == "event"
 	case "etf.reported_basket":

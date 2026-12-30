@@ -6,6 +6,9 @@ func addLixinger(add func(Declaration)) {
 	for _, spec := range []struct{ capability, grain, product, revision string }{
 		{"rate.reported_interest", "day", "大陆利率（LPR 和 Shibor）", "2026-12-31.92"},
 		{"rate.reported_treasury", "day", "大陆国债收益率", "2026-12-31.93"},
+		{"macro.reported_money", "month", "大陆货币供应量", "2026-12-31.94"},
+		{"macro.reported_financing", "month", "大陆社会融资规模", "2026-12-31.95"},
+		{"macro.reported_loans", "month", "大陆人民币贷款", "2026-12-31.96"},
 	} {
 		add(Declaration{
 			Path: Path{Source: "lixinger", Market: model.MarketCN, Capability: spec.capability, Granularity: spec.grain, Mode: Online},

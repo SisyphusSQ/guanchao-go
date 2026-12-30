@@ -48,7 +48,7 @@ func (c Config) GoString() string { return c.String() }
 
 func productURL(p Product) string {
 	switch p {
-	case InterestRates, NationalDebt:
+	case InterestRates, NationalDebt, MoneySupply, SocialFinancing, RMBLoans:
 		return origin + "/api/macro/" + string(p)
 	case Allotments, EquityChanges, UnlockOutlooks, ShareholderNumbers, MajorityShareholders, UnrestrictedShareholders, MajorChanges, ExecutiveChanges, SharePledges:
 		return company + string(p)
@@ -79,6 +79,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 		switch p {
 		case InterestRates, NationalDebt:
 			err = registerRates(c, p)
+		case MoneySupply, SocialFinancing, RMBLoans:
+			err = registerCredit(c, p)
 		case ShareholderNumbers:
 			err = register(c, ShareholderNumberEndpoint(), "report", fetchNumbers)
 		case MajorityShareholders:
