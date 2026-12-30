@@ -169,7 +169,7 @@ func TestDeclarations(t *testing.T) {
 }
 
 func reviewedOnline(p Path) bool {
-	if reviewedMacro(p) {
+	if reviewedMacro(p) || reviewedInformation(p) {
 		return true
 	}
 	if p.Market != model.MarketCN {

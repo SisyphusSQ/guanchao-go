@@ -1,4 +1,4 @@
-// Package ashareapi 仅访问调用方明确选择的匿名脚本产品，限本人有权进行的非商业研究。
+// Package ashareapi 仅访问调用方明确选择的匿名脚本或已获权账户产品，限本人有权进行的非商业研究。
 package ashareapi
 
 import (
@@ -27,7 +27,7 @@ const (
 	dailyLimit = 2000
 )
 
-// Product 表示在同一个匿名客户端内明确启用的单项能力。
+// Product 表示在同一个客户端内明确启用的单项能力。
 type Product string
 
 // MainlandQuote 是沪深人民币 A 股单只延迟原报，不能用于核实实时价格或报价年龄。
