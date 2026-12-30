@@ -29,7 +29,9 @@ case "${1:-}" in
     src=$(jq -er .Dir resolution.json)
     go mod edit -require="$module@$version"
     cp "$src"/examples/customdaily/*.go .
-    mkdir reliability
+    mkdir reliability subscription tradinghours
+    cp "$src"/examples/subscription/*.go subscription/
+    cp "$src"/examples/tradinghours/*.go tradinghours/
     cp "$src"/examples/reliability/*_test.go reliability/
     go mod tidy
     go mod download all
@@ -48,7 +50,7 @@ case "${1:-}" in
         else error("selected module or checksums changed") end
       end
     ' modules.json
-    go test -mod=readonly -count=1 -v . ./reliability
+    go test -mod=readonly -count=1 -v . ./reliability ./subscription ./tradinghours
     go test -mod=readonly -run '^$' -bench '^BenchmarkCapacity$' -benchtime=1x -count=3 ./reliability
     # 内置推送的握手地址不可由应用覆盖。直接运行同一下载模块内的 TLS 回环测试。
     go test -mod=readonly -count=1 -v "$module/subscription"
