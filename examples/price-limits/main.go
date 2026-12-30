@@ -1,4 +1,4 @@
-// 在完全合成的市场中，先用全天逐笔核对回封，再用单个定稿收盘价计算次日表现。
+// 在完全合成的市场中，先用全天逐笔核对回封，再对照只有定稿收盘价时的可见范围。
 package main
 
 import (
@@ -117,11 +117,6 @@ func run(ctx context.Context) error {
 		} else {
 			fmt.Println("仅知收盘，盘中路径未知")
 		}
-	}
-	pool := out.Stats[1].Yesterday
-	fmt.Printf("昨日涨停 %d 只，可比 %d 只，平均涨跌幅 %s\n", len(pool.Members), pool.Denominator, pool.Mean.RatString())
-	if n, eligible, rate := pool.Advancement(); rate != nil {
-		fmt.Printf("今日继续收涨停 %d 只，可判断 %d 只，晋级率 %s\n", n, eligible, rate.RatString())
 	}
 	return nil
 }

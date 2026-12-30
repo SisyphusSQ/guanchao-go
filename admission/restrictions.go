@@ -143,7 +143,7 @@ func addRestrictions(add func(Declaration)) {
 	deny("x-search", stocks, Online, Primary, Pending, "个股新闻索引需单独核权", product{"news.stock", "event"})
 	deny("x-news", global, Online, Primary, Pending, "全球资讯接口需单独核权", product{"news.flash", "event"})
 	deny("x-pools", stocks, Online, Primary, Pending, "涨跌停池需单独核行情加工权限",
-		product{"limit.up", "day"}, product{"limit.break", "day"}, product{"limit.down", "day"}, product{"limit.next", "day"})
+		product{"limit.up", "day"}, product{"limit.break", "day"}, product{"limit.down", "day"})
 	deny("x-watch", stocks, Online, Primary, Pending, "重点监控名单访问范围待核", product{"signal.watch", "event"})
 	deny("x-moves", stocks, Online, Primary, Pending, "异动明细与汇总的访问条件待核", product{"signal.moves", "event"}, product{"signal.count", "day"})
 	deny("x-heat", stocks, Online, Primary, Pending, "热度算法与标签使用权待核", product{"signal.heat", "snapshot"}, product{"signal.concepts", "snapshot"})

@@ -116,7 +116,7 @@
 | 命令 | 预期与边界 |
 | --- | --- |
 | [`go run ./examples/moves`](../examples/moves/main.go) | [异常波动与监控](moves.md)复算三日偏离 20 个百分点，对照渠道去重与原报，并单独回看公告解除。 |
-| [`go run ./examples/price-limits`](../examples/price-limits/main.go) | [涨跌停与连板](price-limits.md)核对一次开板和回封。次日只有收盘，路径未知。收益为 1/11，晋级数为 0。 |
+| [`go run ./examples/price-limits`](../examples/price-limits/main.go) | [涨跌停与连板](price-limits.md)核对一次开板和回封。次日只有收盘，路径未知。 |
 | [`go run ./examples/heat`](../examples/heat/main.go) | [市场热度与题材](heat.md)对照同源排名，保留并列、新进、退出以及原报标签的署名。 |
 
 ## 文件和正式来源的准备条件

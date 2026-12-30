@@ -50,7 +50,7 @@ row,line,entry,role,name,sources,task,related,decision,rationale
 49,252,47,primary,东财涨停池,x-pools,limit.up,,calculate,源池待核，计划用当日生效的价格限制和行情复算
 50,253,48,primary,东财炸板池,x-pools,limit.break,,calculate,源池待核，须有盘中路径才能计算开板
 51,254,49,primary,东财跌停池,x-pools,limit.down,,calculate,源池待核，按真实下限与价格步长复算
-52,255,50,primary,东财昨日涨停池,x-pools,limit.next,,calculate,源池待核，本地按下一交易日与可比样本统计
+52,255,50,primary,东财昨日涨停池,x-pools,limit.next,,disabled,保留历史编号，已移除昨日池的次日统计
 53,256,51,primary,同花顺涨停揭秘,s07,signal.theme,limit.up,metadata,保留编辑归因，不用本地规则编造原因
 54,257,52,primary,东财重点监控池,x-watch,signal.watch,,review,仅接受有公布与生效依据的名单，本地命中不能替代
 55,258,53,primary,东财日内异动池 list,x-moves,signal.moves,,review,源侧明细保留身份与触发时间，和本地规则分列

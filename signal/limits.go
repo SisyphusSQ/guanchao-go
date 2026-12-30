@@ -130,7 +130,7 @@ func (q LimitQuery) index(days []model.Record[calendar.Day]) (map[limitKey]Limit
 	return inputs, rules, nil
 }
 
-// AnalyzeLimits 本地核对指定名单在各开市日的收盘、逐笔路径、连续计数和昨日涨停池。
+// AnalyzeLimits 本地核对指定名单在各开市日的收盘、逐笔路径和连续计数。
 // 日历缺日时无法确定相邻交易日，整次停止。个股缺报仅影响关联的明细和分母。
 func AnalyzeLimits(ctx context.Context, q LimitQuery) (LimitResult, error) {
 	out := LimitResult{AsOf: q.AsOf, Policy: q.Policy}
@@ -155,7 +155,6 @@ func AnalyzeLimits(ctx context.Context, q LimitQuery) (LimitResult, error) {
 		Coverage: model.Coverage{Market: model.MarketCN, Dates: &q.Dates}}
 	r.Completeness = model.Complete
 	streaks := make([]streakPair, len(q.IDs))
-	var previous []model.Record[LimitDay]
 	for _, session := range out.Calendar.Records {
 		start := len(r.Records)
 		for i, id := range q.IDs {
@@ -190,9 +189,7 @@ func AnalyzeLimits(ctx context.Context, q LimitQuery) (LimitResult, error) {
 			streaks[i].apply(&d, q.Policy)
 			r.Records = append(r.Records, model.Record[LimitDay]{Value: d})
 		}
-		current := r.Records[start:]
-		out.Stats = append(out.Stats, limitStats(current, previous))
-		previous = current
+		out.Stats = append(out.Stats, limitStats(r.Records[start:]))
 	}
 	return out, r.Err()
 }
