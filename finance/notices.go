@@ -56,8 +56,15 @@ func (d *Disclosures) add(n Notice) error {
 	if err := origin(d.source, n.Report).Validate(); err != nil {
 		return err
 	}
-	if n.Stage != Guidance && n.Stage != Flash && n.Stage != Formal || len(n.Figures) == 0 ||
+	if n.Stage != Guidance && n.Stage != Flash && n.Stage != Formal ||
 		strings.TrimSpace(n.Version) == "" || strings.TrimSpace(n.Reference) == "" || n.Replaces == n.Version {
+		return ErrInvalidDisclosure
+	}
+	if n.Withdrawn {
+		if strings.TrimSpace(n.Replaces) == "" || len(n.Figures) != 0 {
+			return ErrInvalidDisclosure
+		}
+	} else if len(n.Figures) == 0 {
 		return ErrInvalidDisclosure
 	}
 	for i, f := range n.Figures {

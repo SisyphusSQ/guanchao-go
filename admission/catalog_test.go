@@ -187,7 +187,7 @@ func reviewedOnline(p Path) bool {
 		return (p.Venue == "" || shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "quantsonar"
 	case "security.stock_reference":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "quantsonar"
-	case "finance.main_business", "finance.income_statement", "finance.cash_flow", "finance.balance_sheet":
+	case "finance.reported_forecast", "finance.reported_express", "finance.main_business", "finance.income_statement", "finance.cash_flow", "finance.balance_sheet":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "quantsonar"
 	case "index.reported_daily":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "tickflow"

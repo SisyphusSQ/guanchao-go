@@ -87,6 +87,8 @@ type Notice struct {
 	Reference string
 	Published model.Publication
 	Figures   []Figure
+	// Withdrawn 指明当版明确撤回上一版本，保留本次撤回的公告依据，不沿用旧数值。
+	Withdrawn bool `json:",omitempty"`
 }
 
 // ErrInvalidDisclosure 表示披露类别、数值区间与口径不能一致解释。

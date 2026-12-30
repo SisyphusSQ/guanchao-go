@@ -71,3 +71,10 @@
 在项目根目录运行 `go run ./examples/financials` 只用示例。本人已核实服务器权益时，从本地安全环境提供 `QUANTSONAR_API_KEY`，运行 `go run ./examples/financials -server -product balance_sheet -id CN:XSHE:stock:300022 -end 2025-12-31`。母公司另加 `-parent`。未实测 PRO，不宣称具备持续服务证据。旧版自有报表可独立使用，回退时取消新产品注册。
 
 `Report` 逐行保留公司类型、证券、报告期、公告日、实际公告日、原更新标识，以及协议列明的数字文本和十进制值。缺字段与 null 不相同。未给出倍率、币种、准则、重述版本或可知时刻时，不从证券或抓取时间猜测。只有实际核实正式版本后，才传入 `finance.Edition` 和金额单位来[构造当期列](../financial-statements.md)。同日多公告须按原文确认。不能只用 `update_flag` 排序或以公告预定日补实际公告。资产负债表的股东权益（含少数）对应总权益，不含少数的仅在合并口径映射归母权益。票据、商誉等无通用科目的字段保留在原报。
+
+<a id="earnings"></a>
+## 预告与快报
+
+2026-12-31 核对 [OpenAPI](https://quantsonar.com/openapi.json) 的 `/v1/financials/forecast`、`/v1/financials/express`。获本人相应 PRO 权益后，在[独立示例](../../examples/financials/main.go)分别指定 `-product forecast` 或 `-product express`、完整证券 `-id` 和报告期末 `-end`。使用本人服务器时按授权增加 `-server`。不传 `-parent`。两个端点都没有合并或母公司范围参数，也没有原文许可。只返回原报指标，不提供摘要或原因全文。
+
+一次仅请求单只、单期。不分页，达到 20000 行保留可能截断。按行隔离错标的、错期和颠倒区间。不对同日披露排序选版，不自动补全缺少的公告来源或更正历史。请按[披露版本和撤回](../earnings.md)处理。无 PRO 账户实测，旧版可停用产品并继续用自有披露。
