@@ -11,6 +11,12 @@
 - `Origin.URL` 只存允许保留的 HTTPS 永久入口，查询参数只支持明确的永久数字标识，见 `content.Origin.Validate`。不得混入账号、签名、临时地址或受限内容。读取会拒绝未知字段、重复成员和大小写冲突，但无法替调用方核实资料许可或识别伪装成标题的正文。SDK 不跟随入口，不下载、归档或总结原件。
 - [东方财富目录和 PDF](sources/access.md#s06)、[新浪研报目录](sources/access.md#s10)仍暂停接入。
 
+## 在不同环境使用目录
+
+`RegisterSearch` 仍只注册本机。若持有本人服务器离线定时检索许可，按[自建资料示例](../examples/research/main.go)使用 `WithEnvironment(guanchao.Server | guanchao.Scheduled | guanchao.Offline)` 创建客户端，调用 `idx.RegisterSearchFor(c, env)` 声明已核实的使用范围。客户端要求的每一项都要满足。对目录的授权覆盖范围不同，分开建索引并用不同来源标识。需要回退时改回本机客户端和原注册方法。
+
+注册保持 `model.MethodFile`。按版本、业务日和信息截止时刻查询的行为不变。资料本身标记拒权时保留 `model.ErrUnauthorized`，不能当成无报告。原件、机构预测及供应商汇总另行核权，目录查询不会下载正文。
+
 ## 哪些筛选可用
 
 用 `idx.Capabilities()` 查看文件中的目录及可本地执行的字段名。字段有缺失或目录标为拒权时，仍需看查询结果的范围与错误。用 `idx.Search(ctx, q)` 一次取完，或 `idx.RegisterSearch(c)` 后选文件标识、`model.MethodFile` 与 `research.SearchEndpoint()`。所有结构化筛选都在本地取交集，普通查询不调用外部服务。
