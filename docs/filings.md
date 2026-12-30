@@ -30,3 +30,15 @@
 [合成示例](../examples/filings/main.go)可在独立模块运行，也可从源码根目录执行 `GOWORK=off CGO_ENABLED=0 go run ./examples/filings`。15 点返回 `v1`，17 点到达更正披露时刻返回 `v2`。测试另覆盖重复下载、母公司隔离、仅有采集时间、未来版号、缺口和矛盾更正。
 
 2026-12-29 的独立本地核对采用[初报提示](https://static.cninfo.com.cn/finalpage/2025-04-25/1223264181.PDF#page=1)、[更正说明](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570883.PDF#page=1)及[重新披露的报告](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570881.PDF#page=1)中的单项日期与表种事实。以当地日精度手工登记两张受影响的合并报表，分别在初报和更正的前一天、当天及次日中午查询。12 次均符合预期，两个公告日的盘中结论保留不确定。未证明精确发布时间、供应商历史覆盖或文件下载权限。原件和私有核对表不随 SDK 发布。
+
+## 正式报告的公告链
+
+同一公司的一份正式报告可同时提供多张表。先逐份核实披露文件的主体、证券、期间、会计准则、范围和币种，再用 [EditionHistory](../finance/editions.go) 按发行主体与 `ReportKey` 查询。传入的是本人有权使用的披露依据。由公告索引接入时，先确认 `disclosure.Record.Origin` 和 `Parent` 属于同一套编号，不能把渠道编号和跨渠道编号混接。
+
+- `Stage` 必须明确为 `Formal`。预告、快报、预约、补充说明都不能自行升格为正式报告。`Notice.ID` 是本版报告的复合身份，`Replaces` 指向直接前件。公告日和实际生效时间 `Effective` 分开保存，缺生效证据就留空。成链依据是实际披露顺序，不能按报告期末、生效日、网页更新时间或文件名判断何时可知。
+- `AsOf` 必填。结果从初版排到当时可见的更正，缺前件时保留其余证据并返回 `partial`。指定主体、证券和会计口径未收录为未覆盖。已知初版之前返回完整空集。日期精度的披露当天不会提前显示。只保留截止前最早的采集时刻，重复取得相同依据不新增版本。历史时点之后的采集不限制已公开的事实，也不会暴露未来采集记录。
+- `Tables` 只登记该次报告内已核实的表。从选中记录调用 `Filing(kind)` 后，将实际取得的科目交给 [NewBook](financial-statements.md)。三表共享同一版本及修订依据，缺表报 `ErrMissingStatement`，不要沿用旧表。回退可直接使用原有 `Filing`、`NewIndex`，保留原始复合版本键和时区。
+
+[独立示例](../examples/editions/main.go)默认离线。运行 `go run ./examples/editions` 在更正日前后查看同一口径的三表版本。已有本人授权时可选[供应商披露日历](sources/quantsonar.md#disclosure-dates)，日历本身不能替代公告。
+
+2026-12-30 对照吉峰科技 300022 合并一季报的[披露提示](https://static.cninfo.com.cn/finalpage/2025-04-25/1223264181.PDF#page=1)、[原始全文](https://file.finance.sina.com.cn/211.154.219.97%3A9494/MRGG/CNSESZ_STOCK/2025/2025-4/2025-04-25/10955593.PDF#page=1)、[会计更正说明](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570883.PDF#page=1)和[重发全文](https://static.cninfo.com.cn/finalpage/2025-05-16/1223570881.PDF#page=5)。按上海时间 4 月 24、25、26 日及 5 月 15、16、17 日中午逐点核对。初报前为空，两个披露日盘中分别不确定，另三个截止点的三表各一项均与当时版本一致。更正后资产总计与筹资净现金流各增加 1,000 万元，归母净利润不变。只核对独立提取的事实，尚缺真实线上版本链与持续消费证据。
