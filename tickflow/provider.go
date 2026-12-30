@@ -102,6 +102,10 @@ func (p provider) fetch(ctx context.Context, id model.InstrumentID, dates model.
 		}
 		result.Meta.Collected = &collected
 		err = p.decode(ctx, resp, id, symbol, count, period, result)
+		if errors.Is(err, model.ErrNotCovered) {
+			result.Completeness = model.NotCovered
+			return page, nil
+		}
 	}
 	if err != nil {
 		if ctx.Err() != nil {
@@ -116,6 +120,9 @@ func (p provider) fetch(ctx context.Context, id model.InstrumentID, dates model.
 		if len(result.Records) == 0 {
 			result.Completeness = model.Failed
 		}
+	}
+	if period == stock.Day {
+		return stock.LimitDailyPage(page, count, false)
 	}
 	return page, nil
 }

@@ -99,17 +99,24 @@ func declarations() []Declaration {
 			Evidence:   "docs/sources/admission.md#local",
 		})
 	}
-	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		add(Declaration{
 			Path: Path{Source: "moneytree", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: Online},
-			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.1",
-			Conditions: "限有权使用的个人非商业学习研究，按匿名额度直连公开未复权日线，在本机核对，不转发或建库",
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.10",
+			Evidence:   "docs/daily-batch.md#moneytree",
+			Conditions: "限本人控制的设备按匿名额度取已核人民币 A 股未复权日线，在本机或个人服务器非商业研究，不扫库或转发。北市限 2025-10-09 起有效的 920 代码",
 		})
-		for _, x := range []struct{ capability, grain string }{
-			{"stock.daily", "day"}, {"stock.bars", "week"}, {"stock.bars", "month"},
-		} {
+	}
+	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		add(Declaration{
+			Path: Path{Source: "tickflow", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.10",
+			Evidence:   "docs/daily-batch.md#tickflow",
+			Conditions: "限本人本机或个人服务器非商业研究，直连匿名接口查询 2024 年以来已结束的沪深人民币 A 股未复权日线，不对外提供行情",
+		})
+		for _, grain := range []string{"week", "month"} {
 			add(Declaration{
-				Path: Path{Source: "tickflow", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: x.capability, Granularity: x.grain, Mode: Online},
+				Path: Path{Source: "tickflow", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.bars", Granularity: grain, Mode: Online},
 				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-30", Revision: "2026-12-30.2",
 				Conditions: "仅限本人有权在本机非商业研究的沪深人民币 A 股，2024 年起已结束的未复权日线和完整自然周月线，直连免费研究接口，禁止对外提供查询或分发",
 			})

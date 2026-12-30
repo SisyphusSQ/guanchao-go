@@ -1,4 +1,4 @@
-// Package moneytree 通过发财树公开的短期链接接口读取沪深北股票目录及沪深人民币 A 股未复权日线。
+// Package moneytree 通过发财树公开的短期链接接口读取沪深北股票目录及人民币 A 股未复权日线。
 // 仅供有权使用所选数据的个人非商业学习研究，调用时须声明 admission.PersonalResearch。
 package moneytree
 
@@ -31,6 +31,7 @@ const (
 type Config struct {
 	Transport http.RoundTripper `json:"-"`
 	// ConfirmedCNY 是调用方已按证券身份及适用日期核准的人民币 A 股，至少一只。
+	// 北市限已核实的 920 代码及其有效期，不代查股票目录或拼接旧代码。
 	ConfirmedCNY []model.InstrumentID `json:"-"`
 	ByDate       bool
 	Policy       guanchao.HTTPPolicy
@@ -60,7 +61,7 @@ func (Observation) String() string { return "moneytree.Observation" }
 // GoString 避免调试格式展开核对内容。
 func (o Observation) GoString() string { return o.String() }
 
-// NewClient 注册沪深股票日线。构造时不联网，不读取账号或环境变量。
+// NewClient 注册沪深北股票日线。构造时不联网，不读取账号或环境变量。
 // 一个客户端串行签发与下载，不自动重试。共享出口的其它流量由应用另行协调。
 func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, error) {
 	if len(config.ConfirmedCNY) == 0 {
@@ -81,8 +82,10 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 	scopes := []guanchao.Scope{
 		{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Granularity: "day"},
 		{Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock, Granularity: "day"},
+		{Market: model.MarketCN, Venue: model.VenueBJSE, Asset: model.AssetStock, Granularity: "day"},
 	}
-	if err := guanchao.Register(client, stock.DailyEndpoint(), Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, p.fetch)); err != nil {
+	if err := guanchao.RegisterFor(client, stock.DailyEndpoint(), Source, model.MethodOnline, scopes,
+		builtin.Bind(Source, model.MethodOnline, p.fetch), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}
 	return client, nil

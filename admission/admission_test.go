@@ -87,6 +87,7 @@ func TestPersonalResearchIsLimitedToSpecificDailyPaths(t *testing.T) {
 	}{
 		{"moneytree", admission.Online, model.VenueXSHE},
 		{"moneytree", admission.Online, model.VenueXSHG},
+		{"moneytree", admission.Online, model.VenueBJSE},
 		{"tickflow", admission.Online, model.VenueXSHE},
 		{"tickflow", admission.Online, model.VenueXSHG},
 		{"sh1", admission.File, model.VenueXSHG},
@@ -101,6 +102,9 @@ func TestPersonalResearchIsLimitedToSpecificDailyPaths(t *testing.T) {
 			}
 		}
 		p.Venue = model.VenueBJSE
+		if p.Source == "moneytree" {
+			p.Venue = model.VenueCIBM
+		}
 		if _, err := c.Check(p, admission.PersonalResearch); !errors.Is(err, admission.ErrUnregistered) {
 			t.Errorf("unexpected market: %v", err)
 		}

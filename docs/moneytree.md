@@ -2,12 +2,12 @@
 
 [发财树的公开 API](https://money-tree.eyunzhu.com/api)提供按证券和按日期组织的日线文件。[moneytree](../moneytree) 只使用无需付费、开户、注册或 Token 的访问方式。Go 程序从调用者本机直连签发站和文件站，观潮不转发请求。
 
-本路径限有权使用该资料的个人在本机作非商业学习研究。请先核对[站点的数据说明](https://money-tree.eyunzhu.com/data-sources)和[观潮准入条件](sources/access.md#moneytree)。本路径不用于批量建库、转发、再分发、嵌入商业服务或对外提供行情。遇到拒权、规则变化或无法确定用途时停止访问。
+本路径限有权使用该资料的个人在本机或本人控制的个人服务器作非商业学习研究。请先核对[站点的数据说明](https://money-tree.eyunzhu.com/data-sources)和[批次与后台使用条件](daily-batch.md#moneytree)。本路径不用于批量建库、转发、再分发、嵌入商业服务或对外提供行情。遇到拒权、规则变化或无法确定用途时停止访问。
 
 ## 使用前核对
 
 1. 对每个标的，用合法取得的股票列表核对带后缀的 `symbol`、交易所、证券类别、市场和 `curr_type=CNY`，也可用独立可靠的证券资料核对。另行确认所查区间的身份、上市期及币种。当前股票列表不能还原历史股票池。
-2. 只将确认过的证券加入 `Config.ConfirmedCNY`。本包不代查股票列表。仅接受 [沪深 A 股候选代码段](tdx.md)内的 `CN / XSHG / stock` 和 `CN / XSHE / stock`，保留六位代码和前导零，分别映射到 `.SH`、`.SZ`。不从后缀推断币种，不处理北交所、B 股、基金、指数或存托凭证。
+2. 只将确认过的证券加入 `Config.ConfirmedCNY`。日线查询不代查股票列表。接受[沪深 A 股候选代码段](tdx.md)内的沪深股票及[2025-10-09 起有效的北市 920 代码](daily-batch.md#moneytree)，保留六位代码和前导零，分别映射到 `.SH`、`.SZ`、`.BJ`。不从后缀推断币种，不处理 B 股、基金、指数或存托凭证。
 3. 使用 `moneytree.Source`、`model.MethodOnline` 并显式声明 `admission.PersonalResearch`。客户端构造与 `guanchao.Check` 不联网，检查通过仅表示端点、请求范围和用途符合注册及准入。具体代码、是否在确认列表内、分片日期和游标在取页前校验。
 
 ## 从独立 Go 工程直连

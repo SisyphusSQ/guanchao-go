@@ -44,6 +44,7 @@ type provider struct {
 
 // NewClient 注册 stock.daily 和 stock.bars。按客户端共享一秒最短发送间隔和单并发，
 // 不重试。共享出口的调用者还应自行遵守服务端按 IP 计算的总上限。
+// 个人服务器与定时调用仅适用于已核实的沪深日线。
 func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, error) {
 	if len(config.ConfirmedCNY) == 0 {
 		return nil, model.ErrInvalidRequest
@@ -68,7 +69,8 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 		p.symbols[id] = id.Code + suffix
 	}
 	daily := scopes(stock.Day)
-	if err := guanchao.Register(c, stock.DailyEndpoint(), Source, model.MethodOnline, daily, builtin.Bind(Source, model.MethodOnline, p.daily)); err != nil {
+	if err := guanchao.RegisterFor(c, stock.DailyEndpoint(), Source, model.MethodOnline, daily,
+		builtin.Bind(Source, model.MethodOnline, p.daily), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}
 	bars := scopes(stock.Week, stock.Month)
