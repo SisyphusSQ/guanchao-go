@@ -45,6 +45,10 @@ func main() {
 	}
 	directory := must(security.NewDirectory("directory", listings, scopes...))
 	idx := must(disclosure.Read("sample", bytes.NewReader(must(json.Marshal(archives))), directory))
+	stock := must(idx.StockNotices(ctx, disclosure.Query{Dates: dates, AsOf: later.Time(), Security: security.ID(model.VenueXSHG)}))
+	for _, r := range stock.Records {
+		fmt.Printf("个股公告动作=%s，其他关联证券=%d\n", r.Value.Event, len(r.Value.Related))
+	}
 	var after disclosure.Checkpoint
 	for _, end := range []model.Instant{first, later, later} {
 		q := disclosure.Query{Dates: dates, AsOf: end.Time(), PageSize: 2}

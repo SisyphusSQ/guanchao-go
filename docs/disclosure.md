@@ -58,3 +58,12 @@ CGO_ENABLED=0 go run ./examples/disclosure/changes
 - [合成回归](../disclosure/disclosure_test.go)覆盖同标题、同码异场所、双渠道不同时间、原始跨页重叠、补更撤回、反向关联、F10 出处、未知时间、缺场所与日期、上游总数短缺、单页限制、中断恢复及游标错用。链接和身份边界见 [content 测试](../content/origin_test.go)。
 - 独立本地消费模块只人工核对四份公开披露的身份、日期、入口及原编号引用。采用自编目录、占位标题和部分覆盖，按每页一条查询。以上海时间后续公告前一日 23 时、当日 08 时、次日零时为界。[皇台酒业原公告](https://static.cninfo.com.cn/finalpage/2025-12-06/1224854143.PDF)与[补充](https://static.cninfo.com.cn/finalpage/2025-12-12/1224869138.PDF)可确认 1、1、2 条。[七彩化学原公告](https://static.cninfo.com.cn/finalpage/2025-06-25/1223980631.PDF)与[更正](https://static.cninfo.com.cn/finalpage/2025-06-26/1223997253.PDF)相隔一天，可确认 0、1、2 条。两组引用及原入口一致，日内证据不足均报时间不确定，四份摘录始终标为部分覆盖。
 - 上述人工对照不证明平台接口、全市场覆盖、实际发布秒数、正文读取或跨渠道转载许可。未使用真实批量索引、F10 档案、撤回记录或账户。取得相应授权后，可按相同入口另行核对来源总数、页尾、逐版本时间与追溯关系，勿把第三方原件加入仓库。
+
+<a id="stock-notices"></a>
+## 单券历史和多证券公告
+
+`idx.StockNotices(ctx, q)` 沿用授权档案、日期闭区间、截止时点和分类条件。`q.Security` 必填稳定证券 ID，`Venue` 留空时检索沪深北。对每个索引日核对该证券当日名录，记录使用当日有效原码。更名或换码不改变稳定 ID。名录不全或身份不明时保留逐日 `security` 缺口，只有完整覆盖的空集能说明该窗口没有匹配公告。长区间会增加核对量，调用方可按连续日期分段。
+
+`StockNotice.Item` 是原目录条目。`Related` 列出同窗中有相同动作、相同已核跨源版本或同一渠道版本的其他证券稳定 ID。冲突的跨源身份报 `guanchao.ErrKeyConflict`，不按相似标题归并。筛选条件和可知时刻同时约束关联方，目录覆盖缺口也可能影响关联清单。[示例](../examples/disclosure/changes/main.go)中的每个版本分别关联三个证券。[受控对照](../disclosure/stock_test.go)按 `Item.Key()` 核对全量与单券查询，包含换码、同标题、同号多券、跨渠道、同窗无公告和未覆盖情形。
+
+授权档案的时区、首发时间和版本条件仍须逐项满足。[账户端的单券公告](sources/ashare-information.md#notices)另有原始编号和字面时间，未证版本与时区时不可直接作为档案输入。

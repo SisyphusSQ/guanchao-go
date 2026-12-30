@@ -34,3 +34,17 @@ go run ./examples/ashareapi/news
 每只最多一页，按请求顺序保留索引。无日期过滤时 `Complete` 仅指本次列表返回。达到 `Limit` 报可能截断 `guanchao.ErrTruncated`。指定 `Dates` 时因无历史覆盖证据，即使不足一页也报 `model.ErrNotCovered`。单券无报或行内校验失败不吞掉其他记录。拒权、限流、传输失败或整份响应协议不符时停止后续取数，待发项标为 `skipped`。部分结果与 `model.ErrPartial` 同时出现，`Failures` 按证券和位置定位。
 
 开发用受控单跳响应检查了同号跨证券、无回显、错代码、单券缺报、日期筛选、截断、同号冲突、错端点、拒权、限流和私有字段隔离。尚无本人付费账户。需获权后在个人服务器用独立工程复核沪深多日实际条目和多股关联，核准时区、上游、权限、额度、异常及是否有稳定出处。其他资料可由[自备新闻索引](../../news/archive.go)按其独立契约核对，不能把当前列表直接当作逐版历史档案。
+
+<a id="notices"></a>
+## 单券公告历史列表
+
+2026-12-31 上海核对[公告列表协议](https://ashareapi.com/docs/endpoints/notice/)。账户产品 `StockNotices` 对应 `CN / stock / disclosure.reported_stock / event / online`。须单独核实该产品、当前环境和预算。仅查沪深 A 股候选代码，每次指定一只已确认身份的证券。单只 30 条以内按 1 次，更多按每 2 条 1 次计算。`MaxPages` 只限制请求数，不能代替扣费预算。
+
+- `StockNoticeQuery` 的 `Limit` 为 1 至 100，`MaxPages` 为正数。`Type` 仅空或单字符 0 至 7。服务可能忽略错误分类，故返回的 `type`、`symbol` 必须与请求吻合。`NewsType` 是独立的信披码原文，不能传入 `Type`。
+- `StockNoticeEndpoint()` 调用 `GET /v1/notice` 列表。`NoticeItem` 保留证券标识、原始代码、`ID`、标题、类别、信披码、链接是否存在、页偏移与行号，不取得正文或原件。`RawTime` 与 `RawUpdateTime` 保留 `time` 与 `update_time` 字面时间，未核时区、实际首发时刻与修订版本，无计量单位。每页实际接收时间见 `AccountDelivery.Received` 与各条 `Meta.Collected`。
+- 默认从 `offset=0` 开始。用正的 `Offset` 可抽查已核实位置的历史页，明确报告前段未读。公开样例给出 `data.data[]`，未单列分页元数据的类型。本实现仅在响应 `data.total` 为可核非负整数时按该总数继续翻页。如有 `data.offset`，须与请求位置一致。无总数、页预算用尽、总数变动、重复编号及明显短页均停取并报告 `guanchao.ErrTruncated`，保留可用行。缺报与拒权、显式限流分别报告。相同 ID 属性冲突时隔离该编号并报告 `guanchao.ErrKeyConflict`。跨页没有稳定快照，禁止把偏移量持久化成增量水位。
+- `Complete` 只表示本次原报列表已按可核总数读完。缺报、空响应、没有核实历史覆盖的日期筛选都不能证明无公告。指定 `Dates` 后对全部已取页按 `time` 字面日期过滤，不推测服务器排序，不用最早或最新一条猜测覆盖边界。即使匹配到记录也会报告未核实的日期范围。换码前后请按获权名录分别查证，再用[同窗档案回查](../disclosure.md#stock-notices)核对来源编号和证券关系。
+
+[运行示例](../../examples/ashareapi/notices/main.go) `go run ./examples/ashareapi/notices` 只校验参数。本人已核权并提供 `ASHAREAPI_KEY` 后显式加 `-online -pages 2`，每页最多 10 条，最多两次请求。达到上限且仍有余页时示例以非零状态退出，不打印内容或编号。
+
+[受控验证](../../ashareapi/notice_test.go)已覆盖同刻不同公告、冲突 ID、错码、限流、第二页拒权和多种分页边界。尚无本人付费账户，需授权后从个人服务器用独立工程核实真实页形、分类、计费、时区、更新记录和多日期样本，再与同一渠道同一时窗的全量授权目录逐个 ID 核对并持续观察。无法用猫爪无稳定编号的保留目录代替。
