@@ -41,6 +41,12 @@ func addIntraday(add func(Declaration)) {
 				Evidence:   "docs/opening-auction.md#ashareapi",
 			})
 		}
+		add(Declaration{
+			Path: Path{Source: "tickflow", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.reported_minute_history", Granularity: "minute", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.97",
+			Conditions: "仅本人设备或个人服务器非商业研究，已核实账户历史分钟、证券、日期、周期及额度，不共享或转发，不含最新分时或推送",
+			Evidence:   "docs/minute-history.md#tickflow",
+		})
 		book := func(source, terms string) {
 			add(Declaration{
 				Path: Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.reported_book", Granularity: "snapshot", Mode: Online},

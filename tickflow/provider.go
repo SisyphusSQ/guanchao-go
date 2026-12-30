@@ -68,14 +68,19 @@ func (p provider) request(symbol string, dates model.DateRange, period stock.Per
 	if count > 10000 {
 		return req, 0, model.NewError(model.ErrNotCovered, stock.ErrSourceLimit)
 	}
+	req.Method = http.MethodGet
+	req.URL = klineURL(origin, symbol, freq, count, start, end)
+	return req, count, nil
+}
+
+// end 为下一日零点，接口使用毫秒闭区间。
+func klineURL(host, symbol, freq string, count int, start, end time.Time) string {
 	values := url.Values{
 		"symbols": {symbol}, "adjust": {"none"}, "period": {freq}, "count": {strconv.Itoa(count)},
 		"start_time": {strconv.FormatInt(start.UnixMilli(), 10)},
 		"end_time":   {strconv.FormatInt(end.UnixMilli()-1, 10)},
 	}
-	req.Method = http.MethodGet
-	req.URL = origin + "/v1/klines/batch?" + values.Encode()
-	return req, count, nil
+	return host + "/v1/klines/batch?" + values.Encode()
 }
 
 func (p provider) fetch(ctx context.Context, id model.InstrumentID, dates model.DateRange, period stock.Period, cursor string) (guanchao.Page[stock.DailyInput], error) {

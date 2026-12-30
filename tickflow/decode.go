@@ -41,6 +41,10 @@ type columns struct {
 }
 
 func readColumns(resp guanchao.HTTPResponse, symbol string, count int, asset model.AssetClass) (columns, error) {
+	return readBatchColumns(resp, symbol, count, asset, "")
+}
+
+func readBatchColumns(resp guanchao.HTTPResponse, symbol string, count int, asset model.AssetClass, period string) (columns, error) {
 	contentType, params, err := mime.ParseMediaType(resp.ContentType)
 	if resp.StatusCode != http.StatusOK || err != nil || contentType != "application/json" ||
 		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
@@ -62,6 +66,16 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int, asset mod
 	fields := payload.Data[symbol]
 	if fields == nil {
 		return columns{}, &columnError{"symbol", model.ErrProtocol}
+	}
+	if period != "" {
+		for k, want := range map[string]string{"period": period, "symbol": symbol} {
+			if v := fields[k]; v != nil {
+				var got string
+				if json.Unmarshal(v, &got) != nil || got != want {
+					return columns{}, &columnError{k, model.ErrProtocol}
+				}
+			}
+		}
 	}
 	if fields["adjust"] != nil && string(fields["adjust"]) != `"none"` {
 		return columns{}, &columnError{"adjust", model.ErrProtocol}
