@@ -1,5 +1,5 @@
 // Package nbs 订阅国家统计局网站的数据发布 RSS。仅供有权开展个人研究的调用方
-// 低频读取当前发布索引，不能据此断言历史覆盖、首次可知时刻或未来计划。
+// 低频读取当前发布索引及直接报告的指标，不能据此断言历史覆盖、首次可知时刻或未来计划。
 package nbs
 
 import (
@@ -59,26 +59,38 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 	if err := guanchao.RegisterFor(c, ReleaseEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope}, p, guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}
+	values := builtin.Bind(Source, model.MethodOnline, fetchIndicators)
+	if err := guanchao.RegisterFor(c, IndicatorEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope}, values, guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 
 func fetch(ctx context.Context, q ReleaseQuery, cursor string) (guanchao.Page[Report], error) {
 	var page guanchao.Page[Report]
+	rows, err := readFeed(ctx, cursor, &page.Result.Meta)
+	if err != nil {
+		return page, err
+	}
+	err = decode(ctx, rows, q, &page.Result)
+	return page, err
+}
+
+func readFeed(ctx context.Context, cursor string, meta *model.Provenance) ([]item, error) {
 	if cursor != "" {
-		return page, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
+		return nil, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
 	}
 	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: channel + "rss.xml"})
 	if err != nil {
-		return page, err
+		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return page, model.ErrProtocol
+		return nil, model.ErrProtocol
 	}
 	collected, err := model.ParseInstant(time.Now().UTC().Format(time.RFC3339Nano))
 	if err != nil {
-		return page, err
+		return nil, err
 	}
-	page.Result.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Coverage: model.Coverage{Market: model.MarketCN}, Precision: model.PrecisionDate, Origin: model.OriginRaw, Collected: &collected}
-	err = decode(ctx, resp.Body, q, &page.Result)
-	return page, err
+	*meta = model.Provenance{Source: Source, Method: model.MethodOnline, Coverage: model.Coverage{Market: model.MarketCN}, Precision: model.PrecisionDate, Origin: model.OriginRaw, Collected: &collected}
+	return parseFeed(resp.Body)
 }
