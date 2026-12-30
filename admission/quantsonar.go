@@ -7,6 +7,7 @@ func addQuantSonar(add func(Declaration)) {
 		{"security.stock_reference", "snapshot", "FREE 股票资料", "2026-12-31.33"},
 		{"finance.main_business", "report", "PRO 主营业务构成", "2026-12-31.33"},
 		{"finance.income_statement", "report", "PRO 利润表", "2026-12-31.36"},
+		{"finance.cash_flow", "report", "PRO 现金流量表", "2026-12-31.37"},
 		{"finance.balance_sheet", "report", "PRO 资产负债表", "2026-12-31.34"},
 	} {
 		for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {

@@ -43,3 +43,76 @@ func (s Statement) amount(item Item) (model.Decimal, error) {
 	}
 	return *v.Number, nil
 }
+
+// CashFlowDifference 用净增加额减经营、投资、筹资活动净额和汇率影响。
+// 使用同一版的同一期间。缺少汇率调整或任一净额时不倒推，也不以零代入。
+func (s Statement) CashFlowDifference(column Column) (model.Decimal, error) {
+	if s.Filing.Kind != CashFlowStatement || column != Current && column != Comparative && column != SingleQuarter {
+		return model.Decimal{}, model.ErrInvalidRequest
+	}
+	net, err := s.Find(NetCashChange, column)
+	if err != nil {
+		return model.Decimal{}, err
+	}
+	delta, err := s.amount(net)
+	if err != nil {
+		return model.Decimal{}, err
+	}
+	for _, a := range []Account{OperatingCash, InvestingCash, FinancingCash, ExchangeEffect} {
+		it, err := s.Find(a, column)
+		if err != nil {
+			return model.Decimal{}, err
+		}
+		if it.Period != net.Period {
+			return model.Decimal{}, ErrIncomparable
+		}
+		n, err := s.amount(it)
+		if err != nil {
+			return model.Decimal{}, err
+		}
+		delta, err = delta.Sub(n)
+		if err != nil {
+			return model.Decimal{}, err
+		}
+	}
+	return delta, nil
+}
+
+// CashBalanceDifference 用期末现金及现金等价物减期初余额和同期间的净增加额。
+// 与活动净额的核对相互独立。返回报告币种主单位差额，错误时数值不可用。
+func (s Statement) CashBalanceDifference(column Column) (model.Decimal, error) {
+	if s.Filing.Kind != CashFlowStatement || column != Current && column != Comparative {
+		return model.Decimal{}, model.ErrInvalidRequest
+	}
+	net, err := s.Find(NetCashChange, column)
+	if err != nil {
+		return model.Decimal{}, err
+	}
+	change, err := s.amount(net)
+	if err != nil {
+		return model.Decimal{}, err
+	}
+	balance := func(a Account, d model.Date) (model.Decimal, error) {
+		it, err := s.Find(a, column)
+		if err != nil {
+			return model.Decimal{}, err
+		}
+		if it.Period.Start != d || it.Period.End != d {
+			return model.Decimal{}, ErrIncomparable
+		}
+		return s.amount(it)
+	}
+	first, err := balance(OpeningCash, net.Period.Start)
+	if err != nil {
+		return model.Decimal{}, err
+	}
+	last, err := balance(ClosingCash, net.Period.End)
+	if err != nil {
+		return model.Decimal{}, err
+	}
+	diff, err := last.Sub(first)
+	if err != nil {
+		return model.Decimal{}, err
+	}
+	return diff.Sub(change)
+}

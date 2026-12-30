@@ -159,3 +159,39 @@ func TestIncomePeriodAndScope(t *testing.T) {
 		t.Fatal(p, err)
 	}
 }
+
+func TestCashFlowReport(t *testing.T) {
+	const row = `{"symbol":"600000.SH","end_date":"20251231","report_type":"1","f_ann_date":"20260327","n_cashflow_act":80,"n_cashflow_inv_act":-20,"n_cash_flows_fnc_act":-40,"n_incr_cash_cash_equ":19.25,"c_cash_equ_beg_period":90,"c_cash_equ_end_period":109.25,"free_cashflow":30}`
+	c := reportClient(t, qs.CashFlowStatements, "cash-flow", "1", "["+row+"]")
+	r, err := gc.Query(t.Context(), c, qs.CashFlowStatementEndpoint(), selection, qs.ReportQuery{ID: requested.ID, PeriodEnd: "2025-12-31", Scope: f.Consolidated})
+	if err != nil || len(r.Records) != 1 {
+		t.Fatal(r, err)
+	}
+	e := reportEdition(f.CashFlowStatement, f.Consolidated)
+	s, err := r.Records[0].Value.ConfirmedSheet(e, model.UnitCurrency)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func() f.Statement {
+		b, err := f.NewBook("sample", []f.Sheet{s})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := b.Statement(t.Context(), f.FilingQuery{Report: e.Report, Kind: f.CashFlowStatement, Latest: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.Records[0].Value
+	}
+	st := read()
+	if d, err := st.CashBalanceDifference(f.Current); err != nil || d.Sign() != 0 {
+		t.Fatal(d, err)
+	}
+	if _, err := st.CashFlowDifference(f.Current); !errors.Is(err, f.ErrMissingLine) {
+		t.Fatal(err)
+	}
+	s.Lines = append(s.Lines, f.Line{Label: f.ExchangeEffect.Label(), Raw: "-0.85", Column: f.Current, Unit: model.UnitCurrency, Currency: "CNY"})
+	if d, err := read().CashFlowDifference(f.Current); err != nil || d.String() != "0.10" {
+		t.Fatal(d, err)
+	}
+}
