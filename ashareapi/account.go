@@ -65,6 +65,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case StockNotices:
+			paths[origin+"/v1/notice"] = true
+			err = a.registerNotices(c)
 		case StockNews:
 			paths[origin+"/v1/news"] = true
 			err = a.registerNews(c)

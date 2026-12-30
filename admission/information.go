@@ -16,4 +16,10 @@ func addInformation(add func(Declaration)) {
 		Conditions: "仅本人已获个股资讯列表及当前设备或服务器权限的账户，沪深 A 股逐只查询，按账户共享预算。不含新闻原文、转载、对外展示及存档",
 		Evidence:   "docs/sources/ashare-information.md#ashareapi",
 	})
+	add(Declaration{
+		Path: Path{Source: "ashareapi", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_stock", Granularity: "event", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.51",
+		Conditions: "仅本人已获公告列表及当前设备或后台权限的账户，沪深 A 股按单券和明确页数预算查询。不含正文、原件、附件、存档和展示",
+		Evidence:   "docs/sources/ashare-information.md#ashareapi",
+	})
 }
