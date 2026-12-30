@@ -12,6 +12,8 @@
 
 ## 公开快照的分钟核对
 
+[最新单场查询与复核](minute-sessions.md)使用三地日历，进一步定位北市 819 个分钟缺口和同码日线差异。以下保留首次核对记录。
+
 2026-12-30 用 Go 1.23.0、`CGO_ENABLED=0` 在本机核对 neigezhu 的 [China A-Share Equities 1-Minute OHLCV](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/blob/main/README.md)（2026）。[固定版本](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/commit/ba589a11534825044fe5a6b84838f50ba8d8d188)总体从 2010-01-04 至 2026-08-07 盘中，适配器最晚选到 8 月 6 日。各股覆盖不同。仅核下表三个单股文件在指定时段的分钟值，沪市文件经内存回放核对，深市和北市通过开发中的适配器直接读取。整合后用 Go 1.27.5、关闭 CGO 实查沪市同一窗口，未传摘要，由 SDK 从首跳核对版本与文件身份。得到相同的 5,280 根常规分钟和 22 条单列，四档逐段六项复算均符。该次不增加独立文件数。只记录核对统计，不附行情。
 
 确认[本人用途、证券、日历和文件核对方式](ashareminute.md)后，在源码根目录运行下例。每次只选择一个标的。省略 `-research` 时不请求行情。
