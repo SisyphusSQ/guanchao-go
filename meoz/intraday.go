@@ -30,6 +30,8 @@ const (
 	StockBasics Product = "stockbasic"
 	// NameChanges 按单券和公告日查一页历史名称段。
 	NameChanges Product = "namechange"
+	// STFlags 读取单券单日风险标记原报。
+	STFlags Product = "st"
 )
 
 // IntradayConfig 仅供本人已确认产品、节点、证券范围、运行环境和预算的账户。
@@ -63,6 +65,7 @@ type stockParams struct {
 	AnnEnd   string `json:"ann_enddate,omitempty"`
 	Limit    int    `json:"limit,omitempty"`
 	Offset   int    `json:"offset,omitempty"`
+	End      string `json:"enddate,omitempty"`
 }
 
 func (req stockRequest) permitted() bool {
@@ -71,6 +74,9 @@ func (req stockRequest) permitted() bool {
 		return false
 	}
 	switch req.Product {
+	case STFlags:
+		_, err := compactDate(p.End)
+		return req.Fields == stFields && err == nil && p == (stockParams{Symbol: p.Symbol, End: p.End})
 	case StockBasics:
 		return req.Fields == listingFields && (p.Exchange == "SSE" || p.Exchange == "SZSE" || p.Exchange == "BSE") && listingStatus(p.Status) &&
 			p == (stockParams{Symbol: p.Symbol, Exchange: p.Exchange, Status: p.Status})
@@ -105,6 +111,8 @@ func NewIntradayClient(cfg IntradayConfig, opts ...guanchao.Option) (*guanchao.C
 			err = registerStock(c, origin, ListingEndpoint(), fetchListing)
 		case NameChanges:
 			err = registerStock(c, origin, NameChangeEndpoint(), fetchNames)
+		case STFlags:
+			err = registerStock(c, origin, STEndpoint(), fetchST)
 		default:
 			return nil, model.ErrUnsupported
 		}

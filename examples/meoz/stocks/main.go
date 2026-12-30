@@ -23,13 +23,15 @@ func main() {
 }
 
 func run() error {
-	product := flag.String("product", "namechange", "已核准的 namechange 或 stockbasic")
+	product := flag.String("product", "namechange", "已核准的 namechange、stockbasic 或 st")
 	center := flag.String("center", "sz", "日内服务中心 sz 或 sh")
 	venue := flag.String("venue", "XSHE", "证券场所 XSHG、XSHE 或 BJSE")
 	symbol := flag.String("code", "002711", "已核实的六位代码")
 	start := flag.String("start", "2015-08-01", "公告日起点")
 	end := flag.String("end", "2015-08-31", "公告日终点")
 	status := flag.String("status", "", "stockbasic 的状态 L、P 或 D")
+	day := flag.String("day", "", "已核证券身份对应的交易日")
+	original := flag.Bool("original920", false, "北市已独立确认原生 920")
 	online := flag.Bool("online", false, "确认本人获权在个人服务器使用所选产品、中心和单次额度")
 	flag.Parse()
 	var key gc.TokenSource
@@ -45,6 +47,9 @@ func run() error {
 	}
 	id := model.InstrumentID{Market: model.MarketCN, Asset: model.AssetStock, Venue: model.Venue(*venue), Code: *symbol}
 	switch p {
+	case meoz.STFlags:
+		q := meoz.StockDayQuery{ID: id, Day: model.Date(*day), Original920: *original}
+		return read(c, meoz.STEndpoint(), q, *online)
 	case meoz.NameChanges:
 		q := meoz.NameChangeQuery{ID: id, Announcements: model.DateRange{Start: model.Date(*start), End: model.Date(*end)}}
 		return read(c, meoz.NameChangeEndpoint(), q, *online)

@@ -2,7 +2,7 @@
 
 <a id="meoz"></a>
 
-查单只境内股票当次的上市资料和曾用名。两种产品均不能替代[已核准的证券沿革](../stock-history.md)。接入条件核对日为 2026-12-31，上海时间。
+查单只境内股票当次的上市资料、曾用名及日级风险标记。各项原报均不能替代[已核准的证券沿革](../stock-history.md)。接入条件核对日为 2026-12-31，上海时间。
 
 ## 使用条件
 
@@ -33,6 +33,18 @@ go run ./examples/meoz/stocks -center sz -product stockbasic -venue BJSE -code 8
 [曾用名 v1.0.59](https://meoz.cn/docs/query/stock/namechange) 对应 `meoz.NameChanges` 和 `meoz.NameChangeEndpoint()`。用 `NameChangeQuery.Announcements` 传**公告日闭区间**，底层为 `ann_startdate` 与 `ann_enddate`。返回七列沿用[单页名称段](../stock-history.md#读取获权的名称段响应)。生效日可以晚于查询结束日。公告日缺报不推定已公开，空结束日不保证至今有效。用六位数字请求，按照响应的完整证券代码逐条核对。
 
 `Limit` 默认 500，最多 2,000，`Offset` 从零起。非空满页或非首段保留 `meoz.ErrPageBoundary` 和 `guanchao.ErrTruncated`，无法断定已读完整。只有在另证同一版本和范围后才能继续使用原始行偏移，不能按成功行数递增。来源列明有 321 个标准代码缺历史，另有一个特殊代码不支持。短页同样不能证明历史完整，有记录时通过 `meoz.ErrStockHistory` 明示缺口。无记录返回未覆盖。不能把空页解释为未发生改名。
+
+## 交易日与裸码
+
+`meoz.StockDayQuery` 只查本人已核对的单券和一个交易日。按协议只传六位 `symbols` 和 `enddate`。响应没有场所，需要独立核实该日唯一有效身份、交易场所、币种及范围。回报的 `ID` 来自核实过的请求，`Symbol` 来自原始行。不能证明该日唯一对应时不得使用。拒绝跨日、跨代码行，不自动切换证券或换码。
+
+北市候选沿用[历史日线的日期依据](../historical-daily.md)。43、83、87 开头的旧码仅接受 2021-11-15 至 2025-10-08。存量转换的 920 从 2025-10-09 起可查。只有确认原生 920 才可设 `Original920`（示例 `-original920`），仍不早于 2024-05-30。日期边界不能替代单券公告。
+
+## st
+
+[日级标记 v1.0.52](https://meoz.cn/docs/query/stock/st) 对应 `meoz.STFlags`、`meoz.STEndpoint()` 和 `ReportedST`。例如 `go run ./examples/meoz/stocks -product st -venue XSHG -code 600696 -day 2026-03-12` 仅预检请求。取得权益后，按[警示事件记录](../risk-history.md)分别核对实施前、实施后、撤销及多事项并存的日期。
+
+保留原报交易日、裸码、名称、类型和类型说明。类型只能取原报的 ST、*ST 或 nil。名称与类型分别保留，不能从简称推断警示类别。即使当天有多条也不自动合并。缺少正式实施日、独立原因、公告可见时间、撤销与修订链。有记录时返回部分结果及 `meoz.ErrStockHistory`，没有标记时为未覆盖，均不能据此认定当日可交易。
 
 ## 错误与实证
 

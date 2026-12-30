@@ -49,6 +49,10 @@ for _, f := range result.Failures {
 - 无可见资料为 `NotCovered`。已有证据但存在缺口时返回 `model.ErrPartial`，检查 `Failures` 中的 `other`、`delisting`、`identity` 或 `past`。无可用记录且版本有冲突或时间不确定时为 `Failed`。
 - 查询结果为本地计算。若来源直接给出完整组合状态，可沿用 [History 和 RiskEndpoint](history.md)。个股能否交易还需独立核实[上市阶段](history.md)、[开市时段](cn-calendar.md)和[停复牌](halts.md)。实施或撤销警示当天都可能存在单独的停复牌安排。
 
+## 按交易日核对供应商标记
+
+持权账户可以用 [meoz.STEndpoint](sources/meoz-stocks.md#st) 核对单只股票在实施前、实施日和撤销日的标记。必须分别核准三个日期并单次调用。保留 `ReportedST` 和当次取得时间，再对照正式记录。缺一份返回不能解释为当日警示解除。此入口没有独立警示原因或修订资料，不能据此写入 `WarningBook`。
+
 ## 验证范围
 
 2026-12-30 上海时间在 Darwin arm64 以独立 Go 1.25.0 工程、本地替换、关闭 CGO 和外网复核。以下是人工对照公开资料后整理的日期事实。只按该份资料的核定时刻回放，未将其提前到原始公告日或事件生效日。对照结果限所列样本。
