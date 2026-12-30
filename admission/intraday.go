@@ -4,6 +4,18 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addIntraday(add func(Declaration)) {
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
+		for _, mode := range []struct{ grain, terms string }{
+			{"minute", "当日开盘竞价分时，按次"},
+			{"second", "指定交易日开盘竞价回放，按条"},
+			{"snapshot", "开盘竞价量额，按次"},
+		} {
+			add(Declaration{
+				Path: Path{Source: "ashareapi", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.opening_auction", Granularity: mode.grain, Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.64",
+				Conditions: "专业版或以上本人已获" + mode.terms + "计费，限本人设备和服务器个人非商业研究，不共享或转发",
+				Evidence:   "docs/opening-auction.md#ashareapi",
+			})
+		}
 		book := func(source, terms string) {
 			add(Declaration{
 				Path: Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.reported_book", Granularity: "snapshot", Mode: Online},
