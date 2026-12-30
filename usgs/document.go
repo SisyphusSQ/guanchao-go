@@ -51,7 +51,7 @@ func OpenPDF(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, r 
 	}
 	item := result.Records[0].Value
 	defer clear(item.body)
-	stream, err := content.OpenFile(ctx, r.resource(), io.NopCloser(bytes.NewReader(item.body)), maxBytes)
+	stream, err := content.OpenFile(ctx, r.resource(), io.NopCloser(bytes.NewReader(item.body)), documentLimit)
 	if err != nil {
 		return nil, err
 	}
