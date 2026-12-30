@@ -47,7 +47,15 @@ func FilingEndpoint() *guanchao.Endpoint[FilingQuery, Filing] {
 // Register 把索引中实际存在的市场、场所及资产组合注册为本地自有来源。
 // 某期某表是否有记录，仍由查询结果说明。
 func (idx *Index) Register(client *guanchao.Client) error {
-	return guanchao.Register(client, FilingEndpoint(), idx.source, model.MethodCustom, idx.scopes(), idx)
+	return idx.RegisterFor(client, guanchao.Local)
+}
+
+// RegisterFor 为已获准的环境注册披露索引。不开放报表科目或计算端点。
+func (idx *Index) RegisterFor(client *guanchao.Client, env guanchao.Environment) error {
+	if idx == nil {
+		return model.ErrInvalidRequest
+	}
+	return guanchao.RegisterFor(client, FilingEndpoint(), idx.source, model.MethodCustom, idx.scopes(), idx, env)
 }
 
 func (idx *Index) scopes() []guanchao.Scope {

@@ -191,5 +191,10 @@ func PeriodEndpoint() *guanchao.Endpoint[PeriodQuery, PeriodMeasure] { e := *per
 
 // RegisterPeriods 把自有报表的本地期间计算注册为独立能力。
 func (b *Book) RegisterPeriods(c *guanchao.Client) error {
-	return guanchao.Register(c, PeriodEndpoint(), b.index.source, model.MethodCompute, b.index.scopes(), reportProvider[PeriodQuery, PeriodMeasure](b.Periods))
+	return b.RegisterPeriodsFor(c, guanchao.Local)
+}
+
+// RegisterPeriodsFor 为指定环境注册财务期间计算，须核实底层报表的相应用途。
+func (b *Book) RegisterPeriodsFor(c *guanchao.Client, env guanchao.Environment) error {
+	return registerBook(c, b, PeriodEndpoint(), model.MethodCompute, b.Periods, env)
 }
