@@ -19,7 +19,9 @@ const (
 	// Origin 仅供持权的正式 HTTPS 数据调用。
 	Origin = "https://rqdata.ricequant.com"
 	// Status 为上市状态变动原因。
-	Status        = "get_status_change_reason"
+	Status = "get_status_change_reason"
+	// Warnings 为特殊处理、变更和撤销记录。
+	Warnings      = "get_special_treatment_info"
 	privateHeader = "X-Rqdata-Token"
 )
 
@@ -43,6 +45,8 @@ func (r Request) valid() bool {
 	switch r.Method {
 	case Status:
 		return (model.DateRange{Start: model.Date(r.Start), End: model.Date(r.End)}).Validate() == nil
+	case Warnings:
+		return r.Start == "" && r.End == ""
 	}
 	return false
 }
