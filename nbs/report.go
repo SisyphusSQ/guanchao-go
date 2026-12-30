@@ -107,24 +107,36 @@ func (v item) report(q ReleaseQuery) (Report, error) {
 	return v.identify(r, q.Zone)
 }
 
-func (v item) identify(r Report, location string) (Report, error) {
+func (v item) publication() (model.Publication, error) {
 	if v.Channel != "数据发布" {
-		return Report{}, model.ErrProtocol
+		return model.Publication{}, model.ErrProtocol
 	}
 	if v.Source != "" && v.Source != "国家统计局" {
-		return Report{}, model.ErrNotCovered
+		return model.Publication{}, model.ErrNotCovered
 	}
 	match := link.FindStringSubmatch(v.Link)
-	if match == nil || match[1] != v.ID || r.Period.Validate() != nil {
-		return Report{}, model.ErrData
+	if match == nil || match[1] != v.ID {
+		return model.Publication{}, model.ErrData
 	}
 	date, e1 := time.Parse(time.DateTime, v.PubDate)
 	clock, e2 := time.Parse(time.DateTime, v.PubTime)
 	if e1 != nil || e2 != nil || date.Format(time.DateOnly) != clock.Format(time.DateOnly) {
-		return Report{}, model.ErrInvalidTime
+		return model.Publication{}, model.ErrInvalidTime
+	}
+
+	return model.Publication{Day: model.Date(date.Format(time.DateOnly)), Zone: zone}, nil
+}
+
+func (v item) identify(r Report, location string) (Report, error) {
+	pub, err := v.publication()
+	if err != nil {
+		return Report{}, err
+	}
+	if r.Period.Validate() != nil {
+		return Report{}, model.ErrData
 	}
 	r.ID, r.Zone, r.PubDate, r.PubTime = v.ID, location, v.PubDate, v.PubTime
-	r.Published = model.Publication{Day: model.Date(date.Format(time.DateOnly)), Zone: zone}
+	r.Published = pub
 	// PMI 存在当月结束前即发布的实例。统计期末与发布日期各自保留。
 	if r.Period.Start > r.Published.Day {
 		return Report{}, model.ErrData
@@ -152,28 +164,45 @@ func parseFeed(body []byte) ([]item, error) {
 	return feed.Channels[0].Items, nil
 }
 
-func decode(ctx context.Context, rows []item, q ReleaseQuery, result *model.Result[Report]) error {
+type feedValue interface {
+	comparable
+	key() (model.Date, string)
+}
+
+func (r Report) key() (model.Date, string) { return r.Published.Day, r.ID }
+
+func compareFeed[T feedValue](a, b T) int {
+	day, id := a.key()
+	other, second := b.key()
+	if d := cmp.Compare(day, other); d != 0 {
+		return d
+	}
+	return cmp.Compare(id, second)
+}
+
+func decode[T feedValue](ctx context.Context, rows []item, convert func(item) (T, error), result *model.Result[T]) error {
 	if len(rows) == 0 {
 		result.Completeness = model.NotCovered
 		return nil
 	}
-	reports := make(map[string]Report)
+	var zero T
+	reports := make(map[string]T)
 	for i, v := range rows {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		r, err := v.report(q)
-		if err == nil && r.Kind == "" {
+		r, err := convert(v)
+		if err == nil && r == zero {
 			continue
 		}
 		if err == nil {
-			prev, seen := reports[r.ID]
+			prev, seen := reports[v.ID]
 			if !seen || prev == r {
-				reports[r.ID] = r
+				reports[v.ID] = r
 				continue
 			}
 			// 同号异文不能按出现顺序择一；将该键标为冲突，后续同号也不能恢复。
-			reports[r.ID] = Report{}
+			reports[v.ID] = zero
 			err = guanchao.ErrKeyConflict
 		}
 		kind := model.ErrData
@@ -183,15 +212,12 @@ func decode(ctx context.Context, rows []item, q ReleaseQuery, result *model.Resu
 		result.Failures = append(result.Failures, model.Failure{Object: fmt.Sprintf("item.%d", i+1), Coverage: result.Meta.Coverage, Err: model.NewError(kind, err)})
 	}
 	for _, r := range reports {
-		if r.ID != "" {
-			result.Records = append(result.Records, model.Record[Report]{Value: r})
+		if r != zero {
+			result.Records = append(result.Records, model.Record[T]{Value: r})
 		}
 	}
-	slices.SortFunc(result.Records, func(a, b model.Record[Report]) int {
-		if d := cmp.Compare(a.Value.Published.Day, b.Value.Published.Day); d != 0 {
-			return d
-		}
-		return cmp.Compare(a.Value.ID, b.Value.ID)
+	slices.SortFunc(result.Records, func(a, b model.Record[T]) int {
+		return compareFeed(a.Value, b.Value)
 	})
 	result.Completeness = model.Complete
 	if len(result.Failures) > 0 {

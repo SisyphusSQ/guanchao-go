@@ -29,6 +29,12 @@ func addMacro(add func(Declaration)) {
 		Evidence:   "docs/sources/nbs-credit.md#nbs-rss",
 	})
 	add(Declaration{
+		Path: Path{Source: "nbs-rss", Market: "CN", Capability: "news.statistical_releases", Granularity: "event", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.54",
+		Conditions: "仅本人低频订阅国家统计局数据发布 RSS 自有栏目索引，保留归属和原文链接，限个人非商业研究，不读链接、不返回正文或摘要、不转载或建库",
+		Evidence:   "docs/sources/nbs-rss.md#nbs-rss",
+	})
+	add(Declaration{
 		Path: Path{Source: "nbp", Market: "PL", Capability: "commodity.gold_reference", Granularity: "day", Mode: Online},
 		Role: Candidate, Status: Suspended, ReviewedOn: directReview, Revision: "2026-12-30.20",
 		Reason:   "黄金 API 首次匿名调用 HTTP 403，暂停联网，等来源确认访问条件",
