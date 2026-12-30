@@ -85,26 +85,28 @@ func registerRates(c *gc.Client, p Product) error {
 	return registerMacro(c, p, ep, "day", readRate)
 }
 
-func readRate(day model.Date, fields map[string]json.RawMessage, metric string) (ReportedRate, error) {
+func readRate(day model.Date, fields map[string]json.RawMessage) (metricReader[ReportedRate], error) {
 	// 日频利率的响应契约包含地区回显，必须核实来自大陆。
 	if len(fields["areaCode"]) == 0 {
-		return ReportedRate{}, model.ErrProtocol
+		return nil, model.ErrProtocol
 	}
-	n, err := decimal(fields[metric])
-	if err != nil {
-		return ReportedRate{}, err
-	}
-	if n == nil {
-		return ReportedRate{}, model.ErrNotCovered
-	}
-	info := rateMetrics[metric]
-	r := ReportedRate{Product: info.product, Metric: metric, Date: day, Zone: zone, Family: info.family, Tenor: info.tenor, Raw: *n}
-	if info.product == InterestRates {
-		rule, err := rate.Describe(rate.Product(info.family), rate.Tenor(info.tenor), day)
+	return func(metric string) (ReportedRate, error) {
+		n, err := decimal(fields[metric])
 		if err != nil {
-			return ReportedRate{}, model.NewError(model.ErrNotCovered, err)
+			return ReportedRate{}, err
 		}
-		r.Schedule = &rule
-	}
-	return r, nil
+		if n == nil {
+			return ReportedRate{}, model.ErrNotCovered
+		}
+		info := rateMetrics[metric]
+		r := ReportedRate{Product: info.product, Metric: metric, Date: day, Zone: zone, Family: info.family, Tenor: info.tenor, Raw: *n}
+		if info.product == InterestRates {
+			rule, err := rate.Describe(rate.Product(info.family), rate.Tenor(info.tenor), day)
+			if err != nil {
+				return ReportedRate{}, model.NewError(model.ErrNotCovered, err)
+			}
+			r.Schedule = &rule
+		}
+		return r, nil
+	}, nil
 }

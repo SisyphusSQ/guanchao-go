@@ -50,3 +50,20 @@
 两项均要求 `areaCode` 回显为 `cn`。`ReportedRate.Raw` 精确保留数值。文档样本不能单独证明比例倍率，只有持有人确认原报为比率、百分值或基点后，才可将相应单位传入 `Percent`，结果同时保留原值和换算值。未将利率水平当作变动值。未取到对应期限时不插值、不携带前值。历史研究还需独立核实有效日期、实际发布、版本和口径，不能自动写入 [rate 历史账](../../rate/book.go)。
 
 `go run ./examples/lixingerrates` 默认离线显示利率请求，`-treasury` 单独选国债。持有人核准后在本机提供 `LIXINGER_TOKEN`，显式加 `-online -server` 才在个人服务器发一次请求，示例仅打印统计。需以实际发布表逐项比对多日、多期限、单位和生效日期，补齐未发布、缺报、限流及权限样本。受控响应不证明实际市场覆盖。
+
+### 大陆货币、社融与人民币贷款
+
+以下三项只查大陆月度。`MacroQuery.Metrics` 按 `m.项目.表达式` 填写，例如 `m.m1.t` 或 `m.sf.c`。每项产品都须单独选用。
+
+| 选择与入口 | 大陆项目 | 适用范围 |
+| --- | --- | --- |
+| `MoneySupply` · `MoneySupplyEndpoint` · `macro.reported_money` | `m0`、`m1`、`m2` | [货币供应量](https://www.lixinger.com/api/open-api/html-doc/macro/money-supply) |
+| `SocialFinancing` · `SocialFinancingEndpoint` · `macro.reported_financing` | `sf`、`sf_rmbl`、`sf_fl`、`sf_el`、`sf_tl`、`sf_ubc`、`sf_nf_cb`、`sf_gb`、`sf_nfef_dsm`、`sf_abs_dfi`、`sf_lwo` | [社会融资规模](https://www.lixinger.com/api/open-api/html-doc/macro/social-financing)总额及十个分项。`sf_rmbl` 只在社融口径内使用 |
+| `RMBLoans` · `RMBLoansEndpoint` · `macro.reported_loans` | `rmb_l`、`rmb_d_l`、`rmb_o_l`、`rmb_h_l`、`rmb_h_s_l`、`rmb_h_ml_l`、`rmb_nfeg_l`、`rmb_nfeg_s_l`、`rmb_nfeg_ml_l`、`rmb_nfeg_p_f`、`rmb_nfeg_f_l`、`rmb_nfeg_ta_l`、`rmb_nbfo_l` | [人民币贷款](https://www.lixinger.com/api/open-api/html-doc/macro/rmb-loans)总额及地域、住户、企事业和非银等分类。存在交叉和上下级，不直接相加 |
+
+- 这三份产品说明提到存量和新增，字段表将 `t` 标为“累积”，`c` 为“单月”。`t_y2y`、`t_c2c` 分别对应前者的同比和环比，`c_y2y`、`c_c2c` 对应后者的同比和环比。`ReportedCredit` 按原名保留 `Item`、`Expression` 和 `Raw`。未核对实际报表前，不将 `t` 解释为年初至今累计增量，也不从相邻余额相减制造当月新增。
+- 日期按上海日历保留为 `Date` 和观察月 `Month`。`Echoed` 仅表示响应是否回显了正确地区，缺少回显时按请求归属。无月频字段时不借年频补值。同月出现两行且没有版次依据时，两行均作为冲突。首次发布时间和版本仍需单独取得。
+- `Normalize` 要求调用者确认原报单位。金额还须确认币种，返回该币种的主单位。同比环比使用已确认的比例单位并换为百分值，不填币种。换算记录保留原始值和单位，不能据此认定官方倍率或变动原因。
+- [年报所用的 M1 统计口径](nbs-credit.md)在 2025 年 1 月出现变动。理杏仁是否已回溯调整早期月份需要核实，不按月份推断版次。社融及贷款还需核对各期纳入范围。取得正式的区间定义、脚注、版本和发布依据后，可用 [credit](../../macro/credit/) 对持有人获权的月度表按口径和可知时点回放。
+
+运行 `go run ./examples/lixingercredit -product money-supply` 离线查看查询。同一开关也可选 `social-financing` 或 `rmb-loans`。持有人按本页要求配置 `LIXINGER_TOKEN` 后，可加 `-online -server` 在个人服务器查询一个产品一次。还需将跨月和跨年统计表的存量、新增、年内累计、同比及缺项与实际响应分别核对。当前验证限公开字段契约、受控传输和独立换算。

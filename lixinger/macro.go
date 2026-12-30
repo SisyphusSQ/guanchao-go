@@ -36,7 +36,8 @@ func macroEndpoint[T any](name, grain string, allowed func(string) bool) *gc.End
 }
 
 // macroReader 按日期解码一次，再逐指标返回原报。不得把取得时刻填成公开时间。
-type macroReader[T any] func(model.Date, map[string]json.RawMessage, string) (T, error)
+type macroReader[T any] func(model.Date, map[string]json.RawMessage) (metricReader[T], error)
+type metricReader[T any] func(string) (T, error)
 
 func registerMacro[T any](c *gc.Client, p Product, ep *gc.Endpoint[MacroQuery, T], grain string, read macroReader[T]) error {
 	fetch := func(ctx context.Context, q MacroQuery, cursor string) (gc.Page[T], error) {
@@ -47,13 +48,13 @@ func registerMacro[T any](c *gc.Client, p Product, ep *gc.Endpoint[MacroQuery, T
 		if err != nil {
 			return gc.Page[T]{}, err
 		}
-		return macroPage(ctx, q, reply, read)
+		return macroPage(ctx, q, reply, grain, read)
 	}
 	scopes := []gc.Scope{{Market: model.MarketCN, Granularity: grain}}
 	return gc.RegisterFor(c, ep, Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, fetch), gc.Local|gc.Server|gc.Scheduled)
 }
 
-func macroPage[T any](ctx context.Context, q MacroQuery, reply reply, read macroReader[T]) (gc.Page[T], error) {
+func macroPage[T any](ctx context.Context, q MacroQuery, reply reply, grain string, read macroReader[T]) (gc.Page[T], error) {
 	var page gc.Page[T]
 	out := &page.Result
 	cov := model.Coverage{Market: model.MarketCN, Dates: &q.Dates}
@@ -65,13 +66,14 @@ func macroPage[T any](ctx context.Context, q MacroQuery, reply reply, read macro
 	fail := func(object string, scope model.Coverage, kind model.ErrorKind, cause error) {
 		out.Failures = append(out.Failures, model.Failure{Object: object, Coverage: scope, Err: model.NewError(kind, cause)})
 	}
-	// 同一日期没有版次，若一日出现多行则都不选。先核实日期，避免先交付后冲突。
+	// 同一统计期没有版次，若出现多行则都不选。先核实全部日期，避免先交付后冲突。
 	type line struct {
 		day    model.Date
+		period string
 		fields map[string]json.RawMessage
 	}
 	lines := make([]line, 0, min(q.Limit, len(reply.Data)))
-	counts := make(map[model.Date]int)
+	counts := make(map[string]int)
 	for i, b := range reply.Data {
 		if err := ctx.Err(); err != nil {
 			return gc.Page[T]{}, err
@@ -92,13 +94,17 @@ func macroPage[T any](ctx context.Context, q MacroQuery, reply reply, read macro
 			continue
 		}
 		d, err := date(day)
-		if err != nil || !q.Dates.Contains(d) {
+		if err != nil || d == "" || !q.Dates.Contains(d) {
 			fail(object, cov, model.ErrData, model.ErrInvalidTime)
 			continue
 		}
-		counts[d]++
+		period := string(d)
+		if grain == "month" {
+			period = period[:7]
+		}
+		counts[period]++
 		if i < q.Limit {
-			lines = append(lines, line{d, fields})
+			lines = append(lines, line{d, period, fields})
 		}
 	}
 	for _, v := range lines {
@@ -107,16 +113,17 @@ func macroPage[T any](ctx context.Context, q MacroQuery, reply reply, read macro
 		}
 		meta := out.Meta
 		meta.Coverage.Dates = &model.DateRange{Start: v.day, End: v.day}
-		if counts[v.day] > 1 {
+		if counts[v.period] > 1 {
 			fail("date", meta.Coverage, model.ErrData, gc.ErrKeyConflict)
-			counts[v.day] = 0
 			continue
 		}
-		if counts[v.day] == 0 {
+		get, err := read(v.day, v.fields)
+		if err != nil {
+			fail("row", meta.Coverage, model.ErrProtocol, err)
 			continue
 		}
 		for _, metric := range q.Metrics {
-			value, err := read(v.day, v.fields, metric)
+			value, err := get(metric)
 			if err != nil {
 				kind := model.ErrData
 				if errors.Is(err, model.ErrProtocol) {
