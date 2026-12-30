@@ -126,7 +126,7 @@
 | [`go run ./examples/longbridge`](../examples/longbridge/main.go) | [可选长桥日线](longbridge.md)仅预检，显示待准入，不取凭据或行情。 |
 | [`go run ./examples/tdx -id CN:XSHE:stock:000008`](../examples/tdx/main.go) | [可选通达信文件](tdx.md)当前预期非零退出，提示未打开文件。标识仅用于准入检查。 |
 | [`go run ./examples/reconcile`](../examples/reconcile/) | [长桥与通达信扩展演示](reconciliation.md#可选扩展)默认只用合成输入，五项相等，一项成交额可由存储精度解释。加 `-live` 后当前预期非零退出，该组合的实样对账未执行。 |
-| [`go run ./examples/pcf`](../examples/pcf/main.go) | [ETF 申购赎回清单](pcf.md)按交易日区分预估现金和前日现金差额，第二份异常输入报告第 15 行替代标记未知。也可[明确研究用途、场所和业务日](pcf.md#免注册核对交易所公告)，从标准输入核对沪深交易所公告 XML，仅输出汇总。 |
+| [`go run ./examples/pcf`](../examples/pcf/main.go) | [ETF 申购赎回清单](pcf.md)按交易日区分预估现金和前日现金差额，第二份异常输入报告第 15 行替代标记未知。也可[明确研究用途、场所和业务日](pcf.md#免注册核对交易所公告)，从标准输入核对沪深交易所公告 XML。另加 [`-online`](pcf.md#直读单份公开公告) 才请求所选交易所的单份文件，只输出汇总。 |
 
 ## 在已有消费模块使用
 
