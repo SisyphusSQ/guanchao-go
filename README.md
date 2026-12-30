@@ -103,11 +103,11 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 
 仓库只有一个 Go Module，路径区分大小写。根包 `guanchao` 提供调用入口，公开子包 `model` 定义调用方与数据源共用的类型。只依赖公共包即可使用。
 
-目前尚未发布版本。在源码根目录运行 `GOWORK=off CGO_ENABLED=0 go run ./examples/consumer`，或按照下方开发验证步骤从独立工程引用当前源码。
+从源码试用时，在仓库根目录运行 `GOWORK=off CGO_ENABLED=0 go run ./examples/consumer`。在独立工程中引用时，按[安装说明](docs/release.md#从独立工程读取一份开发提交)锁定完整提交或核实可用的正式版本。
 
 核对公开 API、独立解析指定提交和后续升级方法见[版本说明](docs/release.md)与[变更记录](CHANGELOG.md)。上游变动、资料更正和暂停单个来源见[维护手册](docs/maintenance.md)。
 
-正式发布后，在自己的 Go 工程中用已发布的实际版本号替换 `vX.Y.Z`，执行 `go get github.com/SisyphusSQ/guanchao-go@vX.Y.Z`。安装后可直接使用[完整示例](examples/consumer/main.go)。
+正式版本以 [GitHub Releases](https://github.com/SisyphusSQ/guanchao-go/releases) 和对应标签为准。选定已发行的 `vX.Y.Z` 后，在自己的 Go 工程执行 `go get github.com/SisyphusSQ/guanchao-go@vX.Y.Z`，可直接使用[完整示例](examples/consumer/main.go)。
 
 ```go
 package main

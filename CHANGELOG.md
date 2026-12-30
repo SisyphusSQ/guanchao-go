@@ -33,7 +33,7 @@
 - note
   - [验收记录](docs/acceptance.md)补充深市日历、指数日线和估值、沪市五档及盘后固定价格逐笔、沪深北历史分钟及 ETF 禁止替代行的实样范围。[沪深单日明细](docs/stock-intraday.md#dolphindb-教学样本核查)对照 7,003 行原始字段。
   - [跨领域验收记录](docs/acceptance.md)补充 Go 1.25.0 在独立工程安装、运行示例的结果和[严格分笔的可选同窗对照](docs/stock-intraday.md#如何确认一份真实分笔样本)。
-  - 首次发行准备中。因[单股档案的压缩依赖](docs/file-dependencies.md#分钟档案)，最低工具链从 Go 1.23.0 提升至 1.25.0。仍为单模块，支持 `CGO_ENABLED=0`。没有前一正式版可作升级对照。
+  - 因[单股档案的压缩依赖](docs/file-dependencies.md#分钟档案)，最低工具链从 Go 1.23.0 提升至 1.25.0。仍为单模块，支持 `CGO_ENABLED=0`。没有前一正式版可作升级对照。
   - 匿名日线限已确认有权的个人非商业研究。长桥和通达信是待核的可选扩展。SDK 不分发行情、受限原件或凭据。使用前核对[能力矩阵](docs/capabilities/matrix.md)和[来源条件](docs/sources/admission.md)。已有使用者请阅读[兼容与升级说明](docs/release.md)。
 - script
   - 提供[本地构建与验证](docs/local-verification.md)、[公开材料审查](docs/public-materials.md)和[公开 API 对照](scripts/api-baseline.sh)入口。

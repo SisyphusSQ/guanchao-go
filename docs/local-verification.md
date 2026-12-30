@@ -26,12 +26,14 @@ SDK 运行只需 Go。以下开发入口在本机执行，无需远端流水线�
 
 | Go 版本 | 平台 | 关闭 CGO | 独立消费 | 并发检测 |
 |---|---|---|---|---|
-| 1.25.0、1.27.5 | Darwin/arm64 | 单模块，含分钟包，纯 Go 构建、单测和静态检查通过 | 5 个独立模块场景通过 | 本次未执行 |
+| 1.25.0、1.27.5 | Darwin/arm64 | 单模块，含分钟包与分笔明细，纯 Go 构建、单测和静态检查通过 | 8 个示例分别在独立模块中运行通过 | 本次未执行 |
 | 1.25.0、1.27.5 | Linux/amd64 | 从 Darwin 交叉编译通过 | 交叉编译通过 | 未执行 |
 | 1.23.0 | Darwin/arm64 | 原生构建、单测和静态检查通过 | 原生执行通过 | 未执行 |
 | 1.23.6 | Darwin/arm64 | 原生构建、单测和静态检查通过 | 原生执行通过 | 未执行 |
 | 1.27.2 | Darwin/arm64 | 原生构建、单测和静态检查通过 | 原生执行通过 | 原生通过 |
 | 1.23.0、1.23.6、1.27.2 | Linux/amd64 | 从 Darwin 交叉编译通过 | 交叉编译通过 | 未执行 |
+
+2026-12-30，[分笔整合提交](https://github.com/SisyphusSQ/guanchao-go/tree/b6e05b0a013e78468c8e2754c85fe0327e190e79)对应的本地开发验证在两套工具链执行 `pure`。各有 51 个含测试的包通过，72 个包无测试文件。根包的[外部消费测试](../consumer_test.go)将 8 个示例分别放入临时模块，使用本地替换。新增的 [tradedetails](../examples/tradedetails/main.go) 保留同秒多行与缺项，[publictrades](../examples/publictrades/main.go) 默认不联网。Linux 只交叉编译。另行直读的[教学样本核对](stock-intraday.md#dolphindb-教学样本核查)不属于常规测试。远程解析指定版本的步骤见[独立安装](release.md#从独立工程读取一份开发提交)。
 
 2026-12-30，[分钟包整合版本](https://github.com/SisyphusSQ/guanchao-go/tree/e48bde3f3f5965b38a6fdd5f6206416e23cc634c)的最低版本为 Go 1.25.0。Go 1.25.0 和 1.27.5 分别在 Darwin 进程沙箱下完成 `pure`，各 50 个有测试的包通过，70 个包无测试文件。外部消费新增 [publicminutes](../examples/publicminutes/main.go)，未显式指定研究用途时只提供说明，在空目录不写文件。Linux 只编译。其余旧版本组合属于历史记录。
 

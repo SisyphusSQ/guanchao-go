@@ -1,18 +1,24 @@
 # 版本、兼容与独立消费
 
-**尚未发行。** 本仓库的模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。首版版本号提议为 `v0.1.0`，待确认。没有已发行的前版可供升级或回退。开发提交、Go 伪版本和下文的 API 对照均不表示已确定发行候选。
+模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。首版按 `v0.1.0` 准备。正式版本以 [GitHub Releases](https://github.com/SisyphusSQ/guanchao-go/releases)、同名标签解引用到的提交和独立模块选版为准。三者未经确认时仅按下文的开发提交安装。首次发行没有前一正式版可供升级或回退。
 
 ## 判断能否进入候选
 
 | 检查对象 | 应当保留的证据 | 停止条件 |
 | --- | --- | --- |
-| 范围 | [能力表](capabilities/matrix.md)中的路径、版本、输入范围、字段单位、预期、实测与失败，对照[准入清单](sources/admission.md) | 主路径免注册访问、所需原件或独立复算缺乏证据。长桥和通达信单列为未验证的可选扩展。其他市场、合成输入或仅能编译均不能补足 |
+| 范围 | [能力表](capabilities/matrix.md)中的路径、版本、输入范围、字段单位、预期、实测与失败，对照[准入清单](sources/admission.md) | 主路径免注册访问、所需原件或独立复算缺乏证据。长桥、通达信和研报自然语言专用服务未验，单独列明。其他市场、合成输入或仅能编译均不能补足 |
 | 内容 | 完整提交号、树对象、模块路径、Go 版本、源码清单及摘要、[许可和材料审查](public-materials.md) | 与综合验收的源码不符，缺文件、夹带本机配置、未审查材料或替换依赖 |
 | 接口 | 下列包清单、API 差异、受影响的历史调用、[字段与错误](results.md)、[示例](examples.md)和[变更说明](../CHANGELOG.md) | 未解释的不兼容、含义变化、文档所列入口无法调用 |
 | 消费 | 空缓存解析出的版本、来源与摘要，独立模块的 `go.mod`、构建信息和使用结果 | 使用私有目录、工作区、本地替换或解析到另一份源码 |
 | 发行 | 明确的发行授权、已确认版本和提交、与之相符的发布说明 | 缺授权或任何一项不一致。继续保留未发行状态 |
 
 以一份干净提交作为核对对象。后续有改动时，列出相对已验提交的差异。代码、依赖、数据规格或承诺范围变化应在开发阶段重做受影响的验收。单纯补录证据也要核对新提交的文件清单和发布说明。提交与发布收尾复用既有测试记录。
+
+### 分笔接口的选择与迁移
+
+- 从 [`c4fb451`](https://github.com/SisyphusSQ/guanchao-go/tree/c4fb4514312a02f95eddedea51c704e0c6536037) 等开发提交升级，已有 `stock.QueryBook`、`stock.QueryTrades`、`tradecsv.Read` 和严格对账调用保持原路径。不要把成交笔数改填到源序号。无需为明细功能迁移既有行情记录。
+- 需要按源字段时，显式选择 [`tradecsv.ReadDetails` 或 `stock.QueryTradeDetails`](stock-intraday.md#按源返回分笔)。自备数据按 `NewTradeDetailSource` 注册，内置历史教材通过 `ddbsample.NewClient` 注册。分开保存版本、端点、粒度和单位。不能跨端点复用续点或将未知改记为零。
+- 对本次读取检查错误和 `Result.Completeness`。另看 `Missing`、`CoverageVerified` 与 `SummaryChecked`。只有源序列与可比的汇总都已独立核实，才将结果用于要求这些证据的分析。确认市场覆盖和同窗量额时仍采用[严格模式](stock-intraday.md#核对同一时间窗)。
 
 ## 从独立工程读取一份开发提交
 
