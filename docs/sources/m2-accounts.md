@@ -132,8 +132,8 @@
 <a id="official"></a>
 ## 境外官方注册服务
 
-- G01、G05 可按 [BLS v2 指引](https://www.bls.gov/developers/api_faqs.htm)由本人填邮箱与机构信息，完成验证，至少每年续注册一次。未见付费档或报价。每天 500 次，每次最多 50 序列、20 年，每 10 秒 50 次。适用[官方使用说明](https://www.bls.gov/opub/copyright-information.htm)。无 Key 时可显式选[未注册 v1](m2-free.md#public)，不能按 v2 额度访问。
-- G06 可查美国能源信息署 EIA 的[免费 API Key](https://www.eia.gov/opendata/documentation.php)。本人完成邮箱注册并核[使用条款](https://www.eia.gov/opendata/register.php)，可按规则检索、分析和展示，注明来源，不误报改动结果，[第三方材料](https://www.eia.gov/about/copyrights_reuse.php)另核。查询串不可进入日志。[频控建议](https://www.eia.gov/opendata/faqs.php)是长期低于约 9,000 次/小时、突发低于每秒 5 次，并非额度承诺。超限冷却。核对 [WTI](https://www.eia.gov/dnav/pet/hist/RWTCD.htm) 1986-01 和 [Brent](https://www.eia.gov/dnav/pet/hist/RBRTEd.htm) 1987-05 起的日度美元/桶现货历史，实际接口窗口另验。不能替代实时、交易所结算、黄金或期货合约。国内商品需另核交易所或获权供应商。
+- G01、G05 可按 [BLS v2 指引](https://www.bls.gov/developers/api_faqs.htm)由本人先核实并确认接受[服务条款](https://www.bls.gov/developers/termsOfService.htm)，再填邮箱与机构信息，完成验证，至少每年续注册一次。未见付费档或报价。每天 500 次，每次最多 50 序列、20 年，每 10 秒 50 次。适用[官方使用说明](https://www.bls.gov/opub/copyright-information.htm)。2026-12-31 补核，访问即视为接受，变更后继续访问亦然。须注明检索日期及条款要求的衍生结果声明。无 Key 时，[免注册 v1](m2-free.md#public)仍有同一前置条件，不能按 v2 额度访问。
+- G06 可查美国能源信息署 EIA 的[免费 API Key](https://www.eia.gov/opendata/documentation.php)。2026-12-31 补核，访问 API 视为接受[使用条款](https://www.eia.gov/opendata/terms-of-service.php)，变更后继续访问亦然。本人确认后自行[注册](https://www.eia.gov/opendata/register.php)，按规则检索、分析和展示，注明来源，不误报改动结果，[第三方材料](https://www.eia.gov/about/copyrights_reuse.php)另核。查询串不可进入日志。[频控建议](https://www.eia.gov/opendata/faqs.php)是长期低于约 9,000 次/小时、突发低于每秒 5 次，并非额度承诺。超限冷却。核对 [WTI](https://www.eia.gov/dnav/pet/hist/RWTCD.htm) 1986-01 和 [Brent](https://www.eia.gov/dnav/pet/hist/RBRTEd.htm) 1987-05 起的日度美元/桶现货历史，实际接口窗口另验。EIA 的[原油价格方法说明](https://www.eia.gov/analysis/handbook/pdf/STEO_Crude_Oil_Price.pdf)列明 WTI、Brent 现货历史序列由该署向 Refinitiv 订购。先核对应序列的上游数据权、非交互使用、缓存、留存和展示条件。取得 API Key 不能证明这些条件均已满足。该现货序列不能替代实时、交易所结算、黄金或期货合约。国内商品需另核交易所或获权供应商。
 
 任何服务如缺本人权益、条款冲突、到期或拒权，只关闭相关产品与用途。记录日期、适用条目、响应类别及复核渠道，不保留凭据、订单、原始响应或临时地址。获得对应凭据与适用许可后，重新核字典、历史起点、时延、覆盖及异常，再按[验收目标](m2-inventory.md)记录实际版本和环境。
 
