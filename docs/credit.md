@@ -2,7 +2,7 @@
 
 相对 v0.1.0，月表新增 `credit.M1`，沿用 `credit.MoneyEndpoint()`。2025 年起修订的 M1 和按新口径追溯的早期月份须与原报分开指定 `Edition`。需要在线取得全国年度公报，见[年度货币、社融与信贷](sources/nbs-credit.md#nbs-rss)。
 
-`CGO_ENABLED=0 go run ./examples/credit` 可运行[自编月报](../examples/credit/main.go)。一月社融增量从 10.50 亿元改为 10.49 亿元。第一次查询只能看见旧版，第二次能同时追查两次发布。月报只列一项企业债，程序拒绝把它与总额对账。
+`CGO_ENABLED=0 go run ./examples/credit` 可运行[自编月报](../examples/credit/main.go)。一月社融增量从 10.50 亿元改为 10.49 亿元。第一次查询只能看见旧版，第二次能同时追查两次发布。月报只列一项企业债，程序拒绝把它与总额对账。另一张表独立披露 M1 余额 1.20 万亿元。
 
 ## 输入一张月报
 
@@ -32,7 +32,9 @@
 - `Flow` 是当月增量，`Cumulative` 是年初至本月累计，`Stock` 是月末余额。金额按人民币元输出，来源可为元、万元、亿元或万亿元。负增量按原符号换算。`StockYoY` 是发布方给出的期末同比，原值可为小数比率或百分数，按百分值输出。没有明示的增量或同比不反推。
 - `SocialTotal` 为社融总额。`RealEconomyRMB` 和 `RealEconomyFX` 对应向实体经济发放的人民币贷款及来源已折人民币的外币贷款。`BankLoans` 是金融机构人民币各项贷款。`M1`、`M2` 独立查询，不属于社融分项。
 - `EntrustedLoans`、`TrustLoans`、`UndiscountedBills` 分别为委托、信托贷款和未贴现银行承兑汇票。`CorporateBonds`、`GovernmentBonds`、`LocalSpecialBonds` 和 `DomesticShares` 对应企业债、政府债、地方专项债和非金融企业境内股票融资。`DepositoryABS`、`LoanWriteOffs` 对应存款类机构资产支持证券和贷款核销。`OtherResidual` 仅可用于来源明确列出的、不含已列分项的余项，不能自行用差额填入。
-- 客户端按 `model.MethodFile`、CN、month 查询。`Book.RegisterCredit` 配 `credit.Endpoint()`，`Book.RegisterMoney` 配 `credit.MoneyEndpoint()`。仅装入货币供应的库不能注册信贷能力。
+- 客户端按 `model.MethodFile`、CN、month 查询。`Book.RegisterCredit` 配 `credit.Endpoint()`，`Book.RegisterMoney` 配 `credit.MoneyEndpoint()`。两者默认只声明本机使用，缺少对应资料的注册会返回 `model.ErrNotCovered`。
+
+本人服务器已获准定时读取时，用 `env := guanchao.Server | guanchao.Scheduled` 和 `guanchao.NewClient(guanchao.WithEnvironment(env))` 创建客户端。分别调用 `book.RegisterCreditFor(client, env)` 和 `book.RegisterMoneyFor(client, env)`，只注册获准的端点。同一文件含两个产品也不能互借权限。若 M1、M2 等同一端点内的授权有别，按许可分别建库。月表注册不启用年度公报、账户或下载权限。加 `-server` 运行上述示例会在内存中读取两张合成表，不创建定时任务。
 
 只有资料明确证明分项互斥、完整并归属同一总额时，填 `Layout.Partition.Reference` 和 `Parts`。没有这项证明就留空，包括仅列“其中”的表。`Book.Reconcile` 要求一个观察月的 `SocialTotal` 金额，逐项核对同一可见版本、地区、口径、期间和同一张表。不合并地方专项债与已包含它的政府债，不加总增速、贷款总表、M1 或 M2。缺项或不满足条件返回 `credit.ErrIncomparable`。`Difference` 为公布总额减各项之和，保留精度造成的差异，不改写原数。
 

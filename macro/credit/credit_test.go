@@ -209,3 +209,60 @@ func TestDisjointEditions(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCreditFileEnvironments(t *testing.T) {
+	const env = gc.Server | gc.Scheduled
+	book, err := c.Read(t.Context(), "privatebook", balanceFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sel := gc.Selection{Source: "privatebook", Method: m.MethodFile}
+	paths := []struct {
+		local func(*gc.Client) error
+		allow func(*gc.Client, gc.Environment) error
+		ep    *gc.Endpoint[c.Query, c.Observation]
+		item  c.Item
+	}{
+		{book.RegisterMoney, book.RegisterMoneyFor, c.MoneyEndpoint(), c.M1},
+		{book.RegisterCredit, book.RegisterCreditFor, c.Endpoint(), c.BankLoans},
+	}
+	for i, p := range paths {
+		req := q(p.item, c.Stock)
+		client := gc.NewClient(gc.WithEnvironment(env))
+		if err := p.local(client); err != nil {
+			t.Fatal(err)
+		}
+		if err := gc.Check(client, p.ep, sel, req); !errors.Is(err, m.ErrUnsupported) {
+			t.Fatal("默认只声明本机用途", err)
+		}
+		client = gc.NewClient(gc.WithEnvironment(env))
+		if err := p.allow(client, env); err != nil {
+			t.Fatal(err)
+		}
+		other := paths[1-i]
+		if err := other.allow(client, gc.Server); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := gc.Query(t.Context(), client, other.ep, sel, q(other.item, c.Stock)); !errors.Is(err, m.ErrUnsupported) {
+			t.Fatal("同表不能跨端点借用定时权限", err)
+		}
+		req.Latest = false
+		req.AsOf = time.Date(2024, 2, 15, 4, 0, 0, 0, time.UTC)
+		if r, err := gc.Query(t.Context(), client, p.ep, sel, req); !errors.Is(err, m.ErrTimeUncertain) || len(r.Records) != 0 {
+			t.Fatal("日期级发布当日不可提前读取", err)
+		}
+		req.AsOf = req.AsOf.Add(24 * time.Hour)
+		req.Ends.End = feb
+		r, err := gc.Query(t.Context(), client, p.ep, sel, req)
+		if !errors.Is(err, m.ErrPartial) || !errors.Is(err, m.ErrNotCovered) || len(r.Records) != 1 || r.Records[0].Value.Key.Item != p.item || r.Records[0].Value.Selected.End != jan {
+			t.Fatal("保留一月原数，预留二月不填充", err)
+		}
+	}
+	creditOnly, err := c.Read(t.Context(), "single", flowFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := creditOnly.RegisterMoneyFor(gc.NewClient(), env); !errors.Is(err, m.ErrNotCovered) {
+		t.Fatal(err)
+	}
+}
