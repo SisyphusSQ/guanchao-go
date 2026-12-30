@@ -68,6 +68,12 @@ func declarations() []Declaration {
 		Conditions: "限本人有权用于非商业研究的易方达深证 100 场内申赎清单单份公开文本，按管理人提供的明确链接本机核对，不枚举、转发或建库",
 	})
 	add(Declaration{
+		Path: Path{Source: "nbs-rss", Market: model.MarketCN, Capability: "macro.releases", Granularity: "event", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.9",
+		Conditions: "仅本人低频订阅国家统计局数据发布 RSS 自行发布的统计资料，保留来源和解释，不抓网页、转载、建库或转发",
+		Evidence:   "docs/sources/nbs-rss.md#nbs-rss",
+	})
+	add(Declaration{
 		Path: Path{Source: "s19", Market: model.MarketCN, Capability: "macro.pmi", Granularity: "month", Mode: File},
 		Role: Primary, Status: Approved, RequiredUse: PublishedStatistics,
 		Conditions: "仅限按栏目条件手动取得的国家统计局自行发布的 PMI 资料，本地分析并保留来源和指标解释",
