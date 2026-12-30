@@ -1,0 +1,59 @@
+package rqwire
+
+import (
+	"bytes"
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	gc "github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+func TestOnlySelectedMethodReceivesCredentials(t *testing.T) {
+	const raw = `{"method":"get_status_change_reason","order_book_ids":["000004.XSHE"],"market":"cn","start_date":"2026-06-01","end_date":"2026-07-31"}`
+	req := gc.HTTPRequest{URL: Origin + "/api", Method: http.MethodPost, ContentType: "application/json", Body: []byte(raw), RequireAuth: true}
+	gate := New(Status, gc.AccessToken{Value: "held", ExpiresAt: time.Now().Add(time.Minute)}, nil)
+	headers, err := gate.Credentials(t.Context(), req)
+	if err != nil || headers.Get(privateHeader) != "held" {
+		t.Fatal("有效目标未获得凭据")
+	}
+	for _, change := range []func(*gc.HTTPRequest){
+		func(r *gc.HTTPRequest) { r.URL = Origin + "/auth" },
+		func(r *gc.HTTPRequest) { r.URL = Origin + ".invalid/api" },
+		func(r *gc.HTTPRequest) { r.ContentType = "text/plain" },
+		func(r *gc.HTTPRequest) { r.Method = http.MethodGet },
+		func(r *gc.HTTPRequest) { r.RequireAuth = false },
+		func(r *gc.HTTPRequest) { r.Repeatable = true },
+		func(r *gc.HTTPRequest) {
+			r.Body = []byte(strings.Replace(raw, Status, "get_special_treatment_info", 1))
+		},
+		func(r *gc.HTTPRequest) {
+			r.Body = []byte(strings.Replace(raw, `"000004.XSHE"`, `"000004.XSHE","600000.XSHG"`, 1))
+		},
+		func(r *gc.HTTPRequest) { r.Body = []byte(strings.Replace(raw, "XSHE", "XSHG", 1)) },
+		func(r *gc.HTTPRequest) {
+			r.Body = []byte(strings.Replace(raw, `"market"`, `"market":"hk","market"`, 1))
+		},
+		func(r *gc.HTTPRequest) { r.Body = []byte(strings.Replace(raw, "}", `,"token":"stale"}`, 1)) },
+	} {
+		altered := req
+		change(&altered)
+		if h, e := gate.Credentials(t.Context(), altered); len(h) != 0 || !errors.Is(e, model.ErrUnauthorized) {
+			t.Fatal("越界调用取得凭据")
+		}
+	}
+	for _, url := range []string{Origin + "/auth", Origin + ".invalid/api", Origin + "/api?extra=1"} {
+		r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, bytes.NewReader(req.Body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Header = headers.Clone()
+		r.Header.Set("Content-Type", "application/json")
+		if _, err = gate.RoundTrip(r); !errors.Is(err, model.ErrUnauthorized) {
+			t.Fatal(err)
+		}
+	}
+}
