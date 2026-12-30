@@ -1,6 +1,6 @@
 # 股票未复权日线
 
-[stock](../stock) 用同一个端点查询自有数据或已注册的适配器。`stock.QueryDaily` 要求调用方指定来源和访问方式，不自动换源，不计算复权。这里验证的是公共日线契约，实际的[在线来源](sources/daily.md)和盘后文件仍须分别确认准入、实际单位及样本。
+[stock](../stock) 用同一个端点查询自有数据或已注册的适配器。`stock.QueryDaily` 要求调用方指定来源和访问方式，不自动换源，不计算复权。[匿名在线查询](moneytree.md)和[SH1 离线读取](sh1.md)使用同一接口。两者只核对已结束日期的临时快照，见[实样范围和逐字段结果](reconciliation.md)。
 
 ## 运行两份合成表
 
@@ -70,7 +70,7 @@ for _, r := range out.Result.Records {
 | `Status` | `stock.Final` 或 `stock.Provisional`，不可空 | 已定稿或临时值。不给临时行加收盘确认 |
 | `Open`、`High`、`Low`、`Close` | 正的每股价格，须有单位和币种，最高不低于开收，最低不高于开收 | 每股货币主单位。`UnitCent` 为主单位的百分之一 |
 | `Volume`、`Lot` | 非负股数或手数。手数必须提供该证券当时每手的正数股数，`Per: UnitLot`、`Unit: UnitShare` | 股数及实际采用的换算规格。零成交量保留为零 |
-| `Amount` | 非负成交额，币种与四个价格一致。按明确单位填主单位、百分之一主单位或万主单位 | 货币主单位，保留源币种、原金额和原单位 |
+| `Amount` | 非负成交额，币种与四个价格一致。按明确单位填主单位、百分之一主单位、千主单位或万主单位 | 货币主单位，保留源币种、原金额和原单位 |
 | `Turnover` | 可选换手率。支持比率、百分值和基点。未提供用 `nil`，来源明确缺数可带 `Missing` | 小数比率或原缺失原因，不用零代替缺数 |
 | `Version`、`MaxRows` | 可选的公开版本名，首位为字母或数字，之后允许字母、数字、点、下划线和连字符，总长至多 64。适配器通过 `LimitDailyPage` 标明页上限 | 版本和每次取页上限。`MaxRows == 0` 表示未声明 |
 
@@ -78,6 +78,7 @@ for _, r := range out.Result.Records {
 
 - 在所有已读取的页中，以证券和交易日为键。开高低收、量额、原始精度、单位、换算依据、换手率、完成状态和版本等数据完全相同的行保留一条，多余行放进 `Duplicates`。页级采集时间或延迟变化不会单独引发冲突。
 - 同日存在不同的有效输入时，`Conflicts` 保留各不同版本及其出处，该日不进入可用记录。即使一个版本是临时值，也不会擅自用最终值覆盖它。`errors.Is(err, stock.ErrConflict)` 可用于判断。记录、冲突组、重复项与缺日按请求顺序排列。
+- 适配器已确认证券和日期，但某字段无法映射时，可在指定该证券和单日范围的 `model.Failure` 上保留字段错误并附加 `stock.ErrInvalidDailyRow`。这类行计为已收到，即使全批均为坏行也按 `Expected` 核对日期并保留 `Failed`。不能把表头损坏、下载失败、未读页或证券身份未核实的失败标作已收到。整批失败且无法确认任何行时，`ExpectedChecked` 为假。
 - `Gaps` 列出本次没有收到对应证券和日期的预期日，匹配 `stock.ErrMissingDay`。分页中断时这些日期仍待确认。收到但字段错误的行用 `Failures` 定位，冲突用 `Conflicts` 定位。应有日期集之外的行匹配 `stock.ErrUnexpectedDay`。不补零，不以前收填缺口。
 - 有可用记录和失败项时检查 `model.ErrPartial`。全批无可用记录且仅有业务错误时返回 `model.Failed`。来源本身声明的部分成功状态会保留。访问范围之外用 `model.ErrNotCovered` 判断。若调用在分派前被拒绝，返回错误且没有已初始化的批次。
 - 缺单位、无有效每手股数、币种不符等可匹配 `model.ErrInvalidUnit`、`model.ErrMissingMultiplier`、`model.ErrInvalidCurrency` 等。已复权和未知口径都匹配 `stock.ErrPriceBasis`，已复权另匹配 `model.ErrUnsupported`。用 `var field *stock.FieldError` 和 `errors.As(err, &field)` 查看字段。批次中的每个 `Failure` 另附范围、对象与分类。错误文本不包含供应商回包。
@@ -90,4 +91,4 @@ for _, r := range out.Result.Records {
 
 `guanchao.QueryPage` 和直接使用 `guanchao.Query` 取得的仍是原始映射。消费未复权日线用 `stock.QueryDaily` 完成归一化和跨页检查。内置来源和渠道受[准入规则](sources/admission.md)约束。自定义来源名不授予使用或分享外部数据的权利。
 
-[公开包测试](../stock/daily_test.go) 覆盖单日、跨月、顺序、三页重叠、限额、错误证券、冲突、缺日、临时值、取消与单位错误。示例在 Go 1.23.6、Darwin/arm64 的独立消费模块禁网运行，用本地模块替换，关闭 CGO 和工作区。没有使用真实行情、账号或盘后文件，不能据此认定真实在线和文件对账已通过。
+[公开包测试](../stock/daily_test.go) 覆盖单日、跨月、顺序、三页重叠、限额、错误证券、冲突、缺日、临时值、取消与单位错误。示例在 Go 1.23.6、Darwin/arm64 的独立消费模块禁网运行，用本地模块替换，关闭 CGO 和工作区。上述合成测试独立于[真实双源核对](reconciliation.md)。

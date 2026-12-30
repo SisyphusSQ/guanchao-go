@@ -1,6 +1,6 @@
 # 通达信盘后日线文件
 
-**[s23 文件准入](sources/admission.md)待核。** 目前可以复现自建样本的解析，公开 API 会在读流前返回 `admission.ErrPending`，同时匹配 `model.ErrUnsupported`。尚无获准实样，实际版本、盘后定稿、单位、市场覆盖和实样的联网与断网一致性均未验。不要将盘后文件改挂在自定义来源下。
+**可选扩展，[s23 文件准入](sources/admission.md)待核。** [免注册主路径](reconciliation.md)使用另一份独立取得的 SH1 文件。 目前可以复现自建样本的解析，公开 API 会在读流前返回 `admission.ErrPending`，同时匹配 `model.ErrUnsupported`。尚无获准实样，实际版本、盘后定稿、单位、市场覆盖和实样的联网与断网一致性均未验。不要将盘后文件改挂在自定义来源下。
 
 [通达信个人行情数据](https://www.tdx.com.cn/article/vipdata.html)说明沪深京完整日线包供 PC 软件导入。该页没有给出完整二进制契约或第三方读档许可。外部使用条件见[来源审查](sources/access.md#s23)。本包不会连接行情服务器、下载、扫描目录、解压到磁盘或缓存行情。
 

@@ -1,6 +1,6 @@
 # 公开示例和升级核对
 
-下列路径以模块根目录为起点。使用[快速开始](../README.md#快速开始)中的工具链和环境变量。下面的命令只用合成数据或执行准入检查，无须真实账户。传输和附件示例会启动临时 TLS 回环服务，分页示例会在临时目录保存进度并清理。自备输入须先确认适用的使用条件。
+下列路径以模块根目录为起点。使用[快速开始](../README.md#快速开始)中的工具链和环境变量。下面的命令默认只用合成数据、显示用法或执行准入检查，无须真实账户。传输和附件示例会启动临时 TLS 回环服务，分页示例会在临时目录保存进度并清理。自备输入须先确认适用的使用条件。
 
 | 命令 | 预期与边界 |
 | --- | --- |
@@ -120,17 +120,18 @@
 | 命令 | 预期与边界 |
 | --- | --- |
 | [`go run ./examples/szse`](../examples/szse/main.go) | [深市日历文件](szse.md)。无参数只解析合成闰月。可另传正式通知及独立交易日数核对已结束月份。 |
-| [`go run ./examples/longbridge`](../examples/longbridge/main.go) | [在线日线](longbridge.md)仅预检，显示待准入，不取凭据或行情。 |
-| [`go run ./examples/tdx -id CN:XSHE:stock:000008`](../examples/tdx/main.go) | [盘后文件](tdx.md)当前预期非零退出，提示未打开文件。标识仅用于准入检查。 |
-| [`go run ./examples/reconcile`](../examples/reconcile/) | [日线对账](reconciliation.md)默认只用合成输入，五项相等，一项成交额可由存储精度解释。加 `-live` 后当前预期非零退出，正式对账未执行。 |
+| [`go run ./examples/publicdaily`](../examples/publicdaily/main.go) | 默认仅提示用法。符合[使用条件](reconciliation.md)后加 `-research` 匿名直连，可再用 `-sh1` 传入自备 XLSX 对账。 |
+| [`go run ./examples/longbridge`](../examples/longbridge/main.go) | [可选长桥日线](longbridge.md)仅预检，显示待准入，不取凭据或行情。 |
+| [`go run ./examples/tdx -id CN:XSHE:stock:000008`](../examples/tdx/main.go) | [可选通达信文件](tdx.md)当前预期非零退出，提示未打开文件。标识仅用于准入检查。 |
+| [`go run ./examples/reconcile`](../examples/reconcile/) | [长桥与通达信扩展演示](reconciliation.md#可选扩展)默认只用合成输入，五项相等，一项成交额可由存储精度解释。加 `-live` 后当前预期非零退出，该组合的实样对账未执行。 |
 | [`go run ./examples/pcf`](../examples/pcf/main.go) | [ETF 申购赎回清单](pcf.md)按交易日区分预估现金和前日现金差额，第二份异常输入报告第 15 行替代标记未知。未带入基金公司原件。 |
 
 ## 在已有消费模块使用
 
-将选中示例目录内的全部 Go 文件复制到自己模块的独立子目录，不混合不同示例的 `package main`。消费模块先引用已核验的 SDK 版本。在该子目录执行 `GOWORK=off CGO_ENABLED=0 go run .`，保留表内对应的命令行参数。纯测试示例执行 `go test -v .`。当前 SDK 还没有正式版本，源码开发者可直接在仓库根目录运行以下测试，让 Go 在临时目录创建四个独立工程。首次在源码开发环境中使用时，先执行 `./scripts/verify-local.sh prepare` 缓存完整模块列表。
+将选中示例目录内的全部 Go 文件复制到自己模块的独立子目录，不混合不同示例的 `package main`。消费模块先引用已核验的 SDK 版本。复制示例后在消费模块运行 `GOWORK=off go mod tidy`，记入相应子包的间接依赖。在该子目录执行 `GOWORK=off CGO_ENABLED=0 go run .`，保留表内对应的命令行参数。纯测试示例执行 `go test -v .`。当前 SDK 还没有正式版本，源码开发者可直接在仓库根目录运行以下测试，让 Go 在临时目录创建五个独立工程。首次在源码开发环境中使用时，先执行 `./scripts/verify-local.sh prepare` 缓存完整模块列表。
 
 ```sh
-GOWORK=off CGO_ENABLED=0 go test -v -run '^(TestExternalConsumer|TestExternalDailyProvider|TestExternalClientWorkflow|TestExternalReconciliation)$' .
+GOWORK=off CGO_ENABLED=0 go test -v -run '^(TestExternalConsumer|TestExternalDailyProvider|TestExternalClientWorkflow|TestExternalPublicDaily|TestExternalReconciliation)$' .
 ```
 
 ## 读结果

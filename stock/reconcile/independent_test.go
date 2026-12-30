@@ -236,6 +236,21 @@ func TestIndependentInvalidFields(t *testing.T) {
 	}
 }
 
+func TestIndependentDuplicateMetadata(t *testing.T) {
+	q, a, b := pair(t, calendar.Open)
+	a.Duplicates = slices.Clone(a.Result.Records)
+	a.Duplicates[0].Value.Version = moneytree.OriginVersion
+	a.Duplicates[0].Value.Status = stock.Final
+	r, err := reconcile.IndependentDaily(q, a, b)
+	if !errors.Is(err, reconcile.ErrUnresolved) || r.Online.Rows != 2 || r.Online.Version != "" {
+		t.Fatalf("不一致的重复行仍汇总成一个版本 %v %v", r, err)
+	}
+	d := r.Days[0].Online
+	if d.Version != "" || d.Status != "" || !slices.Contains(d.Issues, reconcile.Issue{Field: "rows", Reason: "duplicate_changed"}) {
+		t.Fatal("重复行差异和交易日摘要不一致")
+	}
+}
+
 func TestIndependentCalendarAndIncompletePage(t *testing.T) {
 	q, a, b := pair(t, calendar.Open, calendar.Open, calendar.Holiday, calendar.Open, calendar.Open, "")
 	q.Halted = map[model.Date]string{"2001-01-05": "synthetic-halt"}
