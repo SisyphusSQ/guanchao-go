@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
 )
@@ -37,11 +38,14 @@ func DailyPairs(q Request, left, right stock.DailyResult, terms Terms) (History,
 		pair.Left, l = dailySample(d.Online, h.Left.Input)
 		pair.Right, r = dailySample(d.File, h.Right.Input)
 		pair.Issue = errors.Join(d.CalendarError, l, r)
-		if !d.Expected && pair.Issue == nil {
-			if pair.Left == nil && pair.Right == nil {
-				continue
-			}
+		if !d.Expected && pair.Issue == nil && (pair.Left != nil || pair.Right != nil) {
 			pair.Issue = stock.ErrUnexpectedDay
+		}
+		if d.haltConflict() {
+			pair.Issue = errors.Join(pair.Issue, calendar.ErrConflict)
+		}
+		if !d.Expected && pair.Issue == nil {
+			continue
 		}
 		h.Pairs = append(h.Pairs, pair)
 	}

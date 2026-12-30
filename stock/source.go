@@ -22,8 +22,9 @@ type DailySeries struct {
 
 // DailySource 以只读快照查询调用方的自有数据，注册方式固定为 MethodCustom。
 type DailySource struct {
-	name   string
-	series map[model.InstrumentID]DailySeries
+	name      string
+	collected *model.Instant
+	series    map[model.InstrumentID]DailySeries
 }
 
 // NewDailySource 复制输入并按证券和日期建立索引。身份和日期在建表时检查，
@@ -61,6 +62,21 @@ func NewDailySource(source string, series ...DailySeries) (*DailySource, error) 
 	return s, nil
 }
 
+// NewCollectedDailySource 为同一次取得的自有日线快照保留实际采集时刻。
+// 取得时间不证明行情已定稿或在历史截点可用。时刻不明时用 NewDailySource，
+// 各行取得时刻不同的资料应分批处理或通过适配器分别提供行级 Meta。
+func NewCollectedDailySource(source string, collected model.Instant, series ...DailySeries) (*DailySource, error) {
+	if collected.String() == "" {
+		return nil, model.ErrInvalidTime
+	}
+	s, err := NewDailySource(source, series...)
+	if err != nil {
+		return nil, err
+	}
+	s.collected = &collected
+	return s, nil
+}
+
 // Register 一次注册自有快照覆盖的交易场所。声明范围是同一场所各证券的
 // 外边界，FetchPage 还会逐证券检查所请求的日期是否完整落在已知范围内。
 func (s *DailySource) Register(c *guanchao.Client) error {
@@ -91,7 +107,7 @@ func (s *DailySource) RegisterFor(c *guanchao.Client, env guanchao.Environment) 
 
 func (s *DailySource) meta(q DailyRequest) model.Provenance {
 	return model.Provenance{Source: s.name, Method: model.MethodCustom, Origin: model.OriginRaw,
-		Precision: model.PrecisionDate, Coverage: model.Coverage{Market: q.ID.Market, Dates: &q.Dates}}
+		Precision: model.PrecisionDate, Collected: copyOf(s.collected), Coverage: model.Coverage{Market: q.ID.Market, Dates: &q.Dates}}
 }
 
 // FetchPage 按闭区间返回一页原始记录，只有空游标有效。完整空表和未覆盖是两种结果。
