@@ -20,6 +20,18 @@
 
 原使用 `security.IPOEvent` 的调用方请用字段名构造，新增的身份与取得时间均可省略。处理日程时显式检查 `Kind`，只将 `IPOPlan` 当成仍在安排中的日期，避免把暂缓和取消列为待申购。
 
+## 确认实际执行的日期
+
+先选出截止点可见的版本，再检查该版证据。实际业务日晚于场所当地查询截止日时仍报告 `security.ErrHistoryConflict`。已过业务日也要检查以下各项。
+
+- 发行、申购、摇号或配售、缴款、上市的执行记录，以及中签率和首日表现，须有当天或后来的结果披露。首版看 `Published`，更正看所选版的 `Revised`。披露明确早于业务日，返回 `security.ErrHistoryConflict`，不把该条作为结果。较晚的 `AsOf` 和 `Collected` 都不能弥补缺少执行依据。
+- 按 `IPOCoverage.Zone` 核对业务日期。只有发布地日期时，取完整自然日对应的场所日期范围。比如 UTC 3 月 3 日可能落在上海 3 月 3 日或 4 日，无法证实 4 日的执行结果，返回 `model.ErrTimeUncertain`。场所同日的合法披露可以作为当日依据，日内仍按[披露精度](time.md)判断可见性。
+- 发行价和发行市盈率可以提前公布，不套用上述执行日限制。计划、暂缓、中止与取消也不要求等到预定日才可见。
+
+原有调用方式不变。若旧资料把安排标作已执行，应改为 `IPOPlan`，另用独立的结果披露填写 `IPOActual`。未证实的实际项不会遮住已核实的计划或其他字段。遇到 `model.ErrPartial` 时逐条看 `Failures`，场所覆盖不足与结果证据冲突可以同时存在。
+
+示例中 3 月 14 日只有日期级上市确认。当天查询仍列出改期后的计划和已证实的申购结果，提示披露时点不明。15 日查询才同时显示上市计划和实际上市记录。
+
 ## 从猫爪数据核对一页历史
 
 2026-12-31 在上海时区复核[新股发行文档 v1.0.52](https://meoz.cn/docs/query/history/stock/new-share)。本人已核准历史库产品、单券、服务器与额度时，可用[在线单券查询](sources/meoz-stocks.md#new_share)读取十五列原报。起止区间按申购日期，另传上市日期时取交集。日内库与其他历史产品不提供此权限。
@@ -44,5 +56,9 @@
 | 沪市蚂蚁集团 | [2020 年 11 月 3 日暂缓决定](https://www.sse.com.cn/disclosure/announcement/general/c/c_20201103_5253315.shtml)涉及原定 5 日上市。只确认暂缓 |
 | 深市 301557 | [2025 年 2 月 19 日披露](https://static.cninfo.com.cn/finalpage/2025-02-19/1222570411.PDF#page=1)确认前一日发行和申购。[3 月 3 日安排](https://www.szse.cn/disclosure/notice/company/t20250303_612129.html)和[次日上市说明](https://www.szse.cn/aboutus/trends/news/t20250304_612164.html)分别核对 4 日的计划与结果 |
 | 北市瑞尔竞达 | [2026 年 4 月 7 日发行公告](https://www.bse.cn/disclosure/2026/2026-04-07/1775558905_118199.pdf#page=1)核对 920191 和 9 日申购安排，[4 月 20 日说明](https://www.bse.cn/issue_report_meeting/200028171.html)核对实际上市 |
+
+2026-12-30 上海时间 23:40，Darwin arm64、Go 1.25.0、关闭 CGO，独立模块未使用本地替换，直接引用[提交 af97388931c6](https://github.com/SisyphusSQ/guanchao-go/commit/af97388931c6efdc0edcfc0e29ba21117e7842ff)。本机回放上表四个项目的十项事实，三十个披露边界均符合预期。只确认本次核实的十项，场所覆盖仍不完整。这次核对早于执行日校验的改动。
+
+2026-12-31 用 Go 1.27.5、本地替换开发版、关闭 CGO 和外连，按 `Server | Scheduled` 注册同一份手录资料，三十个边界的结论一致。另用合成记录核对执行依据早于业务日、跨日时区、同日公告顺序不明、后续正式更正和提前定价，详见[回归测试](../security/ipo_test.go)。这些资料不证明本人在历史当日已经取得原公告。
 
 [上交所](sources/access.md#s14)、[深交所](sources/access.md#s15)和[北交所](sources/access.md#s22)的公开材料不能证明获得了后台批量调用或再分发权。[猫爪](sources/m2-accounts.md#meoz)仍需逐产品确认套餐、本人密钥、额度、后台自动调用、留存及展示权。[Tushare 新股资料](https://tushare.pro/document/2?doc_id=123)还受[第三方客户端限制](sources/m2-accounts.md#tushare)。当前无已核准的完整在线历史。获权后仍需无本地替换的独立工程在个人服务器非交互核对三市多轮发行、改期、取消及未上市样本，逐项与实际公告比对。

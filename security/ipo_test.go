@@ -238,3 +238,76 @@ func TestIPOChangesAndCodes(t *testing.T) {
 		t.Fatal("跨场所股票身份", err)
 	}
 }
+
+// 申购或上市计划错记为结果后，不能随着查询日推移自动变成已执行。
+func TestIPOExecutionEvidence(t *testing.T) {
+	span, events := schedule(t)
+	q := security.IPOQuery{Market: sz.Market, Venue: sz.Venue, Dates: span.Dates, AsOf: moment(t, "2024-03-12T09:00:00").Time()}
+	plan := security.IPOEvent{Scope: sz, ID: "issuer", Offering: "first", Field: security.ListingDate,
+		Kind: security.IPOPlan, Day: "2024-03-04", Published: model.Publication{Day: "2024-03-03", Zone: span.Zone}}
+	reported := plan
+	reported.Kind = security.IPOActual
+	paid := reported
+	paid.Field = security.Payment
+	late := reported
+	late.Field = security.FirstDayReturn
+	n := model.DecimalFromInt(1)
+	late.Value = &model.Value{Number: &n, Unit: model.UnitPercent}
+	late.Collected = moment(t, "2024-03-12T08:00:00")
+	split := reported
+	split.Published.Zone = "UTC" // 3 日 UTC 在上海可能为 3 日或 4 日。
+	corrected := reported
+	corrected.Revised = &model.Publication{Day: reported.Day, Zone: span.Zone}
+	premature := reported
+	premature.Day = "2024-03-06"
+	premature.Revised = &model.Publication{At: moment(t, "2024-03-05T23:59:59")}
+	for _, tc := range []struct {
+		name   string
+		events []security.IPOEvent
+		want   error
+	}{
+		{"listing", []security.IPOEvent{reported}, security.ErrHistoryConflict},
+		{"payment", []security.IPOEvent{paid}, security.ErrHistoryConflict},
+		{"first-day-return", []security.IPOEvent{late}, security.ErrHistoryConflict},
+		{"ambiguous-date", []security.IPOEvent{split}, model.ErrTimeUncertain},
+		{"premature-revision", []security.IPOEvent{premature}, security.ErrHistoryConflict},
+		{"same-day-correction", []security.IPOEvent{reported, corrected}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			entries := append([]security.IPOEvent{plan}, tc.events...)
+			c, err := security.NewIPOCalendar("issues", []security.IPOCoverage{span}, entries)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := c.Lookup(t.Context(), q)
+			if tc.want == nil {
+				haveRevision := false
+				for _, row := range r.Records {
+					if row.Value.Kind == security.IPOActual && row.Value.Revised != nil {
+						haveRevision = true
+					}
+				}
+				if err != nil || len(r.Records) != 2 || !haveRevision {
+					t.Fatalf("事后证实的更正版不可见：%v", err)
+				}
+			} else if !errors.Is(err, tc.want) || !errors.Is(err, model.ErrPartial) || len(r.Records) != 1 || r.Records[0].Value.Kind != security.IPOPlan {
+				t.Fatalf("结果证据应报 %v，计划应保留。实际 err=%v rows=%d", tc.want, err, len(r.Records))
+			}
+		})
+	}
+	// 发行价和市盈率可以提前公布。
+	var prices []security.IPOEvent
+	for _, e := range events {
+		if e.Field == security.IssuePrice || e.Field == security.IssuePE {
+			e.Day = plan.Day
+			prices = append(prices, e)
+		}
+	}
+	c, err := security.NewIPOCalendar("terms", []security.IPOCoverage{span}, prices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, err := c.Lookup(t.Context(), q); err != nil || len(r.Records) != 2 {
+		t.Fatalf("提前定价：%v", err)
+	}
+}
