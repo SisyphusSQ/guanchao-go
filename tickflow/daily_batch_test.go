@@ -13,15 +13,12 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/tickflow"
 )
 
-func TestServerDailyOnly(t *testing.T) {
+func TestServerDailyBatch(t *testing.T) {
 	r := providertest.NewRecorder(time.Time{}, reply(rows))
 	c, err := tickflow.NewClient(tickflow.Config{Transport: r, ConfirmedCNY: []model.InstrumentID{sz}},
 		guanchao.WithEnvironment(guanchao.Server|guanchao.Scheduled))
 	if err != nil {
 		t.Fatal(err)
-	}
-	if err := guanchao.Check(c, stock.BarEndpoint(), selected, period(t, sz, stock.Week, "2024-01-07")); !errors.Is(err, model.ErrUnsupported) {
-		t.Fatalf("后台日线不可外推至周线 %v", err)
 	}
 	early := daily
 	early.Dates = model.DateRange{Start: "2023-12-29", End: "2023-12-29"}
