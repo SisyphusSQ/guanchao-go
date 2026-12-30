@@ -2,7 +2,9 @@
 
 用有权使用的结构化记录建立 `derivative.NewCatalog` 和 `derivative.NewOptions`，在指定交易日和信息截止时刻查合约、T 型报价或独立系列汇总。两个对象保存输入副本，来源分别记录。此入口不请求交易所数据，不推算隐含波动率、Greeks 或行权结果。
 
-行情或日表随附的风险字段分别保存在 `Quote.Reported` 和 `Daily.Reported`。如需按自己的参数复算，使用 [期权理论价、隐含波动率与敏感度](option-pricing.md)中的 `EvaluateOption`。
+行情或日表随附的风险字段分别保存在 `Quote.Reported` 和 `Daily.Reported`。未附带风险信息时该指针为空。每份 `ReportedRisk` 保留来源披露的模型名、理论价、IV、Delta、Gamma、Theta 和 Vega，时点和出处沿用对应报价或日表。每个 `ReportedMeasure.Number` 都可以缺失，实报零保留，`Unit` 为空时单位未知。不跨版本补齐，也不从数值大小推断百分数或年化口径。
+
+**从 v0.1.0 迁移**　开发版移除了 `derivative.EvaluateOption` 和配套的本地模型、反解及求解错误。只读取来源值时，使用 `Options.Contract` 返回的 `OptionLeg` 或 `Options.Chain` 返回的对应一侧。原报值不能替代指定参数的复算。需要原算法时由调用方自行实现，或[固定到 v0.1.0](release.md#安装正式版本)并查阅[当时的算法和限制](https://github.com/SisyphusSQ/guanchao-go/blob/v0.1.0/docs/option-pricing.md)。
 
 运行 `CGO_ENABLED=0 go run ./examples/options` 可查看[自制股指样本](../examples/options/main.go)。示例先用 `index.Read` 和 `Directory.Resolve` 取得标的，再将目录和报价绑定，最后通过 `Client` 查询整条链。输出为指数点，三列报价依次是买一、卖一和另行披露的日结算。
 
@@ -10,6 +12,7 @@
 partial 看涨（买一 / 卖一 / 结算） | 行权价 | 看跌（买一 / 卖一 / 结算）
 70 / 71 / 72 | 4000 | 60 / 61 / 62
 45 / 46 / 47 | 4050 | 缺合约
+看涨原报 IV 21%，报价时刻 2024-06-17T14:22:31.002+08:00
 缺侧 2024-06-21 4050 put
 仅含自备摘录
 ```

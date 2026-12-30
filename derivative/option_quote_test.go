@@ -10,6 +10,56 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
+func TestOptionRiskSources(t *testing.T) {
+	ctx := context.Background()
+	f := optionSample(t, model.VenueCFFEX)
+	f.add(t, "C", derivative.Call, "4000", derivative.StandardSeries, "2024-06-21")
+	f.add(t, "P", derivative.Put, "4000", derivative.StandardSeries, "2024-06-21")
+	f.data.Quotes[0].Reported = &derivative.ReportedRisk{
+		Model:            "custom",
+		TheoreticalPrice: derivative.ReportedMeasure{Number: testNumber(12), Unit: "指数点"},
+		IV:               derivative.ReportedMeasure{Number: testNumber(31), Unit: "%"},
+		Delta:            derivative.ReportedMeasure{Number: testNumber(0)},
+		Gamma:            derivative.ReportedMeasure{Number: testNumber(2), Unit: "每点"},
+		Theta:            derivative.ReportedMeasure{Number: testNumber(-1), Unit: "每交易日"},
+		Vega:             derivative.ReportedMeasure{Number: testNumber(3), Unit: "每单位波动率"},
+	}
+	f.data.Dailies[0].Reported = &derivative.ReportedRisk{IV: derivative.ReportedMeasure{Number: testNumber(32), Unit: "%"}}
+	b := f.options(t)
+	*f.data.Quotes[0].Reported.IV.Number = model.DecimalFromInt(100)
+	*f.data.Dailies[0].Reported.IV.Number = model.DecimalFromInt(200)
+	chain, err := b.Chain(ctx, f.q)
+	if err != nil || len(chain.Records) != 1 {
+		t.Fatal(chain, err)
+	}
+	row := chain.Records[0].Value
+	if row.Put.Quote.Reported != nil || row.Put.Daily.Reported != nil {
+		t.Fatal("缺失的风险字段不从价格或另一侧反推")
+	}
+	check := func(leg *derivative.OptionLeg) {
+		t.Helper()
+		quote, daily := leg.Quote.Reported, leg.Daily.Reported
+		if quote == nil || daily == nil || quote.IV.Number.String() != "31" || quote.IV.Unit != "%" ||
+			daily.IV.Number.String() != "32" || daily.IV.Unit != "%" || daily.Delta.Number != nil || daily.Model != "" ||
+			leg.Quote.At.String() != "2024-06-17T10:00:00.123+08:00" || leg.Daily.Published.At.String() != "2024-06-17T16:00:00+08:00" {
+			t.Fatal("快照与日表的数值和时点需独立", quote, daily)
+		}
+		if quote.Model != "custom" || quote.TheoreticalPrice.Number.String() != "12" || quote.TheoreticalPrice.Unit != "指数点" ||
+			quote.Delta.Number == nil || quote.Delta.Number.Sign() != 0 || quote.Delta.Unit != "" ||
+			quote.Gamma.Unit != "每点" || quote.Theta.Unit != "每交易日" || quote.Vega.Unit != "每单位波动率" {
+			t.Fatal("原报零、未知单位及模型不能更改", quote)
+		}
+	}
+	check(row.Call)
+	*row.Call.Quote.Reported.IV.Number = model.DecimalFromInt(300)
+	*row.Call.Daily.Reported.IV.Number = model.DecimalFromInt(400)
+	single, err := b.Contract(ctx, f.single())
+	if err != nil || len(single.Records) != 1 {
+		t.Fatal(single, err)
+	}
+	check(&single.Records[0].Value)
+}
+
 func TestOptionQuoteVisibility(t *testing.T) {
 	ctx := context.Background()
 	f := optionSample(t, model.VenueCFFEX)
