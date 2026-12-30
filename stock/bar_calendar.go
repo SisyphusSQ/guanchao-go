@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go/calendar"
+	"github.com/SisyphusSQ/guanchao-go/internal/barcalendar"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -78,9 +79,14 @@ func (q BarRequest) calendarRange() (model.DateRange, model.Date, error) {
 
 func (b *barReader) walk(ctx context.Context, dates model.DateRange, today model.Date) error {
 	q := b.q
-	days, err := q.Calendar.TradingDays(ctx, dates, q.AsOf)
+	days, conflicts, err := barcalendar.Days(ctx, q.Calendar, dates, q.AsOf, q.Halted)
 	if err != nil && len(days.Failures) == 0 {
 		return err
+	}
+	for _, d := range conflicts {
+		scope := model.DateRange{Start: d, End: d}
+		b.mark(&scope)
+		b.fail(scope, "calendar.halt", model.ErrData, &calendar.DayError{Date: d, Err: calendar.ErrConflict})
 	}
 	for _, f := range days.Failures {
 		scope := *f.Coverage.Dates
@@ -106,9 +112,6 @@ func (b *barReader) walk(ctx context.Context, dates model.DateRange, today model
 	if !q.Period.long() {
 		for _, item := range days.Records {
 			d := item.Value
-			if q.Halted[d.Date] != "" {
-				continue
-			}
 			if err := b.minutes(ctx, d, func(s slot) { b.emit(s, false, []slot{s}) }); err != nil {
 				return err
 			}
@@ -129,9 +132,6 @@ func (b *barReader) walk(ctx context.Context, dates model.DateRange, today model
 		for len(remaining) > 0 && span.Contains(remaining[0].Value.Date) {
 			d := remaining[0].Value
 			remaining = remaining[1:]
-			if q.Halted[d.Date] != "" {
-				continue
-			}
 			started, closed := d.Date <= today, d.Date < today
 			var sessionEnd time.Time
 			if len(d.Sessions) > 0 {

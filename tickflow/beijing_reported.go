@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/calendar"
+	"github.com/SisyphusSQ/guanchao-go/internal/barcalendar"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/stock"
 )
@@ -61,7 +63,7 @@ func (b beijingSource) reported(ctx context.Context, q stock.BarRequest, cursor 
 	if q.Dates.End >= model.Date(q.AsOf.In(p.location).Format(time.DateOnly)) {
 		return out, model.NewError(model.ErrNotCovered, stock.ErrBarBoundary)
 	}
-	days, err := q.Calendar.TradingDays(ctx, q.Dates, q.AsOf)
+	days, conflicts, err := barcalendar.Days(ctx, q.Calendar, q.Dates, q.AsOf, q.Halted)
 	if err != nil {
 		return out, err
 	}
@@ -105,11 +107,19 @@ func (b beijingSource) reported(ctx context.Context, q stock.BarRequest, cursor 
 		span.End = day(start.AddDate(0, 0, -1))
 		var last model.Date
 		for len(days.Records) > 0 && span.Contains(days.Records[0].Value.Date) {
-			d := days.Records[0].Value.Date
+			last = days.Records[0].Value.Date
 			days.Records = days.Records[1:]
-			if q.Halted[d] == "" {
-				last = d
+		}
+		if len(conflicts) > 0 && span.Contains(conflicts[0]) {
+			// 该原报没有 Incomplete 标记。只排除本窗口，不能将其误记为缺行或标签错误。
+			delete(byDate, last)
+			for len(conflicts) > 0 && span.Contains(conflicts[0]) {
+				d := conflicts[0]
+				conflicts = conflicts[1:]
+				dst.Failures = append(dst.Failures, failure(q.ID, model.DateRange{Start: d, End: d}, "calendar.halt",
+					&calendar.DayError{Date: d, Err: calendar.ErrConflict}))
 			}
+			continue
 		}
 		if last == "" {
 			continue

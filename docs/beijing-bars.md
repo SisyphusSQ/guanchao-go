@@ -17,6 +17,7 @@
 调用 `guanchao.Query(ctx, c, tickflow.BeijingBarsEndpoint(), selection, q)`。使用 `tickflow.Source`、`model.MethodOnline`、`admission.PersonalResearch` 和 `stock.BarRequest`，按 `1d`、`1w` 或 `1M` 读取未复权原价。每次只查一只股票和一个周期。上海时区，日期闭区间，必须早于 `AsOf` 所在的本地日期。`AsOf` 不得在未来，只选用当时可见的交易日历。原报是当前回查的版本，未证当时已发布，均标记 `Provisional`。采集时刻见 `Meta.Collected`。
 
 - 完整自然周从周一到周日，完整自然月从一号到月底。用北市日历及调用方有依据的全天停牌 `Halted` 核对应报日。`Window` 保留自然区间，`Date` 是末个应报交易日，来源标签须为该日上海零点。不能用盘中临停排除整天。
+- 若 `Halted` 与已公布的休市日矛盾，`BeijingBarsEndpoint` 排除该日或包含它的原生周、月，仍返回其他可用窗口。检查 `Failures` 中 `calendar.halt` 的日期及 `calendar.ErrConflict`。缺少日历证据时保留日历错误。标准化后的[股票周期查询](stock-bars.md#时间边界)可借助 `Incomplete` 保留受影响的记录。
 - 逐日或逐周期检查 `stock.ErrBarGap`、`stock.ErrBarAlignment` 和 `stock.ErrBarConflict`。冲突标签不选行。字段损坏定位到原标签日期，其余有效期间仍可读取。查询加一个计数位检查来源触顶，遇 `guanchao.ErrTruncated` 不推断完整。无续页，须先核实失败原因再主动缩短区间。拒权或限流即停。
 - 确认代码且七列均为空，只在没有应报日时构成完整空集。来源只给空对象为 `model.ErrNotCovered`。其他代码、列数不齐或越界时间均不能安全对齐，整次响应无效。
 - 四价为人民币元每股。未证量额单位时仍保留 `Volume.Number` 和 `Amount.Number`，`Unit` 留空，`Lot` 为 nil。出现可用行时结果为 `model.Partial`，`errors.Is(err, model.ErrUnitMismatch)` 为真，另须逐项看 `Failures`。不得将原数直接代入以股和元计的行情。

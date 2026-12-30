@@ -12,6 +12,7 @@
   - [历史估值](docs/valuation.md)允许单独核对当日总股本和同类股数。缺少流通明细时保留总市值，流通市值明确报缺。
   - 为独立消费者补充按来源隔离的配额、取消、恢复与连接释放验证。见[公开示例](docs/examples.md)和[独立模块验收](docs/m2-verification.md)。
 - bugFix
+  - [股票周期行情](docs/stock-bars.md#时间边界)遇到整日停牌与场所休市矛盾时报告冲突，原生和合成周月线不再把该窗口当作完整记录参与对账。
   - [报价时效](docs/reported-quote.md)按实际接收时刻判断当时能否看到报价。[周月线与日线合成](docs/stock-bars.md)在有场次记录时核对最后应报场次的结束时刻。
   - [新股安排](docs/ipo-history.md)和[实际复牌](docs/stock-suspensions.md)按披露版本核对执行日期，避免把计划当成已经发生的结果。
   - [USGS 年报](docs/sources/usgs.md)在启用原件读取时将默认响应上限调至 20 MiB，支持完整读取 2026 年第 1.3 版。只查目录的客户端默认仍为 16 MiB。

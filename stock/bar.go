@@ -91,7 +91,7 @@ type Window struct {
 }
 
 // Bar 保存一个有效价格区间。原生行保留时间标签。合成行采用末端标签，
-// 价格、量额使用归一单位，原值与出处见 Inputs。Incomplete 表示已知缺口或截断，
+// 价格、量额使用归一单位，原值与出处见 Inputs。Incomplete 表示已知缺口、日历矛盾或截断，
 // 不能把其高低、量额或首末价当作完整周期。InProgress 表示按所用日历和 AsOf，
 // 该周期尚未结束，不代表已收到当前时刻的值。是否定稿由 Status 独立表达。
 type Bar struct {
