@@ -78,20 +78,38 @@ func (p timedBar) FetchPage(ctx context.Context, q stock.BarRequest, cursor stri
 	return page, err
 }
 
-func TestNativePeriodCollection(t *testing.T) {
+func shortTradingWeek(t *testing.T, sessions bool) stock.BarRequest {
+	t.Helper()
 	// 自编日历仅 7、8、9 日开市，9 日该股整日停牌。周、月最后应报日都是 8 日。
 	span := model.DateRange{Start: "2000-02-01", End: "2000-02-29"}
 	dates := model.DateRange{Start: "2000-02-07", End: "2000-02-09"}
 	var days []calendar.Day
 	for d := span.Start; d <= span.End; d, _ = d.AddDays(1) {
-		status := calendar.Holiday
+		day := calendar.Day{Date: d, Status: calendar.Holiday}
 		if dates.Contains(d) {
-			status = calendar.Open
+			day.Status = calendar.Open
 		}
-		days = append(days, calendar.Day{Date: d, Status: status})
+		if day.Status == calendar.Open && sessions {
+			end := "15:00"
+			if d == "2000-02-08" {
+				end = "13:20"
+			}
+			for _, pair := range [][2]string{{"09:30", "11:30"}, {"13:00", end}} {
+				day.Sessions = append(day.Sessions, calendar.Session{Kind: calendar.Continuous, Period: model.TimeRange{
+					Start: moment(t, d, pair[0]).Time(), End: moment(t, d, pair[1]).Time()}})
+			}
+		}
+		days = append(days, day)
 	}
-	q := stock.BarRequest{ID: request().ID, Dates: dates, Calendar: schedule(t, span, days...), AsOf: moment(t, "2000-03-01", "10:00").Time(), Halted: map[model.Date]string{dates.End: "halt"}}
-	early, valid := moment(t, dates.Start, "23:59"), moment(t, "2000-02-08", "16:00")
+	return stock.BarRequest{ID: request().ID, Dates: dates, Calendar: schedule(t, span, days...),
+		AsOf: moment(t, "2000-03-01", "10:00").Time(), Halted: map[model.Date]string{dates.End: "halt"}}
+}
+
+func TestNativePeriodCollection(t *testing.T) {
+	q := shortTradingWeek(t, false)
+	dates := q.Dates
+	// 仅有开市日期，没有场次。此处只检查日期下界，不推断 15:00 收盘。
+	early, valid := moment(t, dates.Start, "23:59"), moment(t, "2000-02-08", "00:00")
 	for _, period := range []stock.Period{stock.Week, stock.Month} {
 		q.Period = period
 		v := stock.BarInput{DailyInput: row(dates.Start), Label: stock.StartLabel, Period: period}
@@ -137,6 +155,52 @@ func TestNativePeriodCollection(t *testing.T) {
 		active, err := read(running, early, nil)
 		if err != nil || len(active.Result.Records) != 1 || !active.Result.Records[0].Value.InProgress || active.Result.Records[0].Value.Incomplete {
 			t.Fatal(period, active, err)
+		}
+	}
+}
+
+func TestBarCollectionAtLastSession(t *testing.T) {
+	// 周一正常，周二有两场且提前收市，周三停牌，余日休市。
+	q := shortTradingWeek(t, true)
+	dates := q.Dates
+	const last model.Date = "2000-02-08"
+	sel := guanchao.Selection{Source: "short-day", Method: model.MethodCustom}
+	raw := row(dates.Start)
+	raw.Volume = num(8, model.UnitLot, "")
+	raw.Amount = num(2, model.UnitTenThousand, model.CurrencyCNY)
+	for _, period := range []stock.Period{stock.Week, stock.Month} {
+		q.Period = period
+		for _, clock := range []string{"08:59:00", "10:30:00", "13:19:59.999999999", "13:20:00"} {
+			ts, err := model.ParseInstant(string(last) + "T" + clock + "+08:00")
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := guanchao.NewClient()
+			source, err := stock.NewCollectedBarSource(sel.Source, ts, stock.BarSeries{ID: q.ID, Period: period, Dates: dates, Rows: []stock.BarInput{{DailyInput: raw, Period: period, Label: stock.StartLabel}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			daily, err := stock.NewCollectedDailySource(sel.Source, ts, stock.DailySeries{ID: q.ID, Dates: dates, Rows: []stock.DailyInput{row(dates.Start), row(last)}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := errors.Join(source.Register(c), daily.Register(c)); err != nil {
+				t.Fatal(err)
+			}
+			a, ea := stock.QueryBars(t.Context(), c, sel, q)
+			b, eb := stock.Aggregate(t.Context(), c, sel, q, stock.Day)
+			h, err := reconcile.BarPairs(q.ID, period, a, b, barTerms)
+			if clock == "13:20:00" {
+				if ea != nil || eb != nil || err != nil || h.Equal != 6 {
+					t.Errorf("%s %s 应在短日收场边界通过 %v %v %v %+v", period, clock, ea, eb, err, h)
+				}
+				continue
+			}
+			if !errors.Is(ea, model.ErrTimeUncertain) || !errors.Is(eb, model.ErrTimeUncertain) || !errors.Is(err, reconcile.ErrUnresolved) || h.Equal != 0 || h.Skipped != 1 {
+				t.Errorf("%s %s 原生=%v 合成=%v 相符=%d 跳过=%d", period, clock, ea, eb, h.Equal, h.Skipped)
+			} else if len(b.Gaps) != 1 || b.Gaps[0].Window.Dates.Start != last || len(b.Result.Records) != 1 || b.Result.Records[0].Value.Count != 2 {
+				t.Fatal("应只标记末日缺口，保留两条日线", b)
+			}
 		}
 	}
 }

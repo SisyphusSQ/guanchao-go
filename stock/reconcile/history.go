@@ -142,12 +142,9 @@ func collected(meta model.Provenance, day model.Date, end time.Time) bool {
 	return err == nil && date >= day && !when.Before(end) && !when.After(time.Now())
 }
 
-// 输入行可单独声明出处。只在该行没有 Meta 时使用批次时间，
+// 日线已由 DailyPairs 核对当日末场。周期输入可单独声明出处。只在该行没有 Meta 时使用批次时间，
 // 并按这一根的结束边界核对，不能拿合成窗口的收盘时刻要求所有输入。
 func (s *Sample) observed(window stock.Window) bool {
-	if len(s.Inputs) == 0 {
-		return collected(s.Meta, s.Bar.Date, time.Time{})
-	}
 	for _, r := range s.Inputs {
 		meta := s.Meta
 		if r.Meta != nil {

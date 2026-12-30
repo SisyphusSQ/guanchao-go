@@ -217,6 +217,36 @@ func TestAggregatedMinuteCollection(t *testing.T) {
 	}
 }
 
+func TestDailyPairsCollectionBoundary(t *testing.T) {
+	q, a, b := pair(t, calendar.Open)
+	early, _ := model.ParseInstant("2001-01-02T13:19:59.999999999+08:00")
+	end, _ := model.ParseInstant("2001-01-02T05:20:00Z")
+	a.Result.Meta.Collected, b.Result.Meta.Collected = &early, &end
+	if h, err := reconcile.DailyPairs(q, a, b, aligned); err != nil || h.Equal != 6 {
+		t.Fatal("无场次时不能假设固定收盘时刻", h, err)
+	}
+	day, err := q.Calendar.Lookup(q.Dates.Start, q.AsOf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	day.Sessions = []calendar.Session{{Kind: calendar.Continuous, Period: model.TimeRange{Start: end.Time().Add(-20 * time.Minute), End: end.Time()}}}
+	q.Calendar, err = calendar.New(q.Calendar.Info(), []calendar.Day{day})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := reconcile.DailyPairs(q, a, b, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Skipped != 1 || h.Equal != 0 || !errors.Is(h.Pairs[0].Issue, model.ErrTimeUncertain) ||
+		h.Pairs[0].Left == nil || h.Pairs[0].Left.Status != stock.Provisional {
+		t.Error("早于实际末场时应保留原报并跳过", h, err)
+	}
+	meta := a.Result.Meta
+	meta.Collected = &end
+	a.Result.Records[0].Meta = &meta
+	if h, err = reconcile.DailyPairs(q, a, b, aligned); err != nil || h.Equal != 6 || h.Pairs[0].Left.Status != stock.Provisional {
+		t.Fatal("行级时刻恰到末场边界仍保留未定稿", h, err)
+	}
+}
+
 func TestDailyPairsHaltAndClosure(t *testing.T) {
 	for _, status := range []calendar.Status{calendar.Open, calendar.Holiday} {
 		t.Run(string(status), func(t *testing.T) {

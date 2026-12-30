@@ -55,7 +55,7 @@ func Daily(q Request, online Online, file File) (Report, error) {
 	if !builtin && !own {
 		return Report{}, model.ErrInvalidResult
 	}
-	r, index := newReport(q, false)
+	r, index := newReport(q, false, nil)
 	r.Spec, r.Layout = s, file.Layout
 	if err := r.collect(index, online, file); err != nil {
 		return Report{}, err
@@ -67,7 +67,7 @@ func Daily(q Request, online Online, file File) (Report, error) {
 	return r.finish(online.Bars, file.Bars, readErr)
 }
 
-func newReport(q Request, snapshot bool) (Report, map[model.Date]int) {
+func newReport(q Request, snapshot bool, ends map[model.Date]time.Time) (Report, map[model.Date]int) {
 	r := Report{ID: q.ID, Dates: q.Dates, AsOf: q.AsOf, Snapshot: snapshot}
 	if q.Calendar != nil {
 		info := q.Calendar.Info()
@@ -81,6 +81,9 @@ func newReport(q Request, snapshot bool) (Report, map[model.Date]int) {
 		} else {
 			d, err := q.Calendar.Lookup(date, q.AsOf)
 			day.Status, day.CalendarVersion, day.CalendarError = d.Status, d.Version, err
+			if ends != nil && err == nil && len(d.Sessions) > 0 {
+				ends[date] = d.Sessions[len(d.Sessions)-1].Period.End
+			}
 			if snapshot && err == nil && strings.TrimSpace(d.Version) == "" {
 				day.CalendarError = calendar.ErrGap
 			}
