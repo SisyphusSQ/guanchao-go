@@ -22,7 +22,8 @@ func reviewedInformation(p Path) bool {
 		}
 		return p == (Path{Source: "meoz", Market: model.MarketCN, Venue: p.Venue, Asset: model.AssetStock, Capability: "interaction.reported_qa", Granularity: "day", Mode: Online})
 	}
-	return p == (Path{Source: "meoz", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_day", Granularity: "day", Mode: Online}) ||
+	return p == (Path{Source: "ashareapi", Market: "GLOBAL", Capability: "news.reported_flash", Granularity: "event", Mode: Online}) ||
+		p == (Path{Source: "meoz", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_day", Granularity: "day", Mode: Online}) ||
 		p == (Path{Source: "ashareapi", Market: model.MarketCN, Asset: model.AssetStock, Capability: "news.reported_stocks", Granularity: "event", Mode: Online}) ||
 		p == (Path{Source: "ashareapi", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_stock", Granularity: "event", Mode: Online}) ||
 		p == (Path{Source: "ashareapi", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_detail", Granularity: "event", Mode: Online})

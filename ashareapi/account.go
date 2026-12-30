@@ -117,6 +117,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case StockNotices:
 			enable("notice", false)
 			err = a.registerNotices(c)
+		case MarketFlash:
+			paths[origin+"/v1/flash"] = true
+			err = a.registerFlash(c)
 		case StockNews:
 			paths[origin+"/v1/news"] = true
 			err = a.registerNews(c)
@@ -227,7 +230,7 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	if (endpoint == "report" || endpoint == "consensus") && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
 		return out, model.ErrUnauthorized
 	}
-	if (endpoint == "notice" || endpoint == "minute") && strings.EqualFold(wire.Tier, "trial") {
+	if (endpoint == "notice" || endpoint == "minute" || endpoint == "flash") && strings.EqualFold(wire.Tier, "trial") {
 		return out, model.ErrUnauthorized
 	}
 	if endpoint == "bigorder-flow" {
