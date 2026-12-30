@@ -77,7 +77,7 @@ const (
 	HTTPWait HTTPStage = "wait"
 	// HTTPMissingCredentials 表示需要认证但未配置凭据。
 	HTTPMissingCredentials HTTPStage = "missing_credentials"
-	// HTTPCredentials 表示获取或校验认证头失败。
+	// HTTPCredentials 表示获取或校验凭据失败。
 	HTTPCredentials HTTPStage = "credentials"
 	// HTTPTransport 表示未能取得 HTTP 响应。
 	HTTPTransport HTTPStage = "transport"
@@ -129,6 +129,7 @@ type httpTarget struct {
 	HTTPConfig
 	host         string
 	downloadHost string
+	jsonToken    *jsonTokenAuth
 	quotaOnly    bool // 先设置了窗口，尚未绑定传输。
 	limit        httpLimit
 }
@@ -136,14 +137,14 @@ type httpTarget struct {
 // WithHTTP 将一个来源绑定到一个显式注入的单跳传输。相同来源重复配置会拒绝请求。
 // MaxResponseBytes 为零时单个响应最多 8 MiB。客户端构造不发起请求或读取凭据。
 func WithHTTP(config HTTPConfig) Option {
-	return withHTTP(config, nil)
+	return withHTTP(config, nil, nil)
 }
 
 // WithPublicDownload 将同一个匿名来源绑定到固定的签发站和文件站。
 // 只允许无凭据、无请求体的 GET。两次请求须由适配器显式发起并共用限速，
 // 传输层不跟随跳转。适配器还须验证临时链接确实指向本次请求的文件。
 func WithPublicDownload(config HTTPConfig, downloadOrigin string) Option {
-	return withHTTP(config, &downloadOrigin)
+	return withHTTP(config, &downloadOrigin, nil)
 }
 
 func originHost(raw string) string {
@@ -155,7 +156,7 @@ func originHost(raw string) string {
 	return origin.Host
 }
 
-func withHTTP(config HTTPConfig, download *string) Option {
+func withHTTP(config HTTPConfig, download *string, auth *jsonTokenAuth) Option {
 	return Option{apply: func(c *Client) {
 		if !publicName.MatchString(config.Source) {
 			return
@@ -170,6 +171,12 @@ func withHTTP(config HTTPConfig, download *string) Option {
 		}
 		target.quotaOnly = false
 		target.HTTPConfig = config
+		if auth != nil {
+			if config.Credentials != nil || auth.allow == nil || !publicName.MatchString(auth.field) {
+				return
+			}
+			target.jsonToken = auth
+		}
 		host := originHost(config.Origin)
 		if host == "" || nilImplementation(config.Transport) {
 			return

@@ -65,7 +65,10 @@ func (target *httpTarget) prepare(ctx context.Context, in HTTPRequest) (*http.Re
 		}
 		req.Header.Set("Content-Type", in.ContentType)
 	}
-	if in.RequireAuth && target.Credentials == nil {
+	if target.jsonToken != nil && (!in.RequireAuth || in.Method != http.MethodPost || in.ContentType != "application/json") {
+		return nil, HTTPPrepare, model.ErrInvalidRequest
+	}
+	if in.RequireAuth && target.Credentials == nil && target.jsonToken == nil {
 		return nil, HTTPMissingCredentials, model.ErrUnauthorized
 	}
 	return req, HTTPPrepare, nil
@@ -112,15 +115,23 @@ func (target *httpSchedule) attempt(ctx context.Context, in HTTPRequest, end, ea
 		if err := target.checkAccess(ctx); err != nil {
 			return out, HTTPCredentials, err
 		}
-		headers, err := target.Credentials(ctx, in)
+		if target.jsonToken != nil {
+			err = target.jsonToken.authorize(ctx, in, req)
+			if err == model.ErrInvalidRequest {
+				return out, HTTPPrepare, err
+			}
+		} else {
+			var headers http.Header
+			headers, err = target.Credentials(ctx, in)
+			if err == nil && !addAuthHeaders(req.Header, headers) {
+				err = model.ErrUnauthorized
+			}
+		}
 		if stopped := target.checkAccess(ctx); stopped != nil {
 			return out, HTTPCredentials, stopped
 		}
 		if err != nil {
 			return out, HTTPCredentials, err
-		}
-		if !addAuthHeaders(req.Header, headers) {
-			return out, HTTPCredentials, model.ErrUnauthorized
 		}
 	}
 	if err := target.wait(ctx, end, earliest, mode); err != nil {

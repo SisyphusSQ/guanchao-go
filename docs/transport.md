@@ -139,3 +139,11 @@ policy := guanchao.HTTPPolicy{
 [本地传输测试](../http_test.go) 覆盖并发双账号和双来源、签名副本、同域与跨域跳转、离线及嵌套分派、取页结束时尚未完成的签名、认证失败、响应上限、错误链和诊断脱敏。所有标识和接口均为测试构造。
 
 [预算与重试测试](../http_retry_test.go) 使用可控时钟验证暂时限流后恢复、来源间隔、次数和时间耗尽、重新签名、超时与读取中断。TLS 回环用例在响应读取期间取消调用，核对排队截止、连接释放和后续名额复用。
+
+## 在 JSON 请求体中传递令牌
+
+只在产品明确要求时选择 `WithHTTPJSONToken(config, tokens, field, allow)`。它与同一来源的 `WithHTTP`、`Credentials` 和匿名文件下载互斥。由调用方提供可信的单跳传输、固定 HTTPS 来源和一个产品或账号的 `TokenSource`。字段名使用字母开头，后续可包含字母、数字、下划线、点、短横线，总长至多 64 个 ASCII 字符。
+
+1. 适配器发出 `RequireAuth: true` 的 POST，Content-Type 使用 `application/json`，请求体是**无令牌**的单个 JSON 对象。
+2. `allow` 核实完整路径、所选产品和必要参数，仅接收原请求副本。拒绝时不取令牌。对象内存在重名、顶层已有同名凭据或正文无效会返回参数错误。SDK 在原有调度和认证步骤写入一个字符串字段，不改写业务数字，不将认证体拼入 URL，不开放跨站转发。传输实现不得记录请求体。
+3. 从模块根目录运行 `GOWORK=off CGO_ENABLED=0 go test ./examples/transport -run TestJSONToken`。[示例](../examples/transport/json_token_test.go)只使用临时 HTTPS 回环服务，验证成功一次后主动撤销，下一次在发送前拒绝。它不代表任何供应商已获权。原有按头认证方式不变，移除该产品即可回退。
