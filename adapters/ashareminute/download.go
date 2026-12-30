@@ -1,0 +1,129 @@
+package ashareminute
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+const (
+	prefix   = "https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/resolve/" + Revision + "/data/stock_1m/"
+	maxBytes = 32 << 20
+)
+
+// ErrChecksum 表示收到的完整单股文件与调用方事先核实的摘要不符，不会解码。
+var ErrChecksum = errors.New("ashareminute: SHA-256 mismatch")
+
+func (c *Client) download(ctx context.Context, file string, digest []byte) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	select {
+	case c.gate <- struct{}{}:
+		defer func() { <-c.gate }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	if wait := time.Until(c.last.Add(time.Second)); wait > 0 {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	c.last = time.Now()
+	resp, err := c.get(ctx, prefix+file+".parquet")
+	if err != nil {
+		return nil, err
+	}
+	// Hub 的 /resolve/ 可能直接返回文件，也可能签发一次 CDN 下载。
+	// 不启用 http.Client 的自动重定向。第二跳从空请求开始，不转交任何首跳头部。
+	if resp.StatusCode == http.StatusFound {
+		resp.Body.Close()
+		loc := resp.Header.Values("Location")
+		if len(loc) != 1 {
+			return nil, model.ErrProtocol
+		}
+		u, err := url.Parse(loc[0])
+		if err != nil || u.Scheme != "https" || u.User != nil || u.Fragment != "" ||
+			u.Host != "us.aws.cdn.hf.co" && u.Host != "us.gcp.cdn.hf.co" {
+			return nil, model.ErrProtocol
+		}
+		resp, err = c.get(ctx, loc[0])
+		if err != nil {
+			return nil, err
+		}
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, model.ErrProtocol
+	}
+	if resp.ContentLength > maxBytes {
+		return nil, model.NewError(model.ErrProtocol, guanchao.ErrHTTPResponseTooLarge)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
+	if err != nil {
+		return nil, transferError(ctx, err)
+	}
+	if len(data) > maxBytes {
+		return nil, model.NewError(model.ErrProtocol, guanchao.ErrHTTPResponseTooLarge)
+	}
+	if resp.ContentLength > 0 && int64(len(data)) != resp.ContentLength {
+		return nil, model.ErrTransport
+	}
+	sum := sha256.Sum256(data)
+	if !bytes.Equal(sum[:], digest) {
+		return nil, model.NewError(model.ErrProtocol, ErrChecksum)
+	}
+	return data, nil
+}
+
+func (c *Client) get(ctx context.Context, endpoint string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, model.ErrProtocol
+	}
+	resp, err := c.transport.RoundTrip(req)
+	if err != nil {
+		return nil, transferError(ctx, err)
+	}
+	switch resp.StatusCode {
+	case http.StatusOK, http.StatusFound:
+		return resp, nil
+	case http.StatusUnauthorized, http.StatusForbidden:
+		err = model.ErrUnauthorized
+	case http.StatusNotFound:
+		err = model.ErrNotCovered
+	case http.StatusTooManyRequests:
+		err = model.ErrRateLimited
+	case http.StatusRequestTimeout, http.StatusGatewayTimeout:
+		err = model.ErrTimeout
+	default:
+		err = model.ErrProtocol
+	}
+	resp.Body.Close()
+	return nil, err
+}
+
+// 不向调用者暴露带签名的临时地址、响应正文或传输错误原文。
+func transferError(ctx context.Context, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	var timeout net.Error
+	if errors.As(err, &timeout) && timeout.Timeout() {
+		return model.ErrTimeout
+	}
+	return model.ErrTransport
+}
