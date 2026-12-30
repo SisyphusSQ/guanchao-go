@@ -90,8 +90,12 @@ var stEP = guanchao.NewEndpoint[StockDayQuery, ReportedST]("security.reported_st
 func STEndpoint() *guanchao.Endpoint[StockDayQuery, ReportedST] { ep := *stEP; return &ep }
 
 func fetchST(ctx context.Context, origin string, q StockDayQuery) (guanchao.Page[ReportedST], error) {
-	req := stockRequest{Product: STFlags, Fields: stFields, Params: q.params()}
-	m := matrix[ReportedST]{source: "meoz.st", fields: strings.Split(stFields, ","), decode: q.decodeST}
+	return dayPage(ctx, origin, q, STFlags, stFields, q.decodeST)
+}
+
+func dayPage[T matrixRow](ctx context.Context, origin string, q StockDayQuery, product Product, fields string, decode func(json.RawMessage, map[string]int) (T, error)) (guanchao.Page[T], error) {
+	req := stockRequest{Product: product, Fields: fields, Params: q.params()}
+	m := matrix[T]{source: "meoz." + string(product), fields: strings.Split(fields, ","), decode: decode}
 	out, err := stockPage(ctx, origin, req, m, Page{}, &model.DateRange{Start: q.Day, End: q.Day})
 	unverified(&out.Result)
 	return out, err

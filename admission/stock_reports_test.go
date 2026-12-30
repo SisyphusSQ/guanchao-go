@@ -7,7 +7,7 @@ func reviewedStockReport(p Path) bool {
 		return false
 	}
 	switch p.Capability {
-	case "security.reported_listing", "security.reported_names", "security.reported_st":
+	case "security.reported_listing", "security.reported_names", "security.reported_st", "security.reported_suspension":
 		return p.Venue == model.VenueXSHE || p.Venue == model.VenueXSHG || p.Venue == model.VenueBJSE
 	}
 	return false

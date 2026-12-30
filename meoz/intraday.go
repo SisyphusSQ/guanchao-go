@@ -32,6 +32,8 @@ const (
 	NameChanges Product = "namechange"
 	// STFlags 读取单券单日风险标记原报。
 	STFlags Product = "st"
+	// Suspensions 只查单券单日停复牌原报。
+	Suspensions Product = "suspend"
 )
 
 // IntradayConfig 仅供本人已确认产品、节点、证券范围、运行环境和预算的账户。
@@ -74,9 +76,10 @@ func (req stockRequest) permitted() bool {
 		return false
 	}
 	switch req.Product {
-	case STFlags:
+	case STFlags, Suspensions:
 		_, err := compactDate(p.End)
-		return req.Fields == stFields && err == nil && p == (stockParams{Symbol: p.Symbol, End: p.End})
+		matched := req.Product == STFlags && req.Fields == stFields || req.Product == Suspensions && req.Fields == suspensionFields
+		return matched && err == nil && p == (stockParams{Symbol: p.Symbol, End: p.End})
 	case StockBasics:
 		return req.Fields == listingFields && (p.Exchange == "SSE" || p.Exchange == "SZSE" || p.Exchange == "BSE") && listingStatus(p.Status) &&
 			p == (stockParams{Symbol: p.Symbol, Exchange: p.Exchange, Status: p.Status})
@@ -113,6 +116,8 @@ func NewIntradayClient(cfg IntradayConfig, opts ...guanchao.Option) (*guanchao.C
 			err = registerStock(c, origin, NameChangeEndpoint(), fetchNames)
 		case STFlags:
 			err = registerStock(c, origin, STEndpoint(), fetchST)
+		case Suspensions:
+			err = registerStock(c, origin, SuspensionEndpoint(), fetchSuspension)
 		default:
 			return nil, model.ErrUnsupported
 		}

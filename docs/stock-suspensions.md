@@ -4,6 +4,8 @@
 
 ## 使用顺序
 
+若已核实单券在目标交易日的唯一身份，并且本人有权在个人服务器使用该产品，可选择[日内库单日原报](sources/meoz-stocks.md#suspend)替代第 1 步的离线读取。使用 `ReportedSuspension.Suspension` 取得同样四列，`ID` 来自查询。仍需按下述步骤核对当时可见的正式记录与适用场次。
+
 运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/suspensions`。[示例](../examples/suspensions/main.go)使用合成文件和一份单独核实的公告，展示有交易状态却没有行情的情况。既有 `security.NewHalts` 和 `HaltEndpoint` 调用无需迁移。
 
 1. 用本地已获权的文件调用 `meoz.ReadSuspensions(reader, meoz.Page{HTTPStatus: status, Collected: collected})`。保留 `Symbol` 六位原码、上海时区交易日 `Day`、`Type` 和 `Timing`。来源为 `meoz.suspend`，方法为 `model.MethodFile`，采集时间由实际取得该文件的调用方提供。每一行单独保留，同日可以出现多次事件。
