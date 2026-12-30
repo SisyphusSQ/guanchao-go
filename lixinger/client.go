@@ -48,6 +48,8 @@ func (c Config) GoString() string { return c.String() }
 
 func productURL(p Product) string {
 	switch p {
+	case InterestRates, NationalDebt:
+		return origin + "/api/macro/" + string(p)
 	case Allotments, EquityChanges, UnlockOutlooks, ShareholderNumbers, MajorityShareholders, UnrestrictedShareholders, MajorChanges, ExecutiveChanges, SharePledges:
 		return company + string(p)
 	default:
@@ -75,6 +77,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case InterestRates, NationalDebt:
+			err = registerRates(c, p)
 		case ShareholderNumbers:
 			err = register(c, ShareholderNumberEndpoint(), "report", fetchNumbers)
 		case MajorityShareholders:

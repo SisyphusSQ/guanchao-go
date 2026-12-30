@@ -4,6 +4,17 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 func addLixinger(add func(Declaration)) {
 	for _, spec := range []struct{ capability, grain, product, revision string }{
+		{"rate.reported_interest", "day", "大陆利率（LPR 和 Shibor）", "2026-12-31.92"},
+		{"rate.reported_treasury", "day", "大陆国债收益率", "2026-12-31.93"},
+	} {
+		add(Declaration{
+			Path: Path{Source: "lixinger", Market: model.MarketCN, Capability: spec.capability, Granularity: spec.grain, Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: spec.revision,
+			Conditions: "本人已核实开放平台" + spec.product + "的产品、运行环境、用途与额度，仅本人非商业研究，原报数值单位和实际披露另核，不代开通、共享或转发",
+			Evidence:   "docs/sources/lixinger.md#lixinger",
+		})
+	}
+	for _, spec := range []struct{ capability, grain, product, revision string }{
 		{"holder.reported_numbers", "report", "股东人数", "2026-12-31.48"},
 		{"holder.reported_major", "report", "前十大股东", "2026-12-31.48"},
 		{"holder.reported_unrestricted", "report", "前十大流通股东", "2026-12-31.48"},
