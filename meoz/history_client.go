@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	// Source 是猫爪历史库在线服务的公开标识。
+	// Source 是猫爪在线服务的公开标识。
 	Source        = "meoz"
 	historyOrigin = "https://hist.meoz.cn:6688"
 )
