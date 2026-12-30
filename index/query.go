@@ -16,11 +16,15 @@ type Request struct {
 }
 
 func (q Request) valid() bool {
-	if q.Key.Validate() != nil || q.AsOf.IsZero() || len(q.Days) == 0 {
+	return q.Key.Validate() == nil && !q.AsOf.IsZero() && validDays(q.Days)
+}
+
+func validDays(days []model.Date) bool {
+	if len(days) == 0 {
 		return false
 	}
-	for i, d := range q.Days {
-		if d.Validate() != nil || i > 0 && d <= q.Days[i-1] {
+	for i, d := range days {
+		if d.Validate() != nil || i > 0 && d <= days[i-1] {
 			return false
 		}
 	}
@@ -48,12 +52,14 @@ func FromCalendar(ctx context.Context, k Key, cal *calendar.Calendar, dates mode
 type Indicator string
 
 const (
+	PE            Indicator = "pe"
 	PETTM         Indicator = "pe_ttm"
 	PB            Indicator = "pb"
 	DividendYield Indicator = "dividend_yield"
 )
 
-// ValuationRequest 指定唯一口径。Fields 为空时检查全部三项，始终原样返回整行。
+// ValuationRequest 指定唯一口径。Fields 为空时仍检查 PETTM、PB、DividendYield。
+// PE 须显式选择，不能填补 PETTM 缺失。返回行保留所有已披露字段。
 type ValuationRequest struct {
 	Request
 	Basis  Basis
@@ -66,7 +72,7 @@ func (q ValuationRequest) valid() bool {
 	}
 	seen := map[Indicator]bool{}
 	for _, f := range q.Fields {
-		if seen[f] || f != PETTM && f != PB && f != DividendYield {
+		if seen[f] || f != PE && f != PETTM && f != PB && f != DividendYield {
 			return false
 		}
 		seen[f] = true
@@ -172,7 +178,7 @@ func (d *Directory) Valuations(ctx context.Context, q ValuationRequest) (model.R
 	return query(ctx, d, q.Request, h, "index.valuation", func(v Ratios) (Valuation, []string) {
 		var missing []string
 		for _, f := range q.Fields {
-			if f == PETTM && v.PETTM == nil || f == PB && v.PB == nil || f == DividendYield && (v.DividendYield == nil || v.DividendYield.Number == nil) {
+			if f == PE && v.PE == nil || f == PETTM && v.PETTM == nil || f == PB && v.PB == nil || f == DividendYield && (v.DividendYield == nil || v.DividendYield.Number == nil) {
 				missing = append(missing, string(f))
 			}
 		}

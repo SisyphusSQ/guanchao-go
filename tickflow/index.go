@@ -12,7 +12,7 @@ import (
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
-// IndexConfig 用于当前指数名录和单个标识查询。Transport 为可信匿名单跳传输。
+// IndexConfig 用于指数名录、单个标识和历史行情查询。Transport 为可信匿名单跳传输。
 type IndexConfig struct {
 	Transport http.RoundTripper `json:"-"`
 	Policy    guanchao.HTTPPolicy

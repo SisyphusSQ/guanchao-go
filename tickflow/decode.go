@@ -23,7 +23,7 @@ type columns struct {
 	Timestamp, Open, High, Low, Close, Volume, Amount []json.RawMessage
 }
 
-func readColumns(resp guanchao.HTTPResponse, symbol string, count int) (columns, error) {
+func readColumns(resp guanchao.HTTPResponse, symbol string, count int, asset model.AssetClass) (columns, error) {
 	contentType, params, err := mime.ParseMediaType(resp.ContentType)
 	if resp.StatusCode != http.StatusOK || err != nil || contentType != "application/json" ||
 		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
@@ -56,6 +56,11 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int) (columns,
 		{"low", &col.Low}, {"close", &col.Close},
 		{"volume", &col.Volume}, {"amount", &col.Amount},
 	} {
+		// 指数可只披露收盘。整列缺报时保留空值，列已出现就必须与时间戳等长。
+		if asset == model.AssetIndex && f.name != "timestamp" && fields[f.name] == nil {
+			*f.values = make([]json.RawMessage, len(col.Timestamp))
+			continue
+		}
 		if json.Unmarshal(fields[f.name], f.values) != nil || *f.values == nil || len(*f.values) != len(col.Timestamp) {
 			return columns{}, model.ErrProtocol
 		}
@@ -66,8 +71,21 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int) (columns,
 	return col, nil
 }
 
+func (p provider) day(raw json.RawMessage, dates model.DateRange) (model.Date, error) {
+	ms, err := strconv.ParseInt(string(raw), 10, 64)
+	if err != nil {
+		return "", model.NewError(model.ErrProtocol, model.ErrInvalidTime)
+	}
+	at := time.UnixMilli(ms).In(p.location)
+	date := model.Date(at.Format(time.DateOnly))
+	if at.Hour() != 0 || at.Minute() != 0 || at.Second() != 0 || at.Nanosecond() != 0 || date.Validate() != nil || !dates.Contains(date) {
+		return "", model.NewError(model.ErrProtocol, stock.ErrBarAlignment)
+	}
+	return date, nil
+}
+
 func (p provider) decode(ctx context.Context, resp guanchao.HTTPResponse, id model.InstrumentID, symbol string, count int, period stock.Period, out *model.Result[stock.DailyInput]) error {
-	col, err := readColumns(resp, symbol, count)
+	col, err := readColumns(resp, symbol, count, id.Asset)
 	if err != nil {
 		return err
 	}
@@ -80,14 +98,9 @@ func (p provider) decode(ctx context.Context, resp guanchao.HTTPResponse, id mod
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		ms, err := strconv.ParseInt(string(raw), 10, 64)
+		date, err := p.day(raw, *out.Meta.Coverage.Dates)
 		if err != nil {
-			return model.NewError(model.ErrProtocol, model.ErrInvalidTime)
-		}
-		at := time.UnixMilli(ms).In(p.location)
-		date := model.Date(at.Format(time.DateOnly))
-		if at.Hour() != 0 || at.Minute() != 0 || at.Second() != 0 || at.Nanosecond() != 0 || date.Validate() != nil || !out.Meta.Coverage.Dates.Contains(date) {
-			return model.NewError(model.ErrProtocol, stock.ErrBarAlignment)
+			return err
 		}
 		v, field, err := col.row(i, id, date)
 		if err != nil {
