@@ -48,6 +48,7 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	paths := make(map[string]bool)
 	type access struct{ list, detail bool }
 	dual := map[string]access{}
+	auctionModes := map[string]bool{}
 	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
 		MaxResponseBytes: 1 << 20, Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Minute / 120},
 		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
@@ -58,6 +59,13 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 			if modes, both := dual[path]; both {
 				params, err := url.ParseQuery(query)
 				if err != nil || params.Has("id") && (!modes.detail || params.Has("code")) || !params.Has("id") && (!modes.list || !params.Has("code")) {
+					return nil, model.ErrUnauthorized
+				}
+			}
+			if path == origin+"/v1/auction" {
+				params, err := url.ParseQuery(query)
+				mode := params.Get("mode")
+				if err != nil || len(params["mode"]) != 1 || !auctionModes[mode] || params.Has("date") != (mode == "stock-history") {
 					return nil, model.ErrUnauthorized
 				}
 			}
@@ -109,6 +117,10 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case LargeTrades:
 			paths[origin+"/v1/bigorder-flow"] = true
 			err = a.registerLargeTrades(c)
+		case OpeningAuction, OpeningHistory, OpeningVolume:
+			paths[origin+"/v1/auction"] = true
+			auctionModes[auctionMode(p)] = true
+			err = a.registerAuction(c, p)
 		case ETFMinute:
 			paths[origin+"/v1/minute"] = true
 			err = a.registerETFMinute(c)
@@ -205,6 +217,9 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 		case "trial", "standard", "pro", "professional":
 			return out, model.ErrUnauthorized
 		}
+	}
+	if endpoint == "auction" && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
+		return out, model.ErrUnauthorized
 	}
 	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(wire.Data) == 0) {
 		return out, model.ErrProtocol
