@@ -32,7 +32,7 @@ I02,TOO-990,P0,L4,指数历史行情与估值,历史,index.daily|index.valuation
 I03,TOO-991,P0,L4,指数成分股及历史权重,历史,index.members|index.weights|index.history,dbb7381|dbb7381|dbb7381,文件|计算,中证|国证|Tushare,需临时与定期调整、权重分母、披露和生效日
 I04,TOO-992,P0,L4,行业分类、成员及变更,同屏|历史,sector.members|sector.history,dbb7381|dbb7381,文件,申万|Tushare,需分类版本、层级及变更前后双向查询
 I05,TOO-993,P0,L4,概念板块与成分股,同屏,sector.members|sector.history|signal.concepts,dbb7381|dbb7381|dbb7381,文件,TickFlow板块|Tushare,补多对多及历史覆盖，分清撤销、缺席和未覆盖
-I06,TOO-994,P0,L4,板块实时和历史行情,开盘|同屏,sector.rank,dbb7381,自备|计算|缺失,TickFlow板块|Tushare,文件仅含分类成员，需自备截面和日历复算，缺盘中和历史时序
+I06,TOO-994,P0,L4,板块实时和历史行情,开盘|同屏,sector.rank,dbb7381,自备|计算|缺失,TickFlow板块|Tushare,文件仅含分类成员，自备截面复算，缺盘中和历史时序
 I07,TOO-1005,P0,L4,板块资金流、涨跌幅及来源排名,盘后,sector.rank|sector.flow,dbb7381|dbb7381,自备|计算|缺失,TickFlow板块|Tushare,文件仅含分类成员，另需快照、日历及资金来源。缺同源同窗原排名、总体和并列规则
 F01,TOO-977,P0,L4,上市公司基本资料及主营业务,晚间,,,缺失,巨潮数据服务|Tushare,补上市主体与证券映射、名称沿革及主营业务披露时点
 F02,TOO-979,P0,L5,资产负债表,晚间|历史,finance.statements|finance.snapshot,dbb7381|dbb7381,自备,巨潮数据服务|Tushare,分合并与母公司、比较期和重述，核期末平衡
