@@ -28,28 +28,38 @@ var ErrChecksum = errors.New("ashareminute: SHA-256 mismatch")
 // LFS 对象摘要必须取自 X-Linked-Etag，不能由 CDN 或正文自证。
 func hubDigest(resp *http.Response, pinned []byte) ([]byte, error) {
 	rev := resp.Header.Values("X-Repo-Commit")
+	if len(rev) == 0 && len(pinned) == 0 {
+		return nil, ErrChecksum
+	}
 	if len(rev) > 1 || len(rev) == 1 && rev[0] != Revision {
 		return nil, ErrChecksum
 	}
-	values := resp.Header.Values("X-Linked-Etag")
-	if len(values) == 0 && len(pinned) != 0 {
-		return pinned, nil
+	// 直返文件时，首跳声明的每个对象摘要和调用方给出的摘要必须一致。
+	for _, name := range []string{"X-Linked-Etag", "ETag"} {
+		if name == "ETag" && resp.StatusCode != http.StatusOK {
+			continue
+		}
+		values := resp.Header.Values(name)
+		if len(values) == 0 {
+			continue
+		}
+		if len(values) != 1 {
+			return nil, ErrChecksum
+		}
+		v := values[0]
+		if len(v) >= 2 && v[0] == '"' && v[len(v)-1] == '"' {
+			v = v[1 : len(v)-1]
+		}
+		sum, err := hex.DecodeString(v)
+		if err != nil || len(sum) != sha256.Size || len(pinned) != 0 && !bytes.Equal(pinned, sum) {
+			return nil, ErrChecksum
+		}
+		pinned = sum
 	}
-	if len(values) == 0 && resp.StatusCode == http.StatusOK {
-		values = resp.Header.Values("ETag")
-	}
-	if len(values) != 1 || len(rev) == 0 && len(pinned) == 0 {
+	if len(pinned) == 0 {
 		return nil, ErrChecksum
 	}
-	v := values[0]
-	if len(v) >= 2 && v[0] == '"' && v[len(v)-1] == '"' {
-		v = v[1 : len(v)-1]
-	}
-	sum, err := hex.DecodeString(v)
-	if err != nil || len(sum) != sha256.Size || len(pinned) != 0 && !bytes.Equal(pinned, sum) {
-		return nil, ErrChecksum
-	}
-	return sum, nil
+	return pinned, nil
 }
 
 func (c *Client) download(ctx context.Context, file string, digest []byte) ([]byte, error) {
