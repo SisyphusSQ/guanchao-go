@@ -105,21 +105,19 @@ func (p *provider) overseas(ctx context.Context, s OverseasSymbol, cursor string
 		base.Zone = "Asia/Hong_Kong"
 	}
 	if !label.MatchString(base.Upstream) {
-		return page, model.ErrProtocol
+		return page, raw.rejected(model.ErrProtocol)
 	}
 	if base.ServiceAge, err = seconds(raw.Age); err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
-	if base.RetryAfter, err = seconds(raw.Retry); err != nil {
-		return page, err
-	}
+	base.RetryAfter, _ = seconds(raw.Retry)
 	out := &page.Result
 	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate,
 		Collected: &raw.Received, Coverage: model.Coverage{Market: base.Market}}
 	out.Failures = raw.priceFailures(string(s), out.Meta.Coverage)
 	days, err := priceDays(raw.Data, string(s))
 	if err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
 	for _, v := range days {
 		d := v.Date

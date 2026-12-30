@@ -69,19 +69,19 @@ func (p *provider) indexRolling(ctx context.Context, q index.QuoteRequest, curso
 		return page, err
 	}
 	if !label.MatchString(raw.Source) || len(raw.Data) > 2 {
-		return page, model.ErrProtocol
+		return page, raw.rejected(model.ErrProtocol)
 	}
 	obs := index.Observation{QuoteRequest: q, Symbol: symbol, Zone: minuteZone, Version: "ashareapi-v1.kline.day", Upstream: raw.Source, Received: raw.Received,
 		ServiceStale: raw.Stale, Degraded: raw.Degraded, Reason: safeReason(raw.Reason)}
 	obs.ServiceAge, err = seconds(raw.Age)
 	if err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
 	obs.RetryAfter, _ = seconds(raw.Retry)
 	out.Meta.Collected = &raw.Received
 	today, err := model.DateAt(raw.Received.Time(), minuteZone)
 	if err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
 	gap := func(field string, kind model.ErrorKind, err error) {
 		out.Failures = append(out.Failures, model.Failure{Instrument: &q.ID, Object: field, Coverage: out.Meta.Coverage, Err: model.NewError(kind, err)})

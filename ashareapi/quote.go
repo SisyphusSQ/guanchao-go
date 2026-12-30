@@ -30,9 +30,10 @@ func (p *provider) quote(ctx context.Context, id model.InstrumentID, cursor stri
 	}
 	v, err := decode(raw, id, symbol)
 	if err != nil {
-		return empty, err
+		return empty, raw.rejected(err)
 	}
-	return quotereport.Page(Source, v)
+	page, err := quotereport.Page(Source, v)
+	return page, raw.rejected(err)
 }
 
 func decode(raw envelope, id model.InstrumentID, symbol string) (stock.ReportedQuote, error) {

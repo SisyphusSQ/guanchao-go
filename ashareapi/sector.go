@@ -142,12 +142,12 @@ func (p *provider) sector(ctx context.Context, q SectorDays, cursor string) (gua
 		return page, err
 	}
 	if !label.MatchString(raw.Source) {
-		return page, model.ErrProtocol
+		return page, raw.rejected(model.ErrProtocol)
 	}
 	base.Received, base.Upstream, base.ServiceStale, base.Degraded = raw.Received, raw.Source, raw.Stale, raw.Degraded
 	base.Reason = safeReason(raw.Reason)
 	if base.ServiceAge, err = seconds(raw.Age); err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
 	base.RetryAfter, _ = seconds(raw.Retry)
 	out.Meta.Collected = &raw.Received
@@ -163,7 +163,7 @@ func (p *provider) sector(ctx context.Context, q SectorDays, cursor string) (gua
 	}
 	sectorGap(out, "basis", model.ErrNotCovered, ErrSectorBasis)
 	if err := sectorPrices(q, raw.Data, base, out); err != nil {
-		return guanchao.Page[SectorPrice]{}, err
+		return guanchao.Page[SectorPrice]{}, raw.rejected(err)
 	}
 	out.Completeness = model.Partial
 	if len(out.Records) == 0 {

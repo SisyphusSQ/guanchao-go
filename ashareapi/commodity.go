@@ -100,19 +100,17 @@ func (p *provider) commodity(ctx context.Context, s CommoditySeries, cursor stri
 		return page, err
 	}
 	if !label.MatchString(raw.Source) {
-		return page, model.ErrProtocol
+		return page, raw.rejected(model.ErrProtocol)
 	}
 	base := CommodityDay{Series: s, Reference: ref, Upstream: raw.Source, Received: raw.Received,
 		ServiceStale: raw.Stale, Degraded: raw.Degraded, Reason: safeReason(raw.Reason)}
 	if base.ServiceAge, err = seconds(raw.Age); err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
-	if base.RetryAfter, err = seconds(raw.Retry); err != nil {
-		return page, err
-	}
+	base.RetryAfter, _ = seconds(raw.Retry)
 	days, err := priceDays(raw.Data, string(s))
 	if err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
 	out := &page.Result
 	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate,

@@ -201,7 +201,7 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	}
 	// 即使本次未取得记录，也必须执行来源要求的等待窗口。
 	if pause, err := seconds(out.Retry); err != nil {
-		return envelope{}, err
+		return envelope{}, out.rejected(err)
 	} else if pause != nil {
 		p.retry = received.Time().Add(*pause)
 	}
@@ -210,14 +210,14 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 		payload = wire.Structured
 	}
 	if len(payload) != 0 && json.Unmarshal(payload, &out.Data) != nil {
-		return envelope{}, model.ErrProtocol
+		return envelope{}, out.rejected(model.ErrProtocol)
 	}
 	if !*out.OK || len(out.Data) == 0 {
 		// 本次缺报且必须等待。批量调用在这里停下，不能再分派下一项。
 		if out.Retry != nil && *out.Retry > 0 {
 			return envelope{}, model.NewError(model.ErrRateLimited, model.ErrNotCovered)
 		}
-		if out.Reason == "rate_limited" || out.Reason == "upstream_rate_limited" {
+		if out.rateLimited() {
 			return envelope{}, model.ErrRateLimited
 		}
 		if !*out.OK {
@@ -225,7 +225,7 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 		}
 	}
 	if out.Endpoint != endpoint || out.Tier != "free" || strings.TrimSpace(out.Source) == "" || out.Data == nil || len(out.Data) > pageLimit {
-		return envelope{}, model.ErrProtocol
+		return envelope{}, out.rejected(model.ErrProtocol)
 	}
 	if len(out.Data) == 0 {
 		return envelope{}, model.ErrNotCovered
@@ -233,6 +233,18 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	p.calls[len(p.calls)-1].rows = len(out.Data)
 	out.Received = received
 	return out, nil
+}
+
+func (e envelope) rateLimited() bool {
+	return e.Reason == "rate_limited" || e.Reason == "upstream_rate_limited"
+}
+
+// 无法交付原报时，调用方读不到记录上的限流或等待信号，必须随失败原因一并返回。
+func (e envelope) rejected(err error) error {
+	if err != nil && (e.rateLimited() || e.Retry != nil && *e.Retry > 0) {
+		return model.NewError(model.ErrRateLimited, err)
+	}
+	return err
 }
 
 func seconds(value *int64) (*time.Duration, error) {
