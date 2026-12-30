@@ -63,6 +63,7 @@
 | 来源与能力 | 方式、范围和时间 | 使用边界及待核项 | v0.1.0 实现 | 已核范围 |
 | --- | --- | --- | --- | --- |
 | 国家统计局，G01、G05、N05 发布线索 | [最新发布及数据解读 RSS](https://www.stats.gov.cn/wzgl/rss/)允许自动订阅，反映近期发布，未承诺起点或推送延时。[统计数据](https://www.stats.gov.cn/wzgl/202302/t20230217_1912857.html)可按服务条款下载使用 | 订阅限官方栏目。此次文档工具无法读取 XML，需复核实际更新。不能从 RSS 推出整站、数据库、全文或第三方内容权限。引用遵守来源、网址和原文限制 | [自备 PMI 文件](access.md#s19)，未接 RSS | 旧文件范围，未验发布历史与修订 |
+| 美国人口普查局，G05 | [经济指标 RSS](https://www.census.gov/about/contact-us/feeds.html)面向订阅软件，[月度商品及服务贸易](https://www.bea.gov/about/email-descriptions)由 Census 与 BEA 联合发布 | 2026-12-31 上海 05:03:31，订阅一次 HTTP 403，已停。订阅中是否包含该月报、具体字段与延迟未证。若原站恢复访问，重新核订阅条件和[署名](https://www.census.gov/about/policies/citation.html) | 未接 | 受阻 |
 | 美国劳工统计局 BLS，G05 | [iCal 订阅](https://www.bls.gov/help/hlpiCAL.htm)按需更新未来数月的主要发布安排。[新闻及最新数值 RSS](https://www.bls.gov/feed/)可核对实际发布 | 2026-12-30 上海 22:41，iCal 单次请求 403，已暂停该路径，同站 RSS 未尝试。须先核实可用访问条件。分开记录原计划、变更与实际结果。[本局出版物政策](https://www.bls.gov/opub/copyright-information.htm)排除第三方等例外，引用保留出处。需累积不同日期版本才能判断改期 | 未接 | 未验 |
 | BLS，G01、G05 | [公共 API v1](https://www.bls.gov/developers/api_faqs.htm)免注册。2026-12-31 复核[BLS 服务条款](https://www.bls.gov/developers/termsOfService.htm)，访问即表示接受，变更后继续访问同样适用。未获本人确认前不调用。每 10 秒 50 次、每日 25 次、每次至多 25 序列和 10 年，可查美国 CPI 等已发统计 | 注明检索日期和条款要求的衍生结果声明。仅按相应序列可得期。限额不代表每项都有 10 年、首发版本或公布时刻。v2 需本人注册 | 未接 | 未验 |
 | 美国财政部，G03 | [日利率 XML](https://home.treasury.gov/treasury-daily-interest-rate-xml-feed)，按月、年或全历史分页 GET，各品种起始期按返回核实 | 保留美债曲线种类、期限与工作日。开放查询，本人日更。公开转发与第三方数据另核，不能用作人民币国债、LPR 或 Shibor | 未接 | 未验 |
