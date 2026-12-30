@@ -9,7 +9,7 @@
 | 产品 | 调查结论 | v0.1.0 实现 | 真实验收 |
 | --- | --- | --- | --- |
 | [TickFlow 账号](#tickflow) | 可优先核本人脚本、专用频道推送，需要相应权益 | 只有[匿名历史](access.md#tickflow)，账号产品未接 | 无账号证据 |
-| [QuantSonar](#quantsonar) | 个人工具与研究可评估，需注册和产品授权 | 未接 | 无 Key、有效窗口与截断样本 |
+| [QuantSonar](#quantsonar) | 个人工具与研究可评估，需注册和产品授权 | [分红直连](quantsonar.md#quantsonar)受控 | 无 Key、有效窗口与截断样本 |
 | [AShareAPI](#ashare) | 个人自用脚本可评估，政策、IP 与供应商内部切源需核 | 未接 | 无付费凭据、来源和长期留存实证 |
 | [长桥 OpenAPI](#longbridge) | 地区、账户、行情卡、非展示和存储条件待核 | [历史日线扩展](../longbridge.md)，默认关闭 | 仅合成，未实查 |
 | [Tushare Pro](#tushare) | 未获许可的第三方软件路径暂停，不由积分或 Token 解锁 | 未接此服务 | 无 SDK 使用许可、账号权益及合规样本 |
