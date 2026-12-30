@@ -71,33 +71,40 @@ func (v *Premium) netAsset(ctx context.Context, n *fund.NAV) error {
 	return nil
 }
 
-func (v *Premium) indicative(b *Book) error {
+func (v *Premium) indicative(ctx context.Context, b *Book, currency model.Currency) error {
 	ref, _, err := b.references.get(v.Listing, v.ReferenceDay, v.AsOf)
 	if err != nil {
 		return err
 	}
-	v.IOPV = &IOPV{Stamp: ref.Stamp.clone(), Value: cloneValue(ref.Value)}
-	if !positive(&ref.Value) {
-		return InvalidReference
+	// 同日复用报价日已核实的映射。跨日只能保留参考日独立核实的原报。
+	if v.ReferenceDay != v.PriceDay {
+		currency, err = b.currency(ctx, v.Listing, v.ReferenceDay, v.AsOf)
+		if err != nil {
+			return err
+		}
+	}
+	item, issue := checkedReference(ref, currency)
+	v.IOPV = &item
+	if issue != "" {
+		return issue
 	}
 	return nil
 }
 
 func (v *Premium) calculate() error {
 	var base *model.Decimal
-	var currency model.Currency
 	if v.Basis == PriceToIOPV {
 		priceAt, refAt := v.Quote.At.Time(), v.IOPV.At.Time()
 		day, err := model.DateAt(v.AsOf, "Asia/Shanghai")
 		if err != nil || day != v.PriceDay || priceAt.Before(*v.FreshSince) || refAt.Before(*v.FreshSince) || refAt.After(priceAt) {
 			return Stale
 		}
-		base, currency = v.IOPV.Value.Normalized.Number, v.IOPV.Value.Normalized.Currency
+		base = v.IOPV.Value.Normalized.Number
 	} else {
-		base, currency = v.NAV.Values.Unit, v.NAV.Currency
-	}
-	if currency != v.Quote.Price.Normalized.Currency {
-		return DifferentCurrency
+		if v.NAV.Currency != v.Quote.Price.Normalized.Currency {
+			return DifferentCurrency
+		}
+		base = v.NAV.Values.Unit
 	}
 	// 两侧已各自核对为同币种、同一份额的正数。只在最终展示时舍入。
 	ratio := new(big.Rat).Quo(v.Quote.Price.Normalized.Number.Rat(), base.Rat())
@@ -132,25 +139,28 @@ func (b *Book) Premium(ctx context.Context, q PremiumQuery) (model.Result[Premiu
 		if ctx.Err() != nil {
 			return model.Result[Premium]{}, ctx.Err()
 		}
-		r.Failures = append(r.Failures, failure("etf.listing", dates, err))
-		return finish(r)
-	}
-	quote, _, err := b.prices[kind].get(q.Listing, q.PriceDay, q.AsOf)
-	if err == nil {
-		price := cloneQuote(quote)
-		v.Quote = &price
-		if issue := marketIssue(quote, currency); issue != "" && issue != PartialBar {
-			err = issue
+		r.Failures = append(r.Failures, failure("etf.listing", &model.DateRange{Start: q.PriceDay, End: q.PriceDay}, err))
+		if q.PriceDay == q.ReferenceDay || q.Basis == CloseToNAV {
+			return finish(r)
 		}
-	}
-	if err != nil {
-		r.Failures = append(r.Failures, failure("etf.price", &model.DateRange{Start: q.PriceDay, End: q.PriceDay}, err))
+	} else {
+		quote, _, err := b.prices[kind].get(q.Listing, q.PriceDay, q.AsOf)
+		if err == nil {
+			price := cloneQuote(quote)
+			v.Quote = &price
+			if issue := marketIssue(quote, currency); issue != "" && issue != PartialBar {
+				err = issue
+			}
+		}
+		if err != nil {
+			r.Failures = append(r.Failures, failure("etf.price", &model.DateRange{Start: q.PriceDay, End: q.PriceDay}, err))
+		}
 	}
 	if q.Basis == CloseToNAV {
 		err = v.netAsset(ctx, q.NAV)
 	} else {
 		v.FreshSince = copyOf(&q.FreshSince)
-		err = v.indicative(b)
+		err = v.indicative(ctx, b, currency)
 	}
 	if ctx.Err() != nil {
 		return model.Result[Premium]{}, ctx.Err()

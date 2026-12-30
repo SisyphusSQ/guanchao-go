@@ -122,3 +122,59 @@ func TestPremiumComparison(t *testing.T) {
 		t.Fatal(delta, err)
 	}
 }
+
+func TestPremiumUsesReferenceDayListing(t *testing.T) {
+	d, data, q := fixture(t, "XSHE")
+	q = intraday(q)
+	for _, refDay := range []model.Date{"2025-06-05", prior} {
+		// 目录从 6 月 6 日生效，不能把 6 月 9 日的交易代码映射套到 5 日。
+		q.ReferenceDay = refDay
+		ref := &data.References[0]
+		ref.Day = refDay
+		ref.At = at(string(refDay) + "T09:30:05+08:00")
+		ref.Published = publi(string(refDay) + "T09:30:06+08:00")
+		b := book(t, d, data)
+		r, err := b.Premium(t.Context(), q)
+		if !errors.Is(err, etf.DifferentDay) || len(r.Records) != 1 || r.Completeness != model.Partial {
+			t.Fatal(refDay, err)
+		}
+		v := r.Records[0].Value
+		if v.Ratio != nil || v.Quote == nil {
+			t.Fatal("跨日不计算，保留已确认的报价")
+		}
+		if refDay == prior {
+			if v.IOPV == nil || errors.Is(err, etf.WrongListing) {
+				t.Fatal("应保留已核实的前一交易日原报", err)
+			}
+		} else if v.IOPV != nil || !errors.Is(err, etf.WrongListing) {
+			t.Fatal("目录缺报时不能确认该日参考值的归属", err)
+		}
+	}
+}
+
+func TestIOPVIndependentOfUnverifiedQuote(t *testing.T) {
+	d, data, q := fixture(t, "XSHG")
+	q = intraday(q)
+	q.PriceDay = "2025-06-05"
+	spot := &data.Quotes[1]
+	spot.Day = q.PriceDay
+	spot.At = at("2025-06-05T09:30:06+08:00")
+	spot.Published = publi("2025-06-05T09:30:07+08:00")
+	r, err := book(t, d, data).Premium(t.Context(), q)
+	if !errors.Is(err, etf.DifferentDay) || !errors.Is(err, etf.WrongListing) || len(r.Records) != 1 || r.Completeness != model.Partial {
+		t.Fatal("保留参考日已确认的 IOPV", r.Completeness, err)
+	}
+	if v := r.Records[0].Value; v.Quote != nil || v.IOPV == nil || v.Ratio != nil {
+		t.Fatal("报价日的上市关系未经证实")
+	}
+}
+
+func TestMissingQuoteDoesNotHideWrongReferenceCurrency(t *testing.T) {
+	d, data, q := fixture(t, "XSHG")
+	data.Quotes = nil
+	data.References[0].Value = *value("2", model.UnitCurrency, "USD")
+	r, err := book(t, d, data).Premium(t.Context(), intraday(q))
+	if !errors.Is(err, etf.DifferentCurrency) || !errors.Is(err, model.ErrNotCovered) || len(r.Records) != 1 || r.Records[0].Value.IOPV == nil || r.Records[0].Value.Ratio != nil {
+		t.Fatal("独立核对参考值的币种，即使报价缺失", err)
+	}
+}

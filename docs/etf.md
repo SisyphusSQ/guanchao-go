@@ -18,7 +18,7 @@
 | Quotes，Kind 为 Daily | Basis 用 `stock.Unadjusted`。Price 为收盘价，另给 Open、High、Low、Volume 和 Amount。沿用 `stock.Final` 和 `stock.Provisional` 标记定稿与临时值。开收须位于已知高低之间，缺列时保留已知收盘并报告日线不完整 |
 | Quotes，Kind 为 Snapshot | Price 为该时点的未复权每份成交价，Status 留空。支持另给当日开高低及累计量额。时点与数据权利由提供方确认 |
 | Shares | Quantity 只用 `model.UnitFundShare` 份或 `model.UnitTenThousandFundShares` 万份。Frequency 写来源披露频率，如 daily、quarterly 或 unknown。不能把季度末总份额当作任意日的流通份额 |
-| References | 每条 ReferenceInput 给出对应时刻的每份参考净值 Value。缺失时不以正式净值、过往 IOPV 或已公布的折溢价率反推 |
+| References | 每条 ReferenceInput 给出对应时刻的每份参考净值 Value。缺失时不能从申赎清单（PCF）、正式净值、过往 IOPV 或已公布的折溢价率反推 |
 
 所有价格和金额要有币种，折溢价按每份、同币种的货币主单位计算。成交量可填份、万份或手。手数必须带实际的 `Lot`，即 `QuantitySpec{Per: UnitLot, Unit: UnitFundShare, Multiplier: ...}`。不使用股票的每手股数，万份与万股也不可互转。详见[数值单位](values.md)。读出时 `Source` 保留原精度与单位，`Normalized` 为精确换算值。
 
@@ -35,15 +35,41 @@ for _, row := range bars.Records {
 }
 ```
 
-按实际应有日期严格递增提交 Days。用 `book.Shares(ctx, q)` 取份额披露。查询行情和份额的日期可以不同，需逐项核对结果中的 Day 和 Published。未知日不会补零或复制前值。SDK 校验日期和精确时刻的一致性，不代替交易日历或交易时段认证。
+按实际应有日期严格递增提交 Days。用 `book.Shares(ctx, q)` 取份额披露。查询行情和份额的日期可以不同，需逐项核对结果中的 Day 和 Published。未知日不会补零或复制前值。行情和 IOPV 使用资料明示的实际交易日，另按[场所日历](calendar.md)、该份额的交易安排及实际状态核对。SDK 校验上海日期与精确时刻的一致性，无法仅凭一条记录证明开市、交易时段有效或该份额可交易。
 
-| 直接调用 | 客户端注册与端点 | 方式及粒度 |
+## 按用途注册自备资料
+
+四个端点分别注册。原有 `RegisterQuote`、`RegisterShares`、`RegisterReference` 和 `RegisterPremium` 均只声明 `guanchao.Local`。下表使用的 `For` 方法接受客户端和已获准的用途组合，单个端点的两种注册方式任选其一。`Selection.Source` 填资料集标识。
+
+| 直接调用 | 显式注册与端点 | 方式及粒度 |
 | --- | --- | --- |
-| Book.Quote | RegisterQuote 与 QuoteEndpoint()，etf.quote | MethodCustom，day 或 snapshot |
-| Book.Shares | RegisterShares 与 SharesEndpoint()，etf.shares | MethodCustom，day |
-| Book.Premium | RegisterPremium 与 PremiumEndpoint()，etf.premium | MethodCompute，day 或 snapshot |
+| Book.Quote | RegisterQuoteFor 与 QuoteEndpoint()，etf.quote | MethodCustom，day 或 snapshot |
+| Book.Shares | RegisterSharesFor 与 SharesEndpoint()，etf.shares | MethodCustom，day |
+| Book.Reference | RegisterReferenceFor 与 ReferenceEndpoint()，etf.iopv | MethodCustom，snapshot |
+| Book.Premium | RegisterPremiumFor 与 PremiumEndpoint()，etf.premium | MethodCompute，day 或 snapshot |
 
-客户端使用资料集标识作为 Selection.Source，方法使用 model 对应常量。注册表示资料集允许该类调用，具体日期和标的仍须有独立证据。
+例如本人服务器已获准定时读取一组 IOPV 时，可以单独注册该端点。
+
+```go
+env := guanchao.Server | guanchao.Scheduled
+client := guanchao.NewClient(guanchao.WithEnvironment(env))
+if err := book.RegisterReferenceFor(client, env); err != nil {
+    return err
+}
+sel := guanchao.Selection{Source: source, Method: model.MethodCustom}
+refs, err := guanchao.Query(ctx, client, etf.ReferenceEndpoint(), sel, q)
+if err != nil && !errors.Is(err, model.ErrPartial) {
+    return err
+}
+for _, row := range refs.Records {
+    fmt.Println(row.Value.Day, row.Value.At, row.Value.Value.Normalized)
+}
+return err
+```
+
+- `CGO_ENABLED=0 GOWORK=off go run ./examples/etf -server` 以四项均有权使用的合成资料演示同一流程。示例只运行一轮，在内存中查询记录，不启动定时任务或访问行情服务。仅声明本机、仅服务器或仅定时均无法满足两项同时要求的客户端。
+- 注册限于本资料集已有的场所和粒度。缺少某类输入时，注册相应原始端点会返回 `model.ErrUnsupported`。有行情即可注册折溢价计算，基准缺失时保留可读价格和缺口。计算结果会包含可读输入原数，须先确认每项输入（含目录及传入的正式净值）均允许在该环境处理、返回。注册计算不会自动开放原始端点。若同一端点内不同场所、标的或粒度的许可不同，应按许可分别构建资料集。
+- 用途声明不授予账户、存储或再分发权限。自备报价和份额分别与[行情原报](etf-quotes.md)、[规模原报](fund-size.md)独立。具体日期、交易代码与可知时刻仍以逐条资料为准。
 
 ## 两种折溢价
 
@@ -51,6 +77,8 @@ for _, row := range bars.Records {
 
 - **CloseToNAV**。以定稿日线的收盘价对比同日正式单位净值。NAV 必须使用构建资料集时的同一个基金目录实例，独立构建的相同内容目录也会被拒绝，避免本地键重名。正式净值按指定日及截止时间查询，未公布时不能使用。可在公布后历史回看，不能解释为当日实时比率。核对价格与净值只需有效定稿收盘，不要求成交额等其他日线字段齐全。
 - **PriceToIOPV**。以盘中成交价对比 IOPV。FreshSince 是调用方依据资料有效期明确给出的最早可接受时刻，不能晚于 AsOf。要求在上海当地同一日且 `FreshSince ≤ 参考值观察时刻 ≤ 成交价观察时刻 ≤ AsOf`，两项资料都已公开。过期、跨午夜或参考值晚于成交价时不计算。保留原始时间供复核。通过时点检查不等于证明行情具有实时授权或没有延迟。
+
+跨日请求盘中比率时，报价与 IOPV 各自按所属交易日反查份额。未核实的映射报告 `etf.WrongListing`，该侧不返回原数。另一侧可确认时仍保留，并报告 `etf.DifferentDay`，不计算比率。即使缺少报价，仍会单独核对 IOPV 和目录的币种。
 
 有可读的一侧但无法计算时，结果包含 `model.ErrPartial`，检查 Failures、原始字段和 `Ratio == nil`。常见原因有 `etf.DifferentDay`、`DifferentCurrency`、`Stale`、`InvalidReference`、`InvalidPrice`、`Unfinished`、`fund.NotPublished`。完全无覆盖可用 `model.ErrNotCovered` 判断，最新截面越界另可匹配 `etf.OnlyLatest`。错误时先检查记录数量，不能直接读取首条。日线缺量额等字段时 `etf.PartialBar` 提示行情不完整。
 
