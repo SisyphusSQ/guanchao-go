@@ -1,4 +1,4 @@
-// Package reconcile 离线核对沪深 A 股的历史未复权日线与原始证据。
+// Package reconcile 离线核对人民币股票的历史未复权日线、周期行情与原始证据。
 // 不访问来源，不授予数据权限，也不把数值一致当作实盘验收结论。
 package reconcile
 
@@ -162,6 +162,6 @@ func (r Report) String() string {
 // GoString 避免格式化时意外展开整批受限记录。
 func (r Report) GoString() string { return r.String() }
 
-// ErrUnresolved 表示没有完成任何一日的有效核对、存在缺口、证据异常或实差。
+// ErrUnresolved 表示没有完成任何窗口的有效核对、存在缺口、证据异常或实差。
 // 可同时匹配适配器的原始错误。应检查随错误返回的报告。
 var ErrUnresolved = errors.New("unresolved daily reconciliation")
