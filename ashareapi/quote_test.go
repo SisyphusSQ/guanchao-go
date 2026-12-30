@@ -47,7 +47,7 @@ func TestDateOnlyQuote(t *testing.T) {
 	at := time.Date(2024, 7, 22, 2, 0, 0, 0, time.UTC)
 	if v.At != nil || v.Fields.PreviousClose != nil || v.Symbol != "sz000002" || v.Echoed || v.Date != "2024-07-22" || v.Upstream != "multi" || v.Delivery != stock.Delayed ||
 		v.RefreshInterval != 5*time.Minute || got.Meta.Delay != nil || got.Meta.Collected == nil || *got.Meta.Collected != v.Received ||
-		v.FreshnessAt(at, time.Hour) != stock.FreshnessUnknown || v.FreshnessAt(at.AddDate(0, 0, 1), time.Hour) != stock.Stale {
+		v.FreshnessAt(at, time.Hour) != stock.FreshnessUnknown || v.FreshnessAt(v.Received.Time(), time.Hour) != stock.Stale {
 		t.Fatal("日期、刷新间隔或上一行价格被冒充为实时报价事实")
 	}
 	if _, err := v.AgeAt(at); !errors.Is(err, model.ErrTimeUncertain) {
@@ -69,7 +69,7 @@ func TestQuoteCacheAndErrors(t *testing.T) {
 		t.Fatal(r, err)
 	}
 	v := r.Records[0].Value
-	if !v.Degraded || v.Reason != "rate_limited" || v.RetryAfter == nil || *v.RetryAfter != 90*time.Second || !v.ServiceStale || v.ServiceAge == nil || *v.ServiceAge != 15*time.Second || v.FreshnessAt(time.Date(2024, 7, 22, 2, 0, 0, 0, time.UTC), time.Hour) != stock.Stale {
+	if !v.Degraded || v.Reason != "rate_limited" || v.RetryAfter == nil || *v.RetryAfter != 90*time.Second || !v.ServiceStale || v.ServiceAge == nil || *v.ServiceAge != 15*time.Second || v.FreshnessAt(v.Received.Time(), time.Hour) != stock.Stale {
 		t.Fatal("未保留上游降级和缓存年龄")
 	}
 	if _, err := guanchao.Query(t.Context(), c, q, selectQuote, sz); !errors.Is(err, model.ErrRateLimited) || len(rec.Calls()) != 1 {

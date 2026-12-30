@@ -44,7 +44,7 @@ type ReportedQuote struct {
 	RetryAfter      *time.Duration
 }
 
-// AgeAt 计算从行情时刻到观察时刻的时长。来源只给日期时无法计算。
+// AgeAt 计算从行情时刻到观察时刻的时长，不判断当时是否已收到。来源只给日期时无法计算。
 // 取 v.Received.Time() 可得本次收到报价时的年龄。
 func (v ReportedQuote) AgeAt(observed time.Time) (time.Duration, error) {
 	if v.At == nil {
@@ -56,14 +56,30 @@ func (v ReportedQuote) AgeAt(observed time.Time) (time.Duration, error) {
 	return observed.Sub(v.At.Time()), nil
 }
 
-// FreshnessAt 按上海交易日和调用方允许的最大年龄判断。前日或来源标旧即为过期。
+// FreshnessAt 按上海交易日和调用方允许的最大年龄判断。已收到的前日或来源标旧报价为过期。
 // 时间不明、缺少有效最新价或仅有降级报告时，不会声称在有效窗口内。
 func (v ReportedQuote) FreshnessAt(observed time.Time, maxAge time.Duration) Freshness {
-	day, err := model.DateAt(observed, "Asia/Shanghai")
-	if err != nil || observed.IsZero() || v.Date.Validate() != nil || day < v.Date || maxAge < 0 {
+	return v.freshnessAt(observed, maxAge, "")
+}
+
+// poolDay 非空时还要对齐快照名单日。先核时刻，不能提前使用标旧信息。
+func (v ReportedQuote) freshnessAt(observed time.Time, maxAge time.Duration, poolDay model.Date) Freshness {
+	received := v.Received.Time()
+	if received.IsZero() || observed.Before(received) || maxAge < 0 || v.Date.Validate() != nil {
 		return FreshnessUnknown
 	}
-	if v.ServiceStale || day > v.Date {
+	if v.At != nil {
+		at := v.At.Time()
+		date, err := model.DateAt(at, "Asia/Shanghai")
+		if err != nil || at.IsZero() || at.After(received) || date != v.Date {
+			return FreshnessUnknown
+		}
+	}
+	day, err := model.DateAt(observed, "Asia/Shanghai")
+	if err != nil || day < v.Date || poolDay != "" && poolDay < v.Date {
+		return FreshnessUnknown
+	}
+	if v.ServiceStale || day > v.Date || poolDay > v.Date {
 		return Stale
 	}
 	age, err := v.AgeAt(observed)
