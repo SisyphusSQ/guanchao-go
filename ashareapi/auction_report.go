@@ -53,16 +53,20 @@ type AuctionReport struct {
 	BidLots, NetAmount          *model.Decimal
 }
 
-type auctionMeta struct {
+type auctionIdentity struct {
 	Code, Date string
-	Open       json.RawMessage `json:"open_px"`
-	Previous   json.RawMessage `json:"preclose_px"`
-	Upper      json.RawMessage `json:"up_px"`
-	Lower      json.RawMessage `json:"down_px"`
-	High       json.RawMessage `json:"hprice"`
-	Low        json.RawMessage `json:"lprice"`
-	HitUpper   *bool           `json:"is_limit_up"`
-	HitLower   *bool           `json:"is_limit_down"`
+}
+
+type auctionMeta struct {
+	auctionIdentity
+	Open     json.RawMessage `json:"open_px"`
+	Previous json.RawMessage `json:"preclose_px"`
+	Upper    json.RawMessage `json:"up_px"`
+	Lower    json.RawMessage `json:"down_px"`
+	High     json.RawMessage `json:"hprice"`
+	Low      json.RawMessage `json:"lprice"`
+	HitUpper *bool           `json:"is_limit_up"`
+	HitLower *bool           `json:"is_limit_down"`
 }
 
 func (q AuctionQuery) decodeAuction(raw accountResponse) (guanchao.Page[AuctionReport], error) {
@@ -90,8 +94,12 @@ func (q AuctionQuery) decodeAuction(raw accountResponse) (guanchao.Page[AuctionR
 		fail("cache", model.ErrNotCovered, nil)
 	}
 	var meta auctionMeta
+	var fields any = &meta
+	if q.Mode == OpeningVolume {
+		fields = &meta.auctionIdentity
+	}
 	var rows []json.RawMessage
-	if len(raw.Meta) > 0 && strictjson.DecodeExtensible(raw.Meta, &meta) != nil || meta.Code != "" && meta.Code != v.Symbol ||
+	if len(raw.Meta) > 0 && strictjson.DecodeExtensible(raw.Meta, fields) != nil || meta.Code != "" && meta.Code != v.Symbol ||
 		meta.Date != "" && (model.Date(meta.Date).Validate() != nil || q.Date != "" && meta.Date != string(q.Date)) ||
 		json.Unmarshal(raw.Data, &rows) != nil || q.Mode == OpeningVolume && len(rows) > 1 {
 		fail("response", model.ErrProtocol, nil)

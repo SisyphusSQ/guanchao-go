@@ -39,3 +39,28 @@ func TestAuctionPriceVisibility(t *testing.T) {
 		}
 	}
 }
+
+func TestVolumeDoesNotConfirmAuctionPrice(t *testing.T) {
+	plan, err := cn.Plan(model.VenueXSHG)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := AuctionQuery{ID: model.InstrumentID{Market: "CN", Venue: "XSHG", Asset: "stock", Code: "600000"}, Currency: "CNY", Mode: OpeningVolume, Plan: plan}
+	at, _ := model.ParseInstant("2026-12-30T09:25:00+08:00")
+	raw := accountResponse{AccountDelivery: AccountDelivery{Received: at},
+		Meta: json.RawMessage(`{"date":"2026-12-30","code":"sh600000","open_px":10.20,"hprice":11,"is_limit_up":true}`),
+		Data: json.RawMessage(`[{"bid_volume":23,"bid_amount":-4}]`)}
+	page, err := q.decodeAuction(raw)
+	if err != nil || len(page.Result.Records) != 1 {
+		t.Fatal(page.Result, err)
+	}
+	v := page.Result.Records[0].Value
+	if v.MatchObserved || v.ReportedOpen != nil || v.Highest != nil || v.TouchedUpper != nil || !v.DateEchoed || v.BidLots.String() != "23" || v.NetAmount.String() != "-4" {
+		t.Fatal(v)
+	}
+	raw.Meta = json.RawMessage(`{"date":"2026-12-30","code":"sh600001"}`)
+	page, err = q.decodeAuction(raw)
+	if err != nil || !errors.Is(page.Result.Err(), model.ErrProtocol) || len(page.Result.Records) != 0 {
+		t.Fatal(page.Result, err)
+	}
+}
