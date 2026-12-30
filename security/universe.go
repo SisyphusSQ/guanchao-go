@@ -123,30 +123,15 @@ func (u *Universe) lookup(ctx context.Context, q UniverseQuery) (model.Result[Me
 			out.Failures = append(out.Failures, model.Failure{Object: s.label(), Coverage: coverage, Err: issue})
 		}
 		available = available || batch != nil
-		rows := make(map[ID]*Entry)
-		if batch != nil {
-			for i := range batch.Entries {
-				e := &batch.Entries[i]
-				if e.Dates.Contains(q.Day) {
-					rows[e.ID] = e
-				}
-			}
-		}
 		h := u.venues[s]
+		var history *History
 		if h != nil {
-			// 当前名录可能已经移除该证券。仅在当时已有上市阶段依据时补入稳定键，不暴露未来身份。
-			for _, id := range slices.Sorted(maps.Keys(h.history.data[s])) {
-				evidence := h.history.data[s][id]
-				if rows[id] != nil {
-					continue
-				}
-				if _, err := evidence.listings.at(q.Day, q.AsOf); err == nil {
-					rows[id] = nil
-				} else if !errors.Is(err, model.ErrNotCovered) {
-					onlyMissing = false
-					out.Failures = append(out.Failures, stockFailure(s.label(), coverage, err))
-				}
-			}
+			history = h.history
+		}
+		rows, failures := stockIdentities(batch, history, s, q.Day, q.AsOf, coverage)
+		if len(failures) != 0 {
+			onlyMissing = false
+			out.Failures = append(out.Failures, failures...)
 		}
 		for _, id := range slices.Sorted(maps.Keys(rows)) {
 			entry := rows[id]
@@ -215,13 +200,7 @@ func (q UniverseQuery) member(s Scope, id ID, entry *Entry, h *Halts) (Member, s
 			m.Risk = risk.Value
 		}
 	}
-	switch m.Listing {
-	case "":
-	case BeforeListing, Delisted:
-		m.Listed = Decision{Excluded, string(m.Listing)}
-	default:
-		m.Listed = Decision{Included, string(m.Listing)}
-	}
+	m.Listed = listingDecision(m.Listing)
 	m.Tradable = q.tradeDecision(m, stage, err)
 	if err != nil {
 		return m, stage, err
