@@ -58,7 +58,7 @@ func query[T interface{ stamp() Stamp }](ctx context.Context, b *Book, q Query, 
 			return model.Result[T]{}, ctx.Err()
 		}
 		dates := &model.DateRange{Start: day, End: day}
-		item, err := s.get(q.Listing, day, q.AsOf)
+		item, received, err := s.get(q.Listing, day, q.AsOf)
 		if err != nil {
 			r.Failures = append(r.Failures, failure(obj, dates, err))
 			continue
@@ -73,6 +73,7 @@ func query[T interface{ stamp() Stamp }](ctx context.Context, b *Book, q Query, 
 		}
 		v, issue := prepare(item, currency)
 		meta := b.meta(dates)
+		meta.Collected = received
 		if v.stamp().At != nil {
 			meta.Precision = model.PrecisionSecond
 		}

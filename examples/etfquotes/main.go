@@ -18,7 +18,7 @@ import (
 )
 
 func main() {
-	product := flag.String("product", "delayed", "选择 delayed、minute 或 tickflow")
+	product := flag.String("product", "delayed", "选择 delayed、minute、tickflow 或 close")
 	sz := flag.Bool("sz", false, "取深圳 159915，默认上海 510300")
 	server := flag.Bool("server", false, "本人服务器")
 	online := flag.Bool("online", false, "确认本人权益及剩余额度，允许一次请求")
@@ -54,6 +54,24 @@ func run(ctx context.Context, product string, q etf.QuoteRequest, env gc.Environ
 	var c *gc.Client
 	var err error
 	switch product {
+	case "close":
+		s.Source = tf.Source
+		day := model.Date("2025-12-31")
+		confirmed := map[model.InstrumentID]model.DateRange{q.ID: {Start: day, End: day}}
+		c, err = tf.NewETFHistoryClient(tf.ETFHistoryConfig{Transport: tr}, confirmed, gc.WithEnvironment(env))
+		if err != nil {
+			return err
+		}
+		request := etf.CloseRequest{ID: q.ID, Days: []model.Date{day}}
+		if !online {
+			fmt.Println("未联网，检查单日收盘")
+			return gc.Check(c, etf.ReportedCloseEndpoint(), s, request)
+		}
+		r, err := gc.Query(ctx, c, etf.ReportedCloseEndpoint(), s, request)
+		if len(r.Records) > 0 {
+			fmt.Println("已结束日线", r.Completeness, r.Records[0].Value.Day, r.Records[0].Value.Status)
+		}
+		return err
 	case "delayed":
 		c, err = as.NewClient(as.Config{Transport: tr, Products: []as.Product{as.ETFQuote}}, gc.WithEnvironment(env))
 	case "minute":
