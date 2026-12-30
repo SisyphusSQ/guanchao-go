@@ -41,6 +41,7 @@ func declarations() []Declaration {
 	addFunds(add)
 	addQuantSonar(add)
 	addReportedQuotes(add)
+	addIntraday(add)
 	addBeijingBars(add)
 	addSH2(add)
 	addTradeCalendar(add)

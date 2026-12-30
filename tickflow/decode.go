@@ -46,6 +46,10 @@ func readColumns(resp guanchao.HTTPResponse, symbol string, count int, asset mod
 	if fields == nil || fields["adjust"] != nil && string(fields["adjust"]) != `"none"` {
 		return columns{}, model.ErrProtocol
 	}
+	return unpackColumns(fields, count, asset)
+}
+
+func unpackColumns(fields map[string]json.RawMessage, count int, asset model.AssetClass) (columns, error) {
 	var col columns
 	for _, f := range []struct {
 		name   string
