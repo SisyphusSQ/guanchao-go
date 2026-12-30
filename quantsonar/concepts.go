@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	// Concepts 读取概念及题材板块的日度名录，不含成分。
+	// Concepts 读取概念及题材板块的日度名录或当日报送指标，不含成分。
 	Concepts Product = "concepts"
 	// ConceptMembers 读取单日成分股，另需该产品权限。
 	ConceptMembers Product = "concept_members"
@@ -93,7 +93,11 @@ func ConceptMemberEndpoint() *guanchao.Endpoint[ConceptMemberQuery, ConceptMembe
 
 func registerConcepts(c *guanchao.Client) error {
 	scopes := []guanchao.Scope{{Market: model.MarketCN, Granularity: "day"}}
-	return guanchao.RegisterFor(c, ConceptEndpoint(), Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, fetchConcepts), guanchao.Local|guanchao.Server|guanchao.Scheduled)
+	env := guanchao.Local | guanchao.Server | guanchao.Scheduled
+	if err := guanchao.RegisterFor(c, ConceptEndpoint(), Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, fetchConcepts), env); err != nil {
+		return err
+	}
+	return guanchao.RegisterFor(c, ConceptMetricsEndpoint(), Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, fetchConceptMetrics), env)
 }
 
 func registerConceptMembers(c *guanchao.Client) error {
@@ -104,10 +108,7 @@ func registerConceptMembers(c *guanchao.Client) error {
 	return guanchao.RegisterFor(c, ConceptMemberEndpoint(), Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, fetchConceptMembers), guanchao.Local|guanchao.Server|guanchao.Scheduled)
 }
 
-func fetchConcepts(ctx context.Context, q ConceptQuery, cursor string) (guanchao.Page[Concept], error) {
-	if cursor != "" {
-		return guanchao.Page[Concept]{}, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
-	}
+func (q ConceptQuery) parameters() (url.Values, model.Provenance) {
 	args, meta := conceptParams(q.Day, q.Code)
 	if q.Name != "" {
 		args.Set("name", q.Name)
@@ -115,6 +116,14 @@ func fetchConcepts(ctx context.Context, q ConceptQuery, cursor string) (guanchao
 	if q.Type != "" {
 		args.Set("idx_type", q.Type)
 	}
+	return args, meta
+}
+
+func fetchConcepts(ctx context.Context, q ConceptQuery, cursor string) (guanchao.Page[Concept], error) {
+	if cursor != "" {
+		return guanchao.Page[Concept]{}, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
+	}
+	args, meta := q.parameters()
 	page, err := rows(ctx, "/v1/market/concepts", args, meta, 6000, q.parse)
 	checkConceptRows(&page.Result, q.Code != "", func(v Concept) conceptKey { return conceptKey{code: v.Code} })
 	return page, err
@@ -186,14 +195,26 @@ func checkConceptRows[T any](out *model.Result[T], exact bool, key func(T) conce
 	}
 }
 
+type conceptWire struct {
+	Symbol, Name   string
+	Day            string `json:"trade_date"`
+	Type           string `json:"idx_type"`
+	Level, Leading json.RawMessage
+	LeaderCode     json.RawMessage `json:"leading_code"`
+	Change         json.RawMessage `json:"pct_change"`
+	LeaderChange   json.RawMessage `json:"leading_pct"`
+	Turnover       json.RawMessage `json:"turnover_rate"`
+	Value          json.RawMessage `json:"total_mv"`
+	Up             json.RawMessage `json:"up_num"`
+	Down           json.RawMessage `json:"down_num"`
+}
+
 func (q ConceptQuery) parse(raw json.RawMessage) (Concept, error) {
-	var r struct {
-		Symbol, Name string
-		Day          string `json:"trade_date"`
-		Type         string `json:"idx_type"`
-		Level        json.RawMessage
-	}
-	if strictjson.DecodeExtensible(raw, &r) != nil || !conceptMatch(q.Day, q.Code, r.Day, r.Symbol) || q.Name != "" && q.Name != r.Name || q.Type != "" && q.Type != r.Type {
+	return q.read(raw, new(conceptWire))
+}
+
+func (q ConceptQuery) read(raw json.RawMessage, r *conceptWire) (Concept, error) {
+	if strictjson.DecodeExtensible(raw, r) != nil || !conceptMatch(q.Day, q.Code, r.Day, r.Symbol) || q.Name != "" && q.Name != r.Name || q.Type != "" && q.Type != r.Type {
 		return Concept{}, model.ErrProtocol
 	}
 	out := Concept{Code: r.Symbol, Day: q.Day, Zone: "Asia/Shanghai", Name: r.Name, Type: r.Type}

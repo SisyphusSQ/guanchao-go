@@ -91,6 +91,10 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 				builtin.Bind(Source, model.MethodOnline, p.quote), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 				return nil, err
 			}
+		case SectorQuote, SectorDaily:
+			if err := p.registerSector(c, product); err != nil {
+				return nil, err
+			}
 		case TradeCalendar:
 			if err := p.registerTradeCalendar(c); err != nil {
 				return nil, err

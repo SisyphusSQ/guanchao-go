@@ -71,6 +71,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case StockNews:
 			paths[origin+"/v1/news"] = true
 			err = a.registerNews(c)
+		case SectorMinute:
+			paths[origin+"/v1/minute"] = true
+			err = a.registerSectorMinute(c)
 		default:
 			return nil, model.ErrUnsupported
 		}
@@ -141,6 +144,9 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	// 当作普通缺报，否则多证券请求还会继续消费下一只的账户额度。
 	if wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
 		return out, model.ErrProtocol
+	}
+	if endpoint == "minute" && strings.EqualFold(wire.Tier, "trial") {
+		return out, model.ErrUnauthorized
 	}
 	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(wire.Data) == 0) {
 		return out, model.ErrProtocol

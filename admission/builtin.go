@@ -45,6 +45,7 @@ func declarations() []Declaration {
 	addTradeCalendar(add)
 	addIndustries(add)
 	addConcepts(add)
+	addSectorPrices(add)
 	for _, c := range []struct {
 		source   string
 		venue    model.Venue
