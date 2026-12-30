@@ -177,9 +177,9 @@ func reviewedOnline(p Path) bool {
 	}
 	shsz := p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE
 	switch p.Capability {
-	case "fund.reported_unit", "fund.reported_cumulative", "fund.reported_size":
+	case "fund.reported_unit", "fund.reported_cumulative", "fund.reported_size", "fund.reported_holdings":
 		return p.Source == "lixinger" && p.Venue == "" && p.Asset == model.AssetFund && p.Granularity == "day"
-	case "etf.reported_nav", "etf.reported_size":
+	case "etf.reported_nav", "etf.reported_size", "etf.reported_holdings":
 		return p.Source == "quantsonar" && shsz && p.Asset == model.AssetETF && p.Granularity == "day"
 	case "fund.reference", "fund.profile", "fund.reported_managers":
 		return p.Source == "lixinger" && p.Venue == "" && p.Asset == model.AssetFund && p.Granularity == "snapshot"
@@ -216,6 +216,10 @@ func reviewedOnline(p Path) bool {
 		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == "" && p.Granularity == "day"
 	case "stock.reported_intraday":
 		return p.Asset == model.AssetStock && p.Granularity == "minute" && (shsz || p.Venue == model.VenueBJSE) && (p.Source == "tickflow" || p.Source == "ashareapi")
+	case "stock.latest_trades":
+		return p.Asset == model.AssetStock && p.Granularity == "tick" && (shsz || p.Venue == model.VenueBJSE) && p.Source == "moomoo"
+	case "stock.large_trades":
+		return p.Asset == model.AssetStock && p.Granularity == "trade" && shsz && p.Source == "ashareapi"
 	case "stock.reported_quote", "stock.reported_book":
 		return p.Asset == model.AssetStock && p.Granularity == "snapshot" && ((shsz || p.Venue == model.VenueBJSE) && p.Source == "tickflow" || shsz && p.Source == "ashareapi")
 	case "equity.unlock_outlook":
@@ -224,7 +228,7 @@ func reviewedOnline(p Path) bool {
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "lixinger"
 	case "equity.reported_buybacks":
 		return shsz && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "moomoo"
-	case "equity.reported_major_changes", "equity.reported_executive_changes", "equity.reported_pledges", "equity.capital_changes":
+	case "equity.reported_major_changes", "equity.reported_executive_changes", "equity.reported_pledges", "equity.reported_allotments", "equity.capital_changes":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "lixinger"
 	case "equity.reported_holder_trades", "equity.dividends", "finance.disclosure_dates":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "quantsonar"

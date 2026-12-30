@@ -27,5 +27,19 @@ func addIntraday(add func(Declaration)) {
 				Evidence:   "docs/stock-minutes.md#" + product.source,
 			})
 		}
+		add(Declaration{
+			Path: Path{Source: "moomoo", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.latest_trades", Granularity: "tick", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.63",
+			Conditions: "本人已获所在地区、运行环境、证券市场实时成交明细及行情读取授权，限本人研究，按账户和 IP 限频，不共享或转发",
+			Evidence:   "docs/reported-trades.md#moomoo",
+		})
+		if venue != model.VenueBJSE {
+			add(Declaration{
+				Path: Path{Source: "ashareapi", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.large_trades", Granularity: "trade", Mode: Online},
+				Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.63",
+				Conditions: "本人机构版已获沪深单股分档大单明细权限，须核实页数及按条额度，限本人设备和服务器个人非商业研究，不共享或转发",
+				Evidence:   "docs/reported-trades.md#ashareapi",
+			})
+		}
 	}
 }

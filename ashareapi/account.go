@@ -91,6 +91,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case StockConsensus:
+			paths[origin+"/v1/consensus"] = true
+			err = a.registerConsensus(c)
 		case ResearchLists:
 			enable("report", false)
 			err = a.registerReports(c)
@@ -106,6 +109,9 @@ func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Cli
 		case StockNews:
 			paths[origin+"/v1/news"] = true
 			err = a.registerNews(c)
+		case LargeTrades:
+			paths[origin+"/v1/bigorder-flow"] = true
+			err = a.registerLargeTrades(c)
 		case ETFMinute:
 			paths[origin+"/v1/minute"] = true
 			err = a.registerETFMinute(c)
@@ -141,6 +147,7 @@ type AccountDelivery struct {
 type accountResponse struct {
 	AccountDelivery
 	Data json.RawMessage
+	Meta json.RawMessage
 }
 
 func (d AccountDelivery) limited() bool {
@@ -172,6 +179,7 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	var wire struct {
 		envelope
 		Data json.RawMessage `json:"data"`
+		Meta json.RawMessage `json:"meta"`
 	}
 	if strictjson.DecodeExtensible(r.Body, &wire) != nil || wire.OK == nil {
 		return out, model.ErrProtocol
@@ -189,11 +197,17 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	if wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
 		return out, model.ErrProtocol
 	}
-	if endpoint == "report" && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
+	if (endpoint == "report" || endpoint == "consensus") && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
 		return out, model.ErrUnauthorized
 	}
 	if (endpoint == "notice" || endpoint == "minute") && strings.EqualFold(wire.Tier, "trial") {
 		return out, model.ErrUnauthorized
+	}
+	if endpoint == "bigorder-flow" {
+		switch strings.ToLower(wire.Tier) {
+		case "trial", "standard", "pro", "professional":
+			return out, model.ErrUnauthorized
+		}
 	}
 	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(wire.Data) == 0) {
 		return out, model.ErrProtocol
@@ -209,6 +223,6 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 		return out, err
 	}
 	out.Upstream, out.ServiceStale, out.Degraded = wire.Source, wire.Stale, wire.Degraded
-	out.Data = wire.Data
+	out.Data, out.Meta = wire.Data, wire.Meta
 	return out, nil
 }
