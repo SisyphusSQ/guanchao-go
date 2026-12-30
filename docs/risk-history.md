@@ -19,6 +19,8 @@
 
 `WarningApplied` 表示实施或叠加，`WarningContinued` 表示明确继续实施。`WarningRemoved` 只撤销指定的 `Ground`，此时必须提供具体事项。即使撤销的是输入中最后一项，也不能推断该类没有其他警示。仅当正式资料明确整类已撤销或没有警示时，分别使用 `WarningCleared` 或 `WarningAbsent`，两者均不填 `Ground`。申请、计划、简称前缀和价格限制均不能充作正式状态。
 
+同一事件、同一版公告只因重复取得而有不同的 `Collected` 时，保留其中最早的取得时刻。原报、公告编号、适用区间和披露依据等其余字段须完全一致。不同事件即使同日同值也各自保留。同一确切时刻的不同版本仍报冲突，不能用最后一次取得的内容覆盖。
+
 ## 查询和缺口
 
 ```go
@@ -49,6 +51,24 @@ for _, f := range result.Failures {
 - 无可见资料为 `NotCovered`。已有证据但存在缺口时返回 `model.ErrPartial`，检查 `Failures` 中的 `other`、`delisting`、`identity` 或 `past`。无可用记录且版本有冲突或时间不确定时为 `Failed`。
 - 查询结果为本地计算。若来源直接给出完整组合状态，可沿用 [History 和 RiskEndpoint](history.md)。个股能否交易还需独立核实[上市阶段](history.md)、[开市时段](cn-calendar.md)和[停复牌](halts.md)。实施或撤销警示当天都可能存在单独的停复牌安排。
 
+## 通过统一客户端查询
+
+`book.Register(client)` 只声明本机用途。已获准在本人服务器定时使用这份资料时，可将上例的 `result, err := book.Lookup(ctx, q)` 一行替换为下列代码，按相同规则处理有效记录与错误。
+
+```go
+env := guanchao.Server | guanchao.Scheduled
+client := guanchao.NewClient(guanchao.WithEnvironment(env))
+if err := book.RegisterFor(client, env); err != nil {
+    return err
+}
+sel := guanchao.Selection{Source: "my-notices", Method: model.MethodCompute}
+result, err := guanchao.Query(ctx, client, security.WarningEndpoint(), sel, q)
+```
+
+`security.warning_events` 只登记本库实际有资料的场所。结果含原报、编号与已结束的事项，须逐项确认这些资料的使用和留存许可。权限不同时分别建库。来源直接提供的组合风险由 `History.RegisterRiskFor` 单独声明，用 `RiskEndpoint()` 和 `model.MethodCustom` 读取。两条路径不互相开放。
+
+运行 `go run ./examples/warnings -server` 会以组合环境查询同一份合成资料，不访问外部服务或启动定时任务。
+
 ## 按交易日核对供应商标记
 
 持权账户可以用 [meoz.STEndpoint](sources/meoz-stocks.md#st) 核对单只股票在实施前、实施日和撤销日的标记。必须分别核准三个日期并单次调用。保留 `ReportedST` 和当次取得时间，再对照正式记录。缺一份返回不能解释为当日警示解除。此入口没有独立警示原因或修订资料，不能据此写入 `WarningBook`。
@@ -68,5 +88,7 @@ for _, f := range result.Failures {
 | 独立交易状态 | 对照深交所 [2025 年 6 月](https://docs.static.szse.cn/www/market/periodical/month/W020250704340863755711.html)及[7 月](https://docs.static.szse.cn/www/market/periodical/month/W020250805527892740980.html)证券停牌情况，另以 `Halts` 查询 002309 在上述 6 月和 7 月四个日期的 09:30，分别为停牌、复牌、停牌、复牌。没有读取月报的在线适配器 |
 
 九个查询日在资料核定前均不返回该批事件。两只股票最后一个确认日的次日均没有直接证据，查询仅保留过往事件。公开[合成测试](../security/warning_test.go)另覆盖具体原因叠加、局部与全部撤销、同日冲突、公告更正移出生效日、披露时间不确定和取消。
+
+另在 2026-12-31 上海时间 05:17，用 Go 1.27.5 和[提交 0410bb14fe77](https://github.com/SisyphusSQ/guanchao-go/commit/0410bb14fe778c96f571f9ed73ec50ad66f9a054)的独立无替换工程，关闭 CGO 和外连，在服务器定时环境以 `RiskEndpoint()` 单独读取深市 002309 的组合风险。2025 年 6 月 3、4 日和 7 月 8、9 日依次为两类并存、其他、其他、无。停复牌另查。该次核对只覆盖自备的组合状态，逐项警示入口在后续提交加入。
 
 **仍未完成个人服务器在线验收。** [逐产品准入](sources/m2-access.csv)未放行三所自动获取。北交所[风险警示交易条款](https://www.bse.cn/jygl_list/200029608.html)的施行日只说明规则版本，不能推断个股警示。Tushare [st](https://tushare.pro/document/2?doc_id=423) 列出警示事件，[stock_st](https://tushare.pro/document/2?doc_id=397) 是逐日名单，受[第三方接入限制](sources/m2-accounts.md#tushare)未调用。[猫爪数据 st](https://meoz.cn/docs/query/stock/st) 使用六位代码与日级标记，缺少明确场所、独立警示原因和撤销链。须先确认[产品权限](sources/m2-accounts.md#meoz)、服务器、留存及展示范围，再用获权的完整身份、正式事件与修订链，在无本地替换的独立工程核对沪深北多标的、多日期、实际交易状态及异常返回。未据此声明自动覆盖。

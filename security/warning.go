@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -62,6 +63,7 @@ type WarningBook struct {
 
 // NewWarningBook 从同一来源的正式记录建立只读副本。每项事件的修订沿用原 Key。
 // Dates 只覆盖可证明的区间，单日快照只填一天。不同事项可同时有效。
+// 同一事件的同版依据仅取得时刻不同时，保留最早一次取得时刻。
 func NewWarningBook(source string, records []Period[Warning]) (*WarningBook, error) {
 	b := &WarningBook{source: source, rows: make(map[warningKey]series[Warning])}
 	if len(records) == 0 || b.meta().Validate() != nil {
@@ -96,9 +98,32 @@ func NewWarningBook(source string, records []Period[Warning]) (*WarningBook, err
 		if err != nil {
 			return nil, err
 		}
+		for i, versions := range history {
+			if len(versions) > 1 {
+				history[i] = mergeWarningReceipts(versions)
+			}
+		}
 		b.rows[k] = history
 	}
 	return b, nil
+}
+
+// 仅合并同一事件下的重复取件，不用采集先后来裁决不同公告或更正。
+func mergeWarningReceipts(versions []Period[Warning]) []Period[Warning] {
+	kept := versions[:0]
+	for _, v := range versions {
+		i := slices.IndexFunc(kept, func(saved Period[Warning]) bool {
+			saved.Value.Collected = v.Value.Collected
+			return reflect.DeepEqual(saved, v)
+		})
+		if i < 0 {
+			kept = append(kept, v)
+		} else if v.Value.Collected.Time().Before(kept[i].Value.Collected.Time()) {
+			kept[i].Value.Collected = v.Value.Collected
+		}
+	}
+	clear(versions[len(kept):])
+	return kept
 }
 
 func (b *WarningBook) meta() model.Provenance {
@@ -109,6 +134,14 @@ func (b *WarningBook) meta() model.Provenance {
 // Lookup 查询指定业务日的两类警示及此前已结束的公开事件。AsOf 按公开时间选版，
 // Collected 仍单独保留，不能充当公开时间。没有当日依据时不延用之前的状态。
 func (b *WarningBook) Lookup(ctx context.Context, q HistoryQuery) (model.Result[WarningState], error) {
+	r, err := b.lookup(ctx, q)
+	if err != nil {
+		return r, err
+	}
+	return r, r.Err()
+}
+
+func (b *WarningBook) lookup(ctx context.Context, q HistoryQuery) (model.Result[WarningState], error) {
 	var out model.Result[WarningState]
 	if b == nil {
 		return out, model.ErrInvalidRequest
@@ -132,7 +165,7 @@ func (b *WarningBook) Lookup(ctx context.Context, q HistoryQuery) (model.Result[
 	}
 	if q.Day > today {
 		out.Completeness = model.NotCovered
-		return out, out.Err()
+		return out, nil
 	}
 	onlyMissing := true
 	fail := func(field string, err error) {
@@ -189,7 +222,7 @@ func (b *WarningBook) Lookup(ctx context.Context, q HistoryQuery) (model.Result[
 			out.Failures = nil
 			out.Completeness = model.NotCovered
 		}
-		return out, out.Err()
+		return out, nil
 	}
 	for _, p := range v.Current {
 		if p.Value.Instrument != v.Current[0].Value.Instrument {
@@ -220,7 +253,7 @@ func (b *WarningBook) Lookup(ctx context.Context, q HistoryQuery) (model.Result[
 	if len(out.Failures) > 0 {
 		out.Completeness = model.Partial
 	}
-	return out, out.Err()
+	return out, nil
 }
 
 func warningActive(rows []Period[Warning]) (*bool, error) {
