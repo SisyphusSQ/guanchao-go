@@ -1,4 +1,4 @@
-// Package rqwire 只接受 RQData 明示的单券查询，不开放通用自定义认证头。
+// Package rqwire 只接受 RQData 明示的单券或单货币对查询，不开放通用自定义认证头。
 package rqwire
 
 import (
@@ -21,20 +21,44 @@ const (
 	// Status 为上市状态变动原因。
 	Status = "get_status_change_reason"
 	// Warnings 为特殊处理、变更和撤销记录。
-	Warnings      = "get_special_treatment_info"
+	Warnings = "get_special_treatment_info"
+	// Fixings 为人民币汇率中间价及远期汇率，仅读取 spot。
+	Fixings       = "econ.get_cny_reference_rate"
 	privateHeader = "X-Rqdata-Token"
 )
 
-// Request 限定单券单方法。日期使用上海业务日。
+// Request 限定单券或单货币对、单方法。日期使用上海业务日。
 type Request struct {
 	Method string   `json:"method"`
-	IDs    []string `json:"order_book_ids"`
-	Market string   `json:"market"`
+	IDs    []string `json:"order_book_ids,omitempty"`
+	Market string   `json:"market,omitempty"`
 	Start  string   `json:"start_date,omitempty"`
 	End    string   `json:"end_date,omitempty"`
+	Fields string   `json:"fields,omitempty"`
+	Tenor  string   `json:"tenor,omitempty"`
+}
+
+// FixingQuantity 返回即期中间价的原始基数。零表示来源没有这个方向或单位。
+func FixingQuantity(field string) int64 {
+	switch field {
+	case "100JPY/CNY":
+		return 100
+	case "AUD/CNY", "CAD/CNY", "CHF/CNY", "EUR/CNY", "GBP/CNY", "HKD/CNY", "NZD/CNY", "SGD/CNY", "USD/CNY",
+		"CNY/AED", "CNY/DKK", "CNY/HUF", "CNY/KRW", "CNY/MOP", "CNY/MXN", "CNY/MYR", "CNY/NOK", "CNY/PLN",
+		"CNY/RUB", "CNY/SAR", "CNY/SEK", "CNY/THB", "CNY/TRY", "CNY/ZAR":
+		return 1
+	}
+	return 0
 }
 
 func (r Request) valid() bool {
+	if r.Method == Fixings {
+		return r.Market == "" && len(r.IDs) == 0 && r.Tenor == "spot" && FixingQuantity(r.Fields) > 0 &&
+			(model.DateRange{Start: model.Date(r.Start), End: model.Date(r.End)}).Validate() == nil
+	}
+	if r.Fields != "" || r.Tenor != "" {
+		return false
+	}
 	if r.Market != "cn" || len(r.IDs) != 1 {
 		return false
 	}
@@ -64,7 +88,7 @@ func New(product string, token gc.AccessToken, next http.RoundTripper) *Transpor
 	return &Transport{product: product, source: gc.NewTokenSource(token, nil), expires: token.ExpiresAt, next: next}
 }
 
-// Credentials 在取令牌前核准方法、路径、单券及最小字段组合。
+// Credentials 在取令牌前核准方法、路径、目标及最小字段组合。
 func (t *Transport) Credentials(ctx context.Context, r gc.HTTPRequest) (http.Header, error) {
 	var body Request
 	if !r.RequireAuth || r.Method != http.MethodPost || r.URL != Origin+"/api" || r.ContentType != "application/json" || r.Repeatable ||

@@ -68,3 +68,26 @@ func TestWarningMethodDoesNotAcceptDateFilters(t *testing.T) {
 		}
 	}
 }
+
+func TestFixingsRequireSpotAndOneQuotedDirection(t *testing.T) {
+	const raw = `{"method":"econ.get_cny_reference_rate","start_date":"2025-01-02","end_date":"2025-01-03","fields":"100JPY/CNY","tenor":"spot"}`
+	g := New(Fixings, gc.AccessToken{Value: "held", ExpiresAt: time.Now().Add(time.Minute)}, nil)
+	r := gc.HTTPRequest{URL: Origin + "/api", Method: http.MethodPost, ContentType: "application/json", Body: []byte(raw), RequireAuth: true}
+	if _, err := g.Credentials(t.Context(), r); err != nil {
+		t.Fatal(err)
+	}
+	for _, body := range []string{
+		strings.Replace(raw, "spot", "forward_3m", 1),
+		strings.Replace(raw, "100JPY/CNY", "JPY/CNY", 1),
+		strings.Replace(raw, "100JPY/CNY", "100JPY/CNY,USD/CNY", 1),
+		strings.Replace(raw, "2025-01-03", "2025-01-01", 1),
+		strings.Replace(raw, `"start_date"`, `"order_book_ids":["600000.XSHG"],"start_date"`, 1),
+		strings.Replace(raw, `"start_date"`, `"market":"cn","start_date"`, 1),
+		strings.Replace(raw, Fixings, Status, 1),
+	} {
+		r.Body = []byte(body)
+		if h, err := g.Credentials(t.Context(), r); !errors.Is(err, model.ErrUnauthorized) || len(h) != 0 {
+			t.Fatal("越界参数取得凭据")
+		}
+	}
+}

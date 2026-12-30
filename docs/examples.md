@@ -154,6 +154,7 @@
 | [`go run ./examples/beaschedule`](../examples/beaschedule/main.go) | [美国经济分析局发布日程](sources/bea.md) | 核对准入和显示时区，不读取日历 |
 | [`go run ./examples/bearevisions`](../examples/bearevisions/main.go) | [美国 GDP 发布与修订](sources/bea.md) | 按公告日期离线回放十个截点，区分延期、取消与实际发布 |
 | [`go run ./examples/ecb`](../examples/ecb/main.go) | [欧元参考汇率](sources/ecb.md) | 核对参考汇率请求 |
+| [`go run ./examples/rqfixing`](../examples/rqfixing/main.go) | [人民币中间价](sources/rq-fixing.md) | 核对百日元对人民币的即期中间价请求，账户和基准数据使用权各自确认 |
 | [`go run ./examples/ashareapi/overseas`](../examples/ashareapi/overseas/main.go) | [境外行情](sources/overseas.md) | 核对标的参数和准入 |
 | [`go run ./examples/ashareapi/commodities`](../examples/ashareapi/commodities/main.go) | [商品报价](sources/commodities.md) | 单品种请求 |
 | [`go run ./examples/massive`](../examples/massive/main.go) | [美国商品期货](sources/massive.md) | 仅提示供应商和交易所的两层授权，不自行选主力合约 |

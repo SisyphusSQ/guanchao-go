@@ -1,4 +1,4 @@
-// Package ricequant 读取本人已确认权益的 RQData 单券原报。不会登录、购买或刷新凭据。
+// Package ricequant 读取本人已确认权益的 RQData 原报。不会登录、购买或刷新凭据。
 package ricequant
 
 import (
@@ -62,6 +62,8 @@ func NewClient(cfg Config, opts ...gc.Option) (*gc.Client, error) {
 	switch cfg.Product {
 	case StatusChanges:
 		err = register(c, StatusEndpoint(), fetchStatus)
+	case CNYFixings:
+		err = gc.RegisterFor(c, FixingEndpoint(), Source, model.MethodOnline, []gc.Scope{{Market: model.MarketCN, Granularity: "day"}}, builtin.Bind(Source, model.MethodOnline, fetchFixings), gc.Local|gc.Server|gc.Scheduled)
 	case WarningChanges:
 		err = register(c, WarningEndpoint(), fetchWarning)
 	default:
@@ -94,6 +96,53 @@ func register[Q, T any](c *gc.Client, ep *gc.Endpoint[Q, T], fetch func(context.
 // ErrHistory 表示单次 CSV 不能证明完整历史、公告修订和日内可见性。
 var ErrHistory = errors.New("ricequant: incomplete history evidence")
 
+type csvTable struct {
+	rd   *csv.Reader
+	cols map[string]int
+	at   model.Instant
+}
+
+func readCSV(ctx context.Context, req rqwire.Request, fields ...string) (csvTable, error) {
+	body, err := json.Marshal(req)
+	if err != nil {
+		return csvTable{}, model.ErrInvalidRequest
+	}
+	r, err := gc.DoHTTP(ctx, gc.HTTPRequest{URL: rqwire.Origin + "/api", Method: http.MethodPost, ContentType: "application/json", RequireAuth: true, Body: body})
+	if err != nil {
+		return csvTable{}, err
+	}
+	at, err := model.ParseInstant(time.Now().UTC().Format(time.RFC3339Nano))
+	if err != nil {
+		return csvTable{}, err
+	}
+	media, params, err := mime.ParseMediaType(r.ContentType)
+	if r.StatusCode != http.StatusOK || err != nil || media != "text/csv" && media != "text/plain" ||
+		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
+		return csvTable{}, model.ErrProtocol
+	}
+	if !utf8.Valid(r.Body) {
+		return csvTable{}, model.ErrParse
+	}
+	rd := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(r.Body, []byte("\ufeff"))))
+	names, err := rd.Read()
+	if err != nil {
+		return csvTable{}, model.ErrProtocol
+	}
+	cols := make(map[string]int)
+	for i, name := range names {
+		if _, ok := cols[name]; ok {
+			return csvTable{}, model.ErrProtocol
+		}
+		cols[name] = i
+	}
+	for _, name := range fields {
+		if _, ok := cols[name]; !ok {
+			return csvTable{}, model.ErrProtocol
+		}
+	}
+	return csvTable{rd: rd, cols: cols, at: at}, nil
+}
+
 func readEvents[T any](ctx context.Context, cursor string, id model.InstrumentID, dates *model.DateRange, req rqwire.Request, fields []string, decode func(model.Date, func(string) string) (T, bool, error)) (gc.Page[T], error) {
 	var page gc.Page[T]
 	if cursor != "" {
@@ -102,43 +151,11 @@ func readEvents[T any](ctx context.Context, cursor string, id model.InstrumentID
 	symbol := id.Code + "." + string(id.Venue)
 	req.IDs = []string{symbol}
 	req.Market = "cn"
-	body, err := json.Marshal(req)
-	if err != nil {
-		return page, model.ErrInvalidRequest
-	}
-	r, err := gc.DoHTTP(ctx, gc.HTTPRequest{URL: rqwire.Origin + "/api", Method: http.MethodPost, ContentType: "application/json", RequireAuth: true, Body: body})
+	table, err := readCSV(ctx, req, append([]string{"order_book_id", "change_date"}, fields...)...)
 	if err != nil {
 		return page, err
 	}
-	at, err := model.ParseInstant(time.Now().UTC().Format(time.RFC3339Nano))
-	if err != nil {
-		return page, err
-	}
-	media, params, err := mime.ParseMediaType(r.ContentType)
-	if r.StatusCode != http.StatusOK || err != nil || media != "text/csv" && media != "text/plain" ||
-		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
-		return page, model.ErrProtocol
-	}
-	if !utf8.Valid(r.Body) {
-		return page, model.ErrParse
-	}
-	rd := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(r.Body, []byte("\ufeff"))))
-	names, err := rd.Read()
-	if err != nil {
-		return page, model.ErrProtocol
-	}
-	cols := make(map[string]int)
-	for i, name := range names {
-		if _, ok := cols[name]; ok {
-			return page, model.ErrProtocol
-		}
-		cols[name] = i
-	}
-	for _, name := range append([]string{"order_book_id", "change_date"}, fields...) {
-		if _, ok := cols[name]; !ok {
-			return page, model.ErrProtocol
-		}
-	}
+	rd, cols, at := table.rd, table.cols, table.at
 	out := &page.Result
 	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate, Collected: &at, Coverage: model.Coverage{Market: id.Market, Dates: dates}}
 	fail := func(obj string, cov model.Coverage, kind model.ErrorKind, cause error) {
