@@ -25,7 +25,7 @@
 - [content.Origin](../content/origin.go) 中的 `Publisher` 为原发布者，`URL` 为直接入口，`Published` 为该渠道本版本的公开时间。精确时刻包含边界，日期加 IANA 时区须到次日零时才可确定。未知时间留空。不要用索引日、采集时间、今天看到的状态补历史。只有当前快照且不能确认原始发布时间时，历史查询报告缺口。
 - `content.ID` 由公开的 `Namespace`、原编号 `Value`、版本 `Version` 组成，区分大小写和前导零。每条 `Origin.ID` 必填，命名空间等于渠道标识。缺少原编号可由资料持有人给独立条目分配稳定的来源侧编号，不能用标题或当次结果行号代替。
 - 只有已核实不同渠道指向同一签发主体的同一版本，才共同填写 `Canonical`。不填时仅去除同一渠道的完全重复行。同种索引同证券同来源身份内容冲突报 `guanchao.ErrKeyConflict`。其他同标题、同日、同裸编号的记录独立保留。
-- 首发 `original`、补充 `supplement`、更正 `correction`、更新 `update` 和撤回 `withdrawal` 均保留独立版本。后四种用 `Parent` 明确指向对应的上版身份，优先采用可证明的跨源标识。未知关联保留动作并报 `disclosure.ErrUnlinked`。引用上版不证明该版也在当前文件、筛选范围或公开时点内。
+- 首发 `original`、补充 `supplement`、更正 `correction`、更新 `update`、明确替代 `replacement` 和撤回 `withdrawal` 均保留独立版本。后五种用 `Parent` 明确指向对应的上版身份，优先采用可证明的跨源标识。未知关联保留动作并报 `disclosure.ErrUnlinked`。引用上版不证明该版也在当前文件、筛选范围或公开时点内。
 
 ## 查询与分页
 
@@ -77,3 +77,14 @@ CGO_ENABLED=0 go run ./examples/disclosure/changes
 - 调用方先独立核实具体账户、版本、部件、读取和留存权，再用 `content.OpenFile` 读取获权文件，或通过 `content.RegisterRemote` 配置自己的受控来源与逐件授权回调，再调用 `content.OpenRemote`。临时签名只用于该次 `content.Target`，不能根据标题或永久入口推算。禁止自动跟随链接。不同材料的授权不可相互推定。
 - 校验通过后才交付内存流，用完须关闭。已知长度不合、跳转、失效、拒权、类型错误及受损 PDF 的判断见[原件访问说明](content.md)。失败保留目录，不能据此推断撤回。SDK 校验传输、结构和已知长度，不能证明持有人所给材料的签名或法定效力。
 - [档案示例](../examples/disclosure/changes/main.go)读取自编更正正文。[渠道切换检查](../disclosure/document_test.go)覆盖同公告不同发布时间和版本。[自制 PDF 与本地 TLS 检查](../content/disclosure_test.go)按件拒绝另一附件，核对完整和截断读取。上述均未接触真实账号原件。[单券公告详情](sources/ashare-information.md#notice-detail)仅按编号返回受限文本或链接存在证据，未核版本的详情不自动转成获权原件。
+
+## 从任一版本追溯前后关系
+
+[示例](../examples/disclosure/main.go)通过 `index.History(ctx, disclosure.HistoryQuery{Security: stock.ID, Venue: venue, Dates: dates, AsOf: asOf, Reference: original})` 回查。`Security` 为已核实的稳定证券身份。`Reference` 可选某个渠道的完整 `Origin.ID` 或已核的跨源 `Canonical`。查询日期须同时涵盖旧公告和需要检查的动作。留空场所时核查沪深北三地。按原始发布日期与查询截止判断公开可知性，结果仍按目录披露日及稳定键排列。
+
+- `Revision` 保留原 `Item`，各渠道 `Sources` 分列发布、原始身份与链接。`Reason` 只填可留存的明确变更原因，`FirstCollected` 只填首次取得这一版的带偏移时刻。未知都省略，采集时间不参与公开时点判断。以本地首次收到为界的使用场景应由持有人另核采集时间，缺失时不能还原本地获知过程。
+- `Parent` 保留原引用。`Previous` 和 `Next` 仅列当前结果内可核实的直接关系，使用对应行的 `ID`。一个原公告可有多条独立补充。更正、更新和补充不能推定为替代，只有明确替代才标 `Replacement`。撤回后保留可见的被撤版本及撤回动作。没有可见的后继不能证明版本仍有效。增量处理沿用 `Index.Changes`，每个动作独立追加，不覆盖旧记录。
+- 引用的版本不在窗口时，保留可见动作并报 `disclosure.ErrUnlinked`。没有引用时不按标题、日期或版本号串联。入口本身指向多个条目时报 `guanchao.ErrKeyConflict`。其余编号冲突、矛盾时序或循环引用保留可定位的记录及相应失败，不给出有问题的关系。只有日期的撤回在当日仍属时间不确定，未知时刻不补写。
+- 旧版档案可继续读取。Go 内的 `Record` 构造请使用具名字段。含新增字段或 `replacement` 的档案无法由旧版严格读取，回退须保留原始档案及对应续点。迁移已有版本时不要逐次改写 `FirstCollected`、原因或旧内容，否则续点会报告内容冲突。
+
+[回归](../disclosure/history_test.go)覆盖更正、替代、撤回、独立补充的关系边界与增量，验证编号冲突和循环。上文两组公开编号复算同样核对了前后继与截止边界。撤回和替代只有受控样本，尚待持权渠道在个人服务器持续取得实际版本、完整覆盖及故障恢复记录。

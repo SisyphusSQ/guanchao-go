@@ -47,6 +47,7 @@ func main() {
 	mirror.Origin.URL = "https://example.invalid/desk/X3"
 	fix := first
 	fix.Event, fix.Parent, fix.Canonical.Value = disclosure.Correction, original, "D002"
+	fix.Reason = "会议时间有误"
 	fix.Day, fix.Title = dates.End, "关于会议时间的更正公告"
 	fix.Origin.ID.Value, fix.Origin.URL, fix.Origin.Published.Day = "02", "https://example.invalid/release?id=2", dates.End
 	hint := mirror
@@ -82,6 +83,10 @@ func main() {
 	q.Parent = original
 	changes := must(index.Notices(ctx, q))
 	fmt.Println("已关联的后续动作数", len(changes.Records))
+	history := must(index.History(ctx, disclosure.HistoryQuery{Security: stock.ID, Venue: venue, Dates: dates, AsOf: asOf, Reference: original}))
+	for _, row := range history.Records {
+		fmt.Println("动作", row.Value.Event, "直接后继数", len(row.Value.Next))
+	}
 	q.Parent, q.Category = content.ID{}, "公司资料"
 	hints := must(guanchao.Query(ctx, c, disclosure.HintEndpoint(), sel, q))
 	for _, row := range hints.Records {
