@@ -39,26 +39,36 @@ type provider struct {
 	kind Kind
 }
 
-func (p provider) register(c *guanchao.Client, ep *guanchao.Endpoint[Query, Item]) error {
+func (p provider) register(c *guanchao.Client, ep *guanchao.Endpoint[Query, Item], env guanchao.Environment) error {
 	scopes := []guanchao.Scope{scope("", nil)}
 	for _, v := range venues {
 		scopes = append(scopes, scope(v, nil))
 	}
-	return guanchao.Register(c, ep, p.idx.source, model.MethodFile, scopes, p)
+	return guanchao.RegisterFor(c, ep, p.idx.source, model.MethodFile, scopes, p, env)
 }
 
-// RegisterNotices 注册自备文件的公告索引，缺失场所或日期在查询结果中报告。
+// RegisterNotices 仅注册本机使用的自备公告索引。
 func (idx *Index) RegisterNotices(c *guanchao.Client) error {
-	return (provider{idx, Notice}).register(c, noticeEndpoint)
+	return idx.RegisterNoticesFor(c, guanchao.Local)
 }
 
-// RegisterHints 注册自备文件的 F10 提示索引。
+// RegisterNoticesFor 按已获准的用途注册公告索引，不授予 F10 提示、正文或附件权限。
+func (idx *Index) RegisterNoticesFor(c *guanchao.Client, env guanchao.Environment) error {
+	return (provider{idx, Notice}).register(c, noticeEndpoint, env)
+}
+
+// RegisterHints 仅注册本机使用的自备 F10 提示索引。
 func (idx *Index) RegisterHints(c *guanchao.Client) error {
-	return (provider{idx, Hint}).register(c, hintEndpoint)
+	return idx.RegisterHintsFor(c, guanchao.Local)
+}
+
+// RegisterHintsFor 按已获准的用途注册 F10 提示，不授予公告查询权限。
+func (idx *Index) RegisterHintsFor(c *guanchao.Client, env guanchao.Environment) error {
+	return (provider{idx, Hint}).register(c, hintEndpoint, env)
 }
 
 func (p provider) FetchPage(ctx context.Context, q Query, cursor string) (guanchao.Page[Item], error) {
-	r, err := p.idx.query(ctx, q, p.kind)
+	r, err := p.idx.query(ctx, q, p.kind, false)
 	if err != nil && r.Completeness == "" {
 		return guanchao.Page[Item]{}, err
 	}

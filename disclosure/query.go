@@ -70,12 +70,12 @@ func (i Item) Key() string {
 
 // Notices 返回所有匹配的公告，存在覆盖缺口时同时返回记录和错误。
 func (idx *Index) Notices(ctx context.Context, q Query) (model.Result[Item], error) {
-	return idx.query(ctx, q, Notice)
+	return idx.query(ctx, q, Notice, false)
 }
 
 // Hints 按原始渠道和提示类别返回 F10 提示，不从公告生成。
 func (idx *Index) Hints(ctx context.Context, q Query) (model.Result[Item], error) {
-	return idx.query(ctx, q, Hint)
+	return idx.query(ctx, q, Hint, false)
 }
 
 type mapping struct {
@@ -89,13 +89,18 @@ type search struct {
 	ids    map[mapping]security.ID
 }
 
-func (idx *Index) query(ctx context.Context, q Query, kind Kind) (model.Result[Item], error) {
+func (idx *Index) query(ctx context.Context, q Query, kind Kind, includeRelated bool) (model.Result[Item], error) {
 	if !q.valid() {
 		return model.Result[Item]{}, model.ErrInvalidRequest
 	}
 	s := search{
 		result: model.Result[Item]{Meta: metadata(idx.source, &q.Dates), Completeness: model.Complete},
 		groups: make(map[string]int), ids: make(map[mapping]security.ID),
+	}
+	// 关联证券需扫描同窗目录，仍按原请求核验目标证券在每一天的身份。
+	scan := q
+	if includeRelated {
+		scan.Security = ""
 	}
 	for _, venue := range venues {
 		if q.Venue != "" && q.Venue != venue {
@@ -104,7 +109,12 @@ func (idx *Index) query(ctx context.Context, q Query, kind Kind) (model.Result[I
 		if err := ctx.Err(); err != nil {
 			return model.Result[Item]{}, err
 		}
-		if err := s.scan(ctx, idx, q, kind, venue); err != nil {
+		if err := s.scan(ctx, idx, scan, kind, venue); err != nil {
+			return model.Result[Item]{}, err
+		}
+	}
+	if kind == Notice && q.Security != "" {
+		if err := s.checkSubject(ctx, idx.directory, q); err != nil {
 			return model.Result[Item]{}, err
 		}
 	}
@@ -121,6 +131,23 @@ func (idx *Index) query(ctx context.Context, q Query, kind Kind) (model.Result[I
 		return strings.Compare(a.Value.Key(), b.Value.Key())
 	})
 	return s.result, s.result.Err()
+}
+
+func (s *search) checkSubject(ctx context.Context, directory *security.Directory, q Query) error {
+	// 即使目录没有任何公告，证券名录在该日缺失也不能据此证明该券无公告。
+	for day := q.Dates.Start; ; day, _ = day.AddDays(1) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		_, err := directory.Resolve(ctx, security.Query{Market: model.MarketCN, Venue: q.Venue, Asset: model.AssetStock, Day: day, AsOf: q.AsOf, ID: q.Security})
+		if err != nil {
+			s.result.Failures = append(s.result.Failures, model.Failure{Object: "security", Coverage: model.Coverage{Market: model.MarketCN, Dates: &model.DateRange{Start: day, End: day}}, Err: model.NewError(model.ErrNotCovered, err)})
+		}
+		if day == q.Dates.End {
+			break
+		}
+	}
+	return nil
 }
 
 func (s *search) gap(venue model.Venue, dates model.DateRange, err *model.QueryError) {

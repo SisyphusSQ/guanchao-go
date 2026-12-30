@@ -4,11 +4,11 @@
 
 ## 使用范围与权利
 
-`disclosure.Read(source, reader, directory)` 读取一份用户自有或获准在本地处理的 JSON 数组，返回只读的 `*disclosure.Index`。输入在内存中解码，适合按日期分段的文件。代码不发起请求、不读取附件、不缓存原件。若只有标题、发布者和编号的使用权，仅提供这些获准字段及必要的结构化索引信息，URL 可留空。必要索引字段未获许可时不要导入该条。
+`disclosure.Read(source, reader, directory)` 读取一份用户自有或获准在目标环境处理的 JSON 数组，返回只读的 `*disclosure.Index`。输入在内存中解码，适合按日期分段的文件。代码不发起请求、不读取附件、不缓存原件。若只有标题、发布者和编号的使用权，仅提供这些获准字段及必要的结构化索引信息，URL 可留空。必要索引字段未获许可时不要导入该条。
 
 | 材料 | 本入口处理方式 | 权利边界 |
 | --- | --- | --- |
-| 公告索引、版本关系 | 用户文件，`disclosure.notice` | 核实标题、关联元数据、历史留存和本地使用范围。公开展示不推定批量许可 |
+| 公告索引、版本关系 | 用户文件，`disclosure.notice` | 核实标题、关联元数据、历史留存、运行环境和调用用途。公开展示不推定批量许可 |
 | F10 资料提示 | 用户文件，`disclosure.hint` | 单独核实提示的出处和类别权限。保留原始发布者，不从公告或当前公司资料生成历史提示 |
 | 公开原文入口 | 可选的 HTTPS 永久链接，只随获准元数据返回 | 不探测可达性，不验证下载权。不可附账号密码、临时签名、追踪串或片段。仅接受单值纯数字查询参数 `id`、`docId`、`announcementId`、`stockCode`。其他格式保留原始编号，另用确认可用的永久直达入口或留空，不擅自删除参数 |
 | 正文、摘要正文、登录页、PDF、附件 | 不支持，未知结构字段拒绝导入 | 链接可用与原件下载、解析、保留、转发各项权限分别确认。不要把正文放入标题等字段 |
@@ -29,7 +29,9 @@
 
 ## 查询与分页
 
-直接调用 `idx.Notices(ctx, q)` 或 `idx.Hints(ctx, q)` 查询整批。客户端分别用 `RegisterNotices`、`RegisterHints` 注册，选择文件标识及 `model.MethodFile`，向 `disclosure.NoticeEndpoint()` 或 `disclosure.HintEndpoint()` 发送 [Query](../disclosure/query.go)。
+直接调用 `idx.Notices(ctx, q)` 或 `idx.Hints(ctx, q)` 查询整批。客户端用文件标识及 `model.MethodFile` 向 `disclosure.NoticeEndpoint()` 或 `disclosure.HintEndpoint()` 发送 [Query](../disclosure/query.go)。
+
+原有 `RegisterNotices` 和 `RegisterHints` 只允许本机主动使用。个人后台按实际权限分别调用 `idx.RegisterNoticesFor(c, env)` 和 `idx.RegisterHintsFor(c, env)`。[示例](../examples/disclosure/main.go)在 `WithEnvironment(Server | Scheduled | Offline)` 下用自编档案登记三项用途。缺少任一项会拒绝相应查询，公告权限不会同时开启 F10 提示、正文或附件。调用方直接持有 `Index` 时，`Notices`、`Changes`、`StockNotices` 和 `History` 等方法仅处理已经交给它的资料，使用前仍须自行核实许可。
 
 1. 指定 `Dates` 和 `AsOf`。省略场所核对沪深北，限定单场所需明确给出 `Venue`。可按 `Security`、`Category`、`Event`、`Source`、`Version` 精确取交集。按 `Reference` 找来源或签发版本，按 `Parent` 反查后续动作。检查撤回时要覆盖可能发生撤回的后续日期，避免只筛原公告的渠道或版本。
 2. 在可见且符合筛选的原始条目中，按索引种类、证券身份、动作、是否采用可信身份和完整身份分组。可信组的统一披露日、发行主体、证券及明确的父版本发生冲突时拒绝合并。保留每条 `Sources` 的标题、链接和独立发布时间。较晚的渠道不能提前进入早期结果。后续动作只作为独立事件出现，不删除或改写原版本。
@@ -62,7 +64,7 @@ CGO_ENABLED=0 go run ./examples/disclosure/changes
 <a id="stock-notices"></a>
 ## 单券历史和多证券公告
 
-`idx.StockNotices(ctx, q)` 沿用授权档案、日期闭区间、截止时点和分类条件。`q.Security` 必填稳定证券 ID，`Venue` 留空时检索沪深北。对每个索引日核对该证券当日名录，记录使用当日有效原码。更名或换码不改变稳定 ID。名录不全或身份不明时保留逐日 `security` 缺口，只有完整覆盖的空集能说明该窗口没有匹配公告。长区间会增加核对量，调用方可按连续日期分段。
+`idx.StockNotices(ctx, q)` 沿用授权档案、日期闭区间、截止时点和分类条件。`q.Security` 必填稳定证券 ID，`Venue` 留空时检索沪深北。对每个索引日核对该证券当日名录，记录使用当日有效原码。更名或换码不改变稳定 ID。`Notices`、客户端公告及 `Changes` 指定 `Security` 时也逐日核对，包括没有公告的日期。身份未确认时保留 `security` 缺口和其他可用日期，增量查询不交付新页或推进续点。已核实身份且目录完整时，无匹配公告的日期仍可推进。不指定 `Security` 的全市场目录仅按实际记录解析证券，不额外要求逐日证券名录。长区间会增加核对量，调用方可按连续日期分段。
 
 `StockNotice.Item` 是原目录条目。`Related` 列出同窗中有相同动作、相同已核跨源版本或同一渠道版本的其他证券稳定 ID。冲突的跨源身份报 `guanchao.ErrKeyConflict`，不按相似标题归并。筛选条件和可知时刻同时约束关联方，目录覆盖缺口也可能影响关联清单。[示例](../examples/disclosure/changes/main.go)中的每个版本分别关联三个证券。[受控对照](../disclosure/stock_test.go)按 `Item.Key()` 核对全量与单券查询，包含换码、同标题、同号多券、跨渠道、同窗无公告和未覆盖情形。
 
