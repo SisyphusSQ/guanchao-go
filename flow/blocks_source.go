@@ -62,6 +62,11 @@ func NewBlockSource(name string, pageSize int, series BlockSeries) (*BlockSource
 
 // Register 按实际场所、日期范围注册自备数据。
 func (s *BlockSource) Register(c *guanchao.Client) error {
+	return s.RegisterFor(c, guanchao.Local)
+}
+
+// RegisterFor 为已获权的大宗交易资料显式声明处理环境，不访问网络。
+func (s *BlockSource) RegisterFor(c *guanchao.Client, environments guanchao.Environment) error {
 	if s == nil || c == nil {
 		return model.ErrInvalidRequest
 	}
@@ -70,7 +75,7 @@ func (s *BlockSource) Register(c *guanchao.Client) error {
 	if err != nil {
 		return err
 	}
-	return guanchao.Register(c, BlocksEndpoint(), s.meta.Source, s.meta.Method, []guanchao.Scope{scope}, s)
+	return guanchao.RegisterFor(c, BlocksEndpoint(), s.meta.Source, s.meta.Method, []guanchao.Scope{scope}, s, environments)
 }
 
 // FetchPage 只按交易日期与证券选行，原始重复行在此保留。
