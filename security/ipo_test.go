@@ -158,3 +158,83 @@ func TestFutureActualDoesNotOverridePlan(t *testing.T) {
 		t.Fatalf("不应返回未来结果: %v", err)
 	}
 }
+
+func TestIPOChangesAndCodes(t *testing.T) {
+	span, _ := schedule(t)
+	collected := moment(t, "2024-03-20T12:34:56")
+	first := security.IPOEvent{Scope: sz, ID: "issuer", Offering: "first", Field: security.ListingDate, Kind: security.IPOPlan, Day: "2024-03-08",
+		Published: model.Publication{At: moment(t, "2024-03-01T09:00:00")}, IssueCode: "issue-A", Collected: collected}
+	later := first
+	later.Kind = security.IPOPostponed
+	later.Revised = &model.Publication{At: moment(t, "2024-03-07T17:00:00")}
+	later.Instrument = &model.InstrumentID{Market: sz.Market, Venue: sz.Venue, Asset: sz.Asset, Code: "000011"}
+	later.SubscriptionCode = "online-B"
+	moved := later
+	moved.Kind = security.IPOPlan
+	moved.Day = "2024-03-15"
+	moved.Revised = &model.Publication{At: moment(t, "2024-03-11T08:00:00")}
+	stopped := moved
+	stopped.Kind = security.IPOSuspended
+	stopped.Revised = &model.Publication{At: moment(t, "2024-03-12T08:00:00")}
+	canceled := stopped
+	canceled.Kind = security.IPOCanceled
+	canceled.Revised = &model.Publication{At: moment(t, "2024-03-13T08:00:00")}
+	other := first
+	other.Offering = "second"
+	other.Field = security.IssueDate
+	other.Day = "2024-03-18"
+	duplicate := first
+	duplicate.Collected = moment(t, "2024-03-25T12:30:00")
+	c, err := security.NewIPOCalendar("filings", []security.IPOCoverage{span}, []security.IPOEvent{duplicate, canceled, later, stopped, first, moved, other})
+	if err != nil {
+		t.Fatal(err)
+	}
+	*collected = *moment(t, "2024-03-30T10:00:00")
+	later.Instrument.Code = "000012"
+	client := guanchao.NewClient()
+	if err := c.Register(client); err != nil {
+		t.Fatal(err)
+	}
+	sel := guanchao.Selection{Source: "filings", Method: model.MethodCustom}
+	q := security.IPOQuery{Market: sz.Market, Venue: sz.Venue, ID: "issuer", Dates: span.Dates}
+	for _, tc := range []struct {
+		at            string
+		kind          security.IPOKind
+		day, original model.Date
+	}{
+		{"2024-03-07T16:59:59", security.IPOPlan, first.Day, ""},
+		{"2024-03-07T17:00:00", security.IPOPostponed, first.Day, ""},
+		{"2024-03-11T08:00:00", security.IPOPlan, moved.Day, first.Day},
+		{"2024-03-12T08:00:00", security.IPOSuspended, moved.Day, first.Day},
+		{"2024-03-18T18:00:00", security.IPOCanceled, moved.Day, first.Day},
+	} {
+		q.AsOf = moment(t, tc.at).Time()
+		r, err := guanchao.Query(t.Context(), client, security.IPOEndpoint(), sel, q)
+		if err != nil || len(r.Records) != 2 || r.Records[1].Value.Offering != "second" || r.Records[1].Value.Kind != security.IPOPlan {
+			t.Fatal(tc, r, err)
+		}
+		row := r.Records[0]
+		v := row.Value
+		if v.Day != tc.day || v.Kind != tc.kind || v.OriginalDay != tc.original || v.IssueCode != "issue-A" || row.Meta == nil || row.Meta.Collected.String() != "2024-03-20T12:34:56+08:00" {
+			t.Fatal(tc, v)
+		}
+		if v.Revised == nil {
+			if v.Instrument != nil || v.SubscriptionCode != "" {
+				t.Fatal("提前泄漏后续代码")
+			}
+		} else {
+			if v.Instrument == nil || v.Instrument.Code != "000011" || v.SubscriptionCode != "online-B" {
+				t.Fatal(v)
+			}
+			v.Instrument.Code = "changed"
+		}
+	}
+	q.Dates = model.DateRange{Start: first.Day, End: first.Day}
+	if r, err := c.Lookup(t.Context(), q); err != nil || !r.Empty() {
+		t.Fatal("新计划移走后旧日不应重现", r, err)
+	}
+	later.Instrument.Venue = model.VenueXSHG
+	if _, err := security.NewIPOCalendar("filings", []security.IPOCoverage{span}, []security.IPOEvent{later}); !errors.Is(err, model.ErrData) {
+		t.Fatal("跨场所股票身份", err)
+	}
+}
