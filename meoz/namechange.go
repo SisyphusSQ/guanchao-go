@@ -26,12 +26,16 @@ type NameChange struct {
 // Complete 仅表示本次查询的名称段字段完整且未碰到分页边界，不承诺证券历史无缺口。
 // 对空返回保留 NotCovered。部分结果的错误对象 row.N 按本页从 1 开始定位。
 func ReadNameChanges(r io.Reader, p Page) (model.Result[NameChange], error) {
-	m := matrix[NameChange]{
-		source:       "meoz.namechange",
-		fields:       []string{"code", "symbol", "name", "start_date", "end_date", "ann_date", "change_reason"},
+	return nameMatrix().read(r, p)
+}
+
+const nameFields = "code,symbol,name,start_date,end_date,ann_date,change_reason"
+
+func nameMatrix() matrix[NameChange] {
+	return matrix[NameChange]{
+		source: "meoz.namechange", fields: strings.Split(nameFields, ","),
 		defaultLimit: 500, maxLimit: 2000, decode: decodeName,
 	}
-	return m.read(r, p)
 }
 
 func (row NameChange) rowScope() (*model.InstrumentID, model.Date, bool) {

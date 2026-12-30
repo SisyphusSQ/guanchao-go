@@ -32,7 +32,9 @@ for _, f := range result.Failures {
 
 ## 读取获权的名称段响应
 
-`meoz.ReadNameChanges` 离线处理调用方有权使用的单页[猫爪数据 namechange v1.0.59](https://meoz.cn/docs/query/stock/namechange)。[调用示例](../meoz/namechange_test.go)使用合成响应，SDK 不注册在线来源、不读取密钥。向 `meoz.Page` 传入原 HTTP 状态、实际获取时刻及原请求的 `Limit`、`Offset`。页大小默认 500，最大 2,000，输入为最多 8 MiB 的 UTF-8 JSON。只接受默认七列，按列名匹配。
+已核本人账户、具体产品、服务器用法与共享预算时，可单独选择[猫爪日内库客户端](sources/meoz-stocks.md)，按公告日查一页历史名称，或按指定上市状态查一次上退市资料。它不把当前原报直接写入历史。
+
+`meoz.ReadNameChanges` 离线处理调用方有权使用的单页[猫爪数据 namechange v1.0.59](https://meoz.cn/docs/query/stock/namechange)。[调用示例](../meoz/namechange_test.go)使用合成响应，离线函数不注册在线来源、不读取密钥。向 `meoz.Page` 传入原 HTTP 状态、实际获取时刻及原请求的 `Limit`、`Offset`。页大小默认 500，最大 2,000，输入为最多 8 MiB 的 UTF-8 JSON。只接受默认七列，按列名匹配。
 
 | 原字段 | 返回及边界 |
 | --- | --- |
