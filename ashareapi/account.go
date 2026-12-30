@@ -1,0 +1,153 @@
+package ashareapi
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
+	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/model"
+)
+
+// AccountConfig 仅供本人已获权的付费产品。按账号确认使用场景、额度和产品清单。
+// Windows 可追加更紧的请求窗口，不代表按条计费的余额或多进程总预算。
+// Transport 须可信、单跳，不记录认证头、请求参数或原始响应。
+type AccountConfig struct {
+	Token     guanchao.TokenSource `json:"-"`
+	Products  []Product
+	Windows   []guanchao.HTTPWindow
+	Transport http.RoundTripper             `json:"-"`
+	Diagnose  func(guanchao.HTTPDiagnostic) `json:"-"`
+}
+
+// String 隐藏账号配置。
+func (AccountConfig) String() string { return "ashareapi.AccountConfig" }
+
+// GoString 隐藏调试输出中的账号配置。
+func (c AccountConfig) GoString() string { return c.String() }
+
+type account struct {
+	gate  chan struct{}
+	retry time.Time
+}
+
+// NewAccountClient 按已获权清单注册账户产品，不读取环境变量或匿名回退。
+// 同一客户端单并发，最多 120 次/分钟。每次通信只发送一次，不自动购买或重试。
+func NewAccountClient(cfg AccountConfig, opts ...guanchao.Option) (*guanchao.Client, error) {
+	if cfg.Transport == nil || len(cfg.Products) == 0 {
+		return nil, model.ErrInvalidRequest
+	}
+	token := cfg.Token
+	paths := make(map[string]bool)
+	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
+		MaxResponseBytes: 1 << 20, Policy: guanchao.HTTPPolicy{MaxConcurrent: 1, MinInterval: time.Minute / 120},
+		Credentials: func(ctx context.Context, r guanchao.HTTPRequest) (http.Header, error) {
+			path, _, _ := strings.Cut(r.URL, "?")
+			if r.Method != http.MethodGet || !paths[path] {
+				return nil, model.ErrUnauthorized
+			}
+			key, err := token.Token(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return http.Header{"Authorization": []string{"Bearer " + key}}, nil
+		},
+	}
+	limits := append([]guanchao.HTTPWindow{{Requests: 120, Period: time.Minute}}, cfg.Windows...)
+	options := []guanchao.Option{guanchao.WithHTTP(h), guanchao.WithHTTPQuota(Source, limits...)}
+	c := guanchao.NewClient(append(options, opts...)...)
+	a := &account{gate: make(chan struct{}, 1)}
+	for _, p := range cfg.Products {
+		var err error
+		switch p {
+		case StockNews:
+			paths[origin+"/v1/news"] = true
+			err = a.registerNews(c)
+		default:
+			return nil, model.ErrUnsupported
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+// AccountDelivery 保留付费产品的供应商标签、采集时间与缓存、降级证据。
+// 上游标签不保证唯一发布者，ServiceAge 也不能当作业务时间或传输时延。
+type AccountDelivery struct {
+	Upstream               string
+	Received               model.Instant
+	ServiceStale, Degraded bool
+	ServiceAge, RetryAfter *time.Duration `json:",omitempty"`
+	Reason                 string         `json:",omitempty"`
+}
+
+type accountResponse struct {
+	AccountDelivery
+	Data json.RawMessage
+}
+
+func (d AccountDelivery) limited() bool {
+	return d.Reason == "rate_limited" || d.Reason == "upstream_rate_limited" || d.RetryAfter != nil && *d.RetryAfter > 0
+}
+
+func (a *account) read(ctx context.Context, endpoint string, params url.Values) (accountResponse, error) {
+	var out accountResponse
+	select {
+	case a.gate <- struct{}{}:
+		defer func() { <-a.gate }()
+	case <-ctx.Done():
+		return out, ctx.Err()
+	}
+	if time.Now().Before(a.retry) {
+		return out, model.ErrRateLimited
+	}
+	r, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: origin + "/v1/" + endpoint + "?" + params.Encode(), RequireAuth: true})
+	if err != nil {
+		if r.StatusCode == http.StatusUnprocessableEntity {
+			return out, model.NewError(model.ErrInvalidRequest, err)
+		}
+		return out, err
+	}
+	out.Received, err = quotereport.Received(r)
+	if err != nil {
+		return out, err
+	}
+	var wire struct {
+		envelope
+		Data json.RawMessage `json:"data"`
+	}
+	if strictjson.DecodeExtensible(r.Body, &wire) != nil || wire.OK == nil {
+		return out, model.ErrProtocol
+	}
+	out.Reason = safeReason(wire.Reason)
+	out.RetryAfter, err = seconds(wire.Retry)
+	if err != nil {
+		return out, err
+	}
+	if out.RetryAfter != nil {
+		a.retry = out.Received.Time().Add(*out.RetryAfter)
+	}
+	if !*wire.OK || len(wire.Data) == 0 || string(wire.Data) == "null" {
+		if out.limited() {
+			return out, model.NewError(model.ErrRateLimited, model.ErrNotCovered)
+		}
+		return out, model.ErrNotCovered
+	}
+	if wire.Endpoint != endpoint || strings.TrimSpace(wire.Tier) == "" || strings.EqualFold(wire.Tier, "free") || !label.MatchString(wire.Source) {
+		return out, model.ErrProtocol
+	}
+	out.ServiceAge, err = seconds(wire.Age)
+	if err != nil {
+		return out, err
+	}
+	out.Upstream, out.ServiceStale, out.Degraded = wire.Source, wire.Stale, wire.Degraded
+	out.Data = wire.Data
+	return out, nil
+}

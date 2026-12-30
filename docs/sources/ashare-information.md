@@ -1,0 +1,36 @@
+# AShareAPI 账户资讯
+
+<a id="ashareapi"></a>
+## 个人账户
+
+2026-12-31（上海）查阅[服务条款](https://ashareapi.com/terms/)、[定价与套餐](https://ashareapi.com/pricing/)和[错误码](https://ashareapi.com/docs/errors/)。仅限已接受适用条款、本人持有相应产品 Key 且获准在当前设备或个人服务器进行非商业研究的调用方。脚本和 SDK 有文档，但无法据此判定具体账户可用的后台环境、IP、第三方文字、留存及展示权。未核清时请停用。不得共用 Key、向第三方展示、转载、转售或批量建库分发。
+
+相对 v0.1.0 新增 `ashareapi.NewAccountClient`。调用方逐项填 `AccountConfig.Products`，传入本人 `Token`、可信单跳 `Transport`，选择 `admission.PersonalResearch`。不自行开通、读取环境变量、购买或升级。与 `ashareapi.NewClient` 的匿名产品独立。程序只向已选产品的固定 HTTPS 接口发送 Bearer 请求头，不向链接站点传递凭据。不要给传输配置自动跳转、请求日志或跨站凭据转发。
+
+- [标准版](https://ashareapi.com/pricing/)列有公告和新闻，29.9 元，10 万次，120 次/分钟，10 个 IP。专业版 99 元，50 万次，300 次/分钟，20 个 IP，另列研报、评级和一致预期。具体权益仍按本人账户核查。没有借用免费通道、体验额度或付费账户做线上验证。
+- SDK 单并发，至少间隔 500 毫秒，同一个客户端每分钟最多 120 次。`Windows` 可追加更紧的请求上限，不能计算按行扣费的可用余额。多个客户端、服务或出口须合并预算。单次响应上限 1 MiB，不做自动重试或切源。上游平台可能自行选择渠道，核对每条 `AccountDelivery.Upstream`，不把它当成唯一原始发布单位。
+- `Received` 为收到响应的时间，`ServiceStale`、`ServiceAge`、`Degraded`、`Reason`、`RetryAfter` 为服务端缓存与限流证据。未报告的时长为空，原因只输出已知标签或 `other`。显式限流或等待提示与可用行可以同时存在，请按 `model.ErrRateLimited` 停止请求。
+- 401、403 或缺少凭据为 `model.ErrUnauthorized`。429 为 `model.ErrRateLimited`，不能单凭状态码区分分钟限制和总量耗尽。先向账户核对余额、IP 和窗口。本地预算按公共 HTTP 规则处理。422 报参数错误。`ok:false`、缺报或空列表都不是已证明的完整空集。其他产品的信封、匿名档结果或错误形态不能作账户数据。
+
+## 个股资讯列表
+
+`StockNews` 对应 `CN / stock / news.reported_stocks / event / online`。仅覆盖沪深 A 股候选代码。依据[个股资讯列表文档](https://ashareapi.com/docs/endpoints/news/)逐只请求 `GET /v1/news`。`StockNewsQuery.Stocks` 填明确的证券标识，去重由调用方在请求前完成。每只 `Limit` 为 1 至 100，单只 30 条内按 1 次，超过后按每 2 条 1 次计，执行前按账户记录核对。`ReportsOnly` 对应 `type=1` 栏目，不取得研报正文权限。
+
+[调用示例](../../examples/ashareapi/news/main.go)默认只在本机核查参数和准入。
+
+```sh
+go run ./examples/ashareapi/news
+```
+
+仅在已确认本人研究权限和计费预算后向示例进程提供 `ASHAREAPI_KEY` 并加 `-online`。最多请求两只各 10 条，示例只打印数量和失败范围。SDK 不读取变量。请勿把真实 Key 放在命令参数、源代码或日志里。
+
+| 字段 | 含义与限制 |
+| --- | --- |
+| `NewsItem.ID`、`Publisher`、`Title`、`Category` | 保留原始 `id`、`src`、`title`、`typeStr`。`HasLink` 只记录是否带链接，不回传可能带签名的 URL，不取正文。无价格或计量单位 |
+| `Requested`、`Echoed` | 逐证券保留请求命中，同一编号命中多只时分别返回。只有行内 `code` 或 `symbol` 明确回显请求代码才标记回显。文档样例没有回显，不能从标题补充关联。同一证券下相同编号与属性合并，属性冲突隔离该编号并报 `guanchao.ErrKeyConflict` |
+| `RawTime`、`Dates` | 保留 `YYYY-MM-DD HH:MM:SS` 原文，未核时区、精确发布时间及版本。`Meta.Precision` 为未知。`Dates` 是按来源原文字面日期在单页内过滤的闭区间。无法据此做跨时区转换、历史可知性判断或证券交易时刻对齐 |
+| `Meta.Collected` | 批次保留最后一次取得响应的时间，各记录的 `Meta.Collected` 保留其实际采集时刻。单次查询不保证各证券时间一致 |
+
+每只最多一页，按请求顺序保留索引。无日期过滤时 `Complete` 仅指本次列表返回。达到 `Limit` 报可能截断 `guanchao.ErrTruncated`。指定 `Dates` 时因无历史覆盖证据，即使不足一页也报 `model.ErrNotCovered`。单券无报或行内校验失败不吞掉其他记录。拒权、限流、传输失败或整份响应协议不符时停止后续取数，待发项标为 `skipped`。部分结果与 `model.ErrPartial` 同时出现，`Failures` 按证券和位置定位。
+
+开发用受控单跳响应检查了同号跨证券、无回显、错代码、单券缺报、日期筛选、截断、同号冲突、错端点、拒权、限流和私有字段隔离。尚无本人付费账户。需获权后在个人服务器用独立工程复核沪深多日实际条目和多股关联，核准时区、上游、权限、额度、异常及是否有稳定出处。其他资料可由[自备新闻索引](../../news/archive.go)按其独立契约核对，不能把当前列表直接当作逐版历史档案。

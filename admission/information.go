@@ -1,0 +1,13 @@
+package admission
+
+import "github.com/SisyphusSQ/guanchao-go/model"
+
+// 公告、新闻和研报的目录与正文权限逐产品声明，不能从匿名行情继承。
+func addInformation(add func(Declaration)) {
+	add(Declaration{
+		Path: Path{Source: "ashareapi", Market: model.MarketCN, Asset: model.AssetStock, Capability: "news.reported_stocks", Granularity: "event", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.55",
+		Conditions: "仅本人已获个股资讯列表及当前设备或服务器权限的账户，沪深 A 股逐只查询，按账户共享预算。不含新闻原文、转载、对外展示及存档",
+		Evidence:   "docs/sources/ashare-information.md#ashareapi",
+	})
+}

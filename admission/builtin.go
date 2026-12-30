@@ -36,6 +36,7 @@ func declarations() []Declaration {
 		entries = append(entries, d)
 	}
 	addMacro(add)
+	addInformation(add)
 	addQuantSonar(add)
 	addReportedQuotes(add)
 	addTradeCalendar(add)
