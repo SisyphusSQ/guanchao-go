@@ -46,6 +46,15 @@ func (Config) String() string { return "lixinger.Config" }
 // GoString 供调试打印使用。
 func (c Config) GoString() string { return c.String() }
 
+func productURL(p Product) string {
+	switch p {
+	case EquityChanges, UnlockOutlooks:
+		return company + string(p)
+	default:
+		return fundURL(p)
+	}
+}
+
 // NewClient 将单并发预算和令牌绑定到列明的产品。不会为其他路径签发令牌。
 func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	if cfg.Transport == nil || len(cfg.Products) == 0 || len(cfg.Windows) == 0 {
@@ -53,12 +62,11 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	}
 	allowed := make(map[string]bool, len(cfg.Products))
 	for _, p := range cfg.Products {
-		switch p {
-		case EquityChanges, UnlockOutlooks:
-			allowed[company+string(p)] = true
-		default:
+		target := productURL(p)
+		if target == "" {
 			return nil, model.ErrUnsupported
 		}
+		allowed[target] = true
 	}
 	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: cfg.Transport, Diagnose: cfg.Diagnose,
 		Policy: guanchao.HTTPPolicy{MaxConcurrent: 1}, MaxResponseBytes: 16 << 20}
@@ -71,6 +79,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = register(c, UnlockOutlookEndpoint(), "snapshot", fetchOutlook)
 		case EquityChanges:
 			err = register(c, EquityChangeEndpoint(), "event", fetchEquity)
+		default:
+			err = registerFund(c, p)
 		}
 		if err != nil {
 			return nil, err
@@ -119,6 +129,38 @@ func (q Query) params() map[string]any {
 	return map[string]any{"stockCode": q.ID.Code, "startDate": q.Dates.Start, "endDate": q.Dates.End, "limit": q.Limit}
 }
 
+type reply struct {
+	Code     int
+	Data     []json.RawMessage
+	Total    json.RawMessage
+	received model.Instant
+}
+
+// post 经产品白名单向固定端点发送一次请求。未知业务错误保留协议错误，不记录原文。
+func post(ctx context.Context, p Product, args map[string]any) (reply, error) {
+	var out reply
+	target := productURL(p)
+	if target == "" {
+		return out, model.ErrUnsupported
+	}
+	b, err := json.Marshal(args)
+	if err != nil {
+		return out, model.ErrInvalidRequest
+	}
+	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodPost, URL: target, ContentType: "application/json", Body: b, RequireAuth: true})
+	if err != nil {
+		return out, err
+	}
+	out.received, err = model.ParseInstant(time.Now().UTC().Format(time.RFC3339Nano))
+	if err != nil {
+		return out, err
+	}
+	if resp.StatusCode != http.StatusOK || strictjson.DecodeExtensible(resp.Body, &out) != nil || out.Code != 1 || out.Data == nil {
+		return out, model.ErrProtocol
+	}
+	return out, nil
+}
+
 func rows[T any](ctx context.Context, p Product, q Query, cursor string, parse func(json.RawMessage) (T, error)) (guanchao.Page[T], error) {
 	var page guanchao.Page[T]
 	if cursor != "" {
@@ -132,25 +174,11 @@ func rows[T any](ctx context.Context, p Product, q Query, cursor string, parse f
 		cov.Dates = nil
 		precision = model.PrecisionUnknown
 	}
-	b, err := json.Marshal(args)
-	if err != nil {
-		return page, model.ErrInvalidRequest
-	}
-	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodPost, URL: company + string(p), ContentType: "application/json", Body: b, RequireAuth: true})
+	reply, err := post(ctx, p, args)
 	if err != nil {
 		return page, err
 	}
-	at, err := model.ParseInstant(time.Now().UTC().Format(time.RFC3339Nano))
-	if err != nil {
-		return page, err
-	}
-	var reply struct {
-		Code int
-		Data []json.RawMessage
-	}
-	if resp.StatusCode != http.StatusOK || strictjson.DecodeExtensible(resp.Body, &reply) != nil || reply.Code != 1 || reply.Data == nil {
-		return page, model.ErrProtocol
-	}
+	at := reply.received
 	out := &page.Result
 	if p == UnlockOutlooks && len(reply.Data) > 1 {
 		return page, model.ErrProtocol

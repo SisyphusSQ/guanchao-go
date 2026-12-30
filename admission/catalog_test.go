@@ -177,6 +177,10 @@ func reviewedOnline(p Path) bool {
 	}
 	shsz := p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE
 	switch p.Capability {
+	case "fund.reference", "fund.profile":
+		return p.Source == "lixinger" && p.Venue == "" && p.Asset == model.AssetFund && p.Granularity == "snapshot"
+	case "etf.reference":
+		return p.Source == "quantsonar" && shsz && p.Asset == model.AssetETF && p.Granularity == "snapshot"
 	case "index.reported_weights", "index.reported_bar":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "quantsonar"
 	case "sector.reported_quote", "sector.reported_daily", "sector.reported_minute":

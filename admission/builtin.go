@@ -38,6 +38,7 @@ func declarations() []Declaration {
 	addMacro(add)
 	addInformation(add)
 	addLixinger(add)
+	addFunds(add)
 	addQuantSonar(add)
 	addReportedQuotes(add)
 	addBeijingBars(add)
