@@ -1,0 +1,15 @@
+package admission
+
+import "github.com/SisyphusSQ/guanchao-go/model"
+
+func reviewedDisclosedTrading(p Path) bool {
+	shsz := p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE
+	if p.Market != model.MarketCN || p.Asset != model.AssetStock || p.Mode != Online || p.Granularity != "day" {
+		return false
+	}
+	switch p.Capability {
+	case "flow.reported_listing", "flow.reported_seat":
+		return p.Source == "asharehub" && shsz || p.Source == "quantsonar" && (shsz || p.Venue == model.VenueBJSE)
+	}
+	return false
+}

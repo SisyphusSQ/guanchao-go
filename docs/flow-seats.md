@@ -43,4 +43,39 @@ go run ./examples/seats
 - 同一日榜的人工抽查可在《证券时报》数据宝按 2026 年 12 月 23 日、证通电子和龙虎榜定位。逐项比对当日振幅、涨幅偏离、换手率三个原因与同一个买榜第四位的机构属性、买卖列和万元单位。三个原因共用当日披露。仅人工核对字段，遵守该报 2025 年 4 月 26 日版权声明，未将原表、数值或正文纳入程序和仓库。
 - [《上海证券报》2016 年 10 月 27 日报道](https://paper.cnstock.com/html/2016-10/27/content_738181.htm)中回顾的特力 A 6 月 23 日单席，用[发行人复牌公告](https://static.cninfo.com.cn/finalpage/2016-07-05/1202450290.PDF#page=1)核对标识。独立消费模块按报道日期核对该席位名称、买榜首位、万元换算。未由涨停推断上榜原因，未报卖出和净额保持未知。
 - [东北电气 2018 年 1 月 18 日异常波动公告](https://static.cninfo.com.cn/finalpage/2018-01-18/1204338963.PDF#page=2)正文第二节第 7 项给出 1 月 16 日至 17 日机构累计信息。独立消费模块以 `InstitutionWindow` 核对买入真零、卖出万元、净额及时间窗。异常波动属于公告背景，未由此编造多日榜或单个席位。两次独立核对均使用局部覆盖，验证发布日期内不提前可见、次日市场和单票结果一致。临时资料未保留。
-- [本地测试](../flow/seats_test.go)用合成的分页、重叠原因、同名匿名机构、双向榜位、缺行、单边、跨市场及冲突输入核对计量。公开抽查不证明整榜的获取或分发权限。[内置来源准入](sources/access.md)未改变，尚未接入或验收交易所文件与在线整榜。获得对应产品、用途、范围许可后，方可用同一统计口径的完整榜单核对原始原因、排名深度和量额，再与同条件个股结果逐项对照。
+- [本地测试](../flow/seats_test.go)用合成的分页、重叠原因、同名匿名机构、双向榜位、缺行、单边、跨市场及冲突输入核对计量。公开抽查不证明整榜的获取或分发权限。[交易所来源](sources/access.md)未新增直连许可，尚未接入交易所整榜。获得对应产品、用途、范围许可后，方可用同一统计口径的完整榜单核对原始原因、排名深度和量额，再与同条件个股结果逐项对照。
+
+## 单券单日账户原报
+
+相对 v0.1.0，新增两个独立账户产品及本人明确授权环境的离线入口。`LeaderSource.Register(client)` 仍只注册本机。已获自备资料处理许可时，用 `RegisterFor(client, guanchao.Server|guanchao.Scheduled|guanchao.Offline)` 显式声明可用环境。自备资料不会产生网络请求或启动调度程序。
+
+[账户示例](../examples/disclosedleaders/main.go)选择深市 000001 和 2024-02-21。`go run ./examples/disclosedleaders` 默认离线核对配置。`-source asharehub` 或 `-source quantsonar` 二选一。每次只查榜单统计，改用 `-seats` 时只查席位。本人确认所选账户产品、当前设备或服务器非商业研究、当期证券身份、人民币计量和剩余额度后，才可向进程注入对应 Key 并加 `-online`。不给密钥兜底，不重试或切源。拒权、限流或协议错误时停发。只在内存处理，留存和对外展示需独立核权。
+
+| 入口 | 原报与限制 |
+| --- | --- |
+| `flow.ReportedListingEndpoint()` | `TopList` 单日统计。`Close` 为收盘价原数，`ChangePercent`、`TurnoverPercent` 为百分数。`Amount` 为该产品标注的成交额，`Buy`、`Sell` 和 `LAmount` 按人民币元保留，不能据此反推披露席位或完整成交额 |
+| `flow.ReportedSeatEndpoint()` | `TopInst` 保留明细行、原名、原因、榜单方向代码、双边金额、净买入实报和复算。缺列为 nil，明示空值有 `MissingEmpty`，实报零独立保留。双边非空才计算本行买减卖，不跨行补齐 |
+| `flow.TradingDayQuery` | 仅按 `symbol` 和 `trade_date` 查询；`Day` 为上海交易日。响应按原证券和日期逐行核对。`Row` 从 1 开始，限本次响应。`Meta.Collected` 是获取时间，不等同披露日或版本时间 |
+
+### <a id="asharehub"></a>AShareHub
+
+2026-12-31（上海）核对 [V2 榜单](https://asharehub.com/zh/docs/top-list)、[统计字段与样例](https://asharehub.com/en/docs/top-list)和[席位说明](https://asharehub.com/zh/docs/top-inst)。仅本人确认产品与后台权限的沪深股票。使用 [AShareHub 账户](sources/asharehub.md#asharehub)和 `ASHAREHUB_API_KEY`，与调研路径共用单并发和 100 次滚动 24 小时窗口。`/v2/market/top-list` 与 `/v2/market/top-inst` 分别登记。两项都没有稳定分页和版本依据，查询结果只核对当次返回。
+
+- 榜单 `l_amount` 的文字摘要和字段表存在歧义。字段表标机构成交总额，样例可由买入和卖出**相加**复现。按此口径提供 `LAmountBasis="buy+sell"` 和 `Computed`，不据此确认席位集合或全部机构。若未列原因，`Reason` 留空。
+- 明细的 `side` 按该来源的 0 买榜、1 卖榜解释。`buy_rate` 和 `sell_rate` 按百分数记录。仅明示“机构专用”的席位按匿名机构处理，不能据此识别具体机构。代码未核准时保留原码。未从字段推断席位排名。
+
+### <a id="quantsonar"></a>QuantSonar
+
+同日核对 [REST 数据约定](https://quantsonar.com/docs)和 [OpenAPI](https://quantsonar.com/openapi.json)。沪深北本人持有 PRO 权益、证券在对应时段的代码已核实时，按[账户限制](sources/quantsonar.md#quantsonar)使用 `QUANTSONAR_API_KEY`。`/v1/market/top-list` 与 `/v1/market/top-inst` 分别登记。通常单客户端共用 200 次/分钟间隔，含 FREE 产品时收紧。6000 行起按可能截断处理。
+
+`l_amount` 在该产品表列为净买入，应用 `LAmountBasis="buy-sell"`。不套用另一产品的合计、席位方向编码、机构分类或比例单位。故 `SideCode` 有原码时仍可同时见到空 `Side`、`Kind=SeatUnknown` 和 `PercentRates=false`。两家原报的复算与实报不同时，同时保留原数和 `flow.ErrBoardConflict`。
+
+### 确认席位和回放
+
+空数组按未覆盖处理。非空结果因明细身份、公告版本和整榜覆盖未获确认，随可用行返回 `flow.ErrBoardCoverage` 和部分错误。示例会以非零状态退出。调用方应按 `Records` 与 `Failures` 分开核对，不能对相邻批次或同日多次响应直接累加。
+
+1. 从获权披露确认日榜或多日榜、统计首末交易日、证券和上榜事由。按交易日历核对，不能仅见“连续三个交易日内”就倒推实际首日。跨公告日保留同样的交易区间，并按各自原件和公开时刻分版本。不要把两次更正前后的行混入同一版本。
+2. 用 `ReportedSeat.BoardInput(flow.SeatProof{...})` 明确原榜 `Key`、披露 `Published`、榜深 `Expected`、可验证的 `Fact`、`Side`、`Rank`、`Kind` 和 `Anonymous`。若一致事实出现在两侧或多个原因下，应给同一 `Fact`。同名、同位置或同金额不足以证明是同一席位。无可靠依据时停留在原报层。
+3. 用上文的自备入口按 `AsOf` 查询。只有日期级公开证据时按当地次日确认。结合原因、排名和身份核对后再看 `Totals`。单一批次未披露其他排名时不要补齐或认定整榜为空。
+
+[受控接口核对](../internal/tradereport/seats_test.go)及[跨公告日双榜回放](../flow/reported_seats_test.go)仅验证协议和离线计算。未读取任何真实账户或整榜。恢复后须在独立无替换模块、个人服务器中逐项核准收费、可用证券、跨日批次、披露变更、方向和原单位，并对照同券多原因、日榜和多日榜验证实际返回。

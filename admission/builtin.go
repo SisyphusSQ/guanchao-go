@@ -37,6 +37,7 @@ func declarations() []Declaration {
 	}
 	addMacro(add)
 	addInformation(add)
+	addDisclosedTrading(add)
 	addLixinger(add)
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		add(Declaration{
