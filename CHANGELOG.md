@@ -3,6 +3,7 @@
 ### Unreleased
 
 - feature
+  - [准入清单](docs/sources/admission.md)按用户直连方式分别审查单份沪深 ETF 公告和单只股票的历史分钟快照。可按场所停用在线路径，保留独立文件入口。
   - [股票分钟 CSV](docs/minute-csv.md)支持离线读取中文、英文表头和无表头文件。用单日 1 分钟输入逐段核对 5、15、30、60 分钟的开高低收和成交量额，保留原始单位与额外字段。
   - [TickFlow 研究模式](docs/tickflow.md)支持免注册查沪深人民币 A 股 2024 年起的历史日线和完整周月线。可[直接核对春节月](docs/stock-bars.md#免注册核对一个月)的原生与合成量价。
   - [免注册日线](docs/reconciliation.md)支持从本机直连 MoneyTree，断网读取自备的 CIIS SH1 日终文件，逐日核对未复权价格、成交量和金额。保留未定稿状态、精确差额及可复现的 XLSX 价格尾数。
