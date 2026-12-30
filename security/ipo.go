@@ -303,8 +303,8 @@ func (c *IPOCalendar) lookup(ctx context.Context, q IPOQuery) (model.Result[IPOR
 			if item == nil || !q.Dates.Contains(item.Value.Day) {
 				continue
 			}
-			if item.Value.Kind == IPOActual && item.Value.Day > localDay {
-				out.Failures = append(out.Failures, stockFailure(s.label(), coverage, ErrHistoryConflict))
+			if err := item.Value.checkExecutionDate(span.Zone, localDay); err != nil {
+				out.Failures = append(out.Failures, stockFailure(s.label(), coverage, err))
 				continue
 			}
 			r := IPORecord{IPOEvent: item.Value.clone()}
@@ -337,6 +337,35 @@ func (c *IPOCalendar) lookup(ctx context.Context, q IPOQuery) (model.Result[IPOR
 	}
 	slices.SortStableFunc(out.Records, func(a, b model.Record[IPORecord]) int { return cmp.Compare(a.Value.Day, b.Value.Day) })
 	return out, nil
+}
+
+// 实际执行需要当日或事后披露的依据。晚些查询或取得资料不能使预告成为结果。
+func (e IPOEvent) checkExecutionDate(zone string, asOf model.Date) error {
+	if e.Kind != IPOActual {
+		return nil
+	}
+	if e.Day > asOf {
+		return ErrHistoryConflict
+	}
+	// 发行价和发行市盈率可提前公布，不据此判断日程是否已执行。
+	if e.Field == IssuePrice || e.Field == IssuePE {
+		return nil
+	}
+	release := e.Published
+	if e.Revised != nil {
+		release = *e.Revised
+	}
+	dates, err := release.DatesIn(zone)
+	if err != nil {
+		return err
+	}
+	if dates.End < e.Day {
+		return ErrHistoryConflict
+	}
+	if dates.Start < e.Day {
+		return model.ErrTimeUncertain
+	}
+	return nil
 }
 
 // 多个不同的原日期不能由输入顺序决定。修订版仍保留 Revised 作为变更标志。
