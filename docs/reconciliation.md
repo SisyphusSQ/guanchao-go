@@ -149,7 +149,7 @@ GOWORK=off CGO_ENABLED=0 go run ./examples/dailycomparison -personal-research -s
 
 - `reconcile.DailyPairs` 接受原样的 `stock.QueryDaily` 结果与同一证券、日期和日历请求。`AsOf` 用于选择当时已披露的日历版本，不能据此声称两份报价当时已知。只用有依据的全天停牌排除应报日。双方都缺失的开市日保留在 `Pairs`。确认休市且双方无记录的日期不参与核对。
 - `reconcile.BarPairs` 接受 `stock.QueryBars` 或 `stock.Aggregate` 结果。调用者先核实两边采用的日历、停牌、时段、证券及币种，使用同一目标周期。分钟按实际起止时刻对齐，起始与结束标签可以不同。午休、分场和 09:30 单列按[分钟约定](minute-sessions.md)分别处理。周月按完整自然区间对齐。截断、仍在进行或一侧缺失的窗口不比较。若两侧均无成品行，查各侧的 `Gaps`、`Pending`、`Conflicts` 和 `Failures` 定位输入区间，不能只看 `Pairs`。
-- 两个函数都只比较未复权快照。输入在报告使用期间保持只读。`Input` 是底层来源，`Output` 可以是本地合成。`Sample` 保留版本、来源定稿状态、实际出处、原始单位、精度和归一值，合成时逐行原值见 `Inputs`。已闭合窗口仍可为 `provisional`。取数早于交易日、分钟尚未结束或缺少采集时间的记录不作完整对照。收盘快照不能替代历史可见性证明。
+- 两个函数都只比较未复权快照。输入在报告使用期间保持只读。`Input` 是底层来源，`Output` 可以是本地合成。`Sample` 保留版本、来源定稿状态、实际出处、原始单位、精度和归一值，合成时逐行原值见 `Inputs`，采集时间优先取输入行的 `Meta`，该行未指定出处才采用输入批次时间。每根分钟输入按自身结束时刻核实，无须等到整段合成完成才采集。已闭合窗口仍可为 `provisional`。取数早于交易日、分钟尚未结束或缺少采集时间的记录不作完整对照。收盘快照不能替代历史可见性证明。
 - `Terms.Reference` 记录核查口径的公开依据编号。`Prices` 管开高低收，`Trading` 管成交量额。`SameScope` 只用于已核同一统计范围的字段，按原始精度精确换算，每股价格和成交额用货币主单位，数量用股。每项 `Delta.Value` 为左减右。`UnknownScope` 只列数值差供诊断，零差也不计入 `Equal`。`DifferentScope` 不做减法。后二者均计入 `Unconfirmed`。无可靠单位的裸量不能塞入标准日线，仍走原报入口。
 - 只要有未解决项、来源读取不完整或没有任何可比较字段，就保留报告并返回 `ErrUnresolved`。逐窗查 `Issue`，再查原来源失败与范围。默认打印计数，JSON 省去原始数值、差额、依据文字与底层错误。同一来源的原生值与本地合成值标记 `SameSource`，不接受独立性声明。服务名不同也不证明底层独立。只有调用者另提供核实过的 `IndependentReference` 才标为独立，此字段不由 SDK 验真。
 

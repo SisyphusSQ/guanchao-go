@@ -133,17 +133,57 @@ func sample(b stock.DailyBar, meta model.Provenance) *Sample {
 	return &Sample{Version: b.Version, Status: b.Status, Bar: b, Meta: meta}
 }
 
+func collected(meta model.Provenance, day model.Date, end time.Time) bool {
+	if meta.Collected == nil {
+		return false
+	}
+	when := meta.Collected.Time()
+	date, err := model.DateAt(when, zone)
+	return err == nil && date >= day && !when.Before(end) && !when.After(time.Now())
+}
+
+// 输入行可单独声明出处。只在该行没有 Meta 时使用批次时间，
+// 并按这一根的结束边界核对，不能拿合成窗口的收盘时刻要求所有输入。
+func (s *Sample) observed(window stock.Window) bool {
+	if len(s.Inputs) == 0 {
+		return collected(s.Meta, s.Bar.Date, time.Time{})
+	}
+	for _, r := range s.Inputs {
+		meta := s.Meta
+		if r.Meta != nil {
+			meta = *r.Meta
+		}
+		v := r.Value
+		var end time.Time
+		if v.At != nil {
+			end = v.At.Time()
+			if v.Label == stock.StartLabel {
+				span, err := time.ParseDuration(string(v.Period))
+				if err != nil || span <= 0 {
+					return false
+				}
+				end = end.Add(span)
+				if w := window.Times; w != nil && end.After(w.End) {
+					end = w.End // 场次尾段可短于名义周期
+				}
+			}
+		}
+		if !collected(meta, v.Date, end) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Sample) validate(window stock.Window) error {
 	if s == nil {
 		return model.ErrNotCovered
 	}
 	b := s.Bar
-	if b.Version == "" || s.Meta.Validate() != nil || s.Meta.Origin != model.OriginRaw || s.Meta.Collected == nil {
+	if b.Version == "" || s.Meta.Validate() != nil || s.Meta.Origin != model.OriginRaw {
 		return model.ErrInvalidResult
 	}
-	when := s.Meta.Collected.Time()
-	date, err := model.DateAt(when, zone)
-	if err != nil || b.Date > date || when.After(time.Now()) || window.Times != nil && when.Before(window.Times.End) {
+	if !s.observed(window) {
 		return model.ErrTimeUncertain
 	}
 	in := stock.DailyInput{ID: b.ID, Date: b.Date, Version: b.Version, Status: b.Status, Basis: b.Basis,

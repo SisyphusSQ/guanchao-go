@@ -156,4 +156,63 @@ func TestNativeVersusComputed(t *testing.T) {
 	if err != nil || h.Equal != 6 || !h.SameSource || h.Independent || h.Right.From != stock.Day || h.Right.Output.Origin != model.OriginDerived || len(h.Pairs[0].Right.Inputs) != 1 || h.Pairs[0].Left.Status != stock.Provisional {
 		t.Fatal(h, err)
 	}
+
+	// 聚合产物没有 Record.Meta，原始输入的单条出处仍可能覆盖批次。
+	earlier := b.Input
+	before, _ := model.ParseInstant("2025-01-26T15:59:59Z")
+	earlier.Collected = &before
+	b.Result.Records[0].Value.Inputs[0].Meta = &earlier
+	h, err = reconcile.BarPairs(id, stock.Week, a, b, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Equal != 0 || h.Skipped != 1 || !errors.Is(h.Pairs[0].Issue, model.ErrTimeUncertain) {
+		t.Fatal("日线采集早于交易日", h, err)
+	}
+}
+
+func TestAggregatedMinuteCollection(t *testing.T) {
+	left := minute(t, 0, stock.EndLabel)
+	native := &left.Result.Records[0].Value
+	id := native.ID
+	end := native.Window.Times.Start.Add(5 * time.Minute)
+	stamp, _ := model.ParseInstant(end.Format(time.RFC3339))
+	native.Window.Times.End = end
+	native.At = &stamp
+	native.Period = stock.Minute5
+	native.Inputs[0].Value.At = native.At
+	native.Inputs[0].Value.Period = native.Period
+	native.Volume, _ = value(t, "5605", model.UnitShare).Convert(model.UnitShare, nil)
+	native.Amount = yuan(t, "51455.005")
+	raw := &native.Inputs[0].Value
+	raw.Volume, raw.Amount, raw.Lot = native.Volume.Source, native.Amount.Source, nil
+	left.From = stock.Minute5
+
+	right := left
+	right.From = stock.Minute1
+	right.Result.Meta.Source = "stock.aggregate"
+	right.Result.Meta.Method = model.MethodCompute
+	right.Result.Meta.Origin = model.OriginDerived
+	right.Result.Meta.Collected = nil
+	out := *native
+	out.Inputs = nil
+	for i := range 5 {
+		one := minute(t, i, stock.StartLabel)
+		out.Inputs = append(out.Inputs, one.Result.Records[0].Value.Inputs[0])
+	}
+	out.Count = len(out.Inputs)
+	right.Result.Records = []model.Record[stock.Bar]{{Value: out}}
+	meta := right.Input
+	out.Inputs[1].Meta = &meta
+	setTime := func(offset time.Duration) {
+		at, _ := model.ParseInstant(out.Inputs[1].Value.At.Time().Add(offset).Format(time.RFC3339))
+		meta.Collected = &at
+	}
+	setTime(59 * time.Second)
+	h, err := reconcile.BarPairs(id, stock.Minute5, left, right, aligned)
+	if !errors.Is(err, reconcile.ErrUnresolved) || h.Skipped != 1 || !errors.Is(h.Pairs[0].Issue, model.ErrTimeUncertain) {
+		t.Fatal("合成分钟输入尚未结束", h, err)
+	}
+	setTime(time.Minute)
+	h, err = reconcile.BarPairs(id, stock.Minute5, left, right, aligned)
+	if err != nil || h.Equal != 6 {
+		t.Fatal("已到输入结束，无须等整段结束", h, err)
+	}
 }
