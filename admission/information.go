@@ -45,6 +45,12 @@ func addInformation(add func(Declaration)) {
 		Evidence:   "docs/sources/meoz-information.md#meoz",
 	})
 	add(Declaration{
+		Path: Path{Source: "ashareapi", Market: "GLOBAL", Capability: "news.reported_flash", Granularity: "event", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.110",
+		Conditions: "仅限已核标准及以上档快讯、本人后台环境、预算及第三方内容处理权的个人研究。只交付索引，不授予存档、正文、转发或展示权",
+		Evidence:   "docs/sources/ashare-flash.md#ashareapi",
+	})
+	add(Declaration{
 		Path: Path{Source: "ashareapi", Market: model.MarketCN, Asset: model.AssetStock, Capability: "news.reported_stocks", Granularity: "event", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.55",
 		Conditions: "仅本人已获个股资讯列表及当前设备或服务器权限的账户，沪深 A 股逐只查询，按账户共享预算。不含新闻原文、转载、对外展示及存档",
