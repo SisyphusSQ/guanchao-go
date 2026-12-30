@@ -31,6 +31,7 @@ type Composition struct {
 	Positions            []Position
 	ExtraWeights         []Weight
 	Issues               []Issue
+	WeightDenominator    string `json:",omitempty"`
 }
 
 // History 按独立日期还原两份资料，并以证券目录的跨期身份匹配。
@@ -67,6 +68,7 @@ func (d *Directory) History(ctx context.Context, q HistoryRequest) (model.Result
 	} else {
 		view.WeightInfo = &w.FileInfo
 		view.WeightRows = w.Rows
+		view.WeightDenominator = w.Denominator
 		for _, item := range w.Issues {
 			issue(item, "index.weights", q.WeightDay)
 		}

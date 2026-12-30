@@ -83,6 +83,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case IndexWeights:
+			err = registerIndex(c, IndexWeightEndpoint(), fetchIndexWeights)
 		case Concepts:
 			err = registerConcepts(c)
 		case ConceptMembers:

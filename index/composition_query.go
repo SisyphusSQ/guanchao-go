@@ -274,7 +274,7 @@ func (d *Directory) weightSet(ctx context.Context, q CompositionRequest) (Weight
 		return WeightSet{}, ErrNotPublished
 	}
 	f := versions[chosen]
-	s := WeightSet{Key: q.Key, Day: q.Day, FileInfo: f.FileInfo.clone(), Rows: len(f.Rows), Issues: f.issues(q.Day, len(f.Rows))}
+	s := WeightSet{Key: q.Key, Day: q.Day, FileInfo: f.FileInfo.clone(), Denominator: f.Denominator, Rows: len(f.Rows), Issues: f.issues(q.Day, len(f.Rows))}
 	codes := make([]SecurityCode, len(f.Rows))
 	for i, r := range f.Rows {
 		codes[i] = r.Security

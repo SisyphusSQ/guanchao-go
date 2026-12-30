@@ -48,6 +48,7 @@ func fixture(t *testing.T) (index.Series, index.CompositionRequest) {
 
 func TestAdjustmentAndWeights(t *testing.T) {
 	s, q := fixture(t)
+	s.Weights[0].Denominator = "总样本调整市值"
 	d := read(t, s)
 	ctx := context.Background()
 	before, err := d.Members(ctx, q)
@@ -59,7 +60,7 @@ func TestAdjustmentAndWeights(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, b := weights.Records[0].Value.Weights[0], weights.Records[0].Value.Weights[1]
-	if a.Value.Source.Number.String() != "15.00" || a.Value.Normalized.Number.String() != "0.1500" || b.Value.Normalized.Number.String() != "0.27" {
+	if weights.Records[0].Value.Denominator != s.Weights[0].Denominator || a.Value.Source.Number.String() != "15.00" || a.Value.Normalized.Number.String() != "0.1500" || b.Value.Normalized.Number.String() != "0.27" {
 		t.Fatal("未保持原始权重或发生重标")
 	}
 	*a.Value.Source.Number = model.Decimal{}
@@ -69,7 +70,7 @@ func TestAdjustmentAndWeights(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := r.Records[0].Value
-	if v.MemberDay != second || v.WeightDay != first || len(v.Applied) != 2 || !v.Applied[1].Temporary || len(v.Positions) != 2 ||
+	if v.WeightDenominator != s.Weights[0].Denominator || v.MemberDay != second || v.WeightDay != first || len(v.Applied) != 2 || !v.Applied[1].Temporary || len(v.Positions) != 2 ||
 		v.Positions[0].Member.Instrument.Code != "000009" || v.Positions[0].Weight.Instrument.Code != "000001" ||
 		v.Positions[0].Weight.Value.Source.Number.String() != "15.00" || v.Positions[1].Member.ID != "c" || v.Positions[1].Weight != nil ||
 		len(v.ExtraWeights) != 1 || v.ExtraWeights[0].ID != "b" {

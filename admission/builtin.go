@@ -151,6 +151,7 @@ func declarations() []Declaration {
 			}
 		}
 	}
+	addQuantSonarIndex(add)
 	addIndex(add)
 	addSubscription(add)
 	addRestrictions(add)
