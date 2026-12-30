@@ -38,3 +38,44 @@ func TestBalanceComparison(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestComparativeCashPeriods(t *testing.T) {
+	var lines []f.Line
+	period := model.DateRange{Start: "2022-01-01", End: "2022-12-31"}
+	for i, a := range []f.Account{f.OperatingCash, f.InvestingCash, f.FinancingCash, f.ExchangeEffect, f.NetCashChange, f.OpeningCash, f.ClosingCash} {
+		l := amount(a, []string{"100", "-80", "-25", "0", "-5", "40", "35"}[i])
+		l.Column = f.Comparative
+		l.Period = period
+		switch a.Nature() {
+		case f.Opening:
+			l.Period.End = period.Start
+		case f.Closing:
+			l.Period.Start = period.End
+		}
+		lines = append(lines, l)
+	}
+	read := func() f.Statement {
+		b := newBook(t, sheet(f.CashFlowStatement, lines...))
+		r, err := b.Statement(t.Context(), f.FilingQuery{Report: report(), Kind: f.CashFlowStatement, Latest: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r.Records[0].Value
+	}
+	st := read()
+	if d, err := st.CashFlowDifference(f.Comparative); err != nil || d.Sign() != 0 {
+		t.Fatal(d, err)
+	}
+	if d, err := st.CashBalanceDifference(f.Comparative); err != nil || d.Sign() != 0 {
+		t.Fatal(d, err)
+	}
+	lines[1].Period.Start = "2022-04-01"
+	lines[5].Period = model.DateRange{Start: "2021-12-31", End: "2021-12-31"}
+	st = read()
+	if _, err := st.CashFlowDifference(f.Comparative); !errors.Is(err, f.ErrIncomparable) {
+		t.Fatal(err)
+	}
+	if _, err := st.CashBalanceDifference(f.Comparative); !errors.Is(err, f.ErrIncomparable) {
+		t.Fatal(err)
+	}
+}

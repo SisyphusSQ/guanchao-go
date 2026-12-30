@@ -59,3 +59,14 @@
 `report_type` 的 1 或 6 表示范围。使用 `ConfirmedSheet` 前必须核对该版实际披露、财年起点、合并边界和累计口径。只有独立确认了累计列，才能用 `Current`。仅有单季列时按[单季列规则](periods.md)另行登记，不能仅凭期末当作累计。不同的会计政策或不可比的修订基础须分开填 `ReportKey.Standard`。在同一截止时间使用 `Book.Periods` 查询 `Reported` 与 `Quarter`，前期缺失或口径变化时保留可用原值和失败项。各期的披露版本和加减项见 `Current.Inputs`。
 
 按上列吉峰科技更正后一季报至年报，2026-12-31 对照四期合并口径的营业收入、营业利润、净利润、归母净利润共 16 项。用独立有理数复算 16 处单季金额，再和[年报分季度表](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12090175&stockid=300022)披露的四季收入和归母净利润对照，8 项一致。仅验证原文事实与复算，PRO 取数仍待本人授权账户。
+
+## 现金流量表的两项核对
+
+[本人获权示例](sources/quantsonar.md#statements)使用 `-product cash_flow`。`CashFlowStatementEndpoint()` 保留来源列出的三类活动净额、现金及等价物净增加额、期初和期末余额及其他原报数字。API 字段清单未单列汇率影响。只能从同一版确切披露另录 `ExchangeEffect`，不能用总额差倒算或填零。原始金额按原符号登记，支付项目不重复取反。余额不同于资产负债表的货币资金。
+
+同表同列分别调用以下方法。结果是报告币种主单位的差额，返回错误时不能采用其数值。
+
+- `Statement.CashBalanceDifference(finance.Current)` 计算期末减期初再减净增加额。期初、期末分别与期间首日和末日对齐。可单独核对，不依赖汇率行。
+- `Statement.CashFlowDifference(finance.Current)` 计算净增加额减三类活动净额和汇率影响。比较列可以指定 `Comparative`。显式单季列可以指定 `SingleQuarter`，此时仅检查各项期间一致，季度起止与[财年口径](periods.md)由 `Book.Periods` 另核。余额不能从两期累计差分得到。
+
+2026-12-31 按上列吉峰科技更正后一季报、半年报、三季报和年报核对 28 个合并报表原值。用独立有理数复算 20 处单季流量，四季经营净额又与年报分季度表逐项相符。两项核对各四次，差额均为零。该样本的汇率影响来自报告原文，未验证 PRO 字段覆盖或持续消费。

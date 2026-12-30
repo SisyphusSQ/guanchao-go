@@ -195,6 +195,14 @@ var statements = map[finance.Kind]reportSpec{
 		"n_income":        finance.NetProfit,
 		"n_income_attr_p": finance.ParentProfit,
 	}, extra: []string{"basic_eps", "diluted_eps", "total_cogs", "non_oper_income", "non_oper_exp", "ebit", "ebitda"}},
+	finance.CashFlowStatement: {kind: finance.CashFlowStatement, path: "cash-flow", accounts: map[string]finance.Account{
+		"n_cashflow_act":        finance.OperatingCash,
+		"n_cashflow_inv_act":    finance.InvestingCash,
+		"n_cash_flows_fnc_act":  finance.FinancingCash,
+		"n_incr_cash_cash_equ":  finance.NetCashChange,
+		"c_cash_equ_beg_period": finance.OpeningCash,
+		"c_cash_equ_end_period": finance.ClosingCash,
+	}, extra: []string{"net_profit", "c_fr_sale_sg", "c_pay_goods_purch_serv_rec", "c_pay_acq_const_fix_intang_oasset", "c_fr_disp_fix_intang_oasset", "c_fr_borr", "c_pay_dist_dpcp_int_exp", "free_cashflow"}},
 	finance.BalanceSheet: {
 		kind: finance.BalanceSheet, path: "balance-sheet",
 		accounts: map[string]finance.Account{
@@ -227,5 +235,16 @@ var incomeStatementEndpoint = guanchao.NewEndpoint[ReportQuery, Report]("finance
 // IncomeStatementEndpoint 按证券、期末和报表范围取得原报。
 func IncomeStatementEndpoint() *guanchao.Endpoint[ReportQuery, Report] {
 	ep := *incomeStatementEndpoint
+	return &ep
+}
+
+// CashFlowStatements 为 PRO 现金流量表，只注册本人有权查询的范围。
+const CashFlowStatements Product = "cash_flow"
+
+var cashFlowStatementEndpoint = guanchao.NewEndpoint[ReportQuery, Report]("finance.cash_flow", ReportQuery.describe)
+
+// CashFlowStatementEndpoint 按证券、期末和报表范围取得原报。
+func CashFlowStatementEndpoint() *guanchao.Endpoint[ReportQuery, Report] {
+	ep := *cashFlowStatementEndpoint
 	return &ep
 }
