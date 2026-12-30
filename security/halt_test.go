@@ -173,3 +173,25 @@ func TestHaltEvidenceCannotConfirmFutureResume(t *testing.T) {
 		t.Fatalf("缺场次不能作点查: %v", err)
 	}
 }
+
+func TestActualResumeDuringAnotherHalt(t *testing.T) {
+	day := model.Date("2024-03-01")
+	start := moment(t, "2024-03-01T09:57:00")
+	end := moment(t, "2024-03-01T10:07:00")
+	second := period("intraday", security.Halt{Status: security.Halted, Reason: "另一次临停", Interval: &model.TimeRange{Start: start.Time(), End: end.Time()}}, day, day)
+	for _, tc := range []struct {
+		resume string
+		want   security.TradingStatus
+		issue  error
+	}{
+		{"2024-03-01T09:30:00", security.IntradayHalt, nil},
+		{"2024-03-01T10:00:00", security.TradingUnknown, security.ErrHistoryConflict},
+	} {
+		first := period("first", security.Halt{Status: security.Halted, Reason: "前日停牌", Actual: &security.Resumption{Day: day, At: moment(t, tc.resume)}}, "2024-02-29", "2024-02-29")
+		q := security.HaltQuery{Scope: sz, ID: "A", Dates: second.Dates, AsOf: moment(t, "2024-03-02T10:00:00").Time()}
+		r, err := halts(t, first, second).Lookup(t.Context(), q)
+		if !errors.Is(err, tc.issue) || len(r.Records) != 1 || r.Records[0].Value.Status != tc.want || len(r.Records[0].Value.Events) != 2 {
+			t.Fatalf("日摘要忽略实际恢复与另一次停牌的关系 %s %v %v", tc.resume, r, err)
+		}
+	}
+}
