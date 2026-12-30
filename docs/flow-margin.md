@@ -14,6 +14,8 @@ go run ./examples/margin
 | [智元星火](sources/sparkdata.md#sparkdata) 的个股两融 | `sparkdata.NewMarginDetailClient`，同一明细端点 | 单票元、股 |
 | 智元星火两融市场交易统计 | `sparkdata.NewMarginMarketClient`，`sparkdata.MarginMarketEndpoint()` | 市场总表原数，倍率另证 |
 
+智元星火的明细和总表只在当次任务中临时对照，按[使用期限和清理](sources/sparkdata.md#使用期限和清理)处理。下文的自有资料和历史版本须另有授权，不能将在线结果转成离线明细库或可还原原数的差异表。
+
 [单产品调用示例](../examples/marginreports/main.go)默认不联网。确认有对应账户、权益、运行许可、历史身份和剩余额度后，配置 `QUANTSONAR_API_KEY` 或 `SPARKDATA_API_KEY`，再给所选的一条命令加 `-online`。例中使用 2025-09-19 和沪市 600000，汇总的市场参数必须填已核实的字典编码。程序不试用、不自动换源，只输出状态与计数，部分结果也返回非零。
 
 ```sh
