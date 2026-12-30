@@ -21,10 +21,12 @@ type Query struct {
 	Security       security.ID
 	BroadcastDates *model.DateRange
 	PageSize       int
+	PolicyFilter   PolicyFilter `json:",omitzero"`
 }
 
 func (q Query) valid() bool {
 	return q.Feed.valid() && q.Times.Validate() == nil && !q.Times.Start.Equal(q.Times.End) && !q.AsOf.IsZero() &&
+		(q.Feed.Kind == Policy || q.PolicyFilter == (PolicyFilter{})) &&
 		q.PageSize >= 0 && (q.BroadcastDates == nil || q.Feed.Kind == Program && q.BroadcastDates.Validate() == nil)
 }
 
@@ -63,6 +65,10 @@ func (r Entry) clone() Entry {
 	if r.BackfilledAt != nil {
 		at := *r.BackfilledAt
 		r.BackfilledAt = &at
+	}
+	if r.Regulation != nil {
+		v := *r.Regulation
+		r.Regulation = &v
 	}
 	r.Links = slices.Clone(r.Links)
 	return r
@@ -153,6 +159,14 @@ func (idx *Index) Lookup(ctx context.Context, q Query) (model.Result[Item], erro
 			if !ok && timing == nil {
 				continue
 			}
+			var numberErr error
+			if r.Regulation != nil {
+				match, err := q.PolicyFilter.includes(*r.Regulation)
+				numberErr = err
+				if !match && err == nil {
+					continue
+				}
+			}
 			item := Item{Feed: a.Feed}
 			for _, link := range r.Links {
 				id, found := ids[link]
@@ -176,6 +190,10 @@ func (idx *Index) Lookup(ctx context.Context, q Query) (model.Result[Item], erro
 			}
 			if timing != nil {
 				fail(span, model.NewError(model.ErrNotCovered, timing))
+				continue
+			}
+			if numberErr != nil {
+				fail(span, model.NewError(model.ErrNotCovered, numberErr))
 				continue
 			}
 			item.Entry = r.clone()

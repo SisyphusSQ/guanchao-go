@@ -75,7 +75,11 @@ type ChangePage struct {
 // 旧版须继续存在，更正和撤回应作为独立版本追加。来源缺页或冲突时保留原续点。
 func (idx *Index) Changes(ctx context.Context, q Query, after Checkpoint) (ChangePage, error) {
 	page := ChangePage{Checkpoint: after}
-	binding, err := json.Marshal([]any{"news-v1", idx.source, q.Feed, q.Times.Start.UTC(), q.Security, q.BroadcastDates})
+	fields := []any{"news-v1", idx.source, q.Feed, q.Times.Start.UTC(), q.Security, q.BroadcastDates}
+	if q.Feed.Kind == Policy {
+		fields = append(fields, q.PolicyFilter)
+	}
+	binding, err := json.Marshal(fields)
 	if err != nil || !q.valid() {
 		return page, model.ErrInvalidRequest
 	}
