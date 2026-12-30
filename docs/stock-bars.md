@@ -4,6 +4,15 @@
 
 [自编周期示例](../examples/bars/main.go)用 `BarSource.RegisterFor` 明确声明允许在本人服务器定时离线使用。自备日线另用 `DailySource.RegisterFor`。二者都只开放有依据的日期、场所及原生周期，不互相授权。原 `Register` 仍只允许本机。见[使用环境](stock-quotes.md#自备资料的使用环境)。
 
+## 自备周期资料的取得时刻
+
+运行 `go run ./examples/bars`。示例假设自编的四条分钟线和一条周线在 14:30 同批取得，按 15:00 的日历进度处理两个场次。用 `stock.NewCollectedBarSource(name, collected, series...)` 保留这份采集证据，再以 [reconcile.BarPairs](reconciliation.md#history) 核对原生周线与分钟合成周线的四价和量额。两边同源，六项相符不能证明来源独立。
+
+- `collected` 是该批资料实际取得的 `model.Instant`。不知道取得时间时用 `stock.NewBarSource`，不会自动填入公告日、日历截止时刻 `AsOf` 或运行时间。各行取得时间不同应分批处理，或由适配器提供行级 `Meta`。行级出处存在时不借用批次时间。合成结果在 `Input` 及参与行保留依据。
+- 原生周、月窗口按日历已结束时，判断取件是否早于最后一个应报日。这个日期会排除休市和有依据的整日停牌。例如周四、周五休市且周三整日停牌，周二是最后应报日。即使来源用周一作日期标签，周一取得的行也会保留为 `Incomplete` 和 `Provisional`，查询错误匹配 `model.ErrPartial` 和 `model.ErrTimeUncertain`。可从 `Inputs` 取原报，`Gaps` 的字段为 `collected`。对账跳过该窗口。
+- 日历给出适用场次时，实收还须不早于末场结束。原生周、月取末个应报日的末场，日线合成时核对每个应报日自身的末场。例如当天提前到 13:20 结束，13:20 整满足时间下界，上午收市时收到的值仍不完整。没有场次明细时只核日期，不假设固定收盘时刻。使用前要核对场次是否适用于该证券和来源，尤其是盘后交易。
+- 满足时间下界不证明来源已经定稿或在历史截止点可见。进行中的周期继续看 `InProgress`。分钟对账按各输入窗口的结束时刻检查，日线另见[自备日线](stock-daily.md#自备资料的取得时刻)。
+
 ## 免注册核对一个月
 
 [示例](../examples/publicbars/main.go)默认不联网。确认满足 [TickFlow 个人研究条件](sources/access.md#tickflow)并核实示例证券后，执行 `go run ./examples/publicbars -research`。从本机匿名请求一次日线、一次同源原生月线。两次请求分别受正常配额和超时限制，不自动换源。另见[个人服务器、跨年周、春节短周与未完周期](stock-periods.md)。

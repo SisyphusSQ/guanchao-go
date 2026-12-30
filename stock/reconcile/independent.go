@@ -25,7 +25,7 @@ func IndependentDaily(q Request, online, file stock.DailyResult) (Report, error)
 		b.Source != sh1.Source || b.Method != model.MethodFile || b.Precision != model.PrecisionDate {
 		return Report{}, model.ErrInvalidResult
 	}
-	r, index := newReport(q, true)
+	r, index := newReport(q, true, nil)
 	if err := r.group(index, online, file); err != nil {
 		return Report{}, err
 	}

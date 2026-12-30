@@ -57,6 +57,8 @@ for _, r := range out.Result.Records {
 
 ## 自备资料的取得时刻
 
+`DailyPairs` 和日线合成周、月时都会核对已结束交易日的实收下界。提供了适用场次时以该日末场结束为界，恰到边界可比较。没有场次时只核日期。取件过早时保留原报，[周期查询](stock-bars.md#自备周期资料的取得时刻) 标记对应缺口。收场后取件不会把来源的未定稿状态改为定稿。
+
 `NewDailySource` 保留原行为，`out.Result.Meta.Collected` 为空。若整份不可变快照在同一次取件中取得，可以改用 `stock.NewCollectedDailySource("my-archive", received, series...)`。`received` 为有记录可查的 `model.Instant`，不能传零值。该时刻适用于整批输入，保留原偏移和小数位。不同取件时间分批传入，或由自备适配器逐行给出 `Record.Meta`。不要用文件修改时间、今天的读档时间或最后一根日线的日期填补。
 
 [合成示例](../examples/daily/main.go)的两张表分别于上海时间 2000-02-02 18:00 和 19:00 取得，日历截点为当天 09:00。可以在事后用 [DailyPairs](reconciliation.md#可比较的范围) 核对两张表，但两份取件记录均不能证明 09:00 已取得。回放实际决策还须逐版核对首次公开、来源可用、本人取得和定稿依据。缺取得时刻时可按旧入口查询原表，不能当作取得时刻已证的对照样本。

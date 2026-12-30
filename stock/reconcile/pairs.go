@@ -4,6 +4,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go/calendar"
 	"github.com/SisyphusSQ/guanchao-go/model"
@@ -16,7 +17,8 @@ func DailyPairs(q Request, left, right stock.DailyResult, terms Terms) (History,
 	if q.Validate() != nil || q.ID.Asset != model.AssetStock || q.ID.Market != model.MarketCN {
 		return History{}, model.ErrInvalidRequest
 	}
-	grouped, index := newReport(q, true)
+	ends := make(map[model.Date]time.Time)
+	grouped, index := newReport(q, true, ends)
 	if err := grouped.group(index, left, right); err != nil {
 		return History{}, err
 	}
@@ -44,7 +46,15 @@ func DailyPairs(q Request, left, right stock.DailyResult, terms Terms) (History,
 		if d.haltConflict() {
 			pair.Issue = errors.Join(pair.Issue, calendar.ErrConflict)
 		}
-		if !d.Expected && pair.Issue == nil {
+		if d.Expected {
+			// 先保留按行选定的出处，再用同一版日历的实际末场判断取得时间。
+			for _, v := range []*Sample{pair.Left, pair.Right} {
+				if v != nil && !collected(v.Meta, d.Date, ends[d.Date]) {
+					pair.Issue = errors.Join(pair.Issue, model.ErrTimeUncertain)
+					break
+				}
+			}
+		} else if pair.Issue == nil {
 			continue
 		}
 		h.Pairs = append(h.Pairs, pair)

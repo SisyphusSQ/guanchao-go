@@ -26,8 +26,9 @@ type barKey struct {
 
 // BarSource 按证券和周期独立保存调用方有权处理的快照。注册方式固定为 MethodCustom。
 type BarSource struct {
-	name   string
-	series map[barKey]BarSeries
+	name      string
+	collected *model.Instant
+	series    map[barKey]BarSeries
 }
 
 // NewBarSource 复制记录并按交易日建索引。具体时段、单位与价格在查询时核对。
@@ -57,6 +58,20 @@ func NewBarSource(source string, series ...BarSeries) (*BarSource, error) {
 	return s, nil
 }
 
+// NewCollectedBarSource 为同一批自备周期记录保留实际取得时刻，不据此推断定稿或历史可见性。
+// 时刻不明时使用 NewBarSource。各行取得时间不同的资料应分开提供或由适配器注明行级 Meta。
+func NewCollectedBarSource(source string, collected model.Instant, series ...BarSeries) (*BarSource, error) {
+	if collected.String() == "" {
+		return nil, model.ErrInvalidTime
+	}
+	s, err := NewBarSource(source, series...)
+	if err != nil {
+		return nil, err
+	}
+	s.collected = &collected
+	return s, nil
+}
+
 func precision(p Period) model.TimePrecision {
 	if p.width() != 0 {
 		return model.PrecisionMinute
@@ -66,7 +81,7 @@ func precision(p Period) model.TimePrecision {
 
 func (s *BarSource) meta(id model.InstrumentID, p Period, dates model.DateRange) model.Provenance {
 	return model.Provenance{Source: s.name, Method: model.MethodCustom, Origin: model.OriginRaw, Precision: precision(p),
-		Coverage: model.Coverage{Market: id.Market, Dates: &dates}}
+		Collected: copyOf(s.collected), Coverage: model.Coverage{Market: id.Market, Dates: &dates}}
 }
 
 // Depth 返回该证券和周期声明的首末交易日期范围。范围内仍可能有缺档。

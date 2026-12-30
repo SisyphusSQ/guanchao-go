@@ -12,6 +12,7 @@ import (
 type slot struct {
 	Window
 	first, last model.Date
+	sessionEnd  time.Time // 对应 last 的已知末场，缺场次时保持零值。
 	closed      bool
 }
 
@@ -132,9 +133,11 @@ func (b *barReader) walk(ctx context.Context, dates model.DateRange, today model
 				continue
 			}
 			started, closed := d.Date <= today, d.Date < today
+			var sessionEnd time.Time
 			if len(d.Sessions) > 0 {
 				started = q.AsOf.After(d.Sessions[0].Period.Start)
-				closed = !q.AsOf.Before(d.Sessions[len(d.Sessions)-1].Period.End)
+				sessionEnd = d.Sessions[len(d.Sessions)-1].Period.End
+				closed = !q.AsOf.Before(sessionEnd)
 			}
 			bucket.closed = bucket.closed && closed
 			if !started {
@@ -147,10 +150,11 @@ func (b *barReader) walk(ctx context.Context, dates model.DateRange, today model
 			if bucket.first == "" {
 				bucket.first = d.Date
 			}
-			bucket.last = d.Date
+			bucket.last, bucket.sessionEnd = d.Date, sessionEnd
 			switch {
 			case b.out.From == Day:
-				inputs = append(inputs, slot{Window: Window{Dates: model.DateRange{Start: d.Date, End: d.Date}}, first: d.Date, last: d.Date, closed: closed})
+				inputs = append(inputs, slot{Window: Window{Dates: model.DateRange{Start: d.Date, End: d.Date}},
+					first: d.Date, last: d.Date, sessionEnd: sessionEnd, closed: closed})
 			case b.out.From.width() > 0:
 				if err := b.minutes(ctx, d, func(s slot) { inputs = append(inputs, s) }); err != nil {
 					return err
