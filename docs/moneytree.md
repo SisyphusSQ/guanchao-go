@@ -96,10 +96,10 @@ func main() {
 
 ## 额度、错误和复核
 
-1. [匿名签发](https://money-tree.eyunzhu.com/api)按出口 IP 每分钟 5 次、每小时 50 次、每天 200 次。直链请求和命中上游签发缓存都计入。一个客户端串行处理签发和下载，按 1 分钟、1 小时和 24 小时滑动窗口限制本实例已发出的签发请求。窗口从签发返回时起保守计数，失败发送也计入。命中本地日期截面不发请求。客户端之间、进程之间和共享出口的其它应用需自行协调，以服务端结果为准。
-2. 两次 GET 都经[统一 HTTPS 传输](transport.md)直连。先向 `money-tree.eyunzhu.com/v1/sign` 提交资源路径，只接受指向 `money-tree-data.eyunzhu.com` 同一路径的未过期 HTTPS 链接。校验规定的签名及时间参数形式，签名有效性由文件站判定。拒绝重定向、跨域、额外参数、错误媒体类型和分段响应。不接收凭据，不重试。每次 HTTP 默认 30 秒、8 MiB，签发 JSON 另限 8 KiB。下载还受短链有效期限制。可通过 `Config.Policy` 限制传输时长和间隔，通过上下文限制排队与完整任务，通过 `guanchao.WithPageLimit` 限制自动页数。
+1. [匿名签发](https://money-tree.eyunzhu.com/api)按出口 IP 每分钟 5 次、每小时 50 次、每天 200 次。直链请求和命中上游签发缓存都计入。一个客户端串行处理签发和下载，按 1 分钟、1 小时和 24 小时滑动窗口限制本实例交给 `RoundTrip` 的签发请求。窗口从签发返回时起保守计数，失败发送也计入。命中本地日期截面不发请求。底层传输可能在复用连接异常时自行重发 GET，SDK 无法单独计数。多个客户端、进程和共享出口的其他应用需自行协调额度，实际消耗以服务端为准。
+2. 两次 GET 都经[统一 HTTPS 传输](transport.md)直连。先向 `money-tree.eyunzhu.com/v1/sign` 提交资源路径，只接受指向 `money-tree-data.eyunzhu.com` 同一路径的未过期 HTTPS 链接。校验规定的签名及时间参数形式，签名有效性由文件站判定。拒绝重定向、跨域、额外参数、错误媒体类型和分段响应。SDK 不接收凭据，不主动重试。每次 HTTP 默认 30 秒、8 MiB，签发 JSON 另限 8 KiB。下载还受短链有效期限制。可通过 `Config.Policy` 限制传输时长和间隔，通过上下文限制排队与完整任务，通过 `guanchao.WithPageLimit` 限制自动页数。
 3. `errors.As` 可提取 `*moneytree.Location` 的页、行、字段，`*guanchao.HTTPError` 的阶段及状态，`*moneytree.BusinessError` 的签发业务码。每项失败的证券与受影响日期在 `out.Result.Failures` 中。不要输出传输原文。签发成功仍可能下载失败，HTTP 404 匹配 `model.ErrNotCovered`。
 4. 未声明用途或 HTTP 401/403 匹配 `model.ErrUnauthorized`。业务码 40101、40102、40301、40302、40303 分别对应要求凭据、凭据无效、禁用或撤销、已过期、资源权限不足。匿名实现不会改走有账户路径。HTTP 429 或业务码 42901 匹配 `model.ErrRateLimited`。本地分钟、小时限制匹配同类错误，每日额度耗尽匹配 `model.ErrQuota`，`*moneytree.LimitError` 提供估计等待时间。遵守服务端 `Retry-After`，禁止更换出口绕过。
-5. 调查缺日先检查失败范围、`Gaps`、`Duplicates` 和 `Conflicts`。未传 `Expected` 时无法核实预期日期。空集、缺行、坏行或未读分片不能直接判作休市、停牌或零成交。分片中断时先前已取得的记录仍可检查，同时报告 `model.ErrPartial`。无法仅靠成功响应识别来源自身的无标记缺行，需独立日历和证券依据。
+5. 调查缺日先检查失败范围、`Gaps`、`Duplicates` 和 `Conflicts`。证券和日期已核实但量价等字段有误的行保留在 `Failures`，可匹配 `stock.ErrInvalidDailyRow` 和具体错误，如 `moneytree.ErrMissingAmount`。核对 `Expected` 时，该日不列入 `Gaps`，缺少记录或尚未读取的应有日期仍列入。未传 `Expected` 时无法核实预期日期。空集、缺行、坏行或未读分片不能直接判作休市、停牌或零成交。分片中断时先前已取得的记录仍可检查，同时报告 `model.ErrPartial`。无法仅靠成功响应识别来源自身的无标记缺行，需独立日历和证券依据。
 
 在仓库根目录运行 `GOWORK=off GOPROXY=off CGO_ENABLED=0 go test -mod=readonly ./moneytree` 可验证[合成的公共契约](../moneytree/contract_test.go)、分页、诊断和额度。测试不连接外部服务。真实访问及文件对账应按[验收办法](sources/daily.md)另行核对，只保存获准的脱敏结论。

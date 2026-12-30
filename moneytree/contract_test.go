@@ -99,6 +99,51 @@ func TestContract(t *testing.T) {
 	}
 }
 
+func TestInvalidDailyRowsAreNotGaps(t *testing.T) {
+	q := request
+	q.Expected = []model.Date{q.Dates.Start, q.Dates.End}
+	noAmount := strings.Replace(row, "3.01940", "", 1)
+	badHigh := strings.Replace(next, ",14,", ",12,", 1)
+	for _, tc := range []struct {
+		name, rows string
+		state      model.Completeness
+	}{
+		{"one-bad-row", noAmount + next, model.Partial},
+		{"all-bad-rows", noAmount + badHigh, model.Failed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := providertest.NewRecorder(time.Time{}, issue(file), csv(tc.rows))
+			c := client(t, moneytree.Config{Transport: rec})
+			out, err := stock.QueryDaily(context.Background(), c, selection, q)
+			if !out.ExpectedChecked || len(out.Gaps) != 0 || errors.Is(err, stock.ErrMissingDay) ||
+				!errors.Is(err, stock.ErrInvalidDailyRow) || !errors.Is(err, moneytree.ErrMissingAmount) ||
+				out.Result.Completeness != tc.state || len(out.Result.Records)+len(out.Result.Failures) != 2 {
+				t.Fatalf("bad daily row classified as missing: %v", err)
+			}
+			var loc *moneytree.Location
+			if !errors.As(err, &loc) || loc.Row != 2 || loc.Field != "amount" {
+				t.Fatal("lost amount location")
+			}
+			if tc.state == model.Failed {
+				var field *stock.FieldError
+				if !errors.As(err, &field) || field.Field != "high" || !errors.Is(err, model.ErrInvalidValue) {
+					t.Fatal("lost price validation error")
+				}
+			}
+		})
+	}
+
+	// 明确预期空集时，即使唯一一行缺少金额，也要报告日期不在预期内。
+	q.Dates.End = q.Dates.Start
+	q.Expected = []model.Date{}
+	rec := providertest.NewRecorder(time.Time{}, issue(file), csv(noAmount))
+	out, err := stock.QueryDaily(context.Background(), client(t, moneytree.Config{Transport: rec}), selection, q)
+	if !errors.Is(err, stock.ErrUnexpectedDay) || !errors.Is(err, moneytree.ErrMissingAmount) ||
+		!out.ExpectedChecked || out.Result.Completeness != model.Failed || len(out.Gaps) != 0 {
+		t.Fatalf("unexpected failed row: %v", err)
+	}
+}
+
 type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }

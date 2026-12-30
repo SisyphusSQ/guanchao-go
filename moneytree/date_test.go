@@ -79,6 +79,8 @@ func TestDatePages(t *testing.T) {
 	}{
 		{"descending", row, []providertest.Reply{issue(last), csv(next)}, nil, 2, 0, 0},
 		{"missing-first-symbol", other, []providertest.Reply{issue(last), csv(next)}, stock.ErrMissingDay, 1, 1, 0},
+		{"first-bad-field", strings.Replace(row, "3.01940", "", 1), nil, moneytree.ErrMissingAmount, 0, 1, 0},
+		{"second-bad-field", row, []providertest.Reply{issue(last), csv(strings.Replace(next, ",14,", ",bad,", 1))}, model.ErrInvalidDecimal, 1, 0, 0},
 		{"bad-day", next, nil, guanchao.ErrTruncated, 0, 0, 0},
 		{"conflict", row + strings.Replace(row, "13.0200", "13.0100", 1), []providertest.Reply{issue(last), csv(next)}, stock.ErrConflict, 1, 0, 0},
 		{"second-failed", row, []providertest.Reply{issue(last), {Status: 429}}, model.ErrRateLimited, 1, 1, 0},
@@ -94,6 +96,10 @@ func TestDatePages(t *testing.T) {
 			}
 			if tc.rows == 2 && got.Result.Records[0].Value.Date != q.Dates.End {
 				t.Fatal("wrong order")
+			}
+			if tc.name == "first-bad-field" && (got.Gaps[0] != q.Dates.End || got.Result.Completeness != model.Failed ||
+				!errors.Is(err, guanchao.ErrTruncated) || !errors.Is(err, stock.ErrMissingDay)) {
+				t.Fatal("only the unread page should be missing")
 			}
 			if tc.name == "second-failed" {
 				var loc *moneytree.Location

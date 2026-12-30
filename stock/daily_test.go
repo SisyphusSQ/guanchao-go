@@ -326,6 +326,30 @@ func TestRejectBadSource(t *testing.T) {
 	}
 }
 
+func TestDailyFailureNeedsRowIdentity(t *testing.T) {
+	q := request()
+	q.Expected = []model.Date{q.Dates.Start, "2000-02-01", q.Dates.End}
+	c, sel := client(t, func(_ context.Context, q stock.DailyRequest, _ string) (guanchao.Page[stock.DailyInput], error) {
+		p := page(q, row(q.Dates.Start))
+		p.Result.Completeness = model.Partial
+		span := func(a, b model.Date) model.Coverage {
+			return model.Coverage{Market: q.ID.Market, Dates: &model.DateRange{Start: a, End: b}}
+		}
+		first, last := q.Expected[1], q.Expected[2]
+		marked := model.NewError(model.ErrData, stock.ErrInvalidDailyRow)
+		p.Result.Failures = []model.Failure{
+			{Coverage: span(first, first), Err: marked},
+			{Instrument: &q.ID, Coverage: span(first, last), Err: marked},
+			{Instrument: &q.ID, Coverage: span(last, last), Err: model.NewError(model.ErrData, model.ErrInvalidValue)},
+		}
+		return p, nil
+	})
+	out, err := stock.QueryDaily(context.Background(), c, sel, q)
+	if !errors.Is(err, stock.ErrMissingDay) || !slices.Equal(out.Gaps, q.Expected[1:]) {
+		t.Fatalf("failure without a confirmed row hid a gap: %v", err)
+	}
+}
+
 func TestDailyRoute(t *testing.T) {
 	c, sel := client(t, func(context.Context, stock.DailyRequest, string) (guanchao.Page[stock.DailyInput], error) {
 		t.Fatal("invalid request reached provider")
