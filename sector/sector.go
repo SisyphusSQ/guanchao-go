@@ -131,7 +131,10 @@ type View struct {
 	Day     model.Date
 	Nodes   []Node
 	Members []Member
-	Issues  []Issue
+	// Withdrawals 只列查询当天已生效且已公开的概念调出，保留直接分类原码。
+	// 未列出不表示已确认无变更，不能从缺席推导调出。
+	Withdrawals []Assignment `json:",omitempty"`
+	Issues      []Issue
 }
 
 // Issue 定位当前档案中的缺口，Row 为原始归属行号，从 1 开始，0 为非行级问题。

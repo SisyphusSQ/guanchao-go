@@ -63,7 +63,7 @@ func clonePublication(p model.Publication) model.Publication {
 
 // 已生效但尚未公开的调出，在历史回放中仍按当时已知资料处理。
 // 不将尚未披露的退出时间或证据放入结果，避免提前泄露后续变更。
-func (a Assignment) active(q Query) (Path, bool, error) {
+func (a Assignment) visible(q Query) (Path, bool, error) {
 	if a.Enter.Day > q.Day {
 		return Path{}, false, nil
 	}
@@ -75,7 +75,8 @@ func (a Assignment) active(q Query) (Path, bool, error) {
 	p.Enter.Published = clonePublication(p.Enter.Published)
 	if a.Leave != nil {
 		known, err := a.Leave.Published.VisibleAt(q.AsOf)
-		if a.Leave.Day <= q.Day && (known || err != nil) {
+		withdrawal := q.Key.Kind == Concept && a.Leave.Day == q.Day
+		if a.Leave.Day <= q.Day && (err != nil || known && !withdrawal) {
 			return Path{}, false, err
 		}
 		if known {
@@ -87,20 +88,25 @@ func (a Assignment) active(q Query) (Path, bool, error) {
 	return p, true, nil
 }
 
-func (r *release) paths(q Query, id security.ID) ([]Path, []Issue) {
+func (r *release) paths(q Query, id security.ID) ([]Path, []Assignment, []Issue) {
 	var issues []Issue
 	var paths []Path
-	seen := map[string]Assignment{}
+	var withdrawals []Assignment
+	type key struct {
+		code      string
+		withdrawn bool
+	}
+	seen := map[key]Assignment{}
 	for _, a := range r.byID[id] {
 		problem := func(p Problem) {
 			issues = append(issues, Issue{Problem: p, ID: id, Code: a.Code, Row: a.row})
 		}
-		path, active, err := a.active(q)
+		path, visible, err := a.visible(q)
 		if err != nil {
 			problem(Uncertain)
 			continue
 		}
-		if !active {
+		if !visible {
 			continue
 		}
 		n, ok := r.byCode[a.Code]
@@ -109,14 +115,20 @@ func (r *release) paths(q Query, id security.ID) ([]Path, []Issue) {
 			continue
 		}
 		// 只比较已可知的边界。重复行幂等，不以输入顺序解决冲突。
-		visible := Assignment{ID: id, Code: a.Code, Enter: path.Enter, Leave: path.Leave}
-		if prev, exists := seen[a.Code]; exists && reflect.DeepEqual(prev, visible) {
+		row := Assignment{ID: id, Code: a.Code, Enter: path.Enter, Leave: path.Leave}
+		k := key{code: a.Code, withdrawn: path.Leave != nil && path.Leave.Day == q.Day}
+		if prev, exists := seen[k]; exists && reflect.DeepEqual(prev, row) {
 			continue
 		} else if exists || r.Key.Kind == Industry && len(seen) > 0 {
 			problem(Conflict)
 			continue
 		}
-		seen[a.Code] = visible
+		// 同日重新纳入可以和调出并列，更早已在列则与本次调出重叠。
+		if other, ok := seen[key{code: a.Code, withdrawn: !k.withdrawn}]; ok && other.Enter.Day < q.Day && row.Enter.Day < q.Day {
+			problem(Conflict)
+			continue
+		}
+		seen[k] = row
 		matched := q.Code == ""
 		path.Nodes = make([]Node, n.Level)
 		for n.Level > 0 {
@@ -124,22 +136,25 @@ func (r *release) paths(q Query, id security.ID) ([]Path, []Issue) {
 			matched = matched || n.Code == q.Code
 			n = r.byCode[n.Parent]
 		}
-		if matched {
+		if matched && k.withdrawn {
+			withdrawals = append(withdrawals, row)
+		} else if matched {
 			paths = append(paths, path)
 		}
 	}
 	// 行业必须能确认唯一的一条路径，不能在筛选具体代码后才检查互斥。
 	if len(issues) > 0 {
 		if r.Key.Kind == Industry {
-			return nil, issues
+			return nil, nil, issues
 		}
 		// 多标签只隔离有冲突或不确定的直接分类，保留其余路径。
-		paths = slices.DeleteFunc(paths, func(p Path) bool {
-			code := p.Nodes[len(p.Nodes)-1].Code
+		affected := func(code string) bool {
 			return slices.ContainsFunc(issues, func(i Issue) bool { return i.Code == code })
-		})
+		}
+		paths = slices.DeleteFunc(paths, func(p Path) bool { return affected(p.Nodes[len(p.Nodes)-1].Code) })
+		withdrawals = slices.DeleteFunc(withdrawals, func(row Assignment) bool { return affected(row.Code) })
 	}
-	return paths, issues
+	return paths, withdrawals, issues
 }
 
 func (d *Directory) view(ctx context.Context, q Query) (View, error) {
@@ -172,7 +187,7 @@ func (d *Directory) view(ctx context.Context, q Query) (View, error) {
 		if err := ctx.Err(); err != nil {
 			return View{}, err
 		}
-		paths, issues := r.paths(q, id)
+		paths, withdrawals, issues := r.paths(q, id)
 		for _, issue := range issues {
 			if issue.Problem == Uncertain {
 				// 只能确认存在时点疑问，不能提前披露可能尚未公布的归属。
@@ -180,7 +195,7 @@ func (d *Directory) view(ctx context.Context, q Query) (View, error) {
 			}
 			v.Issues = append(v.Issues, issue)
 		}
-		if len(paths) == 0 && q.ID == "" {
+		if len(paths) == 0 && len(withdrawals) == 0 && q.ID == "" {
 			continue
 		}
 		current, err := d.securities.Resolve(ctx, security.Query{
@@ -193,6 +208,7 @@ func (d *Directory) view(ctx context.Context, q Query) (View, error) {
 			v.Issues = append(v.Issues, Issue{Problem: UnknownSecurity, ID: id})
 			continue
 		}
+		v.Withdrawals = append(v.Withdrawals, withdrawals...)
 		if len(paths) != 0 {
 			v.Members = append(v.Members, Member{ID: id, Instrument: current.Instrument, Paths: paths})
 		}
