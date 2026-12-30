@@ -188,17 +188,24 @@ func (b bulletin) price(s Series) string {
 			label = "环比"
 		}
 		// 有的月报另起一句合报出厂和购进价格，有的在两个购进价格指标前先报出厂同比与环比。
-		first, _, _ := strings.Cut(tail, "工业生产者购进价格")
-		first, _, _ = strings.Cut(first, "。")
+		opening, next, _ := strings.Cut(tail, "。")
+		first, purchase, both := strings.Cut(opening, "工业生产者购进价格")
 		for clause := range strings.FieldsFuncSeq(first, func(c rune) bool { return c == '，' || c == '；' }) {
 			if rest, found := strings.CutPrefix(clause, label); found {
 				value = rest
 				break
 			}
+			if !strings.HasPrefix(clause, "同比") && !strings.HasPrefix(clause, "环比") && !strings.HasPrefix(clause, "涨幅") && !strings.HasPrefix(clause, "降幅") {
+				break
+			}
 		}
-		if value == "" {
+		// 同一比较期先列出厂和购进，再列另一比较期。只认紧邻处以全国总项开头的分句。
+		if value == "" && both {
+			if _, clause, found := strings.Cut(purchase, "；"); found {
+				next = clause
+			}
 			for _, term := range []string{subject + label, subject + "和购进价格" + label + "均"} {
-				if _, rest, found := strings.Cut(tail, term); found {
+				if rest, found := strings.CutPrefix(next, term); found {
 					value = rest
 					break
 				}
