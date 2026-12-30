@@ -196,7 +196,7 @@ func reviewedOnline(p Path) bool {
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "quantsonar"
 	case "finance.reported_valuation":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "day" && p.Source == "quantsonar"
-	case "finance.reported_forecast", "finance.reported_express", "finance.reported_indicators", "finance.main_business", "finance.income_statement", "finance.cash_flow", "finance.balance_sheet":
+	case "finance.reported_forecast", "finance.reported_express", "finance.reported_indicators", "holder.reported_households", "finance.main_business", "finance.income_statement", "finance.cash_flow", "finance.balance_sheet":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "quantsonar"
 	case "index.reported_daily":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetIndex && p.Granularity == "day" && p.Source == "tickflow"
@@ -210,6 +210,8 @@ func reviewedOnline(p Path) bool {
 		return p.Asset == model.AssetStock && p.Granularity == "snapshot" && ((shsz || p.Venue == model.VenueBJSE) && p.Source == "tickflow" || shsz && p.Source == "ashareapi")
 	case "equity.unlock_outlook":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Source == "lixinger"
+	case "holder.reported_numbers", "holder.reported_major", "holder.reported_unrestricted":
+		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "report" && p.Source == "lixinger"
 	case "equity.capital_changes":
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "lixinger"
 	case "equity.dividends", "finance.disclosure_dates":

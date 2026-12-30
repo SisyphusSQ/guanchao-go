@@ -48,7 +48,7 @@ func (c Config) GoString() string { return c.String() }
 
 func productURL(p Product) string {
 	switch p {
-	case EquityChanges, UnlockOutlooks:
+	case EquityChanges, UnlockOutlooks, ShareholderNumbers, MajorityShareholders, UnrestrictedShareholders:
 		return company + string(p)
 	default:
 		return fundURL(p)
@@ -75,6 +75,12 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 	for _, p := range cfg.Products {
 		var err error
 		switch p {
+		case ShareholderNumbers:
+			err = register(c, ShareholderNumberEndpoint(), "report", fetchNumbers)
+		case MajorityShareholders:
+			err = register(c, MajorityShareholderEndpoint(), "report", fetchList(MajorityShareholders))
+		case UnrestrictedShareholders:
+			err = register(c, UnrestrictedShareholderEndpoint(), "report", fetchList(UnrestrictedShareholders))
 		case UnlockOutlooks:
 			err = register(c, UnlockOutlookEndpoint(), "snapshot", fetchOutlook)
 		case EquityChanges:
@@ -198,10 +204,13 @@ func rows[T any](ctx context.Context, p Product, q Query, cursor string, parse f
 		v, err := parse(r)
 		if err != nil {
 			kind := model.ErrProtocol
-			if errors.Is(err, model.ErrData) {
+			var cause error
+			if errors.Is(err, model.ErrInvalidTime) {
+				kind, cause = model.ErrData, model.ErrInvalidTime
+			} else if errors.Is(err, model.ErrData) {
 				kind = model.ErrData
 			}
-			out.Failures = append(out.Failures, model.Failure{Object: "row." + strconv.Itoa(i+1), Coverage: cov, Err: model.NewError(kind, nil)})
+			out.Failures = append(out.Failures, model.Failure{Object: "row." + strconv.Itoa(i+1), Coverage: cov, Err: model.NewError(kind, cause)})
 			continue
 		}
 		out.Records = append(out.Records, model.Record[T]{Value: v})

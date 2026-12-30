@@ -48,3 +48,18 @@ go run ./examples/holders
 - 上证 50 ETF 的[2022 年一季报第 12 页](https://static.cninfo.com.cn/finalpage/2022-04-21/1213012424.PDF#page=12)和[二季报第 13 页](https://static.cninfo.com.cn/finalpage/2022-07-20/1214092221.PDF#page=13)。用两份报告第 3 页的主代码匹配基金产品，按股票代码核对贵州茅台的持股数量。7 月 19 日还看不到二季度变化，7 月 21 日复算相邻季度股数差额。未把受限证券的公允价值当股数，也未把占净值比例当作占股本比例。
 
 这些复核只覆盖获权本地输入与单项计算。未验证在线取数、完整榜单或供应商的历史深度，内置来源仍受[准入结论](sources/access.md)限制。
+
+## 个人账户的股东原报
+
+相对 v0.1.0，新增四个独立来源入口。[示例](../examples/reportedholders/main.go)默认不联网。`go run ./examples/reportedholders -product major` 选择总股本口径的前十名。下表各项均只需一种产品，按[理杏仁开放平台](sources/lixinger.md#lixinger)或[QuantSonar](sources/quantsonar.md#quantsonar)对应账户条件使用。核实本人产品、额度及运行环境后才可另加 `-online -server`。`free` 是流通榜参数，不表示免费。
+
+| 参数与入口 | 统计口径 | 未知边界 |
+| --- | --- | --- |
+| `accounts` · `quantsonar.HolderCountEndpoint` | 按 `enddate` 查单股截止日的股东户数，响应 `end_date` 与请求核对；若有 `ann_date` 则保留公告日 | 同一观察日可能多次披露，未给完整版本关系 |
+| `persons` · `lixinger.ShareholderNumberEndpoint` | `total` 为股东人数，附人数变化和价格变化原数 | 不拿非契约的 `num` 补缺，不把人数和股东账户户数互换 |
+| `major` · `lixinger.MajorityShareholderEndpoint` | 股数、性质和名称，`capitalization` 是公司总股本分母 | 比例保留 `proportionOfCapitalization` 原数 |
+| `free` · `lixinger.UnrestrictedShareholderEndpoint` | 股数、性质和名称，`outstandingSharesA` 是流通 A 股分母 | 比例保留 `proportionOfOutstandingSharesA` 原数，不用总股本替换 |
+
+理杏仁按上海日期闭区间查询，统计日和公告日独立。持仓和分母以股计。出现负持股比例或公告日早于统计日时该行按数据错误处理，时序矛盾另可识别 `model.ErrInvalidTime`。同页有效行保留，未知公告日留空。比例以公布的原值记录，复算时须先核实倍率和舍入。来源未给稳定主体编号、公告版本、并列规则或完整排名。记录保持返回次序，不能按行号发明名次。完整仅指原报读取，不等于已取得完整榜单。达到请求上限保留截断，缺席不能补零。
+
+若另有获权公告，以原表名次、相应股本、查实的股东身份和独立版本链录入 `flow.HolderEdition`。只有日期时按实际可见规则处理。分母缺失、名称相同或未给公开时间时不自动对账。同一持有人在两个名单各有一行，不能相加。既有按时点查询接口不变。

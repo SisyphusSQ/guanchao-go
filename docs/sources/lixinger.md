@@ -16,3 +16,7 @@
 `Collected` 是请求方收到响应的时刻。日期按上海日历，不把零点解释成发布时刻。股本按请求标识归属，`Echoed` 标记有无代码回显。预计解禁必须核对回显。已知空数值与缺列可借 `Absent` 区分，显式零独立保留。HTTP 401、403、429 分别报告认证、权限与限流，不重试。业务响应须为 `code=1` 及非空指针数组，未核实的业务错误统一停在 `ErrProtocol`，不透传私有报文。公司产品的空数组报未覆盖。股本达到指定行数时保留结果和 `ErrTruncated`，由持有人在预算允许时缩小区间。坏行单列，保留其他有效记录。完整只表示本次所查原报通过读取。
 
 [运行示例](../../examples/sharecapital/main.go)默认不发请求。已获权后仅在本机配置 `LIXINGER_TOKEN`，给 `go run ./examples/sharecapital` 加 `-online -server` 可核对变动，另一次选择 `-outlook` 只取预计截面。每次示例最多发一条，请求预算是示例自身的限制。后续须独立核对三地原报单位、公司公告、解禁前后结构、空集、拒权和计量，不把[公开披露回放](../shares.md)或受控响应充作账户实测。
+
+## 股东人数与两类持仓
+
+[股东人数](https://www.lixinger.com/api/open-api/html-doc/cn/company/shareholders-num)、[前十大股东](https://www.lixinger.com/api/open-api/html-doc/cn/company/majority-shareholders)、[前十大流通股东](https://www.lixinger.com/api/open-api/html-doc/cn/company/nolimit-shareholders)各自需要明确权益，按单股日期区间读取。[字段和分母说明](../flow-holders.md#个人账户的股东原报)区分人数与户数、总股本与流通 A 股，公告日缺失时不能重放。实际排序、限额与三地覆盖仍待持权核对。

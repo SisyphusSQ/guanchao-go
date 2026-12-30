@@ -117,6 +117,8 @@ func NewClient(cfg Config, opts ...guanchao.Option) (*guanchao.Client, error) {
 			err = registerStock(c, IndicatorEndpoint(), "report", fetchIndicators)
 		case Fundamentals:
 			err = registerStock(c, FundamentalEndpoint(), "day", fetchFundamentals)
+		case HolderCounts:
+			err = registerStock(c, HolderCountEndpoint(), "report", fetchCounts)
 		case MainBusiness:
 			err = registerStock(c, BusinessEndpoint(), "report", fetchBusiness)
 		case DisclosureDates:
@@ -198,7 +200,7 @@ func rows[T any](ctx context.Context, path string, params url.Values, meta model
 		value, err := decode(raw)
 		if err != nil {
 			kind := model.ErrProtocol
-			if errors.Is(err, model.ErrData) {
+			if errors.Is(err, model.ErrData) || errors.Is(err, model.ErrInvalidTime) {
 				kind = model.ErrData
 			}
 			out.Failures = append(out.Failures, model.Failure{Object: "row." + strconv.Itoa(i+1), Coverage: meta.Coverage, Err: model.NewError(kind, err)})
