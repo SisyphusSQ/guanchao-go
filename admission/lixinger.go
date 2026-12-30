@@ -10,6 +10,7 @@ func addLixinger(add func(Declaration)) {
 		{"equity.reported_major_changes", "event", "大股东增减持", "2026-12-31.49"},
 		{"equity.reported_executive_changes", "event", "高管增减持", "2026-12-31.49"},
 		{"equity.reported_pledges", "event", "股权质押", "2026-12-31.49"},
+		{"equity.reported_allotments", "event", "配股", "2026-12-31.70"},
 		{"equity.capital_changes", "event", "股本变动", "2026-12-31.39"},
 		{"equity.unlock_outlook", "snapshot", "预计限售解禁", "2026-12-31.39"},
 	} {
