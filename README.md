@@ -5,7 +5,7 @@
 
 **沪深 A 股历史日线、周线和月线支持免费免注册查询。** 确认有权用于个人非商业研究后，可从本机选择 [MoneyTree 日线](docs/moneytree.md)或 [TickFlow 日周月线](docs/tickflow.md)，也可断网读取自备的[沪市 SH1 日终文件](docs/sh1.md)。无需券商账户。SDK 不附带完整市场数据或凭据。先按[服务器条件](docs/sources/m2-server.md)核对具体产品，再查[能力矩阵](docs/capabilities/matrix.md)。
 
-**当前主线是 M2 开发版。** 已精简模型、统计及专用检索接口。升级前先读[迁移清单](docs/migration.md)。[已发行的 v0.1.0](docs/release.md#安装正式版本)和[历史验收记录](docs/acceptance.md)保留原范围。开发版中的来源注册、实测和已获授权三项分别判断。
+**当前主线是 M2 开发版。** 已精简模型、统计及专用检索接口。升级前先读[迁移清单](docs/migration.md)。[已发行的 v0.1.0](docs/release.md#安装正式版本)和[历史验收记录](docs/acceptance.md)保留原范围。按[实际覆盖与未通过项](docs/capabilities/m2-coverage.md)找证据，再查[产品、费用及准入](docs/capabilities/m2-admission.md)。来源注册、实测和已获授权三项分别判断。
 
 ## 快速开始
 
