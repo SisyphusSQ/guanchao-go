@@ -14,9 +14,16 @@ const dataNS = "http://schemas.microsoft.com/ado/2007/08/dataservices"
 
 type field struct {
 	XMLName xml.Name
-	Null    bool   `xml:"http://schemas.microsoft.com/ado/2007/08/dataservices/metadata null,attr"`
-	Value   string `xml:",chardata"`
+	Type    string    `xml:"http://schemas.microsoft.com/ado/2007/08/dataservices/metadata type,attr"`
+	Null    bool      `xml:"http://schemas.microsoft.com/ado/2007/08/dataservices/metadata null,attr"`
+	Value   string    `xml:",chardata"`
+	Child   *struct{} `xml:",any"`
 }
+
+func (f field) scalar(t string) bool {
+	return f.Child == nil && (f.Type == "" || f.Type == t)
+}
+
 type entry struct {
 	Updated *model.Instant `xml:"http://www.w3.org/2005/Atom updated"`
 	Content struct {
@@ -58,7 +65,7 @@ func (e entry) decode() (model.Date, curveDay, error) {
 	// NEW_DATE 的零点是 OData 日期载体，不能作为定盘或公开时间。
 	raw := row.fields["NEW_DATE"]
 	date, ok := strings.CutSuffix(raw.Value, "T00:00:00")
-	if raw.Null || !ok {
+	if !raw.scalar("Edm.DateTime") || raw.Null || !ok {
 		return "", curveDay{}, model.ErrProtocol
 	}
 	day, err := model.ParseDate(date)
@@ -138,6 +145,9 @@ func (row curveDay) read(name string) (model.Value, *model.QueryError) {
 	v, ok := row.fields[name]
 	if !ok {
 		return model.Value{}, model.NewError(model.ErrNotCovered, rate.ErrTenor)
+	}
+	if !v.scalar("Edm.Double") {
+		return model.Value{}, model.NewError(model.ErrProtocol, nil)
 	}
 	if v.Null && strings.TrimSpace(v.Value) != "" {
 		return model.Value{}, model.NewError(model.ErrData, nil)

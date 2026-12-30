@@ -87,6 +87,8 @@ func TestRealAndIsolation(t *testing.T) {
 	}{
 		{feed(realTitle, b+a+b), gc.ErrKeyConflict},
 		{feed(realTitle, a+strings.Replace(b, "0.11", "?", 1)), model.ErrParse},
+		{feed(realTitle, a+strings.Replace(b, "0.11", "0<x/>.11", 1)), model.ErrProtocol},
+		{feed(realTitle, a+strings.Replace(b, "<d:TC_5YEAR>", `<d:TC_5YEAR m:type="Edm.DateTime">`, 1)), model.ErrProtocol},
 		{feed(realTitle, a+`<link rel="next" href="https://example.org/"/>`), gc.ErrTruncated},
 	} {
 		r, err := query(t, true, q, 200, tc.body)
@@ -105,6 +107,7 @@ func TestWrongProductAndErrors(t *testing.T) {
 	}{
 		{403, "denied", model.ErrUnauthorized}, {429, "slow", model.ErrRateLimited}, {200, feed(realTitle, ""), model.ErrProtocol},
 		{200, feed(nominal, row("2025-03-01", "")), model.ErrProtocol}, {200, feed(nominal, ""), rate.ErrGap}, {200, "<feed>", model.ErrParse},
+		{200, feed(nominal, strings.Replace(row("2025-02-18", ""), "Edm.DateTime", "Edm.Double", 1)), model.ErrProtocol},
 	} {
 		r, err := query(t, false, q, tc.code, tc.body)
 		if !errors.Is(err, tc.want) || r.Empty() || len(r.Records) > 0 {
