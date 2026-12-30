@@ -38,6 +38,14 @@ func declarations() []Declaration {
 	addMacro(add)
 	addInformation(add)
 	addLixinger(add)
+	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
+		add(Declaration{
+			Path: Path{Source: "moomoo", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "equity.reported_buybacks", Granularity: "event", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.50",
+			Conditions: "本人已获所在地区、运行环境、行情读取与股票回购历史权限，按账户与 IP 共同限制，仅个人研究，不共享或转发",
+			Evidence:   "docs/sources/moomoo.md#moomoo",
+		})
+	}
 	addFunds(add)
 	addQuantSonar(add)
 	addReportedQuotes(add)
