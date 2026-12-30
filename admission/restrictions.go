@@ -56,11 +56,11 @@ func addRestrictions(add func(Declaration)) {
 		review := func(source string, p product, status Status, reason string) {
 			add(Declaration{
 				Path: Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: p.capability, Granularity: p.grain, Mode: Online},
-				Role: Primary, Status: status, Reason: reason, ReviewedOn: directReview, Revision: directRevision,
+				Role: Primary, Status: status, Reason: reason, ReviewedOn: directReview, Revision: "2026-12-30.5",
 			})
 		}
 		trades := product{"stock.trades", "trade"}
-		review("s01", trades, Pending, "腾讯网页分笔的正常公开范围、来源序号与合并口径待核")
+		review("s01", trades, Suspended, "腾讯网站服务条款第 4.4、4.5 条限制未经授权的第三方软件取数，公开明细也缺来源序号和合并粒度")
 		review("s04", trades, Pending, "东财成交明细的行情使用条件、记录身份和覆盖范围待核")
 		review("s10", trades, Suspended, "新浪财经协议限制未经许可的程序获取，大单子集不能代表完整分笔")
 		for _, grain := range []string{"1m", "5m", "15m", "30m", "60m"} {

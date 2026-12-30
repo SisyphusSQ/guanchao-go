@@ -41,20 +41,27 @@ func QueryPage[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], sel
 // Query 从第一页开始读取直到 Next 为空。续取中断时保留已经取得的记录并返回 ErrPartial。
 // 本层不按日期或值去重，独立事件即使同日同值也可分别存在。
 func Query[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selection Selection, q Q) (model.Result[T], error) {
+	r, _, err := QueryWithTotal(ctx, c, ep, selection, q)
+	return r, err
+}
+
+// QueryWithTotal 按 Query 的规则读取原始页，完整成功时另返回来源声明的唯一业务键总数副本。
+// 未声明总数或查询不完整时总数为 nil。原始页可能重叠，调用方需按业务键去重后再核对总数。
+func QueryWithTotal[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], selection Selection, q Q) (model.Result[T], *int, error) {
 	if err := ctx.Err(); err != nil {
-		return model.Result[T]{}, queryError(err)
+		return model.Result[T]{}, nil, queryError(err)
 	}
 	p, scope, err := resolve(c, ep, selection, q)
 	if err != nil {
-		return model.Result[T]{}, err
+		return model.Result[T]{}, nil, err
 	}
 	return queryResolved(ctx, c, p, selection, scope, q)
 }
 
-func queryResolved[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection Selection, scope Scope, q Q) (model.Result[T], error) {
+func queryResolved[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection Selection, scope Scope, q Q) (model.Result[T], *int, error) {
 	page, err := fetch(ctx, c, p, selection, scope, q, "", 0)
 	if err != nil {
-		return page.Result, err
+		return page.Result, nil, err
 	}
 
 	out := page.Result
@@ -95,22 +102,25 @@ func queryResolved[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], s
 		if err != nil {
 			out.Completeness = model.Partial
 			out.Failures = page.Result.Failures
-			return out, errors.Join(model.ErrPartial, err)
+			return out, nil, errors.Join(model.ErrPartial, err)
 		}
 	}
 	// 原始查询不推断业务身份。总行数小于唯一记录总数时一定未取完。
 	if len(out.Records) < total {
 		markTruncated(&out)
-		return out, out.Err()
+		return out, nil, out.Err()
 	}
-	return out, nil
+	if total < 0 {
+		return out, nil, nil
+	}
+	return out, &total, nil
 }
 
-func interrupted[T any](out model.Result[T], scope Scope, cause error) (model.Result[T], error) {
+func interrupted[T any](out model.Result[T], scope Scope, cause error) (model.Result[T], *int, error) {
 	out.Completeness = model.Partial
 	// 没有更细的上游证据时，整个请求范围仍待确认，不能由已收记录推断缺口边界。
 	out.Failures = []model.Failure{{Coverage: scope.coverage(), Err: queryError(cause)}}
-	return out, out.Err()
+	return out, nil, out.Err()
 }
 
 func fetch[Q, T any](ctx context.Context, c *Client, p Provider[Q, T], selection Selection, scope Scope, q Q, cursor string, used int) (Page[T], error) {

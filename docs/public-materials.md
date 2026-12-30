@@ -83,6 +83,7 @@
 
 - 可选扩展 [Longbridge](longbridge.md) 待核账号、区域、具体行情权益和实际量额单位。[通达信](tdx.md)待核外部读档权限与文件格式。文件、连接和[双源核对](reconciliation.md)分别记录，不能以其中一项代替其他验收。
 - [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。仍缺获权原生分钟、原生分笔与 ETF 禁止替代原件。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
+- [分笔 CSV](stock-intraday.md#本地分笔-csv) 的演示和测试用自编记录。[DolphinDB 教学样本](stock-intraday.md#dolphindb-教学样本核查)及对照日线在仓库外核查。未带入原始文件、真实成交、下载缓存或签发地址，未从教学用途推定行情使用权。
 
 ## 地址、凭据与诊断
 

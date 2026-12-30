@@ -96,7 +96,7 @@ func (e *EventError) Unwrap() error { return e.cause }
 
 func eventFailure(w EventWindow, seq uint64, name string, cause error) model.Failure {
 	kind := model.ErrData
-	if errors.Is(cause, model.ErrNotCovered) || errors.Is(cause, ErrSequenceGap) {
+	if errors.Is(cause, model.ErrNotCovered) || errors.Is(cause, ErrSequenceGap) || errors.Is(cause, guanchao.ErrTruncated) {
 		kind = model.ErrNotCovered
 	}
 	if errors.Is(cause, guanchao.ErrSnapshotChanged) || errors.Is(cause, model.ErrProtocol) {
@@ -114,7 +114,7 @@ func validExpected(expected *SequenceRange) bool {
 	return expected == nil || expected.First > 0 && expected.First <= expected.Last
 }
 
-func checkEvents[I, T any](w EventWindow, expected *SequenceRange, raw model.Result[I], readErr error,
+func checkEvents[I, T any](w EventWindow, expected *SequenceRange, raw model.Result[I], total *int, readErr error,
 	event func(I) Event, convert func(I) (T, []model.Failure, error)) (EventResult[T], error) {
 	out := EventResult[T]{Window: w, Expected: copyOf(expected)}
 	r := &out.Result
@@ -172,6 +172,14 @@ func checkEvents[I, T any](w EventWindow, expected *SequenceRange, raw model.Res
 		}
 		groups[n] = append(groups[n], record)
 		stamps[n] = e.At.Time()
+	}
+	// 同序号的重放或冲突只占一个业务键。无效行已另报，不用剔除后的数量推断来源截断。
+	if total != nil && len(r.Failures) == 0 && len(groups) != *total {
+		var cause error = model.ErrProtocol
+		if len(groups) < *total {
+			cause = guanchao.ErrTruncated
+		}
+		r.Failures = append(r.Failures, eventFailure(w, 0, "total", cause))
 	}
 	var lastTime time.Time
 	var lastSeq uint64

@@ -36,7 +36,7 @@ type TradeDayComparison struct {
 var (
 	// ErrTradeDayTerms 表示覆盖、粒度、完成状态或比较依据不满足要求。
 	ErrTradeDayTerms = errors.New("incomparable trade and daily coverage")
-	// ErrMissingAmount 表示至少一条成交缺少金额，只能核对股数。
+	// ErrMissingAmount 表示明细或同窗汇总缺少金额，只能核对股数。
 	ErrMissingAmount = errors.New("missing reported trade amount")
 )
 
@@ -46,22 +46,12 @@ func CompareTradeDay(trades TradeResult, daily DailyResult, terms TradeDayTerms)
 	fail := func(err error) (TradeDayComparison, error) {
 		return TradeDayComparison{}, model.NewError(model.ErrData, errors.Join(ErrTradeDayTerms, err))
 	}
-	w, t, d := trades.Window, trades.Result, daily.Result
-	if _, err := w.scope("trade"); err != nil || !trades.Grain.valid() || !versionName.MatchString(terms.Reference) ||
-		!w.Times.Start.Equal(terms.FullDay.Start) || !w.Times.End.Equal(terms.FullDay.End) ||
-		t.Meta.Coverage.Times == nil || !w.Times.Start.Equal(t.Meta.Coverage.Times.Start) || !w.Times.End.Equal(t.Meta.Coverage.Times.End) {
-		return fail(model.ErrInvalidRequest)
+	d := daily.Result
+	if err := d.Err(); err != nil {
+		return fail(errors.Join(trades.Result.Err(), err))
 	}
-	if err := errors.Join(t.Err(), d.Err()); err != nil {
-		return fail(err)
-	}
-	if len(t.Records) == 0 || len(d.Records) != 1 || len(trades.Conflicts) != 0 || len(trades.SequenceGaps) != 0 ||
-		!validExpected(trades.Expected) || terms.Total == nil && trades.Expected == nil ||
-		terms.Total != nil && *terms.Total != len(t.Records) {
+	if len(d.Records) != 1 {
 		return fail(model.ErrNotCovered)
-	}
-	if e := trades.Expected; e != nil && e.Last-e.First+1 != uint64(len(t.Records)) {
-		return fail(ErrSequenceGap)
 	}
 	rec := d.Records[0]
 	bar := rec.Value
@@ -69,59 +59,27 @@ func CompareTradeDay(trades TradeResult, daily DailyResult, terms TradeDayTerms)
 	if rec.Meta != nil {
 		meta = *rec.Meta
 	}
-	volume, amount := bar.Volume.Normalized, bar.Amount.Normalized
-	if meta.Origin != model.OriginRaw || meta.Coverage.Dates == nil || !meta.Coverage.Dates.Contains(w.Day) ||
-		bar.ID != w.ID || bar.Date != w.Day || bar.Status != Final || bar.Basis != Unadjusted ||
-		volume.Unit != model.UnitShare || volume.Number == nil || amount.Unit != model.UnitCurrency || amount.Number == nil ||
-		amount.Currency.Validate() != nil {
+	if meta.Origin != model.OriginRaw || meta.Coverage.Dates == nil || !meta.Coverage.Dates.Contains(trades.Window.Day) ||
+		bar.ID != trades.Window.ID || bar.Date != trades.Window.Day || bar.Amount.Normalized.Number == nil {
 		return fail(model.ErrInvalidResult)
 	}
+	window, err := CompareTradeWindow(trades, TradeSummary{
+		ID: bar.ID, Day: bar.Date, Times: terms.FullDay, Grain: trades.Grain,
+		Basis: bar.Basis, Status: bar.Status, Reference: terms.Reference, Total: terms.Total,
+		Volume: bar.Volume.Normalized, Amount: bar.Amount.Normalized,
+	})
+	// 仅在同窗核对已算出股数且确认明细缺额时保留结果。
+	// 来源的分页失败也可能携带 ErrMissingAmount，此时没有可用的股数对账。
+	if err != nil && (window.MissingAmounts == 0 || !errors.Is(err, ErrMissingAmount)) {
+		return fail(err)
+	}
 	terms.Total = copyOf(terms.Total)
-	out := TradeDayComparison{Window: w, Grain: trades.Grain, Terms: terms, TradeSource: t.Meta, DailySource: meta,
-		DailyVersion: bar.Version, Currency: amount.Currency, Volume: TradeDelta{Daily: *volume.Number}}
-	money := TradeDelta{Daily: *amount.Number}
-	var prev uint64
-	var err error
-	for i, r := range t.Records {
-		v := r.Value
-		m := t.Meta
-		if r.Meta != nil {
-			m = *r.Meta
-		}
-		if w.identity(v.Event) != nil || v.Grain != trades.Grain || m.Origin != model.OriginRaw ||
-			v.Sequence <= prev || trades.Expected != nil && v.Sequence != trades.Expected.First+uint64(i) ||
-			v.Volume.Normalized.Unit != model.UnitShare || v.Volume.Normalized.Number == nil ||
-			v.Price.Normalized.Currency != out.Currency {
-			return fail(model.ErrInvalidResult)
-		}
-		prev = v.Sequence
-		out.Volume.Intraday, err = out.Volume.Intraday.Add(*v.Volume.Normalized.Number)
-		if err != nil {
-			return fail(err)
-		}
-		if v.Amount == nil || v.Amount.Normalized.Number == nil {
-			out.MissingAmounts++
-			continue
-		}
-		if v.Amount.Normalized.Unit != model.UnitCurrency || v.Amount.Normalized.Currency != out.Currency {
-			return fail(model.ErrUnitMismatch)
-		}
-		money.Intraday, err = money.Intraday.Add(*v.Amount.Normalized.Number)
-		if err != nil {
-			return fail(err)
-		}
+	out := TradeDayComparison{Window: window.Window, Grain: window.Grain, Terms: terms,
+		TradeSource: window.TradeSource, DailySource: meta, DailyVersion: bar.Version, Currency: window.Currency,
+		Volume:         TradeDelta{Intraday: window.Volume.Intraday, Daily: window.Volume.Summary, Difference: window.Volume.Difference},
+		MissingAmounts: window.MissingAmounts}
+	if a := window.Amount; a != nil {
+		out.Amount = &TradeDelta{Intraday: a.Intraday, Daily: a.Summary, Difference: a.Difference}
 	}
-	out.Volume.Difference, err = out.Volume.Intraday.Sub(out.Volume.Daily)
-	if err != nil {
-		return fail(err)
-	}
-	if out.MissingAmounts > 0 {
-		return out, model.NewError(model.ErrPartial, ErrMissingAmount)
-	}
-	money.Difference, err = money.Intraday.Sub(money.Daily)
-	if err != nil {
-		return fail(err)
-	}
-	out.Amount = &money
-	return out, nil
+	return out, err
 }

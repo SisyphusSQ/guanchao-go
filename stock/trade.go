@@ -134,8 +134,8 @@ func tradeRoute(g TradeGrain) *guanchao.Endpoint[TradeRequest, TradeInput] {
 
 // QueryTrades 按所请求粒度分派，拒绝混入其他粒度的行，并检查按序排列后时间片是否重叠。
 func QueryTrades(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, q TradeRequest) (TradeResult, error) {
-	raw, err := guanchao.Query(ctx, c, tradeRoute(q.Grain), sel, q)
-	out, err := checkEvents(q.EventWindow, q.Expected, raw, err, func(v TradeInput) Event { return v.Event }, q.normalize)
+	raw, total, err := guanchao.QueryWithTotal(ctx, c, tradeRoute(q.Grain), sel, q)
+	out, err := checkEvents(q.EventWindow, q.Expected, raw, total, err, func(v TradeInput) Event { return v.Event }, q.normalize)
 	r := &out.Result
 	if q.Grain.Kind == TimeSlice {
 		for i, row := range r.Records {

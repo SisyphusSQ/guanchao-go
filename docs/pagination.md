@@ -13,6 +13,7 @@
 | --- | --- | --- |
 | `QueryPage` | 调试适配器或直接读取原始页 | 保留来源顺序，`Next` 是提供方私有游标 |
 | `Query` | 读取同一请求的原始页供领域层校验 | 保留重叠、冲突和来源顺序，不推测业务键 |
+| `QueryWithTotal` | 读取原始页并在领域层另核唯一业务键总数 | 与 `Query` 取数相同，完整成功时另返回来源声明的总数副本 |
 | `Stream` | 逐页处理，保存续点或中断后继续 | 按首次出现顺序交付每个业务键，可用外部存储另排序 |
 | `QueryBatch` | 多标的部分成功、全量聚合，单标的也可用 | 输入顺序逐一返回，每项按业务键字符串升序排列 |
 
@@ -24,7 +25,7 @@
 
 对自动翻页的客户端，可用 `guanchao.NewClient(guanchao.WithPageLimit(32))` 设置上限。数字仅示例。默认 0 不另设页数上限。来源允许空中间页，客户端无法单凭空页判断是否还有业务数据。持续更换游标可能让请求一直继续，应按来源规则设置页数上限和任务截止时间。
 
-- `Query` 和 `Stream` 每次调用计数，跨日期窗口累计。每个 `QueryBatch` 子请求独立计数。空页也占一次，传输层重试另按 [HTTP 策略](transport.md)控制。`QueryPage` 只取一页，外层循环由调用方控制。
+- `Query`、`QueryWithTotal` 和 `Stream` 每次调用计数，跨日期窗口累计。每个 `QueryBatch` 子请求独立计数。空页也占一次，传输层重试另按 [HTTP 策略](transport.md)控制。`QueryPage` 只取一页，外层循环由调用方控制。
 - 最后一页恰好用完预算仍可成功。尚有后续时，在下一次取页前停止，返回部分结果。用 `errors.Is(err, guanchao.ErrPageLimit)` 和 `model.ErrNotCovered` 定位，检查失败范围和已提交的数据。
 - `Stream` 下次从确认的续点开始，重新获得本次页数预算。若接连看不到记录或确认范围的进展，先检查来源，避免无条件自动续取。页数不能限制单页大小或历史摘要总量，参见[稳定性记录](stability.md)。
 
@@ -33,8 +34,10 @@
 - 游标来源从空字符串开始，在 `Page.Next` 中给出下一游标。游标过期时应返回 `model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)`，不能静默退回第一页。
 - 页码来源在 `FetchPage` 内用 `guanchao.PageNumber(cursor)` 读取从 1 开始的页号，填入来源确认的 `Page.Info.Number` 和 `More`，不同时填写 `Next`。空中间页和短页可以有后续。跳转页码与请求不一致时停止。
 - 每页 `Complete` 只说明该页可用。只有来源能确认没有下一页时才留空 `Next` 且令 `More` 为假。末页没有证明、触及来源上限、服务端明确截断时，填写 `Info.Truncated` 或主动返回携带失败范围的 `Partial`。不能从条数、最后一行日期或空页猜测终点。
-- 若同一页已是 `Partial`，且明确标记 `Info.Truncated` 或游标来源声明 `More` 却未给出 `Next`，客户端保留原失败和截断两项证据。可分别用 `errors.Is` 判断拒权等原始原因和 `ErrTruncated`。已有截断错误时不重复添加。`QueryPage` 与 `Query` 保留可用记录，`Stream` 与 `QueryBatch` 把该页留在 `Pending`，续点停在上次确认的位置。
-- 如果来源提供一个查询窗口内**唯一业务键**总数，填写 `Info.Total`。零要用指向零的指针，未知留空，不能把总页数或未去重行数当作总数。`Stream` 和 `QueryBatch` 记住已知总数，在窗口终点核对。原始 `Query` 能发现行数不足，不能检查重复掩盖的缺口。
+- 若同一页已是 `Partial`，且明确标记 `Info.Truncated` 或游标来源声明 `More` 却未给出 `Next`，客户端保留原失败和截断两项证据。可分别用 `errors.Is` 判断拒权等原始原因和 `ErrTruncated`。已有截断错误时不重复添加。`QueryPage`、`Query` 和 `QueryWithTotal` 保留可用记录，`Stream` 与 `QueryBatch` 把该页留在 `Pending`，续点停在上次确认的位置。
+- 如果来源提供一个查询窗口内**唯一业务键**总数，填写 `Info.Total`。零要用指向零的指针，未知留空，不能把总页数或未去重行数当作总数。`Stream` 和 `QueryBatch` 记住已知总数，在窗口终点核对。`Query` 与 `QueryWithTotal` 发现原始行数少于声明值时判定截断，保留重放行供调用方核对。
+- `raw, total, err := guanchao.QueryWithTotal(ctx, c, ep, sel, q)` 中的 `total` 是 `*int`。任一页可首次声明总数，后续声明须一致。未声明或查询不完整时返回 `nil`，总数变更时返回 `ErrSnapshotChanged`。即使总数已知，也须按业务身份区分重复与冲突，不能仅比较原始行数。
+- [股票盘口和成交](stock-intraday.md#翻页和缺口)在行校验通过后，按同一标的、交易日和版本内的源序号核对已声明的唯一条数。同秒不同序号各计一条，同序号重放只计一次。去重后少于声明值时返回 `ErrTruncated`，多于声明值时返回 `model.ErrProtocol`，保留可读行并标为部分结果。没有声明总数时不从重放推断截断。
 - 若有稳定快照标识，在每页 `Info.Snapshot` 中填写相同标识，跨窗口也要保持。SDK 不携带该标识替适配器锁定供应商快照。若来源没有快照保证，翻页时并发新增、删除、改序仍可能造成漏读。需要稳定回放时，使用固定版本输入或来源明确提供的一致性查询。
 
 闭区间日期窗口从请求首日向后切分，包含首尾日，不擅自跳过休市日。每个窗口从第一页取到来源确认的终点，下一窗口从前一个窗口结束后的自然日开始。`Days` 不为零时必须提供 `Window`。它应复制原请求，只改日期和对应的日期子集。客户端复核窗口、市场、场所、资产和粒度，继续窗口内的游标还要核对改写后的请求。

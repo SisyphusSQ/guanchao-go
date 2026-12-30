@@ -118,6 +118,69 @@ func queryTrades(t *testing.T, series stock.EventSeries, q stock.TradeRequest, r
 	return stock.QueryTrades(context.Background(), c, sel, q)
 }
 
+// 模拟只在首页承诺唯一业务键总数的外部来源。
+type countedEvents[Q, I any] struct {
+	source guanchao.Provider[Q, I]
+	total  int
+}
+
+func (p countedEvents[Q, I]) FetchPage(ctx context.Context, q Q, cursor string) (guanchao.Page[I], error) {
+	page, err := p.source.FetchPage(ctx, q, cursor)
+	if cursor == "" {
+		page.Info.Total = &p.total
+	}
+	return page, err
+}
+
+func TestIntradayReportedTotal(t *testing.T) {
+	s := events(t)
+	ctx := context.Background()
+	sel := guanchao.Selection{Source: "synthetic", Method: model.MethodCustom}
+	scope := guanchao.Scope{Market: s.Window.ID.Market, Venue: s.Window.ID.Venue, Asset: model.AssetStock, Granularity: "trade"}
+	a, b := syntheticTrade(t, 31), syntheticTrade(t, 52)
+	grain := stock.TradeGrain{Kind: stock.Grouped}
+	a.Grain, b.Grain, a.Count, b.Count = grain, grain, 2, 3
+	source, err := stock.NewTradeSource(sel.Source, s, grain, []stock.TradeInput{a, b, b})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		total int
+		want  error
+	}{{2, nil}, {3, guanchao.ErrTruncated}, {1, model.ErrProtocol}} {
+		c := guanchao.NewClient()
+		p := countedEvents[stock.TradeRequest, stock.TradeInput]{source, tc.total}
+		if err := guanchao.Register(c, stock.TradeEndpoint(), sel.Source, sel.Method, []guanchao.Scope{scope}, p); err != nil {
+			t.Fatal(err)
+		}
+		q := stock.TradeRequest{EventWindow: s.Window, Grain: grain}
+		got, err := stock.QueryTrades(ctx, c, sel, q)
+		if !errors.Is(err, tc.want) || !errors.Is(got.Result.Err(), tc.want) ||
+			len(got.Result.Records) != 2 || len(got.Duplicates) != 1 || len(got.SequenceGaps) != 0 {
+			t.Fatal("同秒分笔须按源序号核唯一条数", tc.total, err)
+		}
+		if tc.want != nil && (!errors.Is(err, model.ErrPartial) || got.Result.Completeness != model.Partial) {
+			t.Fatal("数量不符仍须保留已知成交并报告部分结果", err)
+		}
+	}
+	empty := []stock.LevelInput{{Rank: 1, Empty: true}}
+	frame := stock.BookInput{Event: stamp(t, 1, "09:30"), Depth: 1, Bids: empty, Asks: empty}
+	books, err := stock.NewBookSource(sel.Source, s, []stock.BookInput{frame, frame})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := guanchao.NewClient()
+	scope.Granularity = "snapshot"
+	p := countedEvents[stock.BookRequest, stock.BookInput]{books, 2}
+	if err := guanchao.Register(c, stock.BookEndpoint(), sel.Source, sel.Method, []guanchao.Scope{scope}, p); err != nil {
+		t.Fatal(err)
+	}
+	got, err := stock.QueryBook(ctx, c, sel, stock.BookRequest{EventWindow: s.Window, Depth: 1})
+	if !errors.Is(err, guanchao.ErrTruncated) || !errors.Is(err, model.ErrNotCovered) || len(got.Result.Records) != 1 {
+		t.Fatal("盘口重放不能掩盖缺帧", err)
+	}
+}
+
 func TestTradeOrderAndEvidence(t *testing.T) {
 	s := events(t)
 	a, b := syntheticTrade(t, 1), syntheticTrade(t, 2)
@@ -249,6 +312,18 @@ func TestTradeDayTotals(t *testing.T) {
 	if err != nil || same.Volume.Intraday.String() != "800" || same.Volume.Difference.Sign() != 0 || same.Amount.Difference.Sign() != 0 {
 		t.Fatal(err)
 	}
+	t.Run("provider_partial_amount", func(t *testing.T) {
+		// 上游已将查询标为部分失败。即便原因也含缺额，仍不能拿来核对全天股数。
+		incomplete := ticks
+		incomplete.Result.Completeness = model.Partial
+		incomplete.Result.Failures = []model.Failure{{
+			Coverage: ticks.Result.Meta.Coverage, Err: model.NewError(model.ErrData, stock.ErrMissingAmount),
+		}}
+		got, err := stock.CompareTradeDay(incomplete, daily, terms)
+		if !errors.Is(err, stock.ErrTradeDayTerms) || !errors.Is(err, stock.ErrMissingAmount) || got.DailySource.Source != "" {
+			t.Fatal("来源查询失败时不能返回股数差", err)
+		}
+	})
 	t.Run("preserve_reported_precision", func(t *testing.T) {
 		// 表格内保存的尾数可能小于公布的金额精度。对账保留原差，显示精度由调用方决定。
 		last := syntheticTrade(t, 2)
