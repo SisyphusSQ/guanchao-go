@@ -130,10 +130,15 @@ func NewIntradayClient(cfg IntradayConfig, opts ...guanchao.Option) (*guanchao.C
 }
 
 func registerStock[Q, T any](c *guanchao.Client, origin string, ep *guanchao.Endpoint[Q, T], fetch func(context.Context, string, Q) (guanchao.Page[T], error)) error {
+	return registerStockGrain(c, origin, ep, fetch, "day")
+}
+
+func registerStockGrain[Q, T any](c *guanchao.Client, origin string, ep *guanchao.Endpoint[Q, T], fetch func(context.Context, string, Q) (guanchao.Page[T], error), grain string) error {
 	var scopes []guanchao.Scope
 	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		s := historyScope
 		s.Venue = v
+		s.Granularity = grain
 		scopes = append(scopes, s)
 	}
 	provider := builtin.Bind(Source, model.MethodOnline, func(ctx context.Context, q Q, cursor string) (guanchao.Page[T], error) {
