@@ -180,6 +180,21 @@ func (p *Price) apply(ratio *big.Rat, q Query) error {
 // Prices 使用 QueryDaily 的单证券未复权结果。原始输入始终不变，不联网、补价或换源。
 // 显式锚点必须有当时可用的定稿原价。未能复权的行保留原价，调用方应同时检查错误。
 func Prices(ctx context.Context, daily stock.DailyResult, q Query, in Input) (Series, error) {
+	return prices(ctx, daily, q, in, nil, false)
+}
+
+// Preview 按调用时刻试算当前快照，允许有取得时刻的临时原价，保留原始 Status。
+// AsOf 必须为空。没有公开时间依据的报价保留空 Published，不能用于历史回放。
+// snapshot 非空时只使用该文件，in 留空。否则使用 in 的已核除权事件或因子账簿。
+func Preview(ctx context.Context, daily stock.DailyResult, q Query, in Input, snapshot *model.Result[Factor]) (Series, error) {
+	if !q.AsOf.IsZero() || q.Direction == Original || snapshot != nil && (in.Actions != nil || in.ExDates != nil || in.Factors != nil) {
+		return Series{}, model.ErrInvalidRequest
+	}
+	q.AsOf = time.Now()
+	return prices(ctx, daily, q, in, snapshot, true)
+}
+
+func prices(ctx context.Context, daily stock.DailyResult, q Query, in Input, snapshot *model.Result[Factor], preview bool) (Series, error) {
 	var s Series
 	if err := ctx.Err(); err != nil {
 		return s, err
@@ -188,15 +203,25 @@ func Prices(ctx context.Context, daily stock.DailyResult, q Query, in Input) (Se
 		return s, err
 	}
 	s.Direction, s.AsOf = q.Direction, q.AsOf
-	if err := s.quotes(ctx, daily, q); err != nil {
+	if err := s.quotes(ctx, daily, q, preview); err != nil {
 		return Series{}, err
 	}
 	if q.Direction != Original {
+		if preview {
+			s.Result.Meta.Source = "stock-adjust-preview"
+		}
 		s.Base, s.Scale, s.Rounding = q.Base, q.Scale, q.Rounding
 		s.Anchor = s.anchor(q)
 		switch {
 		case s.Anchor == "":
 			fail(&s.Result, q.ID, q.Dates, "anchor", ErrAnchor)
+		case snapshot != nil:
+			observed, err := copySnapshot(*snapshot, q)
+			if err != nil {
+				fail(&s.Result, q.ID, q.Dates, "snapshot", err)
+			} else if err := s.applyFactors(ctx, q, observed); err != nil {
+				return Series{}, err
+			}
 		case in.Factors != nil:
 			if err := s.fromSource(ctx, q, in.Factors); err != nil {
 				return Series{}, err

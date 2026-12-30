@@ -1,4 +1,4 @@
-// Package moneytree 通过发财树公开的短期链接接口读取沪深北股票目录及人民币 A 股未复权日线。
+// Package moneytree 通过发财树公开的短期链接接口读取沪深北股票目录、人民币 A 股未复权日线及累计因子快照。
 // 仅供有权使用所选数据的个人非商业学习研究，调用时须声明 admission.PersonalResearch。
 package moneytree
 
@@ -64,6 +64,14 @@ func (o Observation) GoString() string { return o.String() }
 // NewClient 注册沪深北股票日线。构造时不联网，不读取账号或环境变量。
 // 一个客户端串行签发与下载，不自动重试。共享出口的其它流量由应用另行协调。
 func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, error) {
+	p, err := stockProvider(config)
+	if err != nil {
+		return nil, err
+	}
+	return registerDaily(config, p, options)
+}
+
+func stockProvider(config Config) (*provider, error) {
 	if len(config.ConfirmedCNY) == 0 {
 		return nil, model.ErrInvalidRequest
 	}
@@ -75,7 +83,15 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 		}
 		p.symbols[sym] = true
 	}
-	return registerDaily(config, p, options)
+	return p, nil
+}
+
+func stockDayScopes() []guanchao.Scope {
+	return []guanchao.Scope{
+		{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Granularity: "day"},
+		{Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock, Granularity: "day"},
+		{Market: model.MarketCN, Venue: model.VenueBJSE, Asset: model.AssetStock, Granularity: "day"},
+	}
 }
 
 func registerDaily(config Config, p *provider, options []guanchao.Option) (*guanchao.Client, error) {
@@ -83,12 +99,7 @@ func registerDaily(config Config, p *provider, options []guanchao.Option) (*guan
 	if err != nil {
 		return nil, err
 	}
-	scopes := []guanchao.Scope{
-		{Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Granularity: "day"},
-		{Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock, Granularity: "day"},
-		{Market: model.MarketCN, Venue: model.VenueBJSE, Asset: model.AssetStock, Granularity: "day"},
-	}
-	if err := guanchao.RegisterFor(client, stock.DailyEndpoint(), Source, model.MethodOnline, scopes,
+	if err := guanchao.RegisterFor(client, stock.DailyEndpoint(), Source, model.MethodOnline, stockDayScopes(),
 		builtin.Bind(Source, model.MethodOnline, p.fetch), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}

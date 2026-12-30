@@ -213,6 +213,8 @@ func reviewedOnline(p Path) bool {
 		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "event" && p.Source == "tickflow"
 	case "stock.trade_details":
 		return shsz && p.Asset == model.AssetStock && p.Source == "ddbsample" && p.Granularity == "trade_detail"
+	case "stock.factor_snapshot":
+		return (shsz || p.Venue == model.VenueBJSE) && p.Asset == model.AssetStock && p.Granularity == "day" && p.Source == "moneytree"
 	case "stock.daily":
 		return p.Asset == model.AssetStock && p.Granularity == "day" && (shsz || p.Venue == model.VenueBJSE) &&
 			(p.Source == "moneytree" || p.Source == "tickflow")
