@@ -19,8 +19,8 @@ import (
 type reply = providertest.Reply
 
 var (
-	first   = reply{Status: 200, Body: `{"rows":[{"date":"2024-04-01","close":"12.30","unit":"currency"}],"next":"second"}`}
-	second  = reply{Status: 200, Body: `{"rows":[{"date":"2024-04-01","close":"12.30","unit":"currency"},{"date":"2024-04-02","close":"12.50","unit":"currency"}]}`}
+	first   = reply{Status: 200, Body: `{"delay":"1m","rows":[{"date":"2024-04-01","close":"12.30","unit":"currency"}],"next":"second"}`}
+	second  = reply{Status: 200, Body: `{"delay":"5m","rows":[{"date":"2024-04-01","close":"12.30","unit":"currency"},{"date":"2024-04-02","close":"12.50","unit":"currency"}]}`}
 	limited = reply{Status: 429, Header: http.Header{"Retry-After": {"2"}}}
 	empty   = reply{Status: 200, Body: `{"rows":[]}`}
 	denied  = reply{Status: 403}
@@ -151,6 +151,7 @@ func TestNoFallbackAfterRefusal(t *testing.T) {
 		"certificate-timeout": {{Err: errors.Join(x509.UnknownAuthorityError{}, context.DeadlineExceeded)}},
 		"denied-timeout":      {{Err: errors.Join(model.ErrUnauthorized, context.DeadlineExceeded)}},
 		"quota-reset":         {{Err: errors.Join(model.ErrQuota, syscall.ECONNRESET)}},
+		"canceled":            {{Err: context.Canceled}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			main := providertest.NewRecorder(time.Unix(0, 0), replies...)
@@ -166,5 +167,71 @@ func TestNoFallbackAfterRefusal(t *testing.T) {
 				t.Fatalf("意外切换 %v %v", got.Attempts, err)
 			}
 		})
+	}
+}
+
+func TestFallbackStopsAfterFirstPage(t *testing.T) {
+	start := time.Unix(0, 0)
+	for cause, replies := range map[model.ErrorKind][]reply{
+		model.ErrTransport:    {first, reset, reset},
+		model.ErrUnauthorized: {first, denied},
+	} {
+		main := providertest.NewRecorder(start, replies...)
+		other := providertest.NewRecorder(start, second)
+		c, err := client("demo", input{primary, main}, input{standby, other})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// 首页延迟已超限，续页失败仍须保留原始原因和部分结果。
+		p := policy()
+		zero := time.Duration(0)
+		p.Required.Delay = &zero
+		got, err := guanchao.QueryWithFallback(t.Context(), c, daily, primary.selection(), sample, p)
+		if !errors.Is(err, model.ErrPartial) || !errors.Is(err, cause) || errors.Is(err, model.ErrData) ||
+			got.Result.Meta.Source != string(primary) || len(got.Result.Records) != 1 ||
+			len(main.Calls()) != len(replies) || len(other.Calls()) != 0 || got.Stopped != guanchao.RejectTrigger {
+			t.Fatalf("续页中断后错误丢失或意外换源 %v %v", got, err)
+		}
+	}
+}
+
+func TestFallbackActualDelay(t *testing.T) {
+	late := reply{Status: 200, Body: `{"delay":"6m","rows":[{"date":"2024-04-02","close":"12.50","unit":"currency"}]}`}
+	emptyNext := reply{Status: 200, Body: `{"delay":"1m","rows":[],"next":"second"}`}
+	lateEmpty := reply{Status: 200, Body: `{"delay":"6m","rows":[]}`}
+	unknownNext := reply{Status: 200, Body: `{"rows":[],"next":"second"}`}
+	for name, replies := range map[string][]reply{
+		"later-page": {first, late}, "unknown-empty": {empty},
+		"empty-then-unknown": {emptyNext, empty}, "empty-then-late": {emptyNext, lateEmpty},
+		"rows-then-unknown": {first, empty}, "unknown-then-rows": {unknownNext, second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			start := time.Unix(0, 0)
+			main := providertest.NewRecorder(start, reset, reset)
+			backup := providertest.NewRecorder(start, replies...)
+			unused := providertest.NewRecorder(start, second)
+			c, err := client("demo", input{primary, main}, input{standby, backup}, input{control, unused})
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := policy()
+			p.Candidates = append(p.Candidates, guanchao.FallbackCandidate{Selection: control.selection(), Authorized: true})
+			got, err := guanchao.QueryWithFallback(t.Context(), c, daily, primary.selection(), sample, p)
+			if !errors.Is(err, model.ErrTransport) || !errors.Is(err, model.ErrData) || got.Stopped != guanchao.RejectDelay ||
+				got.Result.Meta.Source != string(standby) || got.Result.Completeness != model.Complete ||
+				len(got.Attempts) != 2 || !errors.Is(got.Attempts[1].Err, model.ErrData) || len(unused.Calls()) != 0 {
+				t.Fatalf("时效不符应保留主源失败和备用源证据并停止 %v %v", got, err)
+			}
+		})
+	}
+	// 合法空页可以有后续，全部页均在时限内时允许完整空集。
+	main := providertest.NewRecorder(time.Unix(0, 0), emptyNext, reply{Status: 200, Body: `{"delay":"5m","rows":[]}`})
+	c, err := client("demo", input{primary, main})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := guanchao.QueryWithFallback(t.Context(), c, daily, primary.selection(), sample, policy())
+	if err != nil || got.Result.Completeness != model.Complete || len(got.Result.Records) != 0 || len(main.Calls()) != 2 {
+		t.Fatalf("错误拒绝合法空页 %v %v", got, err)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -19,11 +20,13 @@ type FieldUnit struct {
 // SourceContract 是给定业务请求的可比性声明。Definition 标识业务定义和版本，
 // Basis 标识复权方式及基准，不适用时显式填 none。AsOf 为 nil 表示最新视图。
 // Fields 列出每个可比字段的目标单位。名称必须是公开标识。
+// Delay 是可接受的来源延迟上限。nil 表示未约定，指向零表示要求已知无延迟。
 type SourceContract struct {
 	Definition string
 	Basis      string
 	AsOf       *model.Instant
 	Fields     map[string]FieldUnit
+	Delay      *time.Duration
 }
 
 // ContractProvider 是允许显式切换的来源额外实现的接口。
@@ -68,6 +71,8 @@ const (
 	RejectAsOf Rejection = "as_of"
 	// RejectFields 表示字段、目标单位或币种不一致。
 	RejectFields Rejection = "fields"
+	// RejectDelay 表示来源声明或实际结果缺少延迟证据，或超过要求的上限。
+	RejectDelay Rejection = "delay"
 )
 
 // SourceAttempt 是一次查询或拒选的证据。Trigger 是前一实际来源的失败分类。
@@ -93,7 +98,7 @@ type FallbackResult[T any] struct {
 
 func (s SourceContract) valid() bool {
 	if !publicName.MatchString(s.Definition) || !publicName.MatchString(s.Basis) ||
-		(s.AsOf != nil && s.AsOf.String() == "") || len(s.Fields) == 0 {
+		(s.AsOf != nil && s.AsOf.String() == "") || len(s.Fields) == 0 || (s.Delay != nil && *s.Delay < 0) {
 		return false
 	}
 	for name, u := range s.Fields {
@@ -130,7 +135,30 @@ func checkContract[Q, T any](p Provider[Q, T], q Q, required SourceContract) (Re
 	if err != nil {
 		return RejectContract, queryError(err)
 	}
-	return required.mismatch(got), nil
+	if reason := required.mismatch(got); reason != "" {
+		return reason, nil
+	}
+	if required.Delay != nil && (got.Delay == nil || *got.Delay > *required.Delay) {
+		return RejectDelay, nil
+	}
+	return "", nil
+}
+
+// 空集只能看批次。每条记录的独立出处完整替代批次，后续页也可有不同的延迟。
+func withinDelay[T any](result model.Result[T], limit time.Duration) bool {
+	if len(result.Records) == 0 {
+		return result.Meta.Delay != nil && *result.Meta.Delay <= limit
+	}
+	for _, row := range result.Records {
+		delay := result.Meta.Delay
+		if row.Meta != nil {
+			delay = row.Meta.Delay
+		}
+		if delay == nil || *delay > limit {
+			return false
+		}
+	}
+	return true
 }
 
 func sourceAttempt(s Selection, trigger model.ErrorKind) SourceAttempt {
@@ -204,10 +232,17 @@ func examineCandidate[Q, T any](c *Client, ep *Endpoint[Q, T], q Q, scope Scope,
 
 // QueryWithFallback 先执行指定主源，仅在没有部分成果、触发条件和各方口径均满足时切换。
 // 成功时返回单一来源结果和完整轨迹。未成功时返回全部实际查询的错误，主源错误在前。
+// 启用切换且指定 Required.Delay 时，完整结果缺少延迟证据或超限也会返回 ErrData，
+// 保留实际结果并停止，不以此为由换源。
 func QueryWithFallback[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], primary Selection, q Q, policy FallbackPolicy) (FallbackResult[T], error) {
 	var out FallbackResult[T]
 	if err := ctx.Err(); err != nil {
 		return out, queryError(err)
+	}
+	enabled := len(policy.On) > 0 && len(policy.Candidates) > 0
+	limit := policy.Required.Delay
+	if enabled && limit != nil && *limit < 0 {
+		return out, model.ErrInvalidRequest
 	}
 	p, scope, err := resolve(c, ep, primary, q)
 	first := sourceAttempt(primary, "")
@@ -217,9 +252,21 @@ func QueryWithFallback[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q,
 		return out, err
 	}
 
-	result, _, err := queryResolved(ctx, c, p, primary, scope, q)
-	out.record(first, scope, result, err)
-	if err == nil || len(policy.On) == 0 || len(policy.Candidates) == 0 {
+	query := func(provider Provider[Q, T], selection Selection, attempt SourceAttempt) error {
+		var inspect func(model.Result[T])
+		timely := true
+		if enabled && limit != nil {
+			inspect = func(page model.Result[T]) { timely = timely && withinDelay(page, *limit) }
+		}
+		result, _, err := queryResolved(ctx, c, provider, selection, scope, q, inspect)
+		if err == nil && !timely {
+			out.Stopped, err = RejectDelay, model.ErrData
+		}
+		out.record(attempt, scope, result, err)
+		return err
+	}
+	err = query(p, primary, first)
+	if err == nil || !enabled || out.Stopped != "" {
 		return out, err
 	}
 	failures := []error{err}
@@ -255,12 +302,14 @@ func QueryWithFallback[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q,
 			continue
 		}
 		seen[a.Source] = true
-		result, _, err = queryResolved(ctx, c, next, candidate.Selection, scope, q)
-		out.record(a, scope, result, err)
+		err = query(next, candidate.Selection, a)
 		if err == nil {
 			return out, nil
 		}
 		failures = append(failures, err)
+		if out.Stopped != "" {
+			break
+		}
 		trigger = out.Attempts[len(out.Attempts)-1].Err
 	}
 	return out, errors.Join(failures...)
