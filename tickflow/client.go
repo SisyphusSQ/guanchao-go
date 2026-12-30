@@ -1,4 +1,4 @@
-// Package tickflow 供获权个人在本机直连 TickFlow 免费服务，研究沪深人民币 A 股历史原价日线、周线和月线。
+// Package tickflow 供获权个人直连 TickFlow 免费服务，研究沪深北股票目录及沪深人民币 A 股历史原价日线、周线和月线。
 // 查询须声明 admission.PersonalResearch。不得用本客户端对第三方提供原始行情服务。
 package tickflow
 
@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	// Source 是免费历史行情的内置来源名。
+	// Source 是免费研究接口的内置来源名。
 	Source = builtin.TickFlow
 	// Version 标识未复权字段口径，不能用于确定历史数据在某个时点是否已发布。
 	Version = "tickflow-v1.none"
@@ -45,10 +45,12 @@ type provider struct {
 // NewClient 注册 stock.daily 和 stock.bars。按客户端共享一秒最短发送间隔和单并发，
 // 不重试。共享出口的调用者还应自行遵守服务端按 IP 计算的总上限。
 func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, error) {
-	policy := config.Policy
-	if config.Transport == nil || len(config.ConfirmedCNY) == 0 || policy.MinInterval < 0 || policy.MaxConcurrent < 0 ||
-		policy.MaxAttempts < 0 || policy.MaxAttempts > 1 || policy.RequestTimeout < 0 || policy.AttemptTimeout < 0 || policy.Backoff < 0 {
+	if len(config.ConfirmedCNY) == 0 {
 		return nil, model.ErrInvalidRequest
+	}
+	c, err := httpClient(config.Transport, config.Policy, config.Diagnose, options)
+	if err != nil {
+		return nil, err
 	}
 	loc, err := time.LoadLocation(zone)
 	if err != nil {
@@ -65,10 +67,6 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 		}
 		p.symbols[id] = id.Code + suffix
 	}
-	policy.MinInterval = max(policy.MinInterval, time.Second)
-	policy.MaxConcurrent = 1
-	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: config.Transport, Policy: policy, Diagnose: config.Diagnose}
-	c := guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, options...)...)
 	daily := scopes(stock.Day)
 	if err := guanchao.Register(c, stock.DailyEndpoint(), Source, model.MethodOnline, daily, builtin.Bind(Source, model.MethodOnline, p.daily)); err != nil {
 		return nil, err
@@ -88,4 +86,15 @@ func scopes(periods ...stock.Period) []guanchao.Scope {
 		}
 	}
 	return out
+}
+
+func httpClient(transport http.RoundTripper, policy guanchao.HTTPPolicy, diagnose func(guanchao.HTTPDiagnostic), options []guanchao.Option) (*guanchao.Client, error) {
+	if transport == nil || policy.MinInterval < 0 || policy.MaxConcurrent < 0 ||
+		policy.MaxAttempts < 0 || policy.MaxAttempts > 1 || policy.RequestTimeout < 0 || policy.AttemptTimeout < 0 || policy.Backoff < 0 {
+		return nil, model.ErrInvalidRequest
+	}
+	policy.MinInterval = max(policy.MinInterval, time.Second)
+	policy.MaxConcurrent = 1
+	h := guanchao.HTTPConfig{Source: Source, Origin: origin, Transport: transport, Policy: policy, Diagnose: diagnose}
+	return guanchao.NewClient(append([]guanchao.Option{guanchao.WithHTTP(h)}, options...)...), nil
 }
