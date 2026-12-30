@@ -16,10 +16,135 @@
 | [`go run ./examples/customdaily`](../examples/customdaily/) | 注册自定义日线，区分有效记录、缺值、完整空集、未支持和取消。 |
 | [`go test -v ./examples/providercontract`](../examples/providercontract/contract_test.go) | 外部合成适配器与反例。未提供真实验证条件时返回 `providertest.ErrNotRun`。 |
 | [`go run ./examples/transport`](../examples/transport/main.go) | 本机 TLS 单跳查询，输出完成阶段与记录数。禁止回环的环境请单独记录未执行。 |
+| [`go test -v ./examples/reliability`](../examples/reliability) | 受控环境下验证取消、凭据失效、协议变化、断线、资源释放及恢复。不能证明上游服务可用或已取得权限。 |
 | [`go test -v ./examples/quota`](../examples/quota/quota_test.go) | 受控时钟下核对限流、拒权、截止时间和恢复，不访问真实上游。 |
 | [`go run ./examples/diagnostics`](../examples/diagnostics/main.go) | [公开诊断](results.md#生成公开诊断)。查看未定稿、延迟、缺报和截断，不输出原始记录。 |
 | [`go run ./examples/pagination`](../examples/pagination/main.go) | 应用在临时目录保存记录和续点、中断恢复并处理批量拒权，示例结束后清理。 |
 | [`go run ./examples/fallback`](../examples/fallback/main.go) | [显式选择与多源核对](fallback.md)。主源超时后保留失败证据，比较备用源和独立对照组的单位与缺行。 |
+
+## 按产品或资料选择示例
+
+从同一开发提交运行下列命令。默认不访问上游。显示用法、校验配置和合成回放都不能证明实际账户可用。需要真实数据时，先对照[验收矩阵](capabilities/m2-coverage.md)和[产品及权限](capabilities/m2-admission.md)，再按[独立工程说明](m2-verification.md)准备环境。
+
+### 证券、场次和公司沿革
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/tradecalendar`](../examples/tradecalendar/main.go) | [开市日历](cn-calendar.md) | 显示参数，可选择实际来源 |
+| [`go run ./examples/cncalendar`](../examples/cncalendar/main.go) | [跨年日历](cn-calendar.md) | 读沪市场所计划和跨年开市日 |
+| [`go run ./examples/tradinghours`](../examples/tradinghours/main.go) | [交易时段](trading-hours.md) | 只说明所需授权 |
+| [`go run ./examples/stockdirectory`](../examples/stockdirectory/main.go) | [证券名录](stock-directory.md) | 显示用法，不推断同码证券身份 |
+| [`go run ./examples/stockhistory`](../examples/stockhistory/main.go) | [上市状态](stock-history.md) | 展示历史时点的部分覆盖与缺口 |
+| [`go run ./examples/warnings`](../examples/warnings/main.go) | [风险警示](risk-history.md) | 分别核对并存的警示及解除依据 |
+| [`go run ./examples/suspensions`](../examples/suspensions/main.go) | [停复牌](stock-suspensions.md) | 保留日内停牌区间和动作 |
+| [`go run ./examples/iposchedule`](../examples/iposchedule/main.go) | [新股日程](ipo-history.md) | 申购与上市事件分开，缺项返回部分结果 |
+
+### 盘中行情、成交和市场状态
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/reportedquote`](../examples/reportedquote/main.go) | [单券报价](reported-quote.md) | 显示请求参数 |
+| [`go run ./examples/reportedbatch`](../examples/reportedbatch/main.go) | [多券报价](reported-batches.md) | 显示批次用法 |
+| [`go run ./examples/reportedsnapshot`](../examples/reportedsnapshot/main.go) | [同屏快照](reported-snapshot.md) | 比较行情与接收时间跨度 |
+| [`go run ./examples/reportedbook`](../examples/reportedbook/main.go) | [五档](reported-book.md) | 核对 TickFlow 请求 |
+| [`go run ./examples/reportedtrades`](../examples/reportedtrades/main.go) | [逐笔成交](reported-trades.md) | 检查成交请求，须另核产品权益 |
+| [`go run ./examples/sh2`](../examples/sh2/main.go) | [沪市成交](sh2.md) | 解析合成成交文件与坏行 |
+| [`go run ./examples/auction`](../examples/auction/main.go) | [开盘竞价](opening-auction.md) | 检查股票竞价范围 |
+| [`go run ./examples/breadth`](../examples/breadth/main.go) | [市场涨跌](market-breadth.md) | 按给定名单核对分母、平盘及缺报 |
+| [`go run ./examples/meoz/monitor`](../examples/meoz/monitor/main.go) | [盘中异动](moves.md) | 仅核对查询配置 |
+
+### 历史行情和复权
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/historicaldaily`](../examples/historicaldaily/main.go) | [历史日线](historical-daily.md) | 保留证券在当日的上市阶段 |
+| [`go run ./examples/dailybatch`](../examples/dailybatch/main.go) | [日线批次](daily-batch.md) | 显示代码、日期与来源参数 |
+| [`go run ./examples/dailycomparison`](../examples/dailycomparison/main.go) | [日线对账](reconciliation.md) | 说明原生与合成周期的比较范围 |
+| [`go run ./examples/beijingbars`](../examples/beijingbars/main.go) | [北市行情](beijing-bars.md) | 合成样本演示北市周线与覆盖 |
+| [`go run ./examples/stockminutes`](../examples/stockminutes/main.go) | [分时](stock-minutes.md) | 只检查分时请求，不推断历史分钟权限 |
+| [`go run ./examples/factors`](../examples/factors/main.go) | [复权因子](adjustments.md) | 说明原价和累计因子试算范围 |
+
+### 公司、财务和估值
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/company`](../examples/company/main.go) | [公司资料](company.md) | 读取示例公司的主营业务 |
+| [`go run ./examples/sharecapital`](../examples/sharecapital/main.go) | [股本](shares.md) | 核对股本变动请求 |
+| [`go run ./examples/issuance`](../examples/issuance/main.go) | [增发](sources/sparkdata.md) | 说明增发首页和上市日对照范围 |
+| [`go run ./examples/buybackreports`](../examples/buybackreports/main.go) | [回购](sources/moomoo.md) | 显示证券代码、每页上限和首页范围 |
+| [`go run ./examples/dividends`](../examples/dividends/main.go) | [分红](sources/quantsonar.md) | 保留税前每股原数 |
+| [`go run ./examples/financials`](../examples/financials/main.go) | [三张报表](financial-statements.md) | 用合成输入展示勾稽差额 |
+| [`go run ./examples/editions`](../examples/editions/main.go) | [报表版本](filings.md) | 选择指定日期可见的报表 |
+| [`go run ./examples/marketmetrics`](../examples/marketmetrics/main.go) | [估值](valuation.md) | 检查指标及日期范围 |
+
+### 公告、新闻、调研和研报
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/ashareapi/notices`](../examples/ashareapi/notices/main.go) | [公告目录](sources/ashare-information.md) | 检查沪市单券请求 |
+| [`go run ./examples/ashareapi/noticedetail`](../examples/ashareapi/noticedetail/main.go) | [公告详情](sources/ashare-information.md) | 单独确认详情的使用条件 |
+| [`go run ./examples/meoz/announcements`](../examples/meoz/announcements/main.go) | [历史公告](sources/meoz-information.md) | 回放历史记录与缺口 |
+| [`go run ./examples/disclosure/changes`](../examples/disclosure/changes/main.go) | [公告更正](disclosure.md) | 核对更正动作和关联证券 |
+| [`go run ./examples/meoz/questions`](../examples/meoz/questions/main.go) | [互动问答](sources/meoz-information.md) | 按原报版本核对覆盖 |
+| [`go run ./examples/ashareapi/news`](../examples/ashareapi/news/main.go) | [个股新闻](sources/ashare-information.md) | 检查用途和参数 |
+| [`go run ./examples/asharehub`](../examples/asharehub/main.go) | [调研活动](sources/asharehub.md) | 说明如何按接待日查活动或选择参与记录 |
+| [`go run ./examples/ashareapi/reports`](../examples/ashareapi/reports/main.go) | [研报](sources/ashare-information.md) | 说明如何选择目录或逐篇获权文字，不下载附件 |
+| [`go run ./examples/reportedforecasts`](../examples/reportedforecasts/main.go) | [盈利预期](forecasts.md) | 说明可选择机构原报或供应商一致预期 |
+| [`go run ./examples/policy`](../examples/policy/main.go) | [监管文件](policy.md) | 区分施行与废止前版的日期 |
+
+### 指数、板块和行业
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/indexdirectory`](../examples/indexdirectory/main.go) | [指数名录](index-directory.md) | 显示查询参数 |
+| [`go run ./examples/indexquotes`](../examples/indexquotes/main.go) | [指数行情](index-quotes.md) | 检查报价配置，不与同码股票混用 |
+| [`go run ./examples/indexdaily`](../examples/indexdaily/main.go) | [指数日线](index-history.md) | 核对单次请求 |
+| [`go run ./examples/indexhistory`](../examples/indexhistory/main.go) | [指数历史](index-history.md) | 按场所交易日检查应有日期 |
+| [`go run ./examples/indexweights`](../examples/indexweights/main.go) | [成分权重](index-members.md) | 检查历史日期请求 |
+| [`go run ./examples/industry`](../examples/industry/main.go) | [行业分类](industry.md) | 显示查询参数 |
+| [`go run ./examples/concepts`](../examples/concepts/main.go) | [概念归属](concepts.md) | 核对当日所属和明确调出 |
+| [`go run ./examples/sectorboard`](../examples/sectorboard/main.go) | [板块榜单](sector-board.md) | 核对榜单配置 |
+| [`go run ./examples/sectorprices`](../examples/sectorprices/main.go) | [板块行情](sector-prices.md) | 仅检查请求 |
+| [`go run ./examples/sectorflow`](../examples/sectorflow/main.go) | [板块资金流](sources/top369.md) | 核对板块体系、代码和日期 |
+| [`go run ./examples/sectorpositions`](../examples/sectorpositions/main.go) | [板块名次](sources/top369.md) | 分开原始行号和各口径名次 |
+
+### 基金和申赎
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/fundreference`](../examples/fundreference/main.go) | [基金资料](fund-reference.md) | 核对产品与查询参数 |
+| [`go run ./examples/fundmanagers`](../examples/fundmanagers/main.go) | [基金经理](fund-managers.md) | 按指定时点回放任职记录 |
+| [`go run ./examples/reportednav`](../examples/reportednav/main.go) | [基金净值](reported-nav.md) | 核对净值产品及请求 |
+| [`go run ./examples/fundsize`](../examples/fundsize/main.go) | [基金规模](fund-size.md) | 核对产品与日期 |
+| [`go run ./examples/reportedholdings`](../examples/reportedholdings/main.go) | [基金持仓](fund-holdings.md) | 检查披露产品与参数 |
+| [`go run ./examples/etfquotes`](../examples/etfquotes/main.go) | [场内报价](etf-quotes.md) | 单独核对 ETF 行情产品 |
+| [`go run ./examples/pcfhistory`](../examples/pcfhistory/main.go) | [申赎清单](pcf-history.md) | 核对版本、上期日期与申赎单位 |
+
+### 交易披露和资金流
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/securityflow`](../examples/securityflow/main.go) | [个股资金流](sources/quantsonar.md) | 按可见版本计算所选档位的差额 |
+| [`go run ./examples/disclosedleaders`](../examples/disclosedleaders/main.go) | [营业部与席位](flow-seats.md) | 离线检查配置 |
+| [`go run ./examples/marginreports`](../examples/marginreports/main.go) | [融资融券](flow-margin.md) | 核对来源和查询范围 |
+| [`go run ./examples/connectreports`](../examples/connectreports/main.go) | [互联互通](connect-reports.md) | 区分披露频率和通道交易日 |
+| [`go run ./examples/ownerreports`](../examples/ownerreports/main.go) | [股东与持有人](ownership.md) | 显示股东类别和日期范围 |
+| [`go run ./examples/reportedholders`](../examples/reportedholders/main.go) | [持有人披露](flow-holders.md) | 显示产品、证券和日期范围 |
+
+### 宏观、利率、汇率和跨市场资料
+
+| 命令 | 说明 | 默认行为 |
+| --- | --- | --- |
+| [`go run ./examples/nbs`](../examples/nbs/main.go) | [统计局订阅](sources/nbs-rss.md) | 核对准入和时区 |
+| [`go run ./examples/nbs/news`](../examples/nbs/news/main.go) | [统计局发布](sources/nbs-rss.md) | 核对数据发布栏目 |
+| [`go run ./examples/nbs/indicators`](../examples/nbs/indicators/main.go) | [统计指标](sources/nbs-rss.md) | 核对用途与统计期 |
+| [`go run ./examples/nbs/credit`](../examples/nbs/credit/main.go) | [公报信贷](sources/nbs-credit.md) | 核对公报项目 |
+| [`go run ./examples/treasury`](../examples/treasury/main.go) | [美国国债](sources/treasury.md) | 核对曲线请求 |
+| [`go run ./examples/ecb`](../examples/ecb/main.go) | [欧元参考汇率](sources/ecb.md) | 核对参考汇率请求 |
+| [`go run ./examples/ashareapi/overseas`](../examples/ashareapi/overseas/main.go) | [境外行情](sources/overseas.md) | 核对标的参数和准入 |
+| [`go run ./examples/ashareapi/commodities`](../examples/ashareapi/commodities/main.go) | [商品报价](sources/commodities.md) | 单品种请求 |
+| [`go run ./examples/nbu`](../examples/nbu/main.go) | [乌克兰央行](sources/commodities.md) | 核对参数及用途 |
+| [`go run ./examples/usgs`](../examples/usgs/main.go) | [矿产品](sources/usgs.md) | 分开目录与原件 |
 
 ## 历史资料与本地计算
 
