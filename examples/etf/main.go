@@ -71,7 +71,16 @@ func main() {
 	fmt.Println("收盘对正式净值", must(b.Premium(ctx, closeQ)).Records[0].Value.Ratio)
 	spotQ := etf.PremiumQuery{Listing: l, PriceDay: day, ReferenceDay: day, Basis: etf.PriceToIOPV,
 		AsOf: at("2025-06-09T01:35:08Z").Time(), FreshSince: at("2025-06-09T01:35:03Z").Time()}
-	fmt.Println("盘中对 IOPV", must(b.Premium(ctx, spotQ)).Records[0].Value.Ratio)
+	reference := must(b.Reference(ctx, etf.Query{Listing: l, Days: []model.Date{day}, AsOf: spotQ.AsOf})).Records[0].Value
+	spot := must(b.Premium(ctx, spotQ)).Records[0].Value
+	gap, known := spot.ObservationGap()
+	if known {
+		fmt.Println("盘中对 IOPV", spot.Ratio, "估值时刻", reference.At, "报价减估值", gap)
+	}
+	report := stamp("sample-ratio", "2025-06-09T09:35:07+08:00")
+	report.At = quote.At
+	raw := etf.ReportedPremium{Stamp: report, Basis: etf.PriceToIOPV, ValuedAt: ref.At, Currency: "CNY", Ratio: must(model.ParseValue("-1%", model.UnitPercent, "")), Received: *at("2025-06-09T09:35:08+08:00")}
+	fmt.Println("复算减原报", must(spot.Difference(raw)))
 	spotQ.FreshSince = quote.At.Time()
 	result, err := b.Premium(ctx, spotQ)
 	if !errors.Is(err, etf.Stale) {

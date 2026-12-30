@@ -59,3 +59,30 @@ for _, row := range bars.Records {
 - **合成回放**。运行 `CGO_ENABLED=0 GOWORK=off go test ./etf ./model ./fund`。见[ETF 用例](../etf/etf_test.go)。覆盖沪深场所、手与万份、原价和未定稿、同日冲突、跨时区和跨午夜、最新快照越界、零值、错币种、正式净值发布时间、过期 IOPV 和客户端。
 - **同日公开单项事实**。2026 年 12 月 29 日用仓库外独立模块人工核对易方达纳斯达克 100 ETF（159696）在 2024 年 12 月 31 日的资料。[基金管理人风险提示公告](https://static.cninfo.com.cn/finalpage/2025-01-02/1222188697.PDF#page=1)核收盘价，[四季报第 2 页](https://static.cninfo.com.cn/finalpage/2025-01-21/1222380816.PDF#page=2)核代码与期末总份额，[同报告第 4 页](https://static.cninfo.com.cn/finalpage/2025-01-21/1222380816.PDF#page=4)核正式净值，[年报第 5 页](https://static.cninfo.com.cn/finalpage/2025-03-31/1222961604.PDF#page=5)核场所。截止点选在这些材料均已披露之后。三项客户端查询核对通过，按原始份数及整数分数独立复算正式收盘折溢价一致。风险提示公告披露的是相对 IOPV 的溢价率，基准不同，不直接比对两项比率。
 - **真实覆盖**。公告没有全套 OHLC 及成交量额，日线按部分结果保留收盘。未取得同秒报价和 IOPV 原值、沪市真实样本或连续份额历史。公开报告仅证实该报告的披露时间，不能证明首次可用时间。自备资料不自动开通[上交所](sources/access.md#s14)、[深交所](sources/access.md#s15)或行情商内置访问，不发布第三方原件。
+
+## <a id="tickflow"></a>TickFlow 历史收盘
+
+2026-12-31（上海）核对 [服务概览](https://docs.tickflow.org/zh-Hans)、[免注册研究模式](https://docs.tickflow.org/zh-Hans/quickstart)、[产品问答](https://docs.tickflow.org/zh-Hans/faq)与[既有使用条件](sources/m2-free.md#market)。限本人已确认的个人研究，在本人设备或个人服务器非交互调用。匿名出口所有进程共用每分钟 60 次的上限。单客户端单并发，间隔至少一秒，不自动重试。只在本人控制的本地设备做个人研究留存，不转发原始行情。限流和拒权即停，不换 Key 或切源。
+
+[示例](../examples/etfquotes/main.go)以 `go run ./examples/etfquotes -product close -sz` 离线检查。已核实 159915 对应的市场、人民币币种、历史身份、用途和共享额度后，按实际环境追加 `-online -server` 取一个已结束交易日。沪市示例不加 `-sz`，使用 510300。与实时账户产品或[匿名延迟快照](etf-quotes.md)不共用请求。
+
+- 向 `tickflow.NewETFHistoryClient` 提供可信单跳传输和逐证券核实的人民币上市有效期。以 `admission.PersonalResearch` 查询 `etf.ReportedCloseEndpoint()`，对应 `etf.reported_close`。用 `etf.CloseRequest{ID: id, Days: days}` 显式给出递增的业务日。仅限沪深 ETF、2024 年起、早于上海今天且在有效期内的日期。
+- 请求 `GET /v1/klines/batch`，单标的、`1d`、`adjust=none`。按上海自然日闭区间多留一行判断截断。逐条核对上海零点的日期标签，原报未回显复权标志时只能说明请求口径。上游未提供逐日定稿依据，`ReportedClose.Status` 为 `stock.Provisional`，`Close` 按人民币元每份，`Received` 是本次实际接收时间。不要把午夜标签用作交易时刻，或把已结束周期等同已定稿。
+- 空对象只记未覆盖。错标识、错列长、陌生显式单位暂停该批。同日冲突、缺日、空收盘和坏价格保留定位错误，其他有效日期仍可用。查看 `guanchao.ErrKeyConflict`、`etf.MissingClose`、`etf.InvalidPrice`、`guanchao.ErrTruncated`。仅取收盘，不从股票数据套用手数或成交额口径。
+
+## 估值、接收与原报复核
+
+1. 获权记录中的 `ReferenceInput.At` 必须指本次每份 IOPV 的估值时刻。缺少估值时刻时，不能用行情包抵达时间、昨日参考净值、最新正式净值或来源溢价率补写。可以只给 `Data.References`，用 `book.Reference(ctx, q)` 单独取历史原数，也可 `book.RegisterReference(c)` 后查 `ReferenceEndpoint()`，能力 `etf.iopv`，方法 `model.MethodCustom`，粒度 `snapshot`。单独读取不作实时性承诺。`RegisterReference` 只注册本机环境。产品另有个人服务器、定时或离线使用许可时，可直接用 `book.Reference` 查询，或自行以 `guanchao.RegisterFor` 声明已获权的环境与市场。同一路径不能重复注册。
+2. 若要回放本人实际收到的材料，用 `etf.NewCaptured(source, directory, data, acquired)`。回调在构造时对每个 `Stamp` 给出该版本本人取得的确切时刻，缺依据时返回错误。早于已知精确发布时间的接收时刻无效。查询通过 `Records[i].Meta.Collected` 返回单条资料的接收时刻。在查询截止时间后才收到的资料不参与版本选择，可能返回 `etf.NotReceived`。原来的 `New` 仍只筛公开时间。这两种方法都不替独立基金目录和正式 NAV 追加个人取件证据。
+3. `p.ObservationGap()` 是报价观察时刻减去估值时刻，日线或缺任一时点返回 `ok=false`。负数表示参考值晚于价格。即使有可读时差，也要先确认 `p.Ratio` 非空。过期、不等币种或无效分母不会得到复算值。
+4. 用 `p.Difference(raw)` 核对独立来源 `ReportedPremium`。盘中原报的 `Stamp.At` 和 `ValuedAt` 依次是报价和估值时刻，两者都须与复算输入相同。收盘口径两者留空。按同份额、同日、同币种、同基准以及输入版本与原报的先后核对。原报需注明自身公开时刻、获取时刻及版本。结果是复算小数比率减去原报比率，原报可以是小数、百分数或基点，正为溢价。保留舍入差异，不自动换算为交易建议。
+
+[深市实时参考产品](https://tushare.pro/document/2?doc_id=454)须单独获权，仅列交易时刻，见[第三方客户端限制](sources/m2-accounts.md#tushare)。[中泰行情接口说明](https://xtp.zts.com.cn/docs/xtp-api/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98/API%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98.html)区分沪市 ETF 独立 IOPV 回调和快照，昨日净值另列。尚未核实本人账户、该部署方式、逐场所额度及留存许可。上述两种产品均未注册在线路径，当前只接本人已获权且明示估值基准和公开时间的原报。没有购买、代开通或实时 IOPV 供应商实测。
+
+## 收盘和正式净值样本
+
+本机分别取 [510050 年末两期净值](https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/510050_20260331_O8IB.pdf#page=5)、[159915 的 2025 年末净值](https://static.cninfo.com.cn/finalpage/2026-01-22/1224943991.PDF#page=9)与上文 159696 的 2024 年末净值，和 TickFlow 四个历史收盘独立复算，得到两项正差和两项负差。另查 510050 在 2026 年元旦的返回为空对象。五次均为本人本机研究请求，只保留核对摘要。
+
+以[510050](https://www.gjdrb.com/guojiadui/etf/510050)和[159915](https://www.gjdrb.com/guojiadui/etf/159915)的 2025 年末收盘表以及上文 159696 公告单项事实，在独立工程按定稿条件复算，并核对未定稿时拒绝计算。月末表只作数值对照，不证明交易所正式定稿或独立上游。159696 的公告另以 IOPV 衡量，不能和同日正式净值直接比较。
+
+离线用例只证明计算和时点规则。历史收盘还需按主线版本在无替换独立工程回读。盘中须另行取得许可，在同一已核份额、币种和估值基准下记录报价、IOPV、发布时间、接收时间及失效窗口，再覆盖沪深折价、溢价与缺报。
