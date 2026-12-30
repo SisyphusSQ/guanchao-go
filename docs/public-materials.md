@@ -79,15 +79,18 @@
 | 资讯引用 | [快报索引](news.md)按 [Eurostat 说明](https://ec.europa.eu/eurostat/help/copyright-notice)补充原题名、发布日、访问日期及链接。未转载原始序列、图片或第三方正文 |
 | 宏观、外汇与固收 | 见[宏观](macro.md)、[事件](macro-calendar.md)、[外汇](fx.md)、[债券](bonds.md)中的具体出处。对照[国家统计局网站条款](https://www.stats.gov.cn/wzgl/202302/t20230217_1912857.html)和[波兰汇率表使用说明](https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf#page=1)补充来源、网站、复核及加工说明，不随附数据库或汇率表 |
 
-[来源审查](sources/access.md)逐项记录 37 个基线来源、额外产品路径和新增日线候选。[准入清单](sources/admission.md)覆盖 285 条精确路径，20 条有条件准入、149 条待核、116 条暂停。获准范围包括 MoneyTree 和 TickFlow 合计 8 条匿名在线路径、6 条用户文件和 6 条本地计算。SH1 Day 和沪深 [ETF 公告 XML](pcf.md#交易所正式公告抽查)只接收本人合法取得且有权用于个人非商业研究的文件。联网及文件日线均限有权使用的个人非商业研究，不打包或转发原件，临时签名与原始价格不得写入公开材料。自定义来源由使用者核实访问资格。
+[来源审查](sources/access.md)逐项记录 37 个基线来源及新增候选。[准入清单](sources/admission.md)按方式区分在线、用户文件与本地计算。除 MoneyTree 和 TickFlow 外，单份沪深 [ETF 公告 XML](pcf.md#交易所正式公告抽查)和单只股票[分钟研究快照](sources/access.md#ashareminute)通过限定用途的直连审查。SH1 Day 只接收个人合法取得的文件。仅限本人有权进行的非商业研究，不能将准入推及行情传播或开发其他产品。不得提交原件、行情值、临时签名、带授权的地址或下载缓存。自定义来源由使用者核实访问资格。
 
 - 可选扩展 [Longbridge](longbridge.md) 待核账号、区域、具体行情权益和实际量额单位。[通达信](tdx.md)待核外部读档权限与文件格式。文件、连接和[双源核对](reconciliation.md)分别记录，不能以其中一项代替其他验收。
-- [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。仍缺获权原生分钟、原生分笔与 ETF 禁止替代原件。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
+- [MoneyTree](sources/access.md#moneytree)、[TickFlow](sources/access.md#tickflow) 与 [SH1](sources/access.md#sh1) 分别限定研究用途。深市月交易日、沪深周月线、沪市盘口和部分盘后逐笔有实样核对。[ETF 禁止替代](pcf.md#禁止现金替代实测)已用管理人正式档案核验，仓库只保留原件公开来源、格式说明、合成输入和核对统计。原生分钟和原生分笔仍待实证。研报自然语言路径也未核到专用服务权限。详见[任务表](capabilities/tasks.csv)的 `blocked` 项。缺口限制相应功能的公开承诺，不随源码提供受限样本。
+- [分笔 CSV](stock-intraday.md#本地分笔-csv) 的演示和测试用自编记录。[DolphinDB 教学样本](stock-intraday.md#dolphindb-教学样本核查)及对照日线在仓库外核查。未带入原始文件、真实成交、下载缓存或签发地址，未从教学用途推定行情使用权。
 
 ## 地址、凭据与诊断
 
 - 检查私钥标记、常见令牌、URL 认证与参数、赋值、个人目录、编码附件、进程调用和输出位置。认证相关的 14 处格式命中与 13 处赋值命中逐处核对，含重复位置。涉及合成占位、拒绝与脱敏测试、文档和令牌回调，未发现可用凭据。两处疑似本机目录均为上交所网站路径。媒体标记出自清点脚本自身。模式筛查不能证明任意格式的秘密均不存在。
-- 库中 URL 字面量分为 [Longbridge 固定域名](../longbridge/client.go)、[PCF 命名空间](../pcf/xml.go)和[交易规则出处](../signal/moves_rules.go)。后两类不发请求。另查[通用传输](transport.md)和[附件访问](content.md)的实际目标由调用者显式配置，不能据此开放内置来源。
+- 初审的 URL 字面量包括 [Longbridge 固定域名](../longbridge/client.go)、[PCF 命名空间](../pcf/xml.go)和[交易规则出处](../signal/moves_rules.go)。后两类不发请求。另查[通用传输](transport.md)和[附件访问](content.md)的实际目标由调用者显式配置，不能据此开放内置来源。
+- [交易所单份公告直读](../pcf/online.go)只拼接已校验的代码和业务日，不传账号、密钥或用户文件。内存处理的是本人有权用于非商业研究的单份公开 XML，仓库只保留自编测试、文件格式、来源信息和汇总计数。下载路径与 XML 命名空间用途不同。
+- [易方达档案](../pcf/efunds.go)校验明确的单份公开文件链接、代码和日期。只向管理人静态文件站发送匿名请求，不接受任意地址、签名、账号、跳转或备用来源。
 - 库中两个疑似日志位置是自然对数计算。检查示例、测试及文档中的输出，读取个人文件和对账只应保留允许的本机结果。[对账摘要](../stock/reconcile/report.go)默认格式化为计数。诊断仍可能涉及用户提供的名称、日期、范围、成员位置或机器路径。不得公开原始日志、续点、签名地址、未脱敏标识或未经授权的行情内容。故障与纠错按[维护手册](maintenance.md)处理。
 
 [PCF 读取](pcf.md)的错误现在只显示已知字段别名或结构标签。用自编 XML 核对了表头和成分空扩展，错误文本、Go 格式与 JSON 均不含私有标签，仍能定位行号和成分序号。成功读取的扩展字段保留原文，需要按用户资料处理。[分页示例](../examples/pagination/main.go)创建临时目录或读取续点失败时只记步骤。模拟这两种失败，均未打印机器路径。

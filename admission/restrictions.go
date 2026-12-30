@@ -50,7 +50,25 @@ func addRestrictions(add func(Declaration)) {
 	deny("s23", stocks, Online, Primary, Suspended, "PC 软件导入依据不覆盖自动下载", daily)
 
 	deny("s01", stocks, Online, Primary, Suspended, "网页行情的开放调用与非展示权未明", product{"stock.quote", "snapshot"}, product{"stock.snapshot", "snapshot"})
-	deny("s01", shsz, Online, Primary, Suspended, "历史和成交数据未核得第三方调用契约", daily, product{"stock.trades", "trade"})
+	deny("s01", shsz, Online, Primary, Suspended, "历史行情的使用范围待核", daily)
+	// 待核表示对本次用户直连仍有实质疑点，暂停表示已有具体限制。用途确认不能改变任一结论。
+	for _, venue := range shsz.venues {
+		review := func(source string, p product, status Status, reason string) {
+			add(Declaration{
+				Path: Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: p.capability, Granularity: p.grain, Mode: Online},
+				Role: Primary, Status: status, Reason: reason, ReviewedOn: directReview, Revision: "2026-12-30.5",
+			})
+		}
+		trades := product{"stock.trades", "trade"}
+		review("s01", trades, Suspended, "腾讯网站服务条款第 4.4、4.5 条限制未经授权的第三方软件取数，公开明细也缺来源序号和合并粒度")
+		review("s04", trades, Pending, "东财成交明细的行情使用条件、记录身份和覆盖范围待核")
+		review("s10", trades, Suspended, "新浪财经协议限制未经许可的程序获取，大单子集不能代表完整分笔")
+		for _, grain := range []string{"1m", "5m", "15m", "30m", "60m"} {
+			bars := product{"stock.bars", grain}
+			review("s04", bars, Pending, "东财分钟行情的用户程序访问范围与行情复制限制适用性待核")
+			review("s10", bars, Suspended, "新浪财经协议限制未经许可的程序获取，未核得分钟行情例外")
+		}
+	}
 	deny("s02", stocks, Online, Primary, Suspended, "第三方软件接入受限，行情命令另有失效记录", product{"legacy.mootdx", "snapshot"}, daily, product{"stock.book", "snapshot"}, product{"stock.trades", "trade"})
 	deny("s02", stocks, Online, Primary, Suspended, "未核得第三方工具与数据用途许可", product{"finance.snapshot", "quarter"}, product{"disclosure.hint", "event"})
 	deny("s03", stocks, Online, Primary, Pending, "交易信息及席位统计使用范围待核", product{"flow.seats", "day"}, product{"flow.leaders", "day"}, product{"block.trades", "day"}, product{"margin.detail", "day"})

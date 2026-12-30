@@ -34,6 +34,24 @@ if err != nil {
 }
 ```
 
+## 本地分笔 CSV
+
+[分笔示例](../examples/tradecsv/main.go)用两条合成记录演示文件导入、查询和同一时间窗内的独立核对。执行 `go run ./examples/tradecsv`，同秒发生的两条非定时分笔按来源序号 41、52 返回，各合并 2 笔和 3 笔。合计股数与独立汇总一致，成交额少 1 元。示例和导入器都不访问网络。
+
+将有权使用的**来源原生分笔**按下表整理为 CSV，一份文件只含同一标的、交易日、序号空间和真实粒度。表头按列名匹配，顺序不限。不要加入其他列或合计行。默认 UTF-8，允许 BOM，可用 `Options.Encoding` 选择 `table.GBK` 或 `table.GB18030`。
+
+| 列名 | 规则 |
+| --- | --- |
+| 交易所、证券代码 | 必填。`XSHG`、`XSHE` 或 `BJSE`，代码保留前导零，两者均须与窗口声明一致 |
+| 源序号、时间 | 必填。源端唯一正整数和带时区的 RFC 3339 业务时刻，保留小数秒。不能补编序号 |
+| 成交价、成交量 | 必填。未复权的每股价格和本条实际成交量。价格用货币主单位，成交量单位选股、万股或手。按手报告时另填每手股数 |
+| 成交额 | 可省略。有列时用 `AmountUnit` 声明单位，保留空值，不用价格乘成交量回填 |
+| 方向 | 可省略。接受 `buyer_initiated`、`seller_initiated`、`up`、`down`、`neutral`、`unknown`，空值按未知处理。不能直接把涨跌、买卖盘性质或未经说明的 B/S 解释为主动方向 |
+| 合并笔数 | `Grouped` 必填，须为至少 2 的实报笔数。`TimeSlice` 可留空或填来源报告的正整数。零笔的报价不能作为成交 |
+| 区间结束 | 仅用于 `TimeSlice`。来源明示固定时长时可省略。若有值，须为左端时刻加 `Grain.Interval` |
+
+`tradecsv.Read(r, opts)` 接受 `io.Reader`，不关闭输入。用 `Source` 标记出处，`Series` 声明核实的范围、版本、时间精度、缺口和页大小。显式指定 `Grain`、`Basis`、`Currency`、`VolumeUnit` 及适用的倍率和金额单位。表头、行宽或字段解析失败时不注册文件前半段。将返回的来源用 `Register` 注册后，选 `model.MethodCustom` 并调用 `stock.QueryTrades` 核对价量、方向、乱序、重放、冲突和覆盖。解析成功不表示来源完整。
+
 ## 来源和时间口径
 
 `EventSeries` 对应一个标的、交易日、版本和实际粒度。每个来源名在同一客户端的同一场所和能力路径只能注册一次。需同时注册不同标的或不同分笔间隔时，使用独立来源名，或在调用方适配器内按请求精确分派。`PageSize` 为正的每页记录数。`Window.Times` 是已核实的外部范围，`Gaps` 写其中已知未覆盖的时间段，均按左闭右开处理。窗口不得跨上海时区的自然日。要包含落在收盘时刻的记录，窗口右端必须晚于该记录。
@@ -61,9 +79,18 @@ if err != nil {
 ## 翻页和缺口
 
 - [公共查询](pagination.md) 检查游标、页间快照变更、截断及已声明的总数下界。外部适配器需设置上下文截止时间和 `guanchao.WithPageLimit(n)`。末页触及未知上限、缺页或只返回最近若干条时，应报告 `Truncated` 或 `model.Partial` 及失败范围。不能用末行时刻证明请求已完整覆盖。
+- `QueryWithTotal` 仅在完整读完且来源声明唯一业务键总数时附带该值。`QueryBook` 和 `QueryTrades` 按同一序号空间复核重放后的唯一条数。少于声明返回 `guanchao.ErrTruncated`，多于声明返回 `model.ErrProtocol`，保留可读行并标为部分结果。同秒不同序号仍分别计数。未声明时不补造总数。
 - 结果按源序号排列，输入乱序记为 `OutOfOrder`。同秒不同序号分别保留，同序号等值重放只计一次并记录在 `Duplicates`。同序号不同内容放入 `Conflicts`，不选胜者。按序号整理后时间倒退返回 `ErrEventOrder`。
 - 只有已知在本次筛选后仍连续编号时才填 `Expected` 的首尾闭区间。`SequenceGaps` 标记缺少可用唯一值的区间，包含缺号和冲突导致的不可用位置。未填 `Expected` 表示没有检查连续性。[深交所 STEP 规范第 31 页](https://www.szse.cn/marketServices/technicalservice/interface/P020211013598707245917.pdf#page=31)中同频道委托和成交共享编号。只选成交或单只股票后不可直接套用频道连续性。
 - `EventSeries.Gaps` 与请求重叠的部分按实际交集进入 `Failures`，可匹配 `ErrEventGap`。午休、停牌、没有成交或仅仅时间间隔较长均不能证明数据丢失。`Complete` 只表示声明范围内没有发现上报与核验错误，不能证明每一秒都发生过成交或盘口变化。
+
+## 核对同一时间窗
+
+`stock.CompareTradeWindow` 接收 `QueryTrades` 的完整结果和单独取得的 `stock.TradeSummary`。适用于只核对某个时间段的分笔或逐笔。两侧证券、交易日、时间范围、实际粒度和币种须一致。汇总须已完成、未复权，使用股和货币主单位。用 `Reference` 填写可追查的公开依据编号。独立确认交易类型、时段、单边计数与统计口径相同，不能把一段成交与全天汇总比较。
+
+1. 有来源保证的连续编号时，在查询中提供 `Expected` 首尾。否则在汇总中填独立的 `Total`。分笔只数分笔条数，上述合成文件的独立条数为 2，合并笔数之和为 5。禁止以本次行数替代独立条数。两项都提供时须同时相符。
+2. 结果保留独立条数或序号范围以及实际去重后的 `Records`。检查 `Volume.Difference` 和 `Amount.Difference`，均为明细之和减汇总值。零错误只表示能够核对，差值可能非零。不要用某一时段的核对结果推断整日完整。
+3. 任一明细缺额，或汇总的 `Amount` 写明单位、币种和缺失原因时，仍返回股数差和可匹配 `stock.ErrMissingAmount`、`model.ErrPartial` 的错误。`Amount` 为空，`MissingAmounts` 表示缺额的明细条数，`SummaryAmountMissing` 表示汇总缺额原因。此时金额未核。
 
 ## 核对已完成日线
 
@@ -116,6 +143,22 @@ if err != nil {
 
 [旧版历史接口](https://github.com/akfamily/akshare/blob/c898e483fef7b28a8898912a515d601405aa4928/akshare/stock/stock_zh_a_tick_tx_163.py#L17-L187)曾将取数请求按五分钟拆段。请求的分段、翻页大小及返回间隔都不能证明每条成交如何合并。旧实现不能证明当前还有同等权限和历史深度。
 
-[DolphinDB 教材](https://github.com/dolphindb/Tutorials_CN/blob/7be8d643a571f92b66d43a0b3f07aded1b9ed56f/stockdata_csv_import_demo.md#L32-L70)区分旧表非累计量额和新表的日内累计量额。旧表六条示例含成交笔数、时间和五档，没有可复核的源端记录序号及同窗独立总数，未用其运行成交对账。不能把行号当序号，不能用两帧累计值相减还原分笔。
+另查腾讯 `getMingxiV2` 的[第三方核查记录](https://sourceforge.net/projects/a-stock-data.mirror/files/v3.10.5/)。作者观察到同日不同副本拆分不同，分页可能缺漏，即使合计金额一致也无法证明序号可跨副本使用。该记录未明确区间边界或每条实际合并笔数，也不能证明网页使用了同一接口。未请求该路径，未采用本地重排编号。
+
+复核[腾讯自选股成交明细](https://gu.qq.com/sz300494/gp/detail)，公开页面可按页查看成交时间、价格、变动、成交量（手）、金额（元）和性质，未见源端逐行编号、每条合并笔数或时间片边界。页脚[网站服务条款](https://h5.news.qq.com/static/contract.shtml)第 4.4、4.5 条限制未经授权的第三方软件取数。保留人工查看和 SDK 调用的区别，[腾讯分笔直连暂停](sources/access.md#s01)。
+
+[上交所历史数据接口说明书 3.2.2.5 节](https://www.sseinfo.com/services/assortment/market/hqywwd/wdzsjk/c/10800481/files/43b75567ae224148bd576acf11d30bd3.pdf#page=18)中，`StockTick.csv` 将新增委托、撤单、产品状态和成交收录到同一文件。`TickIndex` 按通道编号。文件名中的“逐笔合并”不能证明一行含多笔成交。
+
+[通达信量化平台的分笔文档](https://help.tdx.com.cn/quant/docs/markdown/mindoc-1hjbgqpdhv114/mindoc-1hjbidnohpjn4.html)列明 `startxh` 为起始分笔序号，属于取数参数。返回的 `TotalNum` 是总数，可选返回买卖方向，未列出逐条序号、合并笔数、明确时间片或成交额。不能用查询偏移和数组下标补齐。
+
+[希施玛数据字段说明第 7.3.1 节](https://docs.dolphindb.com/zh/tutorials/csmardata.html)的深市快照列出分笔期间笔数、量和额，但未提供本条分笔的独立序号。不能借用逐笔表的记录号或把累计笔数当作本条记录的序号。
 
 若来源明确给出固定时间片，可用 `TimeSlice`，不要求同时有合并笔数。非定时合并用 `Grouped` 和实报笔数。两种都要保留源端序号。连续编号和独立记录总数是核对完整性的两种途径。金额缺失时如实报告缺额，只能证实股数核对结果。
+
+## DolphinDB 教学样本核查
+
+2026-12-30 上海时间 14:35，用 Go 1.23.0、`CGO_ENABLED=0` 按范围读取 [DolphinDB 教材](https://github.com/dolphindb/Tutorials_CN/blob/7be8d643a571f92b66d43a0b3f07aded1b9ed56f/stockdata_csv_import_demo.md#L32-L70)所附旧格式 `2013.zip`，只解出 `SZ000001_20130104.csv` 并校验 CRC。原表和日线只在内存中处理。以下为单日样本的结构和差异，**原生分笔仍待核**。
+
+- 按 GBK 解码，表头共 28 列。价格列实为“最新价”，教材示例写作“最新”。交易日 2013-01-04，3,434 行均为同一标的。时间无倒退，但只有 3,389 个不同时刻，重复时刻多出 45 行。3,433 个相邻间隔中仅 1,000 个恰为三秒。没有源序号和明示区间，无法用时间作唯一键，也不能据此设三秒时间片。
+- 教材把“成交笔数”映射为 `TickCount`。实报 0 笔、1 笔、至少 2 笔分别有 2、1,119、2,313 行。成交量为零的 6 行中有 4 行笔数为正。全表有 3 行成交额为零。原表同时含五档，尚不能确认每一行都是独立分笔。未将方向字母推定为主动方，未把成交笔数当作行序号。`tradecsv.Read` 对该原表返回 `table.ErrHeader`。
+- 教材注明旧格式直接给出非累计量额，成交量乘 100，成交额原值映射。按此规则假设单位为股、元，用十进制精确累加所有行。独立读取 [MoneyTree 不复权日线](https://money-tree.eyunzhu.com/data-sources)的 `000001.SZ` 文件，按同日筛得 1 条。样本成交量较低、成交额较高，原因未定。未按差异修正倍率或删除零量记录。日线为 `Provisional`，样本也缺少同范围独立记录数及完整性证据，未用于 `CompareTradeDay` 或 `CompareTradeWindow`。

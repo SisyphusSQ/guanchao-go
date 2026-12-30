@@ -23,7 +23,10 @@ func (r row) component(f Format, mechanism string, n names) (Component, error) {
 		return Component{}, r.invalid(n.code, "缺少成分代码")
 	}
 	// 2.1 的第八列未启用，即使填有代码也只保留原列，不参与成分身份判定。
-	if f != SSE21 {
+	if f == EFunds100 {
+		// 历史披露的挂牌市场可以留空，不能借用后来的 XML 市场码和实物标识默认值。
+		c.MarketID = r.get(n.market)
+	} else if f != SSE21 {
 		c.MarketID = r.get(n.market)
 		switch c.MarketID {
 		case "101", "102", "103", "105", "106", "9999":
@@ -40,6 +43,18 @@ func (r row) component(f Format, mechanism string, n names) (Component, error) {
 		return Component{}, err
 	}
 	c.Rule = rule
+	if f == EFunds100 {
+		if rule != Allowed && r.get(n.premium) != "" {
+			return Component{}, r.invalid(n.premium, "该替代规则不适用申购溢价")
+		}
+		if rule != Required {
+			for _, field := range []string{"CreationCashSubstitute", "RedemptionCashSubstitute"} {
+				if r.get(field) != "" {
+					return Component{}, r.invalid(field, "该替代规则不适用替代金额")
+				}
+			}
+		}
+	}
 	if f == SZSE10 {
 		physical := c.Venue == model.VenueXSHE
 		if _, present := r.fields["PhysicalCreationRedemption"]; present {
@@ -70,9 +85,11 @@ func (r row) component(f Format, mechanism string, n names) (Component, error) {
 			}
 		}
 	}
-	if raw := r.get(n.quantity); raw != "" || f != SZSE10 || rule != Required {
+	separateCash := f == SZSE10 || f == EFunds100
+	if raw := r.get(n.quantity); raw != "" || !separateCash || rule != Required {
 		qty, err := model.ParseDecimal(raw)
-		if err != nil || qty.Sign() < 0 || f != SZSE10 && (!qty.Rat().IsInt() || qty.Cmp(model.DecimalFromInt(100000000)) >= 0) {
+		if err != nil || qty.Sign() < 0 || f != SZSE10 && !qty.Rat().IsInt() ||
+			!separateCash && qty.Cmp(model.DecimalFromInt(100000000)) >= 0 {
 			return Component{}, r.invalid(n.quantity, "成分数量缺失或无效")
 		}
 		c.Quantity = &qty
@@ -83,20 +100,20 @@ func (r row) component(f Format, mechanism string, n names) (Component, error) {
 	if err != nil {
 		return Component{}, err
 	}
-	c.Discount, err = r.rate(n.discount, rates && f != SZSE10, f)
+	c.Discount, err = r.rate(n.discount, rates && !separateCash, f)
 	if err != nil {
 		return Component{}, err
 	}
 	// 沪市只有一个替代金额。深市独立给出申购和赎回金额，不能相互代填。
-	c.Cash, err = r.cash("SubstitutionCashAmount", f != SZSE10, rule == Required || rule == Refund)
+	c.Cash, err = r.cash("SubstitutionCashAmount", !separateCash, rule == Required || rule == Refund)
 	if err != nil {
 		return Component{}, err
 	}
-	c.CreationCash, err = r.cash("CreationCashSubstitute", f == SZSE10, rule == Required)
+	c.CreationCash, err = r.cash("CreationCashSubstitute", separateCash, rule == Required)
 	if err != nil {
 		return Component{}, err
 	}
-	c.RedemptionCash, err = r.cash("RedemptionCashSubstitute", f == SZSE10, rule == Required)
+	c.RedemptionCash, err = r.cash("RedemptionCashSubstitute", separateCash, rule == Required)
 	if err != nil {
 		return Component{}, err
 	}
@@ -108,7 +125,7 @@ func (r row) rate(field string, required bool, f Format) (model.Value, error) {
 	if err != nil {
 		return model.Value{}, err
 	}
-	if x := v.Number; x != nil && (x.Sign() < 0 || f != SZSE10 && x.Cmp(model.DecimalFromInt(1)) >= 0) {
+	if x := v.Number; x != nil && (x.Sign() < 0 || f != SZSE10 && f != EFunds100 && x.Cmp(model.DecimalFromInt(1)) >= 0) {
 		return model.Value{}, r.invalid(field, "替代比例超出范围")
 	}
 	return v, nil

@@ -130,6 +130,48 @@ func TestNativeResearchBars(t *testing.T) {
 	}
 }
 
+func TestDirectResearchScopes(t *testing.T) {
+	c := admission.Builtin()
+	for source, venue := range map[string]model.Venue{"s14": model.VenueXSHG, "s15": model.VenueXSHE} {
+		p := admission.Path{Source: source, Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.basket", Granularity: "day", Mode: admission.Online}
+		if _, err := c.Check(p, ""); !errors.Is(err, admission.ErrConditions) {
+			t.Fatalf("未确认用途 %v: %v", p, err)
+		}
+		if _, err := c.Check(p, admission.PersonalResearch); err != nil {
+			t.Fatal(err)
+		}
+		paused, err := c.Disable(p, "hold", "复核清单下载条件")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := paused.Check(p, admission.PersonalResearch); !errors.Is(err, admission.ErrSuspended) {
+			t.Fatal(err)
+		}
+		p.Mode = admission.File
+		if _, err := paused.Check(p, admission.PersonalResearch); err != nil {
+			t.Fatalf("直读暂停不应影响离线解析: %v", err)
+		}
+	}
+	for _, tc := range []struct {
+		source, capability, grain string
+		want                      error
+	}{
+		{"ashareminute", "stock.bars", "1m", nil},
+		{"ashareminute", "stock.bars", "5m", admission.ErrUnregistered},
+		{"ashareminute", "stock.trades", "trade", admission.ErrUnregistered},
+		{"s01", "stock.trades", "trade", admission.ErrSuspended},
+		{"s04", "stock.bars", "1m", admission.ErrPending},
+		{"s04", "stock.trades", "trade", admission.ErrPending},
+		{"s10", "stock.bars", "5m", admission.ErrSuspended},
+		{"s10", "stock.trades", "trade", admission.ErrSuspended},
+	} {
+		p := admission.Path{Source: tc.source, Market: model.MarketCN, Venue: model.VenueXSHE, Asset: model.AssetStock, Capability: tc.capability, Granularity: tc.grain, Mode: admission.Online}
+		if _, err := c.Check(p, admission.PersonalResearch); !errors.Is(err, tc.want) {
+			t.Errorf("%v: %v, want %v", p, err, tc.want)
+		}
+	}
+}
+
 func TestDailyCandidatesStayClosed(t *testing.T) {
 	c := admission.Builtin()
 	p := admission.Path{Source: "longbridge", Market: model.MarketCN, Venue: model.VenueXSHG, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: admission.Online}

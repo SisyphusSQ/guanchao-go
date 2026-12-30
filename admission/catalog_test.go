@@ -124,11 +124,7 @@ func TestDeclarations(t *testing.T) {
 		}
 		_, err := Builtin().Check(d.Path, d.RequiredUse)
 		if d.Status == Approved {
-			daily := (d.Source == "moneytree" || d.Source == "tickflow") && d.Capability == "stock.daily" && d.Granularity == "day"
-			bars := d.Source == "tickflow" && d.Capability == "stock.bars" && (d.Granularity == "week" || d.Granularity == "month")
-			if err != nil || (d.Mode == Online && (d.RequiredUse != PersonalResearch ||
-				d.Market != model.MarketCN || d.Asset != model.AssetStock || d.Venue != model.VenueXSHG && d.Venue != model.VenueXSHE ||
-				!daily && !bars)) {
+			if err != nil || (d.Mode == Online && (d.RequiredUse != PersonalResearch || !reviewedOnline(d.Path))) {
 				t.Errorf("不符合当前准入清单 %v %v", d, err)
 			}
 		} else if err == nil || d.Reason == "" {
@@ -163,4 +159,27 @@ func TestDeclarations(t *testing.T) {
 		}
 	}
 	t.Logf("逐项核对 %d 条参考记录，共 %d 条精确路径 %v", len(rows)-1, len(seen), counts)
+}
+
+func reviewedOnline(p Path) bool {
+	if p.Market != model.MarketCN {
+		return false
+	}
+	shsz := p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE
+	switch p.Capability {
+	case "stock.daily":
+		return shsz && p.Asset == model.AssetStock && (p.Source == "moneytree" || p.Source == "tickflow") && p.Granularity == "day"
+	case "stock.bars":
+		if p.Asset != model.AssetStock {
+			return false
+		}
+		if p.Source == "ashareminute" {
+			return (shsz || p.Venue == model.VenueBJSE) && p.Granularity == "1m"
+		}
+		return shsz && p.Source == "tickflow" && (p.Granularity == "week" || p.Granularity == "month")
+	case "etf.basket":
+		return p.Asset == model.AssetETF && p.Granularity == "day" &&
+			(p.Source == "s14" && p.Venue == model.VenueXSHG || (p.Source == "s15" || p.Source == "efunds100") && p.Venue == model.VenueXSHE)
+	}
+	return false
 }

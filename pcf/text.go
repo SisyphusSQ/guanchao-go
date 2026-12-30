@@ -19,7 +19,16 @@ var columns = [...]string{
 	"UnderlyingSecurityID", "BuyorSelltoOpen", "Reserved",
 }
 
-func (d *document) text(ctx context.Context, raw []byte, enc table.Encoding) error {
+// 管理人的存档列按同一业务日的官网展示核对。列名只作 SDK 别名，不据此认定交易所报送版本。
+var efundsColumns = [...]string{
+	"UnderlyingSecurityID", "UnderlyingSymbol", "ComponentShare", "SubstituteFlag",
+	"PremiumRatio", "CreationCashSubstitute", "RedemptionCashSubstitute", "UnderlyingSecurityIDSource",
+}
+
+func (d *document) text(ctx context.Context, raw []byte, format Format, enc table.Encoding) error {
+	if format == EFunds100 && enc == "" {
+		enc = table.GBK
+	}
 	scanner := bufio.NewScanner(bytes.NewReader(raw))
 	var line int
 	var inList, ended bool
@@ -45,6 +54,10 @@ func (d *document) text(ctx context.Context, raw []byte, enc table.Encoding) err
 			s = strings.TrimPrefix(s, "\uFEFF")
 		}
 		switch {
+		case line == 1 && format == EFunds100:
+			if s != "[ETF100]" {
+				return syntax(line, 0, "header", "缺少易方达深证 100 档案标识")
+			}
 		case ended:
 			if strings.TrimSpace(s) != "" {
 				return syntax(line, 0, "ENDENDEND", "结束标记后有多余内容")
@@ -67,6 +80,17 @@ func (d *document) text(ctx context.Context, raw []byte, enc table.Encoding) err
 			}
 			cells := strings.Split(s, "|")
 			r := newRow(line, len(d.rows)+1)
+			if format == EFunds100 {
+				// 第八列为挂牌市场。原列可以全空，但其后的终止分隔符不可省略。
+				if len(cells) != len(efundsColumns)+1 || cells[len(cells)-1] != "" {
+					return syntax(line, r.index, "component", "应为八列并以竖线结束")
+				}
+				for i, name := range efundsColumns {
+					r.fields[name] = cells[i]
+				}
+				d.rows = append(d.rows, r)
+				continue
+			}
 			if len(cells) < len(columns) {
 				return syntax(line, r.index, columns[len(cells)], "成分行缺少尾列")
 			}

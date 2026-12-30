@@ -1,6 +1,6 @@
-# 离线核对 ETF 申购赎回清单
+# 核对 ETF 申购赎回清单
 
-`pcf` 离线读取一只 ETF、一个业务日、一个最小申赎单位的清单。已通过管理人和交易所两个渠道核对沪深 7 份不同的正式 XML 清单，共 662 行。真实样本覆盖允许、必须和退补，**禁止替代行仍待实证**。不提供清单下载、历史覆盖承诺、交易日认定、申赎指令或结算金额计算。
+`pcf` 读取一只 ETF、一个业务日、一个最小申赎单位的清单。可以[离线读文件](#从份额定位到清单)，也可以[本人直连交易所](#直读单份公开公告)核对一份公开 XML。[易方达深证 100 历史档案](#易方达深证-100-历史档案)按管理人原件链接单独取件。已核 10 份不同的正式 XML 和 1 份管理人历史文本，共 1,398 行，覆盖禁止、允许、必须和退补。SDK 不判定开市日期，不承诺历史覆盖，也不发送申赎指令或计算结算金额。
 
 ## 从份额定位到清单
 
@@ -33,7 +33,7 @@ CGO_ENABLED=0 GOWORK=off go run ./examples/pcf -research -symbol 510300.SH -day 
 CGO_ENABLED=0 GOWORK=off go run ./examples/pcf -research -symbol 159949.SZ -day 2026-12-29 < sz.xml
 ```
 
-[示例](../examples/pcf/exchange.go)从标准输入读取一份清单，只输出来源、两期日期、行数和各类替代数量。比如“禁止 0”表示禁止替代的行数为零。无参数时仍演示自编输入。`-research` 表示本人已经核对文件来源和用途，SDK 不代取外站文件。
+[示例](../examples/pcf/exchange.go)默认从标准输入读取一份清单，只输出来源、方式、两期日期、行数和各类替代数量。深市另列仅揭示行数和虚拟券数，这两项已包含在总数内。比如“禁止 0”表示禁止替代的行数为零。无参数时仍演示自编输入。`-research` 表示本人已经核对文件来源和用途，单独指定它不会联网。
 
 程序里按场所注册对应的内置文件路径。沪市使用 `pcf.SSESource` 和 `pcf.SSEXML`，下例为深市。
 
@@ -58,6 +58,90 @@ basket := r.Records[0].Value
 
 按[内置准入清单](sources/admission.md)逐一核对来源、用途、方式和场所。适配器另在读取前核对所选文件格式，沪市管理人定义文件和文本公告继续走自备输入。解析时再核 XML 结构、交易代码和业务日。无法鉴定发布者、还原历史版次或证明文档为当天最终版。
 
+## 直读单份公开公告
+
+先核实所选交易代码、业务日和该基金的披露条件。限[上交所](sources/access.md#s14)或[深交所](sources/access.md#s15)向公众提供、本人有权用于个人非商业研究的申赎清单。两所网站声明第三项列明非商业浏览、下载条件。这里仅由本人发起单次下载，在本机内存中核对。不要定时或批量采集、建库、转发或向他人提供查询服务。网站下载条件没有说明通用程序接口授权、调用配额或历史可用范围。
+
+示例显式指定 `-online` 和 `-research` 后才发请求，忽略标准输入。下例的历史日期已通过深市文件核对。沪市改用 `.SH` 及当前公告的业务日。
+
+```sh
+CGO_ENABLED=0 GOWORK=off go run ./examples/pcf -online -research -symbol 159919.SZ -day 2024-08-23
+```
+
+程序中用 `NewExchangeClient` 选择一个来源。交易所直读和本地文件共用 `etf.basket` 的结果类型，使用不同的请求类型、取得方式和准入声明。以下代码中 `instrument` 须为深市 ETF，`expectedDay` 为独立核实的 `model.Date`。
+
+```go
+source := pcf.SZSESource
+c, err := pcf.NewExchangeClient(source)
+if err != nil {
+    return err
+}
+sel := guanchao.Selection{
+    Source: source, Method: model.MethodOnline, Use: admission.PersonalResearch,
+}
+q := pcf.ExchangeQuery{ETF: instrument, Day: expectedDay}
+r, err := guanchao.Query(ctx, c, pcf.ExchangeEndpoint(), sel, q)
+if err != nil {
+    return err
+}
+basket := r.Records[0].Value
+```
+
+| 来源和代码范围 | 文件选择及核验 |
+| --- | --- |
+| `pcf.SSESource` · XSHG · 5 开头的六位交易代码 | `query.sse.com.cn` 按代码提供当前 XML 公告。预期日仅用于核验 `TradingDay`。日期不符时返回 `model.ErrData`，可用 `errors.As` 定位到 `*pcf.Error` 的 `TradingDay` 字段。上交所栏目写明交易日 08:30 披露，和证通云盘发布信息不一致时以后者为准。此处只读网站版本。 |
+| `pcf.SZSESource` · XSHE · 15 开头的六位交易代码 | `reportdocs.static.szse.cn` 按代码和预期业务日定位 `pcf_代码_YYYYMMDD.xml`。固定根名 `PCFFile`，另核命名空间、版本、场所、交易代码及文件内部日期。不读取公告索引、不回溯其他日期。 |
+
+[客户端](../pcf/online.go)构造时不联网。每次查询使用专用无代理传输发送一次 HTTPS GET，不读取账号、Cookie 或环境代理，不发送浏览器来源头，不跟随重定向、不重试、不缓存。每个客户端最多一项在途 HTTP 请求，两次发送至少间隔一秒。该间隔是本地约束。单次 HTTP 预算为 30 秒，可用上下文缩短。成功后 `Meta.Collected` 记录取得响应的时刻，业务日以核对过的清单为准。
+
+HTTP 401 或 403 返回 `model.ErrUnauthorized`，429 返回 `model.ErrRateLimited`，404 返回 `model.ErrNotCovered`，仅表示本次地址没有提供文件。重定向、部分响应及不符合要求的文件类型返回 `model.ErrProtocol`。只接收 200 且类型为 XML 或二进制附件的响应，再按本页的文件规则整份验证。请求失败或文件不符均不返回可用篮子。拒绝或限流时停止调用，不变更主机、身份或来源重试。
+
+## 易方达深证 100 历史档案
+
+在[易方达 159901 产品页](https://www.efunds.com.cn/fund/159901.shtml)打开「场内申赎清单」，选定日期并核对公告日期、上期交易日及基金代码。对照「成份股信息」，从「下载文件」取得该日原件的公开链接。仅限[本人有权进行的非商业研究](sources/access.md#efunds100)。下面是已核对的日期和该日[公开文本](https://cdn.efunds.com.cn/owch/data/pcf_etf/159901/ETF100EFundBulletin20060526_159901_1.txt)。
+
+```sh
+CGO_ENABLED=0 GOWORK=off go run ./examples/pcf -online -research \
+  -symbol 159901.SZ -day 2006-05-26 \
+  -efunds-url 'https://cdn.efunds.com.cn/owch/data/pcf_etf/159901/ETF100EFundBulletin20060526_159901_1.txt'
+```
+
+```go
+client, err := pcf.NewEFundsClient()
+if err != nil {
+    return err
+}
+sel := guanchao.Selection{
+    Source: pcf.EFundsSource, Method: model.MethodOnline, Use: admission.PersonalResearch,
+}
+q := pcf.EFundsQuery{ETF: instrument, Day: expectedDay, BulletinURL: publishedURL}
+r, err := guanchao.Query(ctx, client, pcf.EFundsEndpoint(), sel, q)
+if err != nil {
+    return err
+}
+basket := r.Records[0].Value
+```
+
+客户端只接受管理人该产品的 HTTPS 原件路径，文件名中的日期须与预期日相同，后缀限 `_159901_1.txt`。不解析网页，不遍历文件名，不接收其他主机、签名参数或跳转。与交易所路径一样，一次仅取一份，不带账号或浏览器身份，不重试。HTTP 成功后仍校验文件头、交易日和产品。无此档案的交易日不保证可读。不要从本例倒推其他日期、版次或产品。
+
+离线时把原件作为 `pcf.Query.Input`，指定 `Format: pcf.EFunds100`，传给 `pcf.Read`。默认按 GBK 解码，自己合法转码的文件须明确指定 `Encoding`。格式由 `[ETF100]`、`Version=null`、竖线分隔的八列和末尾竖线共同识别。`TAGTAG` 与 `ENDENDEND` 分隔头部和成分。`RecordNum` 为总行数，`FundID` 为基金代码，`EstimateCashComponent` 与 `CashComponent` 分属业务日和上期。`null` 是原文字段，不能当作零、正式版本号或不限额。
+
+| 原件列序 | 官网字段 | `Component.Fields` 别名与处理 |
+| --- | --- | --- |
+| 1、2 | 证券代码、证券简称 | `UnderlyingSecurityID`、`UnderlyingSymbol`。保留前导零与内部空格 |
+| 3、4 | 股票数量、现金替代标志 | `ComponentShare`、`SubstituteFlag`。股数与标记分开，必须替代的数量可以为空 |
+| 5 | 申购溢价比例 | `PremiumRatio`。小数比率，官网以百分数展示。只适用于允许替代 |
+| 6、7 | 申购替代金额、赎回替代金额 | `CreationCashSubstitute`、`RedemptionCashSubstitute`。必须替代时分别以元读取，保留三位小数，不相互代填 |
+| 8 | 挂牌市场 | `UnderlyingSecurityIDSource`。保留原列和 `MarketID`，不推断场所或虚拟券。`Physical` 和 `ShenzhenCount` 留空 |
+
+### 禁止现金替代实测
+
+2026-12-30 在管理人官网核对 2006-05-26 的历史清单，上期日为 2006-05-25。[当期招募说明书第八章](https://finance.sina.com.cn/fund/jjgg/20060217/08042350691.shtml)定义三类替代规则。[管理人调整公告](https://finance.sina.com.cn/fund/jjgg/20060605/00002623191.shtml)自 6 月 8 日起执行，不倒推到 5 月。
+
+- 原件与官网展示逐行对照。100 个代码不重复且顺序一致，**禁止 84、允许 10、必须 6**。数量、申购溢价与申赎两方向金额对应。网页折叠连续普通空格，49 行名称的空格显示不同，按网页显示规则核对后一致。SDK 保留原列。
+- Pure Go 离线读入同一原件，另用独立分列和有理数运算对照。21 个头部字段、100 行 × 8 列原文全部相符。申赎单位、现金比例、两期现金、两项净值、数量、溢价和双向金额的数值与适用单位相符。挂牌市场全空，未套用新版深市默认值。直连示例单独核得日期和相同分类计数，两次只算一份。
+- 这是管理人公开的历史档案。[深交所历史接口规范第 4.2.1 节](https://www.szse.cn/www/marketServices/technicalservice/history/P020180328468173970836.pdf#page=14)列举多种清单布局。不能将 `Version=null` 认作交易所 2.0，或认定存档字节就是 2006 年当日传送版本。核对只覆盖该档案及其所述业务日。
+
 ## 格式与来源边界
 
 | Format | 场所和规范 | 识别约束 |
@@ -66,6 +150,7 @@ basket := r.Records[0].Value
 | `pcf.SSEXML` | XSHG，同一规范 §2.3.4.4 及附录一、二、五 | 公告根 `SSEPortfolioCompositionFile`，成分在 `ComponentList/Component`。[管理人公告](https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-11-24/510010_20251124_7OFP.pdf)中的 3.0 指技术实施指南版次。沪市两种公告格式均拒绝额外的 `Version` 声明。 |
 | `pcf.SSEDefinitionXML` | XSHG，[同一规范 §2.3.3.2 表 5](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=21)及[附录二](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=44) | 管理人定义文件，根 `ETFDefinition`，成分在 `ComponentList/Component`。必填的 `Version` 是当日传递序号，详见下文。 |
 | `pcf.SZSE10` | XSHE，[深交所基金公司数据接口规范 Ver1.31](https://www.szse.cn/marketServices/technicalservice/interface/P020260918540945321375.pdf#page=19) §4.2.3 | 深交所格式 PCF，`Version=1.0`、`SecurityIDSource=102`，命名空间 `http://ts.szse.cn/Fund`，成分在 `Components/Component`。第 7 项明确命名空间。调用方须依据同版 schema 或另一份已核实的同版正式清单指定根元素本地名 `q.SZRoot`，不可从待验输入反填。下文两份深市原件均为 `PCFFile`。 |
+| `pcf.EFunds100` | XSHE，[易方达 159901 档案](#易方达深证-100-历史档案) | `[ETF100]` 八列文本，按管理人原件解读。默认 GBK，不能套用 XML 版本及市场码 |
 
 只核对下列业务字段及结构，不执行完整 XSD、固定宽度或产品交易规则校验。XML 只读 UTF-8、同一命名空间的平级标量字段和单张成分表。要求字段名大小写一致，拒绝重复字段、嵌套扩展和文档类型声明。XML 属性仅接受命名空间声明和 XML Schema 实例命名空间中的 `schemaLocation`、`noNamespaceSchemaLocation`，不会访问外部 schema。其他属性（如根上的版本声明、金额上的币种）返回 `Field=attribute`，定位到所属起始标签行及成分序号。上限为单文件 16 MiB，2.1 版单行使用 Go Scanner 默认上限（约 64 KiB），最多 999 条成分。XML 最多 9,999 条成分。其他定义文件、确认文件、IOPV、中国结算或其他交易所格式、网页展示表、压缩包和旧版深市市场码不在范围内。
 
@@ -104,11 +189,11 @@ basket := r.Records[0].Value
 | CreationCash、RedemptionCash | 无 | 无 | CreationCashSubstitute、RedemptionCashSubstitute |
 | MarketID | 第 8 列，规范中未启用 | UnderlyingSecurityID | UnderlyingSecurityIDSource |
 
-- 四种格式均用 `TradingDay` 作为业务日，须等于独立指定的 `q.Day`。日期按 `YYYYMMDD` 读取。`CreationRedemptionUnit` 是正整数基金份额，`EstimatedCash` 属于业务日。
+- 五种格式均用 `TradingDay` 作为业务日，须等于独立指定的 `q.Day`。日期按 `YYYYMMDD` 读取。`CreationRedemptionUnit` 是正整数基金份额，`EstimatedCash` 属于业务日。
 - `Previous.Day` 取 `PreTradingDay`，须早于业务日。按该日保留 `NAVperCU`、`NAV` 和现金差额，深市可为 T-X。绝不按日历倒推或将上期净值当作实时值。沪市 XML 允许缺少上期每篮子净值或现金差额。
 - 申赎单位净值、每份净值、现金项按人民币元读取。`MaxCashRatio`、溢价及折价均为小数比率，0.025 表示 2.5%。金额、份额和比率使用 `model.Value`，缺项的 `Number` 为空，明确披露的零保留数值和精度。成分数量为原文十进制数，单位依证券类型确定，例如股票用股，沪市债券按千元面额，不能统一视作手。
 - 沪深 XML 的市场码 101、102、103、106 分别映射 XSHG、XSHE、XHKG、BJSE。105、9999 保留原码且场所留空。XML 按市场原码与成分代码共同查重。沪市 2.1 的第八列尚未启用，即使填了数字也只保留在 `Fields["UnderlyingSecurityID"]`。`MarketID` 和 `Venue` 均留空，同码成分一律报重复。
-- 深市总数和深市行数分别核对，都包含深市虚拟券 159900（`Virtual`）。其规则须为必须现金替代。实物对价标记 `PhysicalCreationRedemption` 取 Y/N，省略时深市默认为是，其他市场为否。`Physical=false` 的披露行不能据此认定实际申赎对价。
+- 深市 XML 的总数和深市行数分别核对，都包含深市虚拟券 159900（`Virtual`）。其规则须为必须现金替代。实物对价标记 `PhysicalCreationRedemption` 取 Y/N，省略时深市默认为是，其他市场为否。`Physical=false` 的披露行不能据此认定实际申赎对价。
 
 ## 现金替代标记
 
@@ -117,6 +202,7 @@ basket := r.Records[0].Value
 | 沪市 2.1 | 0 禁止，1 允许，2 必须。3、5、7 为退补，4、6、8 为必须，分别适用于深京、现金申赎、港市的对应行。 |
 | 沪市 XML | 0 禁止，2 必须。1 按 `CreationRedemptionMechanism` 和成分市场再区分。模式 1 的沪市成分为允许，其他支持的市场为退补。模式 0 为现金申赎，标记 1 为退补。模式 3 仅处理 105 的禁止替代。预留模式 2 报错。 |
 | 深市 XML | 0 禁止，1 允许，2 必须。另看 `Physical`，不套用沪市退补规则。标记 2 分开读取申购与赎回金额，数量可缺。 |
+| 易方达深证 100 历史文本 | 0 禁止，1 允许，2 必须。禁止行不填溢价和替代金额。数量、溢价、申赎金额按[原始列](#易方达深证-100-历史档案)分别处理。 |
 
 `Forbidden` 表示禁止现金替代，`Allowed` 表示可按相应申购条件替代，不代表赎回也能任意用现金。`Required` 和 `Refund` 分别表示必须现金替代和后续退补。沪市允许和退补均核对溢折价比例，退补和必须替代核对单一替代金额。深市允许替代核对申购溢价，折价若披露则另存。每行仍须结合原标记和产品说明使用。
 
@@ -124,7 +210,7 @@ basket := r.Records[0].Value
 
 运行 `CGO_ENABLED=0 GOWORK=off go run ./examples/pcf` 查看[合成示例](../examples/pcf/main.go)。示例的第二个成分改成未知标记后，返回 `*pcf.Error`，`Line=15`、`Component=2`、`Field=SubstitutionFlag`。用 `errors.As` 提取位置，`UnknownFlag()` 只供本地核对原码，切勿直接记录到日志。结构截断可用 `errors.Is(err, model.ErrParse)` 识别，未知标记、错日、重复项和申报数不符归为 `model.ErrData`。
 
-`CGO_ENABLED=0 GOWORK=off go test ./pcf` 覆盖[沪市公告和深市 PCF](../pcf/pcf_test.go)、[沪市定义文件](../pcf/definition_test.go)共四种合成输入，包含同一篮子中的禁止与允许、跨市场同码、深市虚拟券及双重计数、跨日金额、空值与零、尾列截断、错版本、错误定位、私人字段隔离和客户端。通用读取器测试使用合成根名，交易所路径另用固定的 `PCFFile`。
+`CGO_ENABLED=0 GOWORK=off go test ./pcf ./examples/pcf` 覆盖[沪市公告和深市 PCF](../pcf/pcf_test.go)、[沪市定义文件](../pcf/definition_test.go)和[易方达八列档案](../pcf/efunds_test.go)共五种合成输入，包含同一篮子中的禁止与允许、跨市场同码、深市虚拟券及双重计数、跨日金额、空值与零、尾列截断、错版本、错误定位、私人字段隔离和客户端。通用读取器测试使用合成根名，交易所路径另用固定的 `PCFFile`。[直读测试](../pcf/online_test.go)用内存传输核查请求次数和目标、用途、日期、跳转、拒权、限流及异常 XML，不访问交易所。
 
 ### 管理人正式清单抽查
 
@@ -153,13 +239,27 @@ basket := r.Records[0].Value
 
 深交所的 159649、159949 与管理人披露的对应日文件分别按 SHA-256 比对相同，76 行仅计一次。四份新文件增加 536 行。510300 和 159649 还分别通过内置交易所读取器及命令行核对，两个来源均未触发联网。只保留核对结论，无原件或成分明细。
 
-上述原件均未出现 `0`。仍需取得有权使用且含禁止现金替代成分的正式清单，按同一场所的定义对照已核实的允许行。不能用必须替代、退补、停牌状态或技术规范中的示例推断禁止。沪市 2.1 文本公告仍只有合成回放证据。
+### 直读实测
+
+参考 [AKShare 1.21.3 的文件定位方式](https://github.com/akfamily/akshare/blob/399b5146075c9b8935a8910fa5038b7522a2a87a/akshare/fund/fund_etf_pcf.py#L102-L141)。验收时使用 Go 1.23.0、`CGO_ENABLED=0`。三份文件的预期业务日为 2026-12-30，上期日为 12-29，分别只发一次匿名请求。沪市两份返回二进制附件，深市返回 XML，均为 HTTP 200。在单跳传输中对同一响应做内存分流，用独立的 XML 结构解码，逐项核对身份、两期日期、申赎单位、净值、现金、比率、申报数量、每行原始字段、市场、证券数量、替代标志与金额。数值按精确有理数比对，未保存原件。
+
+| 代码与产品依据 | 行数 | 禁止 | 允许 | 必须 | 退补 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 551500 · 易方达中证 AAA 科技创新公司债 ETF，2026-04-28 披露的更新招募说明书，申购赎回清单章节 | 251 | 0 | 213 | 0 | 38 |
+| 511180 · 海富通上证投资级可转债及可交换债券 ETF，2026-10-22 披露的更新招募说明书，第 50–51 页 | 84 | 0 | 84 | 0 | 0 |
+| 159919 · 嘉实沪深 300 ETF，深交所 2019-10-17 关于开通申购赎回的通知 | 301 | 0 | 279 | 22 | 0 |
+
+三份共 636 行全部相符。551500 的原始标志均为 `1`，按成分市场区分允许和退补。159919 的深市行数为 117，其中一行为虚拟券。上表统计披露行的替代规则，是否参与实物申赎另看 `Physical` 和 `Virtual`。
+
+另据[嘉实清单查询页](https://www.jsfund.cn/Services/cn/jsp/pcf/index.jsp?SiteID=1&fundcode=159919)曾列的日期，用上文命令行示例直读深交所 159919 的 2024-08-23 文件。上期日 08-22，301 行中允许 275、必须 26，含仅揭示 186 行、虚拟券 1 行。只核实示例及该日期可读，未做第二次独立解码，不计入 10 份逐行核对的样本。
+
+上述 XML 均未出现 `0`。[管理人历史文本](#禁止现金替代实测)另有真实禁止行。不能用必须替代、退补、停牌状态或技术规范中的示例推断禁止。沪市 2.1 文本公告仍只有合成回放证据。
 
 另有一类可能的实样。[上交所 IS118 附录一](https://www.sse.com.cn/services/tradingtech/development/c/10806436/files/cd45f499d9f4468bab7e5c29dfc940da.pdf#page=42)的 F124 及[深市 PCF 规范注 8](https://www.szse.cn/marketServices/technicalservice/interface/P020260918540945321375.pdf#page=19)规定跨银行间实物申赎债券采用市场码 105 和禁止标志 0。须先确认实际启用该模式的产品和日期。基金投资银行间债券不等于采用实物对价。比如 [159649](https://www.huaan.com.cn/upload2010/2025/06/27/011818826_fe4e7e7b-2061-3911-b838-023d63685870.pdf#page=46) 的本次原件仅见必须替代。
 
 ### 历史披露中的禁止替代
 
-[2006 年 5 月的同期报道](https://finance.sina.com.cn/fund/jjdt/20060529/08322604627.shtml)提到 5 月 26 日的深证 100 ETF 清单中有禁止行。按现行公开文件名取 159901 当日 XML 返回 HTTP 404。[2013 年的文件名变更通知](https://www.szse.cn/www/disclosure/notice/general/t20130128_501070.html)说明早期面向会员的传送文件使用 `.PCF` 扩展名。该结果只说明现行地址未提供这份 XML，不能据此推断当年未公布清单或原件已不存在。
+[2006 年 5 月的同期报道](https://finance.sina.com.cn/fund/jjdt/20060529/08322604627.shtml)提到 5 月 26 日的深证 100 ETF 清单中有禁止行。按现行公开文件名取 159901 当日 XML 返回 HTTP 404。[2013 年的文件名变更通知](https://www.szse.cn/www/disclosure/notice/general/t20130128_501070.html)说明早期面向会员的传送文件使用 `.PCF` 扩展名。[易方达同日原件](#禁止现金替代实测)已从管理人官网取得并核对。交易所的 404 只说明现行地址未提供这份 XML，不能据此推断当年未公布清单或原件已不存在。
 
 华夏上证 50ETF 的两份更新招募说明书中，申购赎回清单表均标作格式举例。按披露的中文标记逐行核过，禁止、允许、必须三类不能混用。
 

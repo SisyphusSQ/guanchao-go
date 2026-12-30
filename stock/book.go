@@ -82,8 +82,8 @@ func BookEndpoint() *guanchao.Endpoint[BookRequest, BookInput] {
 
 // QueryBook 读取并按来源序号整理盘口。缺档时保留其他可用档位，并返回部分错误。
 func QueryBook(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, q BookRequest) (EventResult[Book], error) {
-	raw, err := guanchao.Query(ctx, c, BookEndpoint(), sel, q)
-	return checkEvents(q.EventWindow, q.Expected, raw, err, func(v BookInput) Event { return v.Event }, q.normalize)
+	raw, total, err := guanchao.QueryWithTotal(ctx, c, BookEndpoint(), sel, q)
+	return checkEvents(q.EventWindow, q.Expected, raw, total, err, func(v BookInput) Event { return v.Event }, q.normalize)
 }
 
 func (q BookRequest) normalize(in BookInput) (Book, []model.Failure, error) {
