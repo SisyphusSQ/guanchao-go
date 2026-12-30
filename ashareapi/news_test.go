@@ -103,6 +103,10 @@ func TestNewsStops(t *testing.T) {
 		{200, newsHead + `"retry_after_s":60,"data":[] }`, model.ErrRateLimited, 0},
 		{200, strings.Replace(newsHead, "news", "notice", 1) + newsData, model.ErrProtocol, 0},
 		{200, strings.Replace(newsHead, "standard", "free", 1) + newsData, model.ErrProtocol, 0},
+		{200, strings.Replace(newsHead, "standard", " free ", 1) + newsData, model.ErrProtocol, 0},
+		{200, strings.Replace(newsHead, "news", "notice", 1) + `"data":null}`, model.ErrProtocol, 0},
+		{200, strings.Replace(newsHead, "standard", "free", 1) + `"data":null}`, model.ErrProtocol, 0},
+		{200, strings.Replace(newsHead, "news", "notice", 1) + `"reason":"missing"}`, model.ErrProtocol, 0},
 	} {
 		c := fixtureAccount(t, ashareapi.StockNews, accountReply{newsRequest, tc.status, tc.body})
 		q := ashareapi.StockNewsQuery{Stocks: []model.InstrumentID{newsSH, newsSZ}, Limit: 5}

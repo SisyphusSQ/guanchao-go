@@ -134,14 +134,19 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 	if out.RetryAfter != nil {
 		a.retry = out.Received.Time().Add(*out.RetryAfter)
 	}
-	if !*wire.OK || len(wire.Data) == 0 || string(wire.Data) == "null" {
+	// 失败时来源可能省略产品信息，但不能把明确错源或错档位的空响应
+	// 当作普通缺报，否则多证券请求还会继续消费下一只的账户额度。
+	if wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
+		return out, model.ErrProtocol
+	}
+	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(wire.Data) == 0) {
+		return out, model.ErrProtocol
+	}
+	if !*wire.OK || string(wire.Data) == "null" {
 		if out.limited() {
 			return out, model.NewError(model.ErrRateLimited, model.ErrNotCovered)
 		}
 		return out, model.ErrNotCovered
-	}
-	if wire.Endpoint != endpoint || strings.TrimSpace(wire.Tier) == "" || strings.EqualFold(wire.Tier, "free") || !label.MatchString(wire.Source) {
-		return out, model.ErrProtocol
 	}
 	out.ServiceAge, err = seconds(wire.Age)
 	if err != nil {
