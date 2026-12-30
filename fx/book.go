@@ -66,7 +66,7 @@ type Key struct {
 	ValueDate model.Date `json:",omitempty"`
 }
 
-// Prices 的 Rate 仅用于人民币中间价。Bid、Ask 是报价方买入、卖出基准币的价格。
+// Prices 的 Rate 用于人民币中间价及单独的参考价换算。Bid、Ask 是报价方买入、卖出基准币的价格。
 type Prices struct {
 	Rate *model.Decimal `json:",omitempty"`
 	Bid  *model.Decimal `json:",omitempty"`

@@ -169,6 +169,9 @@ func TestDeclarations(t *testing.T) {
 }
 
 func reviewedOnline(p Path) bool {
+	if reviewedMacro(p) {
+		return true
+	}
 	if p.Market != model.MarketCN {
 		return false
 	}
