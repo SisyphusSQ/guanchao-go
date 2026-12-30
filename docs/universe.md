@@ -12,6 +12,8 @@
 2. 对每个场所用[日历](calendar.md)、[历史状态](history.md)和[停复牌资料](halts.md)构造 `Halts`，再调用 `security.NewUniverse(source, directory, halts...)`。各资料必须使用一致的 `Scope` 和稳定 `ID`。同码、同名不构成合并依据。
 3. 使用 `pool.Lookup(ctx, security.UniverseQuery{Market: market, Day: day, AsOf: cutoff})`。可用 `Venue` 指定场所，用非零 `At` 指定要核对的场内时刻。日期是交易场所的业务日，信息截止点与场内时刻相互独立。也可以 `pool.Register(client)` 后用 `security.UniverseEndpoint()` 查询 `security.universe`，选择 `model.MethodCompute`，支持 `day` 和 `instant` 两种粒度。
 
+沪深北股票池和[停复牌点查](halts.md)采用相同的日期校验。指定单所或把 `Venue` 留空查询内地股票池时，非零 `At` 换算到上海时区后必须与 `Day` 同日。错日返回 `model.ErrInvalidRequest`，不会把错日的股票归入休市或场外排除项。`AsOf` 仍可晚于回放日期。
+
 候选来自当时可见且在该日有效的名录，以及能独立证实上市阶段的稳定键。先按场所分别处理，再在各场所内按稳定键排序。不使用当前幸存者名单过滤旧记录。当日没有身份映射时，`Instrument` 为空，已证实的摘牌仍能解释排除原因。缺少当时有效的身份不能纳入可交易范围。历史简称有当日版本时优先采用，否则仅可使用选中的历史快照。风险不从名称前缀推断。
 
 对每条 `security.Member` 分别检查 `Listed` 和 `Tradable`。两者的 `Status` 取 `Included`、`Excluded` 或 `Undetermined`，`Reason` 是主要依据。原始阶段、风险、市场与个股状态分别在 `Listing`、`Risk`、`Market` 和 `Trading`，可按相同稳定键和截止点回查资料。批次来源标识由创建方指定，应同时留存请求、各份输入的版本与来源。

@@ -71,7 +71,8 @@ func run(ctx context.Context) error {
 	}
 	q := security.HaltQuery{Scope: scope, ID: match.ID, Dates: day, AsOf: at.Time(), Reports: map[model.Date]security.QuoteStatus{day.Start: security.QuoteMissing}}
 	for _, point := range []model.Instant{start, resume} {
-		q.At = point.Time()
+		// 传入 UTC 时刻，交易日仍按上海时区指定。AsOf 只决定可见版本。
+		q.At = point.Time().UTC()
 		r, err := h.Lookup(ctx, q)
 		if err != nil {
 			return err

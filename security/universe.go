@@ -43,7 +43,7 @@ type Member struct {
 }
 
 // UniverseQuery 以交易日和信息截止点回放历史股票池。Venue 留空查询名录中该市场的全部预期股票范围。
-// At 非零时按该交易日的场内时刻判断。额外筛选项只作用于 Tradable。
+// At 非零时按该交易日的场内时刻判断。沪深北股票须与 Day 同一上海自然日。额外筛选项只作用于 Tradable。
 type UniverseQuery struct {
 	Market                 model.Market
 	Venue                  model.Venue

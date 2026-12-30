@@ -20,6 +20,7 @@ const (
 )
 
 // HaltQuery 逐日查询闭区间内的交易状态。At 非零时只允许指定单个交易日。
+// 沪深北股票的 At 按上海时区换算后须落在该日。跨夜品种仍按所属交易日的场次判断。
 // Reports 可选，仅填写在 AsOf 已知的上报情况，无论有无行情都不改变交易状态。
 type HaltQuery struct {
 	Scope   Scope
@@ -51,7 +52,7 @@ func (q HaltQuery) describe() (guanchao.Scope, error) {
 	}
 	grain := "day"
 	if !q.At.IsZero() {
-		if q.Dates.Start != q.Dates.End {
+		if q.Dates.Start != q.Dates.End || s.Asset == model.AssetStock && !stockPointDay(s.Market, s.Venue, q.Dates.Start, q.At) {
 			return guanchao.Scope{}, model.ErrInvalidRequest
 		}
 		grain = "instant"
@@ -62,6 +63,18 @@ func (q HaltQuery) describe() (guanchao.Scope, error) {
 		}
 	}
 	return guanchao.Scope{Market: s.Market, Venue: s.Venue, Asset: s.Asset, Granularity: grain, Dates: &q.Dates}, nil
+}
+
+// 沪深北股票不跨自然日。场所为空表示查询该市场的股票池。
+func stockPointDay(market model.Market, venue model.Venue, day model.Date, at time.Time) bool {
+	if market == model.MarketCN {
+		switch venue {
+		case "", model.VenueXSHG, model.VenueXSHE, model.VenueBJSE:
+			local, err := model.DateAt(at, "Asia/Shanghai")
+			return err == nil && local == day
+		}
+	}
+	return true
 }
 
 func (h *Halts) meta(dates model.DateRange) model.Provenance {
