@@ -67,6 +67,10 @@ func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, err
 	if err := guanchao.RegisterFor(c, AnnualCreditEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope}, annual, guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}
+	news := builtin.Bind(Source, model.MethodOnline, fetchNews)
+	if err := guanchao.RegisterFor(c, NewsEndpoint(), Source, model.MethodOnline, []guanchao.Scope{scope}, news, guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 
@@ -76,7 +80,7 @@ func fetch(ctx context.Context, q ReleaseQuery, cursor string) (guanchao.Page[Re
 	if err != nil {
 		return page, err
 	}
-	err = decode(ctx, rows, q, &page.Result)
+	err = decode(ctx, rows, func(v item) (Report, error) { return v.report(q) }, &page.Result)
 	return page, err
 }
 
