@@ -46,20 +46,21 @@ func TestETFAnonymous(t *testing.T) {
 			}
 			continue
 		}
-		for _, want := range []error{model.ErrPartial, model.ErrUnitMismatch, model.ErrRateLimited, model.ErrTimeUncertain} {
+		for _, want := range []error{model.ErrPartial, model.ErrRateLimited, model.ErrTimeUncertain, stock.ErrMissingQuote} {
 			if !errors.Is(err, want) {
 				t.Fatal(r, err)
 			}
 		}
-		if len(r.Records) != 1 || calls != 1 {
+		if len(r.Records) != 1 || calls != 1 || errors.Is(err, model.ErrUnitMismatch) {
 			t.Fatal(r, err)
 		}
 		v := r.Records[0].Value
-		if v.Date != "2024-07-22" || v.At != nil || v.Echoed || v.Lot != nil || v.Fields.Volume.Unit != model.UnitLot || v.Fields.Amount.Currency != "CNY" || v.Fields.Last.Number.String() != "10.20" || v.Delivery != stock.Delayed || v.RefreshInterval != 5*time.Minute {
+		if v.Date != "2024-07-22" || v.At != nil || v.Echoed || v.Fields.Volume.Unit != model.UnitLot || v.Fields.Amount.Currency != "CNY" || v.Fields.Last.Number.String() != "10.20" || v.Delivery != stock.Delayed || v.RefreshInterval != 5*time.Minute {
 			t.Fatal(v)
 		}
-		if _, err := v.Fields.Volume.Convert(model.UnitFundShare, v.Lot); err == nil {
-			t.Fatal("无每手依据")
+		converted, err := v.Fields.Volume.Convert(model.UnitFundShare, v.Lot)
+		if err != nil || converted.Source.Number.String() != "12.25" || converted.Normalized.Number.String() != "1225" {
+			t.Fatal(converted, err)
 		}
 		if _, err := gc.Query(t.Context(), c, etf.ReportedQuoteEndpoint(), selectQuote, q); !errors.Is(err, model.ErrRateLimited) || calls != 1 {
 			t.Fatal(err)
