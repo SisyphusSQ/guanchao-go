@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/dispatch"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
 )
@@ -136,7 +137,8 @@ func QueryQuote(ctx context.Context, c *guanchao.Client, sel guanchao.Selection,
 	return queryQuotes(ctx, c, sel, SnapshotRequest{QuoteWindow: w, IDs: []model.InstrumentID{id}}, QuoteEndpoint())
 }
 
-// QuerySnapshot 按场所逐一查询，不会因一个市场失败而丢失其他市场的成功记录。
+// QuerySnapshot 按场所逐一查询，保留已取得的成功记录。
+// 同一在线来源拒权、限流或额度不足后，后续场所不再派发，失败原因匹配 guanchao.ErrBatchStopped。
 func QuerySnapshot(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, q SnapshotRequest) (Snapshot, error) {
 	return queryQuotes(ctx, c, sel, q, SnapshotEndpoint())
 }
@@ -162,6 +164,7 @@ func queryQuotes(ctx context.Context, c *guanchao.Client, sel guanchao.Selection
 	out := Snapshot{Source: sel.Source, Method: sel.Method, Window: q.QuoteWindow, AllMarkets: q.Universe != nil}
 	out.DenominatorKnown = true
 	var errs []error
+	var stop error
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		ids := byVenue[venue]
 		if !out.AllMarkets && ids == nil {
@@ -191,9 +194,14 @@ func queryQuotes(ctx context.Context, c *guanchao.Client, sel guanchao.Selection
 				m.Items = append(m.Items, QuoteItem{ID: id, Trading: security.TradingUnknown})
 			}
 		}
-		raw, err := guanchao.Query(ctx, c, ep, sel, req)
-		if err == model.ErrInvalidRequest {
-			return Snapshot{}, model.ErrInvalidRequest
+		var raw model.Result[QuoteInput]
+		err := stop
+		if stop == nil {
+			raw, err = guanchao.Query(ctx, c, ep, sel, req)
+			if err == model.ErrInvalidRequest {
+				return Snapshot{}, model.ErrInvalidRequest
+			}
+			stop = dispatch.StopAfter(sel.Method, err)
 		}
 		m.reconcile(q.QuoteWindow, raw, err)
 		for _, f := range m.Failures {

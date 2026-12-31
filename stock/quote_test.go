@@ -405,3 +405,64 @@ func TestOwnQuoteEnvironments(t *testing.T) {
 		})
 	}
 }
+
+func TestSnapshotSourceStops(t *testing.T) {
+	ids := []model.InstrumentID{stockID("XSHG", "a"), stockID("XSHE", "b"), stockID("BJSE", "c")}
+	scopes := make([]guanchao.Scope, len(ids))
+	for i, id := range ids {
+		scopes[i] = guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: "snapshot"}
+	}
+	for _, tc := range []struct {
+		method model.Method
+		kind   model.ErrorKind
+		stop   bool
+	}{
+		{model.MethodOnline, model.ErrUnauthorized, true},
+		{model.MethodOnline, model.ErrRateLimited, true},
+		{model.MethodOnline, model.ErrQuota, true},
+		{model.MethodOnline, model.ErrNotCovered, false},
+		{model.MethodCustom, model.ErrUnauthorized, false},
+	} {
+		t.Run(string(tc.method)+"-"+string(tc.kind), func(t *testing.T) {
+			sel := guanchao.Selection{Source: "sample-snapshot", Method: tc.method}
+			first := errors.New("source detail")
+			var calls []model.Venue
+			p := quotePages(func(q stock.QuoteRequest, _ string) (guanchao.Page[stock.QuoteInput], error) {
+				calls = append(calls, q.Venue)
+				var page guanchao.Page[stock.QuoteInput]
+				if q.Venue == model.VenueXSHE {
+					return page, model.NewError(tc.kind, first)
+				}
+				v := observed(t, q.IDs[0])
+				v.Version = q.Version
+				page.Result = model.Result[stock.QuoteInput]{Completeness: model.Complete,
+					Meta: model.Provenance{Source: sel.Source, Method: sel.Method, Origin: model.OriginRaw, Precision: model.PrecisionSecond,
+						Coverage: model.Coverage{Market: model.MarketCN, Dates: &model.DateRange{Start: q.Day, End: q.Day}}},
+					Records: []model.Record[stock.QuoteInput]{{Value: v.QuoteInput}}}
+				return page, nil
+			})
+			c := guanchao.NewClient()
+			if err := guanchao.Register(c, stock.SnapshotEndpoint(), sel.Source, sel.Method, scopes, p); err != nil {
+				t.Fatal(err)
+			}
+			s, err := stock.QuerySnapshot(t.Context(), c, sel, stock.SnapshotRequest{QuoteWindow: quoteWindow(t), IDs: ids})
+			if !errors.Is(err, tc.kind) || !errors.Is(err, model.ErrPartial) || !errors.Is(err, first) || len(s.Venues) != 3 || s.Expected != 3 || s.Venues[0].Quoted != 1 {
+				t.Fatal(err, calls, s.QuoteCoverage)
+			}
+			last := s.Venues[2]
+			if !tc.stop {
+				if len(calls) != 3 || last.Quoted != 1 || errors.Is(err, guanchao.ErrBatchStopped) {
+					t.Fatal(err, calls, last.QuoteCoverage)
+				}
+				return
+			}
+			if len(calls) != 2 || s.Quoted != 1 || s.Failed != 2 || last.Failed != 1 || len(last.Failures) != 1 || last.Items[0].ID != ids[2] {
+				t.Fatal(err, calls, s.QuoteCoverage)
+			}
+			skipped := last.Failures[0].Err
+			if !errors.Is(skipped, guanchao.ErrBatchStopped) || !errors.Is(skipped, tc.kind) || errors.Is(skipped, first) || errors.Is(s.Venues[1].Failures[0].Err, guanchao.ErrBatchStopped) {
+				t.Fatal("未发项不得继承前一请求的原始错误", skipped)
+			}
+		})
+	}
+}
