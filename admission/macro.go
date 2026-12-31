@@ -58,6 +58,12 @@ func addMacro(add func(Declaration)) {
 		})
 	}
 	add(Declaration{
+		Path: Path{Source: "nbs-nsdp", Market: model.MarketCN, Capability: "macro.nsdp", Granularity: "snapshot", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.136",
+		Conditions: "仅本人非商业研究，低频读取国家统计局自行发布的国家主要数据表当前两期指定指标，保留网站署名。不读取外链、数据库或转载内容，不建库或转发",
+		Evidence:   "docs/sources/nsdp.md#nbs-nsdp",
+	})
+	add(Declaration{
 		Path: Path{Source: "nbs-rss", Market: "CN", Capability: "macro.indicators", Granularity: "event", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.14",
 		Conditions: "仅本人低频订阅国家统计局数据发布 RSS 中明确报告的全国指标，限个人非商业研究，保留来源和解释，不抓网页、转载、建库或转发",

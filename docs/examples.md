@@ -149,6 +149,7 @@
 | [`go run ./examples/nbs`](../examples/nbs/main.go) | [统计局订阅](sources/nbs-rss.md) | 核对准入和时区 |
 | [`go run ./examples/nbs/news`](../examples/nbs/news/main.go) | [统计局发布](sources/nbs-rss.md) | 核对数据发布栏目 |
 | [`go run ./examples/nbs/indicators`](../examples/nbs/indicators/main.go) | [统计指标](sources/nbs-rss.md) | 核对用途与统计期 |
+| [`go run ./examples/nsdp`](../examples/nsdp/main.go) | [国家主要数据页](sources/nsdp.md) | 核对两期货币余额、单季 GDP 与价格指数的选列和用途 |
 | [`go run ./examples/nbs/credit`](../examples/nbs/credit/main.go) | [公报信贷](sources/nbs-credit.md) | 核对公报项目 |
 | [`go run ./examples/lixingercredit`](../examples/lixingercredit/main.go) | [理杏仁货币与信贷](sources/lixinger.md) | 检查货币供应量，社融和人民币贷款另选 |
 | [`go run ./examples/lixingerrates`](../examples/lixingerrates/main.go) | [理杏仁利率](sources/lixinger.md) | 检查利率请求，国债期限另选 |

@@ -5,6 +5,7 @@
 - feature
   - 按证券、交易场所和历史时点查[证券名录](docs/stock-directory.md)、[交易日](docs/cn-calendar.md)和[上市状态](docs/stock-history.md)。保留停复牌、风险警示和公告修订的依据。
   - 分开[单券与批量报价](docs/reported-batches.md)、[同屏快照](docs/reported-snapshot.md)、[原生推送](docs/subscription.md)和[历史日线批次](docs/daily-batch.md)。区分申报时间、行情时间、接收时间和覆盖缺口。
+  - 从[国家主要数据页](docs/sources/nsdp.md)一次取得两期货币余额、单季 GDP 或月度价格指数。前一期的日期按行频率推算，页面更新时间与实际取得时刻分列。
   - 可读取已获权的 [ChinaData 月度文件](docs/sources/chinadata.md)，区分余额、同比与按年内累计差分的流量。五项在线候选已暂停，`chinadata` 为保留来源名。
   - 新增[报表版本](docs/filings.md)、[指数成分](docs/index-members.md)、[基金持仓](docs/fund-holdings.md)、[交易披露](docs/flow-margin.md)、[资讯](docs/sources/ashare-information.md)及[宏观数据](docs/sources/nbs-rss.md)等产品入口。按[产品清单](docs/capabilities/m2-admission.md)核实费用、使用环境、留存及展示条件。
   - 新增[香港证监会通函订阅](docs/sources/sfc.md)，核对当期参考编号、发布时间和两次订阅的差异。本人确认条款后仅供私人阅览，保留版权通知。

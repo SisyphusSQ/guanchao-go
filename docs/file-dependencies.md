@@ -19,6 +19,12 @@
 - `x/text` 自带的[生成表](https://github.com/golang/text/blob/v0.41.0/encoding/simplifiedchinese/tables.go)注明了 [WHATWG 编码索引](https://encoding.spec.whatwg.org/#indexes)出处。本仓库未单独下载或生成该映射表。未引入其他 XLS/XLSX SDK、商业组件、第三方测试语料或数据服务。
 - 该版本的[币种表](https://github.com/golang/text/blob/v0.41.0/currency/tables.go)和语言、数字格式表注明来自 [CLDR 32](https://cldr.unicode.org/downloads/cldr-32)。项目源码只导入 Go 包，未复制这些表。若将包含数据表的代码或编译产物另行分发，按实际纳入的文件复核[对应版 Unicode 声明](https://github.com/unicode-org/cldr/blob/release-32/unicode-license.txt)及[数据许可](https://www.unicode.org/license.txt)，保留适用的版权与许可通知，另行检查编码索引的条件。
 
+## 国家主要数据表
+
+[主表读取](../nbs/nsdp/table.go)直接依赖 [golang.org/x/net v0.58.0](https://github.com/golang/net/tree/v0.58.0)，本次编译使用 `html` 与 `html/atom`。只用分词器读取有界响应，不构建或渲染 HTML 树。模块声明 Go 1.25.0，见[许可](https://github.com/golang/net/blob/v0.58.0/LICENSE)和[专利声明](https://github.com/golang/net/blob/v0.58.0/PATENTS)。
+
+[模块依赖](https://github.com/golang/net/blob/v0.58.0/go.mod)另列 [x/crypto v0.55.0](https://github.com/golang/crypto/blob/v0.55.0/LICENSE) 和 [x/term v0.45.0](https://github.com/golang/term/blob/v0.45.0/LICENSE)。二者只进入模块图，主表读取没有编译这些包。已有的 `x/sys` 和 `x/text` 选版不变。新增三份模块的根许可均为 The Go Authors 的 BSD-3-Clause，有 `PATENTS`，没有单独的 `NOTICE`。分发时按实际编入组件随附版权、条件和免责声明。见[依赖审查](public-materials.md#nsdp-dependency)。
+
 ## 分钟档案
 
 [ashareminute](ashareminute.md) 按 [Parquet 文件布局](https://parquet.apache.org/docs/file-format/)读取一只股票的已核摘要文件。测试用 Go 自行构造，不分发 Parquet 样本。以下模块来自同一份 `go.mod`，直接引用根包、`stock`、`moneytree` 或 `pcf` 的构建不编入这些解码包。
