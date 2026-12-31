@@ -56,6 +56,24 @@ use(item.Value, item.Meta, list.Completeness)
 - [单券接口](https://docs.tickflow.org/zh-hans/api-reference/标的/查询标的元数据)使用 `security.StockDetailEndpoint()` 和完整 `model.InstrumentID` 查询，一次一个标的。只接受与请求相同的唯一股票。空数组表示本次未覆盖，不能推断股票不存在。
 - 名录含部分历史股票。未提供币种、上市状态和观察日，这些字段留空。扩展资料未报上市日时也留空。清单通过不代表所有股票已上市或均为人民币股票。不会从另一来源拼接缺失字段。
 
+<a id="stock-pools"></a>
+### TickFlow 股票标的池
+
+`tickflow.NewStockPoolClient(security.StockListConfig{Transport: transport})` 使用上述[免费研究模式](https://docs.tickflow.org/zh-Hans/quickstart)。按[数据使用授权](https://docs.tickflow.org/zh-Hans/faq)，本人可本地研究和备份，不向第三方提供原始数据服务。仅在已确认个人研究用途和实际环境权限后使用。该客户端按秒串行，跨客户端和程序的每 IP 每分钟 60 次总额由调用方协调。不会自动改用账户端点或重试。
+
+[示例](../examples/stockpools/main.go)默认仅作预检。每次加 `-personal-research` 只请求一次。本人服务器定时环境另加 `-server`。
+
+```sh
+go run ./examples/stockpools -personal-research
+go run ./examples/stockpools -personal-research -pools CN_Equity_A,CN_Equity_A_Expired -id CN:XSHE:stock:002711
+```
+
+- `StockPoolsEndpoint()` 用 `struct{}{}` 请求[标的池目录](https://docs.tickflow.org/zh-hans/api-reference/标的池/获取标的池列表)。只保留中国股票的沪深北 A 股池、沪深退市 A 股池和[申万行业池](industry.md#tickflow)。`StockPool.ID` 是完整来源编号，`SymbolCount` 是各池原报数，`Members` 为 nil。目录没有独立预期总数，读取成功不证明全市场覆盖。
+- `StockPoolMembersEndpoint()` 接受非空且不重复的 `[]string`，一次[批量读取详情](https://docs.tickflow.org/zh-hans/api-reference/标的池/批量获取标的池详情)。结果按请求 ID 对齐，未先查目录。成员保留六位代码和前导零，原码后缀 `.SH`、`.SZ`、`.BJ` 分别对应 `XSHG`、`XSHE`、`BJSE`。只有明确报零且返回空数组才表示该池为空。
+- 先检查错误及 `Failures`。漏池或缺成员列报未覆盖，行数少于声明匹配 `guanchao.ErrTruncated`，多于声明或回显 ID 不符报协议错误。重复目录 ID 或同池重复成员均匹配 `guanchao.ErrKeyConflict`，冲突项不参与反查。可读的其他池或成员仍保留。只在成员查询完整时用 `slices.Contains(pool.Members, id)` 判断完整证券身份是否在这次列表内。
+
+2026-12-31 上海 11:06 至 11:08 的匿名协议核对中，目录共 1,015 池，含上述两池和 1,005 个申万池。一次批量响应中，`CN_Equity_A` 有沪 2,319、深 2,907、北 360 个成员，`CN_Equity_A_Expired` 有沪 152、深 196 个。各池内唯一数与声明相同，两池未见重叠。这组观测只说明当时的供应商分组，不能代替[历史上市阶段和证券身份](stock-history.md)或证明 SDK 线上验收。
+
 ## 身份、时点与错误
 
 `StockProfile.ID` 使用 `CN`、交易场所、`stock` 和六位本地代码，保留前导零。`Symbol` 是来源原码，`Version` 是字段口径。`ObservedOn` 仅指来源逐行观察日，`Zone` 为沪深北业务日期适用的 `Asia/Shanghai`。采集时刻见 `Meta.Collected`，不能当作上市日、披露时间或历史已知时间。涉及跨期身份和历史别名时需要[有效期及发布证据](directory.md)。

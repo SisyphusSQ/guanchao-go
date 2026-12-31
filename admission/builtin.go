@@ -197,6 +197,14 @@ func declarations() []Declaration {
 			}
 		}
 	}
+	for _, capability := range []string{"security.stock_pools", "security.stock_pool_members"} {
+		add(Declaration{
+			Path: Path{Source: "tickflow", Market: model.MarketCN, Asset: model.AssetStock, Capability: capability, Granularity: "snapshot", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.141",
+			Conditions: "个人非商业研究，按共享出口预算在本人设备或服务器匿名查询沪深北 A 股、沪深退市及申万行业池，仅限采集时所报，不对外提供",
+			Evidence:   "docs/stock-directory.md#tickflow",
+		})
+	}
 	addQuantSonarIndex(add)
 	addIndex(add)
 	addSubscription(add)
