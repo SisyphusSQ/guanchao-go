@@ -129,6 +129,18 @@
 
 ## <a id="m2-inventory"></a>开发提交清点
 
+### <a id="inventory-dfd5c422"></a>开发提交 dfd5c422ea10
+
+2026-12-31 上海时间 11:24，核对[开发提交 dfd5c422ea10](https://github.com/SisyphusSQ/guanchao-go/tree/dfd5c422ea107e9d2acf6647f2a8064a515311cf) 的树 `7e60cc146ad363164c40ab0eaf71633a1067f1dd`。以下仅覆盖该提交。
+
+| 对象 | 增量核对 |
+| --- | --- |
+| 归档 | Git、源码 tar、模块 ZIP 各 1,295 个文件，路径和内容逐项相符。ZIP 的 SHA-256 为 `bd471031cd07f440a1312eb0ebcc1e8b734286f0afabd2013fbc53e0eaaba574` |
+| 模块 | `v0.1.1-0.20261231032300-dfd5c422ea10`，模块 `h1:1vXCguib/Oz9NQ3u6uO1/edrRXOIKVMfHJ4l22gwklY=`，`go.mod` 为 `h1:vtLZkoOLGOotxQNoX4FlO3Kw/FdJJL0CRnpn2oS8UaM=` |
+| 公开范围 | [变动 70 份](https://github.com/SisyphusSQ/guanchao-go/compare/c1d44ae5158d...dfd5c422ea10)，含新增 21 份。唯一新增的带参数地址来自[美联储订阅的合成签名测试](https://github.com/SisyphusSQ/guanchao-go/blob/dfd5c422ea107e9d2acf6647f2a8064a515311cf/fed/client_test.go#L91)。未见可用凭据、真实签名链接、个人路径或受限原件随增量分发 |
+| 依赖 | `go.mod`、`go.sum` 和含测试的编译清单中的 11 个外部模块未变，沿用[上次许可核对](#inventory-c1d44ae5)。本次 `govulncheck` 仅检查 Darwin/arm64 下 Go 1.27.5 的含测试代码，覆盖 448 个根包，未报告可达调用。[两条包级及七条模块级提示](#nsdp-dependency)仍在 |
+| 独立消费 | 按该版本执行六个[示例](examples.md)的默认入口，`cnb`、`fed`、`fundreference`、`nsdp`、`stockpools` 和 `tickflow/overseas` 均正常退出，工作目录无新增文件。其他示例按原版本记录。[两种 Linux 原生运行](ci.md#native-development)另列，均未验证真实业务服务 |
+
 ### <a id="inventory-c1d44ae5"></a>新增分词依赖后的清点
 
 2026-12-31 上海时间 09:38 至 09:41，使用 [c1d44ae5158d](https://github.com/SisyphusSQ/guanchao-go/tree/c1d44ae5158dd4875d906c559e1514ef086aa7f0) 的树 `81c086c5d7b9fc729da1778268277b0e5168daed`。首次直接取件失败，随后按同一完整提交从 Git 成功取得，核对下载记录的来源、完整提交和模块摘要。以下只覆盖该开发提交。
