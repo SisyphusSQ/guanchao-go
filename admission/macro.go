@@ -4,6 +4,20 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 // 宏观统计按发布者、市场和频率逐项登记。不同机构的参考值和定盘价不共享准入。
 func addMacro(add func(Declaration)) {
+	for _, spec := range []struct{ capability, revision, reason string }{
+		{"macro.m1_yoy", "2026-12-31.131", "M1 同比首次匿名请求 HTTP 403"},
+		{"macro.m2_balance", "2026-12-31.132", "M2 余额未发请求"},
+		{"macro.tsf_stock", "2026-12-31.133", "社融存量未发请求"},
+		{"macro.tsf_flow", "2026-12-31.134", "社融月增量未发请求"},
+		{"macro.new_rmb_loans", "2026-12-31.135", "新增人民币贷款未发请求"},
+	} {
+		add(Declaration{
+			Path: Path{Source: "chinadata", Market: model.MarketCN, Capability: spec.capability, Granularity: "month", Mode: Online},
+			Role: Candidate, Status: Suspended, ReviewedOn: "2026-12-31", Revision: spec.revision,
+			Reason:   spec.reason + "。因同一服务拒绝 M1 请求，全组暂停，待核实访问条件和实际协议",
+			Evidence: "docs/sources/chinadata.md#chinadata",
+		})
+	}
 	add(Declaration{
 		Path: Path{Source: "taifex", Market: "TW", Venue: "TAIFEX", Asset: model.AssetFuture, Capability: "commodity.daily_report", Granularity: "day", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.128",
