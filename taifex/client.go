@@ -128,7 +128,8 @@ func fetch(ctx context.Context, q Query, cursor string) (guanchao.Page[Report], 
 	if err != nil {
 		return page, err
 	}
-	now, err := quotereport.Received(resp)
+	// 11319 日表可能以二进制下载类型交付 JSON。仅此产品接收该类型。
+	now, err := quotereport.ReceivedAs(resp, "application/json", "application/octet-stream")
 	if err != nil {
 		return page, err
 	}

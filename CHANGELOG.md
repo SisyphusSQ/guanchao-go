@@ -17,6 +17,7 @@
   - [报价时效](docs/reported-quote.md)按实际接收时刻判断当时能否看到报价。[周月线与日线合成](docs/stock-bars.md)在有场次记录时核对最后应报场次的结束时刻。
   - [批量查询](docs/pagination.md)遇同一在线来源拒权、限流或额度不足后停止分派。用 `ErrBatchStopped` 识别因前项限制而跳过的请求。
   - [跨市场快照](docs/stock-quotes.md)遇同一在线来源拒权、限流或额度不足后保留名单及已收报价，并标记未发送场所。
+  - [台湾期交所日表](docs/sources/taifex.md)支持交易所以二进制下载类型交付的 UTF-8 JSON，继续拒绝损坏或截断的报文。
   - [新股安排](docs/ipo-history.md)和[实际复牌](docs/stock-suspensions.md)按披露版本核对执行日期，避免把计划当成已经发生的结果。
   - [匿名报价](docs/reported-batches.md)收到错券等异常响应时保留同一次限流或等待信号，批量查询跳过其余证券。有效缓存报价仍可读取。
   - [匿名客户端](docs/reported-quote.md#ashareapi)将已确认的超额行计入共享预算。日线空页保留上游明示的截断。
