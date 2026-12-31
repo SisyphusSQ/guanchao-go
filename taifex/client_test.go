@@ -173,3 +173,26 @@ func TestIsolateBrokenRow(t *testing.T) {
 		t.Fatal("整包截断不可交付", r, err)
 	}
 }
+
+func TestAfterHoursSettlementPlaceholder(t *testing.T) {
+	after := strings.Replace(brent, `"SettlementPrice":"-"`, `"SettlementPrice":"NULL"`, 1)
+	r, err := query(t, 200, "["+after+"]", night)
+	if err != nil || len(r.Records) != 1 {
+		t.Fatal(r, err)
+	}
+	if v := r.Records[0].Value.SettlementPrice; v == nil || v.Number != nil || v.Missing != model.MissingPlaceholder || v.Currency != "TWD" {
+		t.Fatal(v)
+	}
+
+	// 只有盘后结算列见过该字串。JSON null、其他字段和一般时段不得宽免。
+	regular := strings.Replace(gold, `"SettlementPrice":"10.7"`, `"SettlementPrice":"NULL"`, 1)
+	damaged := strings.Replace(after, `"NULL"`, `null`, 1)
+	damaged = strings.Replace(damaged, `"Open":"-"`, `"Open":"NULL"`, 1)
+	r, err = query(t, 200, "["+regular+","+damaged+"]", day, night)
+	if !errors.Is(err, model.ErrParse) || !errors.Is(err, model.ErrProtocol) || len(r.Records) != 2 {
+		t.Fatal(r, err)
+	}
+	if r.Records[0].Value.SettlementPrice != nil || r.Records[1].Value.SettlementPrice != nil || r.Records[1].Value.Open != nil {
+		t.Fatal(r.Records)
+	}
+}
