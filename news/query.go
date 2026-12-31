@@ -117,7 +117,6 @@ func (idx *Index) Lookup(ctx context.Context, q Query) (model.Result[Item], erro
 	// 相邻或重叠的归档按时间并集核对，窗口内没有记录不代表无覆盖。
 	next := q.Times.Start
 	available := false
-	ids := make(map[Link]security.ID)
 	for _, a := range idx.archives {
 		if err := ctx.Err(); err != nil {
 			return model.Result[Item]{}, err
@@ -151,6 +150,8 @@ func (idx *Index) Lookup(ctx context.Context, q Query) (model.Result[Item], erro
 		if a.Status != Denied && (a.Status != Interrupted || len(a.Rows) > 0) {
 			available = true
 		}
+		// 证券映射失败按本档案的公开时间窗口报告，不能沿用上一窗口的空身份。
+		ids := make(map[Link]security.ID)
 		for _, r := range a.Rows {
 			if err := ctx.Err(); err != nil {
 				return model.Result[Item]{}, err

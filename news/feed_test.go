@@ -214,3 +214,46 @@ func TestFeedEnvironments(t *testing.T) {
 		}
 	}
 }
+
+// 同一关联在一个窗口内缺失一次即可，但不能掩盖其他窗口的同一缺口。
+func TestStockLinkFailureWindows(t *testing.T) {
+	row := func(id, at string) news.Entry {
+		e := article(id, at)
+		for _, code := range []string{"001A", "001X"} {
+			e.Links = append(e.Links, news.Link{Instrument: model.InstrumentID{Market: "CN", Venue: "XSHE", Asset: model.AssetStock, Code: code}, Day: "2025-07-01"})
+		}
+		return e
+	}
+	am := archive(row("a", "01T09:00:00"), row("b", "01T10:00:00"))
+	pm := archive(row("c", "01T15:00:00"))
+	am.Feed.Kind, pm.Feed.Kind = news.Stock, news.Stock
+	noon := instant("01T12:00:00").Time()
+	am.Times = model.TimeRange{Start: instant("01T08:00:00").Time(), End: noon}
+	pm.Times = model.TimeRange{Start: noon, End: instant("01T18:00:00").Time()}
+	idx := read(t, directory(t, "B"), am, pm)
+	q := request(am)
+	q.Times.End, q.Security = pm.Times.End, "A"
+	out, err := guanchao.Query(t.Context(), client(t, idx), news.StockEndpoint(), selection, q)
+	if !errors.Is(err, model.ErrPartial) || !errors.Is(err, model.ErrCodeNotFound) || len(out.Records) != 3 {
+		t.Fatal("另一只证券的新闻仍可交付", out, err)
+	}
+	for _, rec := range out.Records {
+		if ids := rec.Value.Securities; len(ids) != 2 || ids[0] != "A" || ids[1] != "" {
+			t.Fatal("丢失或错配证券", rec.Value.Securities)
+		}
+	}
+	if len(out.Failures) != 2 {
+		t.Fatalf("上午、下午各应有一个缺口，得到 %d 个", len(out.Failures))
+	}
+	for _, want := range []model.TimeRange{am.Times, pm.Times} {
+		found := false
+		for _, f := range out.Failures {
+			if span := f.Coverage.Times; span != nil && span.Start.Equal(want.Start) && span.End.Equal(want.End) && errors.Is(f.Err, model.ErrCodeNotFound) {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("缺少证券映射失败时段", want)
+		}
+	}
+}
