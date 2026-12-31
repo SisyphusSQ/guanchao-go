@@ -28,6 +28,8 @@ go run ./examples/reportedquote -personal-research
 
 若收到可用的股票或 ETF 缓存报价，同时报告明确限流或正等待时间，仍可读取已交付行。此时 `Failures` 按证券和原报日期保留 `availability`，查询错误匹配 `model.ErrRateLimited`。仅有普通降级不足以认定限流。其他匿名产品也要检查未交付任何记录时的等待信号。指数、板块和商品日线返回空数组且 `range_capped` 明示裁剪时，同时检查 `guanchao.ErrTruncated` 和 `model.ErrNotCovered`。
 
+匿名查询未交付任何记录时，用 `wait := ashareapi.RetryAfter(err)` 从当次进程内错误提取业务响应明确给出的正 `retry_after_s`，类型为 `time.Duration`。返回零仅表示该错误没有等待时长，不代表允许恢复。批量查询逐项检查实际发出的请求，有记录时读取记录的 `RetryAfter`。应用应按收到各信号的时间计算等待截止时刻，与 HTTP 诊断中的 `RetryAfter`、同一出口已有的等待要求取最晚时刻。SDK 不跨客户端协调，也不会到时自动重试。
+
 <a id="tickflow"></a>
 ## TickFlow 账号 REST
 

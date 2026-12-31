@@ -165,6 +165,7 @@ func (p *provider) sector(ctx context.Context, q SectorDays, cursor string) (gua
 	out.Completeness = model.Partial
 	if len(out.Records) == 0 {
 		out.Completeness = model.Failed
+		retainWait(raw, out)
 	}
 	if raw.capped() {
 		page.Info.Truncated = true
