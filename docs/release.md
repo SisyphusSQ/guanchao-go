@@ -87,6 +87,8 @@ mkdir empty
 
 ### 开发提交的复核记录
 
+M2 开发提交 `69f9ff0b6df6` 的[归档、校验与依赖](public-materials.md#inventory-69f9ff0b)、[双架构原生安装](ci.md#native-development)和[匿名行情限制与公开示例](m2-verification.md#batch-recovery)使用同一模块。另列的九组 HTTP 中断与恢复对照使用 `f4e4096df5f9`。发行前仍须对实际候选核对完整验收范围。下列旧提交不代表 M2 的模块清单或兼容性。
+
 2026-12-30，在空模块缓存中用 Go 1.25.0 直接从 Git 解析 [794a9f9](https://github.com/SisyphusSQ/guanchao-go/tree/794a9f90c05131567192165e51a9b00ecfc8ef4f)。版本为 `v0.0.0-20261230071906-794a9f90c051`，`Sum` 为 `h1:BbRzEjUF3C9EB4f4nBYzubNpEe3JiFZUFgA+RopzPJg=`，`GoModSum` 为 `h1:arwxAOnRe1FCbi7zo4lEw8pJUH9UsIYINwUUZ+6RnsE=`。完整来源提交、文件清单、Go 校验数据库与消费工程构建信息一致。无 `replace`。独立工程复核了 73 个示例目录、37 个既有外部案例及六个实样场景。范围及未核项见[用户直连整合后的独立消费](acceptance.md#用户直连整合后的独立消费)。
 
 此前按 [ad1cada](https://github.com/SisyphusSQ/guanchao-go/tree/ad1cada3f90bb69d5041be7ea09c9bb3c1c8dbd8) 从 Git 直接下载。当时最低 Go 1.23.0、关闭 CGO、全新模块缓存、无本地替换。选中 `v0.0.0-20261230032917-ad1cada3f90b`，Go 模块摘要为 `h1:mkl4TpLDv2iXZLO9lLhXzeYL4xMnKdMv2zPUAoQx6Ic=`。将上述复制路径分别改为 `examples/publicdaily` 和 `examples/publicbars`，在不同目录构建。未确认用途时只提示用法，[验收记录](acceptance.md#免注册路径的独立消费)列明授权后的实际行为及中断情况。
