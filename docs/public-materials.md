@@ -129,6 +129,18 @@
 
 ## <a id="m2-inventory"></a>开发提交清点
 
+### <a id="inventory-69dcbcbc"></a>开发提交 69dcbcbc62b9
+
+上海时间 2026-12-31 11:47，使用 Go 1.27.5、Darwin/arm64，关闭工作区和 CGO，无本地替换，从 Git 直接解析[代码对照提交](https://github.com/SisyphusSQ/guanchao-go/tree/69dcbcbc62b95c80be73a373e9acfbcf6a997e61)。树为 `db39eca6a77a03ba404400cfb7c371d06e35fc72`，Git、源码 tar 和模块 ZIP 的 1,298 份文件逐项一致。
+
+| 核对项 | 本次记录 |
+| --- | --- |
+| 模块 | `v0.1.1-0.20261231034625-69dcbcbc62b9`，摘要 `h1:kUfImLP+n7YQRzJgv3wboBtAOoF6YH9oboyVQKeNSWY=`，`go.mod` 为 `h1:vtLZkoOLGOotxQNoX4FlO3Kw/FdJJL0CRnpn2oS8UaM=` |
+| 模块 ZIP | SHA-256 为 `3dcf0bb7f439fb0aeea2190abade390dd10b7fe9c76174b5b5fec18b148d0412` |
+| [相对 dfd5c422ea10 的增量](https://github.com/SisyphusSQ/guanchao-go/compare/dfd5c422ea10...69dcbcbc62b9) | 共 21 份，新增 3 份，无删除。除 4 份 API、CI 与公开材料记录外，其余对应[港美自选](sources/overseas.md#tickflow)及[沪深北按日对照](market-breadth.md#moneytree)。测试使用自编响应，变更文件未见凭据、个人路径、签名链接或受限原件 |
+
+`go.mod`、`go.sum` 未变，新增导入仅涉及标准库和本模块，依赖许可沿用[原记录](#inventory-c1d44ae5)。下列漏洞扫描、六个示例及 Linux 双架构独立消费仍按[原提交](#inventory-dfd5c422)认定。新增入口的验证范围见[开发交接](release.md#m2-handoff)。
+
 ### <a id="inventory-dfd5c422"></a>开发提交 dfd5c422ea10
 
 2026-12-31 上海时间 11:24，核对[开发提交 dfd5c422ea10](https://github.com/SisyphusSQ/guanchao-go/tree/dfd5c422ea107e9d2acf6647f2a8064a515311cf) 的树 `7e60cc146ad363164c40ab0eaf71633a1067f1dd`。以下仅覆盖该提交。
