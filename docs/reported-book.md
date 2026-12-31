@@ -26,6 +26,8 @@ go run ./examples/reportedbook -source tickflow -server -online
 
 沪深 A 股 `GET /v1/orderbook?code=sh600000` 用上海时间十四位秒标签。按字段名保留 `b1_p/b1_v` 至 `b5_p/b5_v` 及相应 `a` 列，现价来自同帧 `price`。原量为手，每手 100 股。约十秒的刷新间隔没有声明实际时延，收盘后仍可能是最后一帧。未核实北市该产品，不能用沪深路径尝试。来源标旧、降级或报告正退避时保留可用原报及部分错误。
 
+错券、时刻无效、价格或数量非法、档位顺序错误均可按原错误分类核实。即使无法交付这一帧，同一响应里的明示限流或正等待时间也会使错误匹配 `model.ErrRateLimited`，`QueryBatch` 将后续请求标为 `guanchao.ErrBatchStopped`。单纯数据错误不触发限流。
+
 ## 对照和缺口
 
 - `Snapshot.At` 为来源时刻，`Snapshot.Received` 为接收时刻。只按原报的上海日期建立覆盖，`Snapshot.AgeAt` 可复算年龄。响应提供的两侧原位保留，`Bids[0]` 是买一，`Asks[0]` 是卖一。正价按买侧递减、卖侧递增核对。没有来源序号，`Sequence` 留空。按每次响应独立保管，同秒两帧不作重复，不能据时间拼档。
