@@ -54,7 +54,12 @@ func (f fields) report(k Key, day model.Date, out *model.Result[Report], coverag
 		if unit == model.UnitCurrency {
 			c = currency
 		}
-		v, err := model.ParseValue(s, unit, c, "-")
+		placeholders := []string{"-"}
+		if name == "SettlementPrice" && k.Session == AfterHours {
+			// 日表以字符串 NULL 表示盘后无单独结算价。JSON null 仍由 text 拒绝。
+			placeholders = append(placeholders, "NULL")
+		}
+		v, err := model.ParseValue(s, unit, c, placeholders...)
 		if err != nil {
 			fail(name, model.ErrParse)
 			return nil
