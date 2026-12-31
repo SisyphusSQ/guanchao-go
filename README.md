@@ -1,23 +1,29 @@
 # guanchao-go
 观潮（Guanchao）· A pure Go SDK for financial data across markets, starting with China A-shares.
 
-观潮是可直接引入 Go 工程的金融数据 SDK。可以用自有数据回放证券状态、公司行为和当时已知的财报，核对成交与持仓，或在同一时区查看不同经济体的发布日程。统一客户端可接入自己的数据源。导入包不会读取账号、创建持久文件或联网，无须 Python、Node、数据库或常驻服务。
+观潮是面向个人研究的纯 Go 金融数据 SDK。可以从本人设备或服务器查行情、准备晨报，也能断网回放自有证券和财报资料。导入包不会读取账号、写文件或联网，无须 Python、Node、数据库或常驻服务。
 
-**沪深 A 股历史日线、周线和月线支持免费免注册查询。** 确认有权用于个人非商业研究后，可从本机选择 [MoneyTree 日线](docs/moneytree.md)或 [TickFlow 日周月线](docs/tickflow.md)，也可断网读取自备的[沪市 SH1 日终文件](docs/sh1.md)。无需券商账户。SDK 不附带完整市场数据或凭据。先按[服务器条件](docs/sources/m2-server.md)核对具体产品，再查[能力矩阵](docs/capabilities/matrix.md)。
+**主线为 M2 开发版。** 第一次使用可[从空工程查沪深北股票目录](docs/m2-verification.md)。升级请先看[迁移清单](docs/migration.md)。[v0.1.0](docs/release.md#安装正式版本) 和[历史验收记录](docs/acceptance.md)保留原范围。
 
-**当前主线是 M2 开发版。** 已精简模型、统计及专用检索接口。升级前先读[迁移清单](docs/migration.md)。[已发行的 v0.1.0](docs/release.md#安装正式版本)和[历史验收记录](docs/acceptance.md)保留原范围。按[实际覆盖与未通过项](docs/capabilities/m2-coverage.md)找证据，再查[产品、费用及准入](docs/capabilities/m2-admission.md)。来源注册、实测和已获授权三项分别判断。
+## 选择数据路径
+
+下表列出免费免注册的查询入口，限本人非商业研究。使用前核对[服务器条件和共享额度](docs/sources/m2-server.md)，AShareAPI 还需本人接受条款。
+
+| 想查什么 | 开发版入口 | 使用边界 |
+| --- | --- | --- |
+| 沪深北 A 股 | [股票目录](docs/stock-directory.md)、[MoneyTree 日线](docs/moneytree.md)、[TickFlow 沪深日周月线](docs/tickflow.md) | TickFlow 沪深股票可查 2024 年起的已结束周期。[北交所另选入口](docs/beijing-bars.md#tickflow)，按 920 代码有效期查，量额单位须另核 |
+| 沪深场内 ETF | [TickFlow 两市目录与单券查询](docs/fund-reference.md#tickflow) | 可核对交易代码、名称和已报上市日。历史份额映射、[场内报价](docs/etf-quotes.md)另查 |
+| 境内主要指数 | [TickFlow 指数目录](docs/index-directory.md#tickflow)与[历史日线](docs/index-history.md#tickflow) | 上证指数、深证成指、北证 50 等按场所和交易日查点位。量额单位待核，成分权重另查 |
+| 港美股和美股指数 | [TickFlow 收盘价](docs/sources/overseas.md#tickflow)仅限腾讯 `00700.HK`、苹果 `AAPL.US`。[AShareAPI](docs/sources/overseas.md#ashareapi) 另含标普 500、道琼斯工业平均和纳斯达克综合指数 | 收盘价按当地已结束的交易日查，未复权、未定稿。AShareAPI 仅提供延迟参照，时间只到日期 |
+| 晨报 | [国家统计局发布](docs/sources/nbs-rss.md)、[美国经济发布日程](docs/sources/bea.md)、[美国国债收益率](docs/sources/treasury.md)、[欧元参考汇率](docs/sources/ecb.md) | 分清计划、实际发布与取得时刻。仅有发布日期时，不能认定盘前已知 |
+
+需要盘中行情时，可查 AShareAPI [沪深股票延迟报价](docs/reported-quote.md#ashareapi)。TickFlow [实时查询](docs/reported-quote.md#tickflow)和[推送](docs/tickflow-push.md)分别要求对应账户权益。无权时停止，SDK 不代开通或自动换源。
 
 ## 快速开始
 
-使用 Go 1.25.0 或更高版本。请选择与应用相符的入口，示例源码和依赖应来自同一版本。
+使用 Go 1.25.0 或更高版本。[公开示例](docs/examples.md)和 SDK 应来自同一提交。空工程示例固定了复现股票目录的版本，后续新增的产品请选用对应专题列出的开发提交。
 
-| 目的 | 操作 |
-| --- | --- |
-| 试用开发版和真实数据 | [从空工程安装指定提交](docs/m2-verification.md)，在本人控制的服务器核对沪深北股票目录和单券资料。无需账号，须先确认本人研究用途及共享额度 |
-| 了解如何接入 | [公开示例](docs/examples.md)按资料和使用条件列出入口。可先用断网示例核对单位、时间、缺项与局部失败 |
-| 继续使用已发行版本 | 固定 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0)，使用[同版说明和示例](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0/examples)。后续新增 API 需另选对应开发提交 |
-
-在自己的 Go 模块中安装已发行版本
+继续使用已发行的 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0) 时，配套使用[同版示例](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0/examples)。在自己的 Go 模块中执行
 
 ```sh
 GOWORK=off CGO_ENABLED=0 go get github.com/SisyphusSQ/guanchao-go@v0.1.0
@@ -52,16 +58,9 @@ go run ./examples/publicdaily -research -sh1 /path/to/20230601_Sample_SH1_Day.xl
 
 [分笔按来源字段返回](docs/stock-intraday.md#按源返回分笔)。用 `go run ./examples/tradedetails` 查看同秒重复行、实报零和缺失的区别。本人确认[教学用途](docs/sources/access.md#ddbsample)后，可用 `go run ./examples/publictrades -research -symbol 000001.SZ` 免注册读取 2013-01-04 的单股历史样本。
 
-## 选择数据路径
+## 按资料查接口
 
-| 本人服务器场景 | 开发版入口与限制 |
-| --- | --- |
-| 股份身份、名录与历史 | [股票目录](docs/stock-directory.md)、[历史身份](docs/stock-history.md)、[交易日历](docs/cn-calendar.md)、[指数目录](docs/index-directory.md)。跨期查询保留生效日和可知日期 |
-| 行情及订阅 | [原报快照](docs/reported-quote.md)、[批次](docs/reported-batches.md)、[分钟数据](docs/stock-minutes.md)、[原生订阅](docs/subscription.md)。按权限区分延迟查询、历史档案与推送，不能以采集时刻替代数据时刻 |
-| 研究资料 | [定期报告](docs/filings.md)、[财务报表](docs/financial-statements.md)、[基金净值](docs/reported-nav.md)、[资金披露](docs/flow-margin.md)、[宏观事件](docs/macro-calendar.md)。字段、单位、发布及修订时间按产品核对 |
-| 晨报 | [美国发布日程与修订](docs/sources/bea.md)、[国债收益率](docs/sources/treasury.md)、[港美股](docs/sources/overseas.md)。分别核对当地交易日、数据所属日和上海截点 |
-| 自备资料 | 根据[个人服务器的用途示例](docs/examples.md#在个人服务器使用自备资料)分别登记服务器、定时与离线用途。按市场和产品核实，避免把一个账户的权限套用到其他资料 |
-| 是否可在后台运行 | 分别查[免注册](docs/sources/m2-free.md)、[账号与付费](docs/sources/m2-accounts.md)及[个人服务器](docs/sources/m2-server.md)条件。预检用 [`Discover` 与 `Check`](docs/client.md#查询与准入)，拒权或限流时按[维护手册](docs/maintenance.md)处理 |
+按[实际覆盖与未通过项](docs/capabilities/m2-coverage.md)和[产品、费用及准入](docs/capabilities/m2-admission.md)选来源。用 [`Discover` 与 `Check`](docs/client.md#查询与准入) 预检，拒权或限流时按[维护手册](docs/maintenance.md)处理。自备资料可按[个人服务器示例](docs/examples.md#在个人服务器使用自备资料)分别登记定时和离线用途。
 
 ### 文件、证券和行情
 
