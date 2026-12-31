@@ -62,14 +62,15 @@ func rows(ctx context.Context, b []byte, visit func(int, []column)) error {
 	z := html.NewTokenizer(bytes.NewReader(b))
 	z.SetMaxBuf(128 << 10)
 	var stack []*sheet
-	count, hide := 0, 0
+	count := 0
+	var hidden []string
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		kind := z.Next()
 		if kind == html.ErrorToken {
-			if z.Err() != io.EOF || hide != 0 || len(stack) != 0 {
+			if z.Err() != io.EOF || len(hidden) != 0 || len(stack) != 0 {
 				return model.ErrProtocol
 			}
 			return nil
@@ -79,7 +80,7 @@ func rows(ctx context.Context, b []byte, visit func(int, []column)) error {
 			s = stack[len(stack)-1]
 		}
 		if kind == html.TextToken {
-			if hide == 0 && s != nil && s.writing {
+			if len(hidden) == 0 && s != nil && s.writing {
 				s.text.Write(z.Text())
 			}
 			continue
@@ -93,15 +94,19 @@ func rows(ctx context.Context, b []byte, visit func(int, []column)) error {
 		switch tag {
 		case "script", "style", "template", "noscript", "iframe":
 			if end {
-				if hide > 0 {
-					hide--
+				if len(hidden) == 0 || hidden[len(hidden)-1] != tag {
+					return model.ErrProtocol
 				}
+				hidden = hidden[:len(hidden)-1]
 			} else if kind == html.StartTagToken {
-				hide++
+				if len(hidden) == 0 && s != nil && s.writing {
+					s.text.WriteByte(' ')
+				}
+				hidden = append(hidden, tag)
 			}
 			continue
 		}
-		if hide != 0 {
+		if len(hidden) != 0 {
 			continue
 		}
 		if tag == "table" {
@@ -112,6 +117,9 @@ func rows(ctx context.Context, b []byte, visit func(int, []column)) error {
 				s.flushRow(visit)
 				stack = stack[:len(stack)-1]
 			} else if kind == html.StartTagToken {
+				if s != nil && s.writing {
+					s.text.WriteByte(' ')
+				}
 				count++
 				stack = append(stack, &sheet{id: count})
 			}

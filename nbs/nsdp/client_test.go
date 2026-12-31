@@ -20,7 +20,7 @@ import (
 const sample = `<html><body><table><tr><td><script>"<table><tr><td>Money(M1)</td></tr></table>"</script>
 <table><tr><th colspan="6">National Summary Data Page (NSDP)</th></tr>
 <tr><td colspan="6"><span>Date of Last Update</span> Dec 25,2025</td></tr>
-<tr><th>SDDS Data Category and Component<th>Unit Description<th colspan="3">Observations<th>More information
+<tr><th rowspan=3>SDDS Data Category and Component<th rowspan=2>Unit Description<th colspan="3">Observations<th>More information
 <tr><td>Date of latest data<td>Latest data<td>Data for previous period
 <tr><td>REAL SECTOR
 <tr><td>National Accounts Aggregates
@@ -188,5 +188,55 @@ func TestMoneyChange(t *testing.T) {
 	next, e := query(t, strings.Replace(sample, "Dec 25,2025", "Dec 26,2025", 1), nsdp.M1)
 	if e != nil || len(next.Records) == 0 || next.Records[0].Value.PageUpdated == r.Records[0].Value.PageUpdated || *next.Records[0].Value.Money != *r.Records[0].Value.Money {
 		t.Fatal("不能把页面更新当作统计范围变更", e)
+	}
+}
+
+func TestHeaderAlignment(t *testing.T) {
+	const financial = "FINANCIAL SECTOR<td>Unit Description<td>Date of latest data<td>Latest data<td>Data for previous period"
+	for _, d := range []struct{ old, new string }{
+		{"<td>Date of latest data", "<td><td>Date of latest data"},
+		{"<td>Latest data", "<td colspan=2>Latest data"},
+		{"<td>Data for previous period", "<td rowspan=2>Data for previous period"},
+		{"<td>Unit Description", "<td colspan=2>Unit Description"},
+	} {
+		body := strings.Replace(sample, financial, strings.Replace(financial, d.old, d.new, 1), 1)
+		r, err := query(t, body, nsdp.M1, nsdp.M2, nsdp.GDPQuarterCurrent)
+		if !errors.Is(err, model.ErrPartial) || !errors.Is(err, model.ErrProtocol) || len(r.Records) != 2 || r.Records[0].Value.Series != nsdp.GDPQuarterCurrent {
+			t.Errorf("错位 %s 不应返回货币项目，行数 %d 错误 %v", d.new, len(r.Records), err)
+		}
+	}
+	const headings = "<tr><td>Date of latest data<td>Latest data"
+	flat := strings.NewReplacer(" rowspan=3", "", " rowspan=2", "", headings, "<tr><td><td><td>Date of latest data<td>Latest data").Replace(sample)
+	for _, aligned := range []string{flat, strings.Replace(flat, "<tr><td><td><td>Date of latest data", "<tr><td colspan=2><td>Date of latest data", 1)} {
+		if r, err := query(t, aligned, nsdp.M1, nsdp.GDPQuarterIndex); err != nil || len(r.Records) != 4 {
+			t.Fatal("未跨行的前两列保留空格时仍应正确识别", err)
+		}
+	}
+	for _, body := range []string{
+		strings.Replace(sample, "Dec 25,2025", "Dec 25,2025<td>Date of last update Dec 26,2025", 1),
+		strings.Replace(sample, headings, "<tr><td><td>Date of latest data<td>Latest data", 1),
+		strings.Replace(sample, headings, "<tr><td>Date of latest data<td colspan=2>Latest data", 1),
+	} {
+		r, e := query(t, body, nsdp.CPIBase2025)
+		if !errors.Is(e, model.ErrProtocol) || len(r.Records) != 0 {
+			t.Errorf("日期或表头不明确，行数 %d 错误 %v", len(r.Records), e)
+		}
+	}
+}
+
+func TestNestedAndUnclosed(t *testing.T) {
+	for _, text := range []string{"9<table><tr><td>8</td></tr></table>9", "9<template>8</template>9"} {
+		body := strings.Replace(sample, "<td>99", "<td>"+text, 1)
+		r, e := query(t, body, nsdp.M1)
+		if !errors.Is(e, model.ErrParse) || len(r.Records) != 1 || !r.Records[0].Value.Previous {
+			t.Errorf("不得将不连续数字合成一项，行数 %d 错误 %v", len(r.Records), e)
+		}
+	}
+	for _, split := range []string{"<template>8", "<template>8</noscript>", "<script>8"} {
+		body := strings.Replace(sample, "<td>99", "<td>9"+split+"9", 1)
+		r, e := query(t, body, nsdp.M1)
+		if !errors.Is(e, model.ErrProtocol) || len(r.Records) != 0 {
+			t.Errorf("未闭合 %s，行数 %d 错误 %v", split, len(r.Records), e)
+		}
 	}
 }

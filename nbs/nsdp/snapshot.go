@@ -22,8 +22,9 @@ type snapshot struct {
 }
 
 type header struct {
-	title, units, periods, financial bool
-	sector, section                  string
+	title, units, checked, periods, financial bool
+	padding                                   int
+	sector, section                           string
 	snapshot
 	updateCount int
 }
@@ -44,8 +45,8 @@ func (h *header) visit(cells []column) {
 			b.WriteString(c.text)
 		}
 		text := key(b.String())
+		h.updateCount += strings.Count(text, "dateoflastupdate")
 		if u := pageDate.FindStringSubmatch(text); u != nil {
-			h.updateCount++
 			for _, layout := range []string{"Jan 2 2006", "January 2 2006"} {
 				if d, e := time.Parse(layout, strings.Join(u[1:], " ")); e == nil {
 					h.updated = model.Date(d.Format(time.DateOnly))
@@ -53,19 +54,32 @@ func (h *header) visit(cells []column) {
 				}
 			}
 		}
-		h.units = strings.HasPrefix(text, "sddsdatacategoryandcomponentunitdescriptionobservations")
+		if len(cells) >= 3 && key(cells[0].text) == "sddsdatacategoryandcomponent" && key(cells[1].text) == "unitdescription" && key(cells[2].text) == "observations" {
+			h.units = true
+			for _, cell := range cells[:2] {
+				if cell.columns != 1 || cell.rows < 1 {
+					h.checked = true // 期标的位置不再明确。
+				}
+				if cell.rows == 1 {
+					h.padding++
+				}
+			}
+		}
 		return
 	}
 	if !h.periods {
-		// 主标题前两列一般跨行，下一行须按顺序明确给出期标、当期值和前期值。
-		h.periods = periodHeaders(cells)
+		// 主标题前两列若未跨行，下一行须为它们保留空格。不能借其他部门的表头。
+		if !h.checked {
+			h.periods = periodHeaders(cells, h.padding)
+			h.checked = true
+		}
 		return
 	}
 	switch name {
 	case "realsector", "financialsector", "fiscalsector", "externalsector":
 		h.sector, h.section = name, ""
 		if name == "financialsector" {
-			h.financial = len(cells) >= 5 && key(cells[1].text) == "unitdescription" && periodHeaders(cells[2:])
+			h.financial = len(cells) >= 5 && cells[0].columns == 1 && cells[1].columns == 1 && key(cells[1].text) == "unitdescription" && periodHeaders(cells[2:], 0)
 		}
 		return
 	case "nationalaccountsaggregates":
@@ -77,7 +91,7 @@ func (h *header) visit(cells []column) {
 			h.section = "prices"
 		}
 	case "depositorycorporationssurvey—formerlyanalyticalaccountsofthebankingsector":
-		if h.sector == "financialsector" && h.financial {
+		if h.sector == "financialsector" {
 			h.section = "depository"
 		}
 	case "centralbanksurvey—formerlyanalyticalaccountsofthecentralbank", "labormarket":
@@ -91,7 +105,7 @@ func (h *header) visit(cells []column) {
 			h.rows = make(map[Series]rawRow)
 		}
 		_, exists := h.rows[series]
-		row := rawRow{duplicate: exists, layout: len(cells) >= 5}
+		row := rawRow{duplicate: exists, layout: len(cells) >= 5 && (h.section != "depository" || h.financial)}
 		if row.layout {
 			for _, cell := range cells[:5] {
 				if cell.rows != 1 || cell.columns != 1 {
@@ -105,11 +119,25 @@ func (h *header) visit(cells []column) {
 	}
 }
 
-func periodHeaders(cells []column) bool {
-	for len(cells) > 0 && key(cells[0].text) == "" {
+func periodHeaders(cells []column, padding int) bool {
+	// 仅消耗上方未跨行的空白列，空格合并后也按实际宽度计算。
+	for padding > 0 {
+		if len(cells) == 0 || cells[0].rows != 1 || cells[0].columns < 1 || cells[0].columns > padding || key(cells[0].text) != "" {
+			return false
+		}
+		padding -= cells[0].columns
 		cells = cells[1:]
 	}
-	return len(cells) >= 3 && key(cells[0].text) == "dateoflatestdata" && key(cells[1].text) == "latestdata" && key(cells[2].text) == "dataforpreviousperiod"
+	if len(cells) < 3 {
+		return false
+	}
+	for i, title := range []string{"dateoflatestdata", "latestdata", "dataforpreviousperiod"} {
+		c := cells[i]
+		if c.columns != 1 || c.rows != 1 || key(c.text) != title {
+			return false
+		}
+	}
+	return true
 }
 
 func parse(ctx context.Context, b []byte) (snapshot, error) {
