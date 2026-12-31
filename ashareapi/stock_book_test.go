@@ -78,3 +78,38 @@ func TestStockOrderBookBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestOrderBookRejectedSignal(t *testing.T) {
+	const limited = `"reason":"upstream_rate_limited","data":`
+	for _, tc := range []struct {
+		from, to string
+		want     error
+	}{
+		{"20261020142521", "20261020142561", model.ErrInvalidTime},
+		{"20261020142521", "20991020142521", model.ErrInvalidTime},
+		{`"price":9.88`, `"price":-1`, model.ErrInvalidValue},
+		{`"b1_v":0`, `"b1_v":-3`, model.ErrInvalidValue},
+		{"9.90", "9.88", model.ErrData},
+	} {
+		bad := strings.Replace(bookFixture, tc.from, tc.to, 1)
+		r, e := readBook(t, strings.Replace(bad, `"data":`, limited, 1))
+		if len(r.Records) != 0 || !errors.Is(e, tc.want) || !errors.Is(e, model.ErrRateLimited) {
+			t.Errorf("%s: %v", tc.from, e)
+		}
+	}
+	ordinary := strings.Replace(bookFixture, "sh600000", "sh600001", 1)
+	if _, e := readBook(t, strings.Replace(ordinary, `"data":`, `"reason":"timeout","data":`, 1)); !errors.Is(e, model.ErrProtocol) || errors.Is(e, model.ErrRateLimited) {
+		t.Fatal(e)
+	}
+}
+
+func TestOrderBookBatchRestriction(t *testing.T) {
+	bad := strings.NewReplacer("sh600000", "sh600001", `"data":`, `"reason":"rate_limited","data":`).Replace(bookFixture)
+	c := fixtureAccount(t, a.StockOrderBook, accountReply{"orderbook?code=sh600000", 200, bad})
+	req := []stock.ReportedBookRequest{{ID: newsSH, Currency: "CNY"}, {ID: newsSZ, Currency: "CNY"}}
+	plan := gc.Pagination[stock.ReportedBookRequest, stock.ReportedBook]{Key: func(b stock.ReportedBook) string { return b.Snapshot.Symbol }}
+	items, err := gc.QueryBatch(t.Context(), c, stock.ReportedBookEndpoint(), selectQuote, req, plan)
+	if !errors.Is(items[0].Err, model.ErrProtocol) || !errors.Is(items[0].Err, model.ErrRateLimited) || !errors.Is(items[1].Err, gc.ErrBatchStopped) || !errors.Is(err, model.ErrRateLimited) {
+		t.Fatal(items, err)
+	}
+}

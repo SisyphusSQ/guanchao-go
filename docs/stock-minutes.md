@@ -32,6 +32,7 @@ go run ./examples/stockminutes -source tickflow -server -online
 
 - `Days=1` 可只有 `HHMM`，此时保留原始 `Clock`、空 `Date`、空 `At` 和时间缺口。需要交易日可独立选择 `Days=5`。五日档中无日期的记录隔离，其他日期或条数没有完整性承诺。不会自动发第二次请求。
 - `PointPrice` 表示每分钟点价。成交量是累计原数，金额只有来源明示的 15:30 末点按当日累计处理，其余留空口径。北市不取金额。日间 15:00 与盘后 15:30 的点分别保留，不从两点相减推导每分钟成交。量额单位和均价未证。按[时效调查](sources/m2-quality.csv)视为延迟产品，具体延迟未知。缓存陈旧、降级和等待提示独立保留。
+- 股票、指数、ETF 和板块的账户分时共用这项规则。若 `data` 为对象或返回天数超出请求，先用 `errors.Is(err, model.ErrProtocol)` 核对协议错误。若同一响应还明确限流或要求等待，错误同时匹配 `model.ErrRateLimited`，`QueryBatch` 将其余请求标为 `guanchao.ErrBatchStopped`。普通格式错误本身不会触发限流。
 
 ## 按接收日核实场次
 
