@@ -70,6 +70,8 @@ for _, r := range out.Result.Records {
 - `out.Result` 是 [`model.Result[stock.DailyBar]`](results.md)。先检查错误和 `Completeness`。只有完整结果才能用 `Empty()` 判断确实没有匹配行。即使来源完整，未传 `Expected` 时也不能从空表断言休市，或从有记录推断日历已覆盖。
 - 逐条出处取 `Record.Meta`，为空时继承 `out.Result.Meta`。同样的规则适用于 `Duplicates` 和 `Conflicts`。业务日期不使用采集时刻代替。`Complete` 描述当前请求的返回完整性，临时行情仍须逐行检查 `Status`。
 
+[688981.SH 停复牌实测](reconciliation.md#halt-window)从 59 个开市日中扣除 6 个有依据的整日停牌日，按 53 个应报日核对两家服务。复牌日两边都有记录。停牌日无行不能填成零成交，取齐应报日也不能证明定稿。
+
 ### 字段与换算
 
 适配器按真实单位构造 `DailyInput`，可先调用 `stock.NormalizeDaily(input)` 校验单行。结果中的每项 `model.Conversion` 保留 `Source`、`Normalized` 及实际使用的 `Spec`。数字使用[十进制和单位模型](values.md)，转换时拒绝隐式舍入或换汇。

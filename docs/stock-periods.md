@@ -55,3 +55,9 @@ go run ./examples/publicbars -research -sample running
 | MoneyTree 920000.BJ | 2025-12-29 至 2026-03-01 共九个自然周，春节整周休市无记录，余下八周有值。2025 年 12 月至 2026 年 2 月三个月各 23、20、14 日。另核 2026-01-14 盘前未完周和月，分别有 2 日和 7 日。合计 13 窗，78/78 相符 |
 
 以上仅为本机样本。拒权、触顶、缺日和当日回放另见[离线测试](../tickflow/periods_test.go)与[缺口测试](../tickflow/contract_test.go)。尚需无本地替换的独立工程在个人服务器逐路径核对。北市原生周月、未提供的修订历史和其他标的停牌区间没有由这些样本证明。
+
+### 个人服务器无替换复核
+
+2026-12-30 夜间用独立工程 [342f333c782b](https://github.com/SisyphusSQ/guanchao-go/tree/342f333c782be90ce3f3709c612ac295bd1e46cb) 复核上表范围，TickFlow 的 234 项、MoneyTree 的 78 项与原报或独立复算相符。截首日的沪市周线仍为部分结果，深市整周休市的空对象仍为未覆盖。未完窗口使用回查时取得的版本裁剪，不证明当时可见。
+
+2026-12-31 凌晨另以 [2a04ad306a12](https://github.com/SisyphusSQ/guanchao-go/tree/2a04ad306a1212e4cabaafaad8ac2dd35a7b6084) 对照[北市原报](beijing-bars.md)。日、周、月合计 1,980 项与独立解码相符，68 个周月窗口的 408 项与同源日线复算相符。三种周期均因量额单位未证而保留部分结果。当天 08:38 另核[沪市单券停复牌](reconciliation.md#halt-window)期间的 12 根原生周线、3 根原生月线及同源日线合成结果。
