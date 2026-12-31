@@ -1,11 +1,11 @@
 # v0.1.0 到 M2 的公开 API 差异
 
-本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 dfd5c422ea10](https://github.com/SisyphusSQ/guanchao-go/tree/dfd5c422ea107e9d2acf6647f2a8064a515311cf)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
+本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 69dcbcbc62b9](https://github.com/SisyphusSQ/guanchao-go/tree/69dcbcbc62b95c80be73a373e9acfbcf6a997e61)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
 
 | 对照项 | v0.1.0 | 本次开发快照 |
 | --- | --- | --- |
-| 实际模块版本 | `v0.1.0` | `v0.1.1-0.20261231032300-dfd5c422ea10` |
-| 模块摘要 | `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=` | `h1:1vXCguib/Oz9NQ3u6uO1/edrRXOIKVMfHJ4l22gwklY=` |
+| 实际模块版本 | `v0.1.0` | `v0.1.1-0.20261231034625-69dcbcbc62b9` |
+| 模块摘要 | `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=` | `h1:kUfImLP+n7YQRzJgv3wboBtAOoF6YH9oboyVQKeNSWY=` |
 | 可导入公开包 | 42 | 72，保留全部原包，新增 30 个 |
 | 公开接口 | `Provider`、`ContractProvider`、`HTTPClock` | 三个接口的方法要求保持不变，另加可选的 `QualityProvider` |
 
@@ -13,9 +13,16 @@
 
 ## 已使用 M2 开发快照的程序
 
+### 从 dfd5c422ea10 升级
+
+对照[上一份导出](https://github.com/SisyphusSQ/guanchao-go/tree/dfd5c422ea107e9d2acf6647f2a8064a515311cf)，这次仅新增一个类型、两个函数。旧调用可继续使用，既有公开字段、方法集、JSON 格式和模块依赖未改。
+
+- [按日方向对照](market-breadth.md#moneytree)新增 `moneytree.DailyReference` 和 `moneytree.DailyReferenceEndpoint()`。原 `moneytree.NewClient` 选 `ByDate: true` 时多注册 `stock.daily_reference`。枚举客户端能力时不要依赖固定条数。传上海日期 `model.Date`，同日查询可复用最近一次按日文件。结果仅覆盖 `ConfirmedCNY` 名单。`PreClose` 是当日涨跌参考价，不能替代昨收。空基准、原报零和缺行分别处理。原日线字段和查询方式不变。
+- [港美普通股日收盘](sources/overseas.md#tickflow)新增 `tickflow.NewOverseasWatchlistClient`，用非空 `map[model.InstrumentID]model.Currency` 明确列出已核场所和币种。只登记所传名单，不附加默认股。美股代码在 XNAS 与 XNYS 重复时同时匹配 `model.ErrInvalidRequest` 和 `model.ErrAmbiguousCode`。沿用 `overseas.ReportedCloseEndpoint()` 及各所当地日历。`NewOverseasHistoryClient` 仍只登记原两只股票。
+
 ### 从 c1d44ae5158d 升级
 
-对照[前一开发快照](https://github.com/SisyphusSQ/guanchao-go/tree/c1d44ae5158dd4875d906c559e1514ef086aa7f0)，新增 `cnb`、`fed`、`overseas` 三个包，共增 46 项[公开声明](api-changes-index.md)。原有签名、方法集、字段位置、JSON 标签、可比较性及模块依赖均未变。**自定义来源使用 `cnb` 或 `fed-rss` 的程序须先改名**，大小写变体也受限。同步修改选择条件和缓存键，旧续点留给原版本，不能移作内置来源的续点。
+从 [c1d44ae5158d](https://github.com/SisyphusSQ/guanchao-go/tree/c1d44ae5158dd4875d906c559e1514ef086aa7f0) 到 `dfd5c422ea10`，新增 `cnb`、`fed`、`overseas` 三个包，共增 46 项[公开声明](api-changes-index.md)。原有签名、方法集、字段位置、JSON 标签、可比较性及模块依赖均未变。**自定义来源使用 `cnb` 或 `fed-rss` 的程序须先改名**，大小写变体也受限。同步修改选择条件和缓存键，旧续点留给原版本，不能移作内置来源的续点。
 
 | 涉及的调用 | 升级时需要处理的变化 |
 | --- | --- |
@@ -157,15 +164,17 @@
 
 ## 如何核实这份差异
 
-2026-12-31 在本机使用 Go 1.27.5、Darwin/arm64、`CGO_ENABLED=0` 和 `GOWORK=off`，按照[公开 API 比较步骤](release.md#保存和比较公开-api)导出模块。用固定版本的 `apidiff` 作离线比较。沿用上期已与冻结基线逐包对齐的 42 个旧包，本期重新导出 8 个涉及变更的包。使用已核提交和摘要的模块缓存，用 `go list -deps -export` 的编译数据核对包级名称、接收者和值与指针方法集、接口、泛型约束、可比较性、常量值、字段类型及标签。与 v0.1.0 对照，保留的同名声明未见上述类型、可比较性或标签变化。共有 18 个保留字段的位置发生变化，涉及 `equity.HoldingChange.After`、`equity.HoldingChange.Before`、`equity.HoldingChange.Direction`、`equity.Notice.Cutoff`、`equity.Notice.Start`、`finance.PricingInputs.Actions`、`finance.PricingInputs.Cash`、`finance.PricingInputs.FloatScope`、`finance.PricingInputs.Report`、`finance.PricingInputs.Statements`、`finance.Repricing.Cash`、`finance.Repricing.Events`、`finance.Repricing.Result`、`finance.Repricing.Shares`、`finance.Repricing.Window`、`sector.View.Issues`、`stock.Bar.Inputs`、`stock/adjust.ExDate.Rights`。请检查字段名映射，勿依赖位置和反射序号。`stock.DailySource` 和 `stock.BarSource` 各增加一个非公开的采集时刻字段。两者原先均无公开字段，这两个内部变化不计入新增公开字段。
+本次对照 [dfd5c422ea10 至 69dcbcbc62b9 的源码差异](https://github.com/SisyphusSQ/guanchao-go/compare/dfd5c422ea107e9d2acf6647f2a8064a515311cf...69dcbcbc62b95c80be73a373e9acfbcf6a997e61)，仅 `admission`、`moneytree`、`tickflow` 三个 SDK 包有改动。模块清点中 Git、归档及 Go 模块 ZIP 的 1,298 个文件一致。以下工具统计保留上期导出范围，本次未重新导出。
+
+2026-12-31 在本机使用 Go 1.27.5、Darwin/arm64、`CGO_ENABLED=0` 和 `GOWORK=off`，按照[公开 API 比较步骤](release.md#保存和比较公开-api)导出 `dfd5c422ea10`。用固定版本的 `apidiff` 离线比较，沿用已与冻结基线逐包对齐的 42 个旧包，重新导出 8 个涉及变更的包。使用已核提交和摘要的模块缓存，用 `go list -deps -export` 的编译数据核对包级名称、接收者和值与指针方法集、接口、泛型约束、可比较性、常量值、字段类型及标签。与 v0.1.0 对照，保留的同名声明未见上述类型、可比较性或标签变化。共有 18 个保留字段的位置发生变化，涉及 `equity.HoldingChange.After`、`equity.HoldingChange.Before`、`equity.HoldingChange.Direction`、`equity.Notice.Cutoff`、`equity.Notice.Start`、`finance.PricingInputs.Actions`、`finance.PricingInputs.Cash`、`finance.PricingInputs.FloatScope`、`finance.PricingInputs.Report`、`finance.PricingInputs.Statements`、`finance.Repricing.Cash`、`finance.Repricing.Events`、`finance.Repricing.Result`、`finance.Repricing.Shares`、`finance.Repricing.Window`、`sector.View.Issues`、`stock.Bar.Inputs`、`stock/adjust.ExDate.Rights`。请检查字段名映射，勿依赖位置和反射序号。`stock.DailySource` 和 `stock.BarSource` 各增加一个非公开的采集时刻字段。两者原先均无公开字段，这两个内部变化不计入新增公开字段。
 
 - 删除共 71 项，含 30 个类型、17 个常量、15 个变量、4 个函数、原有接收者上的 4 个方法和 1 个字段。随类型删除的 `signal.LimitPool.Advancement` 和 `research.NaturalQuery` 的 `String`、`GoString`、`MarshalJSON` 已含在类型删除内。
-- 共有包新增 425 项直接声明和原类型字段。另有 23 个嵌入字段选择器，`flow` 通用接收者及两种实例的 `RegisterFor` 在工具里分列 3 行。`stock.EventSource` 的 `RegisterFor` 按通用接收者及三种实例列出 4 行，索引只计一个方法。`Page[T].Diagnose` 出现 4 次，计为一个方法。工具报告新增 457 行，去重为 454 项。
-- [逐包索引](api-changes-index.md)还列出新增类型的直接方法和新包声明。共有包新增类型另有 60 个方法。新包有 743 项包级声明和 118 个直接方法。索引共 1,346 项，未重复计入嵌入选择器、通用方法实例或新类型内部字段。
+- 共有包新增 428 项直接声明和原类型字段，含 `dfd5c422ea10` 的 425 项及本轮从源码核对的 3 项。上一版工具报告新增 457 行，去重为 454 项，其中还包括 23 个嵌入字段选择器及通用方法实例。`flow` 通用接收者及两种实例的 `RegisterFor` 在工具里分列 3 行。`stock.EventSource` 的 `RegisterFor` 按通用接收者及三种实例列出 4 行，索引只计一个方法。`Page[T].Diagnose` 出现 4 次，计为一个方法。
+- [逐包索引](api-changes-index.md)还列出新增类型的直接方法和新包声明。共有包新增类型另有 60 个方法。新包有 743 项包级声明和 118 个直接方法。索引共 1,349 项，未重复计入嵌入选择器、通用方法实例或新类型内部字段。
 
 ### 独立消费工程的观察结果
 
-以下迁移和回退实测对应 **v0.1.0 与 `c1d44ae5158d`**。本轮仅核对至 `dfd5c422ea10` 的导出和行为变化，未对新快照重跑这些消费者。新增两项来源名限制依据内置准入登记和注册规则，不计入下表的注册实测。
+以下迁移和回退实测对应 **v0.1.0 与 `c1d44ae5158d`**。后续只核对至 `dfd5c422ea10` 的导出和行为变化，以及至 `69dcbcbc62b9` 的源码增量，未对这两个快照重跑下列消费者。新增两项来源名限制依据内置准入登记和注册规则，不计入下表的注册实测。
 
 从 Go 模块缓存读取两个已按来源提交和摘要核对的版本，无工作区、无本地替换。依赖准备后断网执行。每一阶段均核对所选版本、`go mod verify`、依赖图和 `go version -m`。每个阶段分别运行[通用消费者](../examples/consumer/main.go)、[分页](../examples/pagination/main.go)和迁移表的六组示例。
 
