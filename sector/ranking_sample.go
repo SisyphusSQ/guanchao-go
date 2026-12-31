@@ -7,6 +7,7 @@ import (
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/flow"
+	"github.com/SisyphusSQ/guanchao-go/internal/dispatch"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
 	"github.com/SisyphusSQ/guanchao-go/stock"
@@ -56,17 +57,6 @@ type rankingStop struct {
 	cause, skipped error
 }
 
-func rankingStopAfter(method model.Method, err error) error {
-	if method == model.MethodOnline {
-		for _, kind := range []model.ErrorKind{model.ErrUnauthorized, model.ErrRateLimited, model.ErrQuota} {
-			if errors.Is(err, kind) {
-				return model.NewError(kind, guanchao.ErrBatchStopped)
-			}
-		}
-	}
-	return nil
-}
-
 func (d *RankingDay) fetch(ctx context.Context, c *guanchao.Client, f *RankingFlow, asOf time.Time, stop *rankingStop) error {
 	for _, s := range d.Union.Samples {
 		if s.Quote.Trading == security.Halted {
@@ -83,7 +73,7 @@ func (d *RankingDay) fetch(ctx context.Context, c *guanchao.Client, f *RankingFl
 		}
 		report, err := flow.QuerySecurityFlows(ctx, c, f.Selection, q)
 		s.Flow = &report
-		if skip := rankingStopAfter(f.Selection.Method, err); skip != nil {
+		if skip := dispatch.StopAfter(f.Selection.Method, err); skip != nil {
 			s.FlowErr = err
 			stop.cause, stop.skipped = err, skip
 			continue
