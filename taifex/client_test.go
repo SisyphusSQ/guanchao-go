@@ -27,19 +27,41 @@ const brent = `{"Date":"20261231","Contract":"BRF","ContractMonth(Week)":"202703
 
 func query(t *testing.T, status int, body string, keys ...taifex.Key) (model.Result[taifex.Report], error) {
 	t.Helper()
+	return queryType(t, status, "application/json; charset=utf-8", body, keys...)
+}
+func queryType(t *testing.T, status int, media, body string, keys ...taifex.Key) (model.Result[taifex.Report], error) {
+	t.Helper()
 	n := 0
 	cfg := taifex.Config{TermsConfirmed: true, Transport: transport(func(req *http.Request) (*http.Response, error) {
 		n++
 		if n != 1 || req.Method != "GET" || req.URL.String() != "https://openapi.taifex.com.tw/v1/DailyMarketReportFut" || req.Header.Get("Authorization") != "" {
 			t.Fatal("意外请求")
 		}
-		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json; charset=utf-8"}}, Body: io.NopCloser(strings.NewReader(body))}, nil
+		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {media}}, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
 	c, err := taifex.NewClient(cfg, gc.WithEnvironment(gc.Server|gc.Scheduled))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return gc.Query(t.Context(), c, taifex.DailyEndpoint(), sel, taifex.Query{Keys: keys})
+}
+
+func TestDailyReportMedia(t *testing.T) {
+	const binary = "application/octet-stream"
+	const sample = "[" + gold + "]"
+	for _, tc := range []struct {
+		media, body string
+		cause       error
+	}{
+		{binary, sample, nil}, {binary, "<html>busy</html>", model.ErrParse},
+		{binary, "[\xff]", model.ErrParse}, {binary + "; charset=big5", sample, model.ErrProtocol},
+		{"text/html", sample, model.ErrProtocol}, {"", sample, model.ErrProtocol},
+	} {
+		r, e := queryType(t, http.StatusOK, tc.media, tc.body, day)
+		if !errors.Is(e, tc.cause) || tc.cause != nil && len(r.Records) != 0 || tc.cause == nil && (len(r.Records) != 1 || r.Records[0].Value.Key != day || r.Meta.Collected == nil) {
+			t.Errorf("media %q: %d records, err %v", tc.media, len(r.Records), e)
+		}
+	}
 }
 
 func TestSingleMonthsAndSessions(t *testing.T) {

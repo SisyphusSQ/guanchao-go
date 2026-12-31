@@ -4,6 +4,7 @@ package quotereport
 import (
 	"mime"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,9 +16,14 @@ import (
 
 // Received 在读取完成后记录实际时刻，拒绝非 JSON 响应。
 func Received(r guanchao.HTTPResponse) (model.Instant, error) {
+	return ReceivedAs(r, "application/json")
+}
+
+// ReceivedAs 校验指定产品允许的媒体类型和 UTF-8。具体报文仍由产品解码器验证。
+func ReceivedAs(r guanchao.HTTPResponse, media ...string) (model.Instant, error) {
 	now := time.Now().UTC()
 	content, params, err := mime.ParseMediaType(r.ContentType)
-	if r.StatusCode != http.StatusOK || err != nil || content != "application/json" ||
+	if r.StatusCode != http.StatusOK || err != nil || !slices.Contains(media, content) ||
 		params["charset"] != "" && !strings.EqualFold(params["charset"], "utf-8") {
 		return model.Instant{}, model.ErrProtocol
 	}
