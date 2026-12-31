@@ -296,3 +296,61 @@ func TestSeatsAdmissionPagingAndScope(t *testing.T) {
 		t.Fatal("未知方向不能查全榜")
 	}
 }
+
+type boardPages func(flow.BoardRequest, string) (guanchao.Page[flow.BoardInput], error)
+
+func (p boardPages) FetchPage(_ context.Context, q flow.BoardRequest, cursor string) (guanchao.Page[flow.BoardInput], error) {
+	return p(q, cursor)
+}
+
+func TestLeadersStopAfterRestrictedPage(t *testing.T) {
+	q, b := boards(t)
+	q.Venue = ""
+	sel := guanchao.Selection{Source: "example-leaders", Method: model.MethodOnline}
+	scopes := []guanchao.Scope{}
+	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
+		scopes = append(scopes, guanchao.Scope{Market: model.MarketCN, Asset: model.AssetStock, Venue: v, Granularity: "day"})
+	}
+	for _, kind := range []model.ErrorKind{model.ErrUnauthorized, model.ErrRateLimited, model.ErrQuota, model.ErrNotCovered} {
+		t.Run(string(kind), func(t *testing.T) {
+			var requested []model.Venue
+			detail := errors.New("provider detail")
+			p := boardPages(func(req flow.BoardRequest, cursor string) (guanchao.Page[flow.BoardInput], error) {
+				requested = append(requested, req.Venue)
+				var page guanchao.Page[flow.BoardInput]
+				if cursor != "" {
+					return page, model.NewError(kind, detail)
+				}
+				page.Result.Meta = model.Provenance{Source: sel.Source, Method: sel.Method, Origin: model.OriginRaw, Precision: model.PrecisionDate, Coverage: model.Coverage{Market: model.MarketCN, Dates: &req.Dates}}
+				page.Result.Completeness = model.Complete
+				if req.Venue == b.Key.ID.Venue {
+					page.Result.Records = []model.Record[flow.BoardInput]{{Value: b}}
+					page.Next = "second"
+				}
+				return page, nil
+			})
+			c := guanchao.NewClient()
+			if err := guanchao.Register(c, flow.LeadersEndpoint(), sel.Source, sel.Method, scopes, p); err != nil {
+				t.Fatal(err)
+			}
+			out, err := flow.QueryLeaders(t.Context(), c, sel, q)
+			if !errors.Is(err, kind) || !errors.Is(err, detail) || !errors.Is(err, model.ErrPartial) || len(out.Venues) != 3 || len(out.Result.Records) != 1 || out.Result.Completeness != model.Partial {
+				t.Fatal(requested, err, out.Result)
+			}
+			last := out.Venues[2]
+			if kind == model.ErrNotCovered {
+				if len(requested) != 4 || last.Completeness != model.Complete || errors.Is(err, guanchao.ErrBatchStopped) {
+					t.Fatal(requested, err)
+				}
+				return
+			}
+			if len(requested) != 3 || last.Meta != nil || last.Completeness != model.Failed || len(last.Failures) != 1 {
+				t.Fatal(requested, last.Completeness, err)
+			}
+			f := last.Failures[0]
+			if f.Object != string(model.VenueBJSE) || f.Coverage.Dates == nil || *f.Coverage.Dates != q.Dates || !errors.Is(f.Err, guanchao.ErrBatchStopped) || !errors.Is(f.Err, kind) || errors.Is(f.Err, detail) {
+				t.Fatal(f, err)
+			}
+		})
+	}
+}
