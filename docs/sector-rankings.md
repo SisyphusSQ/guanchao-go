@@ -40,6 +40,7 @@ for _, day := range r.Days {
     }
 }
 fmt.Println(r.Window, r.Union)
+return err // 交回部分结果的原因，调用方据此决定是否可继续
 ```
 
 - **业务日期与信息时点**　`Day` 为目标交易日，`AsOf` 是整次回放的可知截止时刻。每天分别调用 `Members` 选用该日生效且截止时刻可知的版本，原样保留 `Header`、`Issues` 与成员路径及变更日期。固定截止允许使用截至该时刻已知的更正。要重演各日当时已知情况，按不同截止分别查询。
@@ -48,6 +49,12 @@ fmt.Println(r.Window, r.Union)
 - **行情单查**　`Flow` 留空，`client` 可为 nil，只传目标日快照。盘中需给出 `FreshSince`，只计实际报价时刻在该下界和观察上界之间的记录，含两端。来源明确为当日收盘时填 `Close: true`，未设下界时允许日期级收盘数据。延迟信息保留在原报价中。
 - **资金窗口**　填入已注册的 `Selection`、原发布者和一项 `flow.OrderDefinition`。只使用 `flow.Daily` 和对应的收盘截面。`Start` 留空查当日，多日取 `[Start, Day]`，按各场所 `Calendars` 逐日核准，目标日须开市。日历不明或开市日不一致时不合计。某天少给快照仍保留该日资金查询与 `NoSnapshot`。用 `flow.TradingWindow` 可以先求最近 N 个交易日边界，实际覆盖取决于资料。
 - **查询成本**　只向指定的来源按每个非停牌证券日调用一次 `flow.QuerySecurityFlows`，多路径和跨板块复用该次结果。自有来源按证券索引原始行号，保留分页顺序及修订。外部适配器应设置截止时间、页数上限和实际授权范围。返回的 `Sample` 在板块和并集间共享，并引用输入报价，使用期间按只读处理。
+
+### 在线资金源要求停止时
+
+即使 `errors.Is(err, model.ErrPartial)` 成立，也要继续用 `errors.Is` 检查 `model.ErrUnauthorized`、`model.ErrRateLimited` 和 `model.ErrQuota`。首次请求或续页遇到任一限制，`Rankings` 就停止向该在线资金源请求其余证券及后续交易日。已核对的净额与传入的行情仍保留。若同时取消，错误也匹配相应的上下文错误。请先核准权限、余量和等待要求，再决定是否重查。
+
+检查各日 `Union.Samples` 即可区分受影响范围。实际失败项的 `FlowErr` 保留来源原因。其后因限制未发送的项，`Flow` 为空，`FlowErr` 同时匹配 `guanchao.ErrBatchStopped` 和限制分类。停牌仍单列，普通单券缺报不停止其余查询。查询前已经从本地档案核对全窗口的分类和成员，行情由调用方提供，停止后不会另查行情或切换分类。
 
 ## 计数和可比性
 
