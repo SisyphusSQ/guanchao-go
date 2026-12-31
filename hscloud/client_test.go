@@ -275,3 +275,48 @@ func TestFile(t *testing.T) {
 		t.Fatal("额外请求", m.calls)
 	}
 }
+
+func TestCallbackRestrictions(t *testing.T) {
+	private := errors.New("private-account")
+	reject := errors.Join(private, model.ErrUnauthorized, model.ErrRateLimited)
+	for _, stage := range []string{"permit", "decode"} {
+		t.Run(stage, func(t *testing.T) {
+			m := &transport{status: 200}
+			cfg := config(m)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			wantCalls := 1
+			if stage == "permit" {
+				wantCalls = 0
+				cfg.Authorize = func(context.Context, hscloud.Product, hscloud.Reference, *content.Resource) error {
+					cancel()
+					return reject
+				}
+			}
+			cfg.Decode = func(context.Context, hscloud.Product, gc.HTTPResponse) ([]row, error) {
+				cancel()
+				return []row{{"content": "private"}}, reject
+			}
+			r, err := gc.Query(ctx, client(t, cfg), hscloud.TextEndpoint(), sel, material(content.Transcript))
+			if len(r.Records) != 0 || m.calls != wantCalls || !errors.Is(err, context.Canceled) ||
+				!errors.Is(err, model.ErrUnauthorized) || !errors.Is(err, model.ErrRateLimited) || errors.Is(err, private) {
+				t.Fatal(m.calls, r, err)
+			}
+		})
+	}
+}
+
+func TestCanceledDecodeDoesNotDeliver(t *testing.T) {
+	m := &transport{status: 200}
+	cfg := config(m)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	cfg.Decode = func(context.Context, hscloud.Product, gc.HTTPResponse) ([]row, error) {
+		cancel()
+		return []row{{"download_url": "https://example.invalid/signed"}}, nil
+	}
+	r, err := gc.Query(ctx, client(t, cfg), hscloud.LocationEndpoint(), sel, material(content.PDF))
+	if m.calls != 1 || len(r.Records) != 0 || !errors.Is(err, context.Canceled) {
+		t.Fatal(m.calls, r, err)
+	}
+}

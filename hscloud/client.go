@@ -4,7 +4,6 @@ package hscloud
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -12,6 +11,7 @@ import (
 
 	gc "github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/content"
+	"github.com/SisyphusSQ/guanchao-go/internal/approval"
 	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
@@ -150,15 +150,9 @@ func requestProduct(raw string) Product {
 	return ""
 }
 
-func publicError(err, fallback error) error {
-	for _, kind := range []model.ErrorKind{model.ErrUnauthorized, model.ErrQuota, model.ErrRateLimited, model.ErrCanceled,
-		model.ErrTimeout, model.ErrNotCovered, model.ErrUnsupported,
-		model.ErrProtocol, model.ErrParse, model.ErrData} {
-		if errors.Is(err, kind) {
-			return kind
-		}
-	}
-	return fallback
+func publicError(ctx context.Context, err error, fallback model.ErrorKind) error {
+	return approval.Check(ctx, err, fallback, model.ErrUnauthorized, model.ErrQuota, model.ErrRateLimited, model.ErrCanceled,
+		model.ErrTimeout, model.ErrNotCovered, model.ErrUnsupported, model.ErrProtocol, model.ErrParse, model.ErrData)
 }
 
 func (p provider) read(ctx context.Context, product Product, ref Reference, r *content.Resource, params url.Values, meta *model.Provenance) ([]map[string]string, error) {
@@ -167,8 +161,9 @@ func (p provider) read(ctx context.Context, product Product, ref Reference, r *c
 		snapshot.Origin = r.Origin.Clone()
 		r = &snapshot
 	}
-	if err := p.permit(ctx, product, ref, r); err != nil {
-		return nil, publicError(err, model.ErrUnauthorized)
+	err := p.permit(ctx, product, ref, r)
+	if err := publicError(ctx, err, model.ErrUnauthorized); err != nil {
+		return nil, err
 	}
 	endpoint := product
 	if product == MarketOriginals {
@@ -186,8 +181,8 @@ func (p provider) read(ctx context.Context, product Product, ref Reference, r *c
 		return nil, err
 	}
 	rows, err := p.decode(ctx, product, resp)
-	if err != nil {
-		return nil, publicError(err, model.ErrProtocol)
+	if err := publicError(ctx, err, model.ErrProtocol); err != nil {
+		return nil, err
 	}
 	if rows == nil {
 		return nil, model.ErrProtocol

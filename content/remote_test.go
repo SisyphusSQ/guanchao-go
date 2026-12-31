@@ -199,3 +199,22 @@ func TestRemoteCancel(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRemoteAuthorizationErrors(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	private := errors.New("private-address")
+	c := guanchao.NewClient()
+	approve := func(context.Context, content.Resource) (content.Target, error) {
+		cancel()
+		return content.Target{URL: "https://example.invalid/private-address"}, errors.Join(model.ErrUnauthorized, model.ErrRateLimited, private)
+	}
+	if err := content.RegisterRemote(c, source, model.MarketCN, content.PDF, approve); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := content.OpenRemote(ctx, c, source, request(content.PDF, "one"))
+	if doc != nil || !errors.Is(err, context.Canceled) || !errors.Is(err, model.ErrUnauthorized) ||
+		!errors.Is(err, model.ErrRateLimited) || errors.Is(err, private) {
+		t.Fatal(err)
+	}
+}
