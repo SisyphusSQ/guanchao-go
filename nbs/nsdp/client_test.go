@@ -145,6 +145,31 @@ func TestNoScopeBorrowing(t *testing.T) {
 	}
 }
 
+func TestSeparatePageHeader(t *testing.T) {
+	// 页眉在外层。第二张表是两期数据，第三张表不提供统计值。
+	body := strings.NewReplacer(
+		"<table><tr><th colspan=\"6\">National", "</td></tr><tr><th colspan=\"6\">National",
+		"<td colspan=\"6\"><span>Date", "<td colspan=3>Real Sector<td colspan=3><span>Date",
+		"<tr><th rowspan=3>SDDS", "<tr><td><table><tr><th rowspan=3>SDDS",
+		"<tr><td>REAL SECTOR", "<tr><td>1<td>2<td>3<td>4<tr><td>REAL SECTOR",
+		"</table></td></tr></table>", "</table><table><tr><td>Related links</table></td></tr></table>",
+	).Replace(sample)
+	r, err := query(t, body, nsdp.M1, nsdp.M2, nsdp.GDPQuarterCurrent, nsdp.GDPQuarterConstant2025, nsdp.GDPQuarterIndex, nsdp.CPIBase2025, nsdp.PPIBase2025)
+	if err != nil || len(r.Records) != 14 || r.Records[0].Value.PageUpdated != "2025-12-25" {
+		t.Fatalf("独立页眉下的两期数据共 %d 格，错误 %v", len(r.Records), err)
+	}
+	for _, extra := range []string{
+		"Date of Last Update Dec 24,2025",
+		"National Summary Data Page (NSDP)",
+		"SDDS Data Category and Component<td>Unit Description<td>Observations<tr><td><td><td>Date of latest data<td>Latest data<td>Data for previous period",
+	} {
+		r, err := query(t, strings.Replace(body, "Related links", extra, 1), nsdp.M1)
+		if err == nil || len(r.Records) != 0 {
+			t.Error("页眉或主表不唯一时仍交付数据")
+		}
+	}
+}
+
 func TestSelectionAndStop(t *testing.T) {
 	for _, status := range []int{http.StatusFound, http.StatusForbidden, http.StatusTooManyRequests} {
 		calls := 0
