@@ -1,0 +1,192 @@
+package nsdp_test
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/macro"
+	"github.com/SisyphusSQ/guanchao-go/macro/credit"
+	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/nbs/nsdp"
+)
+
+// 自编数值。主表嵌入布局表中，部分单元省略结束标签。
+const sample = `<html><body><table><tr><td><script>"<table><tr><td>Money(M1)</td></tr></table>"</script>
+<table><tr><th colspan="6">National Summary Data Page (NSDP)</th></tr>
+<tr><td colspan="6"><span>Date of Last Update</span> Dec 25,2025</td></tr>
+<tr><th>SDDS Data Category and Component<th>Unit Description<th colspan="3">Observations<th>More information
+<tr><td>Date of latest data<td>Latest data<td>Data for previous period
+<tr><td>REAL SECTOR
+<tr><td>National Accounts Aggregates
+<tr><td>GDP at current prices, by production approach<td>100 Million yuan<td>Q1/25<td>90,731.06210<td>0
+<tr><td>GDP at constant 2025 prices, by production approach<td>100 Million yuan<td>Q1/25<td>456.21<td>7
+<tr><td>Indices of GDP, at constant prices, by production approach<td>the same quarter last year=100<td>Q1/25<td>2<td>3
+<tr><td>Price Indices
+<tr><td>Consumer Price Index<td>2025=100<td>Jan-25<td>4<td>5
+<tr><td>Producer Price Index (PPI) for the Industrial Sector<td>2025=100<td>Jan-25<td>6<td>7
+<tr><td>FINANCIAL SECTOR<td>Unit Description<td>Date of latest data<td>Latest data<td>Data for previous period
+<tr><td>Depository corporations survey—formerly Analytical Accounts of the Banking Sector<td><a href="https://example.invalid/NOFOLLOW">Link</a>
+<tr><td> Money &amp; Quasi&nbsp;Money(M2)<td>100 Million Yuan<td>Nov-25<td>8<td>9
+<tr><td>Money(<span>M1</span>)<td>100 Million Yuan<td>Nov-25<td>99<td>0
+</table></td></tr></table></body></html>`
+
+type transport func(*http.Request) (*http.Response, error)
+
+func (t transport) RoundTrip(r *http.Request) (*http.Response, error) { return t(r) }
+
+var selection = guanchao.Selection{Source: nsdp.Source, Method: model.MethodOnline, Use: admission.PersonalResearch}
+
+func query(t *testing.T, body string, series ...nsdp.Series) (model.Result[nsdp.Observation], error) {
+	t.Helper()
+	calls := 0
+	tr := transport(func(req *http.Request) (*http.Response, error) {
+		calls++
+		if req.Method != http.MethodGet || req.URL.String() != "https://www.stats.gov.cn/english/Statisticaldata/nsdp/201508/t20150819_1232260.html" || req.Header.Get("Authorization") != "" || req.Header.Get("Cookie") != "" {
+			t.Fatal("非主表或非匿名请求")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{"Content-Type": {"text/html; charset=UTF-8"}}}, nil
+	})
+	c, e := nsdp.NewClient(nsdp.Config{Transport: tr}, guanchao.WithEnvironment(guanchao.Server|guanchao.Scheduled))
+	if e != nil {
+		t.Fatal(e)
+	}
+	r, e := guanchao.Query(t.Context(), c, nsdp.Endpoint(), selection, nsdp.Query{Series: series})
+	if calls != 1 {
+		t.Fatalf("实发 %d 次", calls)
+	}
+	return r, e
+}
+
+func TestCurrentAndPrior(t *testing.T) {
+	r, e := query(t, sample, nsdp.M1, nsdp.M2, nsdp.GDPQuarterCurrent, nsdp.GDPQuarterConstant2025, nsdp.GDPQuarterIndex, nsdp.CPIBase2025, nsdp.PPIBase2025)
+	if e != nil || len(r.Records) != 14 || r.Completeness != model.Complete || r.Meta.Collected == nil || r.Meta.Source != nsdp.Source {
+		t.Fatalf("完整表 %d %v %v", len(r.Records), r.Failures, e)
+	}
+	for i, row := range r.Records {
+		v := row.Value
+		if v.Previous != (i%2 == 1) || v.PageUpdated != "2025-12-25" || v.Value.Validate() != nil || row.Meta == nil || row.Meta.Coverage.Dates == nil || *row.Meta.Coverage.Dates != v.Period {
+			t.Fatalf("期间或覆盖 %d", i)
+		}
+	}
+	cash := r.Records[0].Value
+	if cash.Money == nil || cash.Money.Item != credit.M1 || cash.Money.Kind != credit.Stock || cash.Frequency != macro.Monthly || cash.Basis != macro.AtEnd || cash.Period.Start != "2025-11-30" || cash.Period.Start != cash.Period.End || cash.Value.Source.Unit != model.UnitHundredMillion || cash.Value.Normalized.Currency != model.CurrencyCNY || cash.Value.Normalized.Number.Cmp(model.DecimalFromInt(9900000000)) != 0 {
+		t.Fatal("M1 期末余额")
+	}
+	if r.Records[1].Value.Value.Normalized.Number.Sign() != 0 || r.Records[1].Value.Period.End != "2025-10-31" || r.Records[2].Value.Money.Item != credit.M2 {
+		t.Fatal("真实零、前期或 M2 错误")
+	}
+	g := r.Records[4].Value
+	if g.Basis != macro.Current || g.Frequency != macro.Quarterly || g.Period.Start != "2025-01-01" || g.Period.End != "2025-03-31" || g.Value.Normalized.Number.Cmp(model.DecimalFromInt(9073106210000)) != 0 || r.Records[5].Value.Period.Start != "2024-10-01" || r.Records[6].Value.Base == g.Base {
+		t.Fatalf("季度量 %v", g)
+	}
+	for _, i := range []int{8, 10, 12} {
+		v := r.Records[i].Value
+		if v.Value.Normalized.Unit != model.UnitIndexPoint || v.Value.Source.Currency != "" || v.Money != nil || v.Base == "" || r.Records[i+1].Value.Period.End != "2024-12-31" {
+			t.Fatalf("指数 %d", i)
+		}
+	}
+}
+
+func TestPartial(t *testing.T) {
+	for _, tc := range []struct {
+		old, repl string
+		want      error
+		n         int
+	}{
+		{"<td>99<td>0", "<td>9<br>9<td>0", model.ErrParse, 3},
+		{"<td>99<td>0", "<td>9<sup>9</sup><td>0", model.ErrParse, 3},
+		{"<td>99<td>0", "<td>99<td>", macro.ErrMissingValue, 3},
+		{"<td>99<td>0", "<td>bad-private-text<td>0", model.ErrParse, 3},
+		{"Money(<span>M1</span>)", "外部资料", model.ErrNotCovered, 2},
+		{"Money(<span>M1</span>)", "Money &amp; Quasi Money(M2)", guanchao.ErrKeyConflict, 0},
+		{"<td>99<td>0", "<td colspan=2>99", model.ErrProtocol, 2},
+		{"<td>Nov-25<td>99", "<td>Dec-25<td>99", macro.ErrPeriod, 2},
+		{"<td>100 Million Yuan<td>Nov-25<td>99", "<td>%<td>Nov-25<td>99", model.ErrUnitMismatch, 2},
+	} {
+		body := strings.Replace(sample, tc.old, tc.repl, 1)
+		r, e := query(t, body, nsdp.M1, nsdp.M2)
+		if !errors.Is(e, tc.want) || len(r.Records) != tc.n || tc.n > 0 && !errors.Is(e, model.ErrPartial) {
+			t.Fatalf("%s 记录 %d 错误 %v 失败 %v", tc.old, len(r.Records), e, r.Failures)
+		}
+		b, err := json.Marshal(r)
+		if err != nil || strings.Contains(string(b), "bad-private-text") || strings.Contains(string(b), "NOFOLLOW") {
+			t.Fatal("诊断泄漏")
+		}
+		if tc.want == macro.ErrMissingValue && (r.Failures[0].Coverage.Dates == nil || r.Failures[0].Coverage.Dates.End != "2025-10-31" || r.Failures[0].Object != "m1.previous") {
+			t.Fatal("缺值应仅影响上一期")
+		}
+	}
+}
+
+func TestNoScopeBorrowing(t *testing.T) {
+	wrong := strings.Replace(sample, "2025=100", "2020=100", 1)
+	wrong = strings.Replace(wrong, "FINANCIAL SECTOR", "FISCAL SECTOR", 1)
+	r, e := query(t, wrong, nsdp.CPIBase2025, nsdp.M1, nsdp.PPIBase2025)
+	if !errors.Is(e, model.ErrUnitMismatch) || !errors.Is(e, model.ErrNotCovered) || len(r.Records) != 2 || r.Records[0].Value.Series != nsdp.PPIBase2025 {
+		t.Fatal("混用基期、栏目", e, r.Failures)
+	}
+	for _, input := range []string{
+		strings.ReplaceAll(sample, "Latest data", "Other"),
+		strings.ReplaceAll(sample, "Date of Last Update", "Title"),
+		sample + sample,
+		strings.TrimSuffix(sample, "</table></body></html>"),
+		strings.Replace(sample, "<td>99", "<td>"+strings.Repeat("A", 140000), 1),
+	} {
+		r, e := query(t, input, nsdp.M1)
+		if e == nil || len(r.Records) != 0 {
+			t.Fatal("不得猜测主表或错列")
+		}
+	}
+}
+
+func TestSelectionAndStop(t *testing.T) {
+	for _, status := range []int{http.StatusFound, http.StatusForbidden, http.StatusTooManyRequests} {
+		calls := 0
+		tr := transport(func(*http.Request) (*http.Response, error) {
+			calls++
+			return &http.Response{StatusCode: status, Body: http.NoBody, Header: http.Header{"Location": {"https://example.invalid/"}}}, nil
+		})
+		c, e := nsdp.NewClient(nsdp.Config{Transport: tr})
+		if e != nil {
+			t.Fatal(e)
+		}
+		ep := nsdp.Endpoint()
+		q := nsdp.Query{Series: []nsdp.Series{nsdp.M1}}
+		for _, series := range [][]nsdp.Series{nil, {nsdp.M1, nsdp.M1}, {"m1.yoy"}} {
+			if _, e := guanchao.Query(t.Context(), c, ep, selection, nsdp.Query{Series: series}); !errors.Is(e, model.ErrInvalidRequest) {
+				t.Fatal("选列", e)
+			}
+		}
+		noUse := selection
+		noUse.Use = ""
+		if _, e := guanchao.Query(t.Context(), c, ep, noUse, q); e == nil || calls != 0 {
+			t.Fatal("缺用途竟已发出")
+		}
+		if _, e := guanchao.Query(t.Context(), c, ep, selection, q); e == nil || calls != 1 || status == 403 && !errors.Is(e, model.ErrUnauthorized) || status == 429 && !errors.Is(e, model.ErrRateLimited) {
+			t.Fatal("错误后不继续", status, e, calls)
+		}
+	}
+}
+
+func TestMoneyChange(t *testing.T) {
+	r, e := query(t, strings.ReplaceAll(sample, "Nov-25", "Jan-25"), nsdp.M1, nsdp.M2)
+	if e != nil || len(r.Records) != 4 {
+		t.Fatal(e)
+	}
+	if r.Records[0].Value.Money.Edition == r.Records[1].Value.Money.Edition || r.Records[2].Value.Money.Edition != r.Records[3].Value.Money.Edition {
+		t.Fatal("M1 口径边界不适用于 M2")
+	}
+	if r.Records[1].Value.Period.End != "2024-12-31" {
+		t.Fatal("跨年月份")
+	}
+	next, e := query(t, strings.Replace(sample, "Dec 25,2025", "Dec 26,2025", 1), nsdp.M1)
+	if e != nil || len(next.Records) == 0 || next.Records[0].Value.PageUpdated == r.Records[0].Value.PageUpdated || *next.Records[0].Value.Money != *r.Records[0].Value.Money {
+		t.Fatal("不能把页面更新当作统计范围变更", e)
+	}
+}

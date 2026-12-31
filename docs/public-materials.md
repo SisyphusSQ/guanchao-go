@@ -171,6 +171,15 @@
 
 当前 `x/text v0.41.0`，图中 `x/mod v0.38.0`、`x/sync v0.22.0`、`x/tools v0.48.0`。其余模块及具体版本见该提交的 [go.mod](https://github.com/SisyphusSQ/guanchao-go/blob/b0fa57aa4e04da613b8c4a9ab934003d08f4f011/go.mod) 和[依赖说明](file-dependencies.md)。在本机用 Go 1.27.5、关闭 CGO 生成的 `go list -deps -test` 中，Darwin/arm64、Linux/arm64 各有 240 个标准包和 65 个外部包，Linux/amd64 为 241 和 66。实际的 [Linux 双架构独立消费](ci.md#native-development)在两个原生环境另行执行。
 
+## <a id="nsdp-dependency"></a>国家主要数据表的分词依赖
+
+2026-12-31 在 [c020306e1b07](https://github.com/SisyphusSQ/guanchao-go/tree/c020306e1b07a17976fcbaa4832121667be0d2e1) 之后的开发工作树核对了[新增模块](file-dependencies.md#国家主要数据表)。`x/net v0.58.0`、`x/crypto v0.55.0`、`x/term v0.45.0` 的根许可 SHA-256 均为 `911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad`。有界读取使用 `html.Tokenizer`，没有调用 `html.Parse` 或 `html.Render`。
+
+本次仅对 `./nbs/nsdp` 做含测试的源码检查。Darwin/arm64、Go 1.27.5、CGO 关闭，使用 v1.8.0 执行 `govulncheck -test -show verbose ./nbs/nsdp`，官方库时间 2026-12-16 21:59:06 UTC。未发现命中实际调用的公告，仍有以下提示。
+
+- [GO-2026-6866](https://pkg.go.dev/vuln/GO-2026-6866) 和 [GO-2026-6860](https://pkg.go.dev/vuln/GO-2026-6860) 命中所引入的包，涉及渲染和文本节点合并。工具列出的修复版 v0.62.0 要求 Go 1.26。本模块保留 Go 1.25.0 下限。若改用构树或渲染接口，先复核依赖与工具链。
+- 模块级另有 GO-2026-7052、7051、6617、6612、6611、6610、6603 七条提示。此处未检查其他目标、之后发布的公告或最终分发物。下一次候选仍须按实际模块图与调用范围重审。
+
 ## 下一次候选如何复核
 
 在候选验证阶段使用已检出的目标提交，本地执行 [清点脚本](../scripts/audit-public.sh)。不创建远端任务，不调用金融接口。依赖须已在本机可读。无参数时只清点 HEAD，传入上次审查的提交可以同时查看文件变化。

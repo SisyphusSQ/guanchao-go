@@ -2,6 +2,8 @@
 
 相对 v0.1.0，月表新增 `credit.M1`，沿用 `credit.MoneyEndpoint()`。2025 年起修订的 M1 和按新口径追溯的早期月份须与原报分开指定 `Edition`。已有权使用完整 JSON 时可[读取 ChinaData 月度快照](sources/chinadata.md#chinadata)，其五项在线路径均已暂停。需要在线取得全国年度公报，见[年度货币、社融与信贷](sources/nbs-credit.md#nbs-rss)。
 
+[国家主要数据页](sources/nsdp.md)按月提供 M1、M2 最近两期的余额。两期各有自己的月末，前一期日期按主表说明推算。没有货币同比或社融增量时不要据此补值。
+
 `CGO_ENABLED=0 go run ./examples/credit` 可运行[自编月报](../examples/credit/main.go)。一月社融增量从 10.50 亿元改为 10.49 亿元。第一次查询只能看见旧版，第二次能同时追查两次发布。月报只列一项企业债，程序拒绝把它与总额对账。另一张表独立披露 M1 余额 1.20 万亿元。
 
 ## 输入一张月报

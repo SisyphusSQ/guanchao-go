@@ -24,6 +24,7 @@
 | [ddbsample](access.md#ddbsample) · XSHG、XSHE | `stock.trade_details` · trade_detail | Online，PersonalResearch | 本人确认非商业学习权限后读取公开教材中 2013-01-04 的一只 A 股，保留原始字段与缺失标记。无逐笔、独立对账或全量声明。 |
 | [沪深北股票目录](../stock-directory.md) · MoneyTree、TickFlow | `security.stock_list`、TickFlow 的 `security.stock_detail` · snapshot | Online，PersonalResearch | 版本 2026-12-30.8，匿名研究入口，按共享出口限额，不能视为历史截面。 |
 | [香港证监会繁体通函](sfc.md#sfc) · HK | `news.regulatory_circulars` · event | Online，PersonalResearch | 版本 2026-12-31.130，确认条款后限本人私人阅览当期索引，复制本保留版权通知，无正文、转发或商业使用。 |
+| [中国国家主要数据页](nsdp.md#nbs-nsdp) | `macro.nsdp` · snapshot | Online，PersonalResearch | 版本 2026-12-31.136，本人低频取主表最近两期指定指标，不读外链、数据库或转载。 |
 | [国家统计局发布索引](nbs-rss.md) | `macro.releases` · event | Online，PersonalResearch | 版本 2026-12-30.9，仅订阅当前四类发布索引，无全文存档。 |
 | [TickFlow 逐证券推送](../tickflow-push.md) · XSHG、XSHE、BJSE | `subscription.quotes`、`subscription.depth` · event | Online，PersonalResearch | 版本 2026-12-30.12，仅本人已有按市场授权的推送，盘口另需深度授权，不自动开通。 |
 | [SH1 Day](access.md#sh1) · XSHG | `stock.daily` · day | File，PersonalResearch | 合法自备的沪市主板 A 股日终文件，本人非商业学习研究，不自动下载。 |
