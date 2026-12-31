@@ -191,6 +191,28 @@ GOWORK=off CGO_ENABLED=0 go run ./examples/dailycomparison -personal-research -s
 
 北市使用 [BeijingBarsEndpoint](beijing-bars.md) 核对原值，只跨源比较价格。量额 602 项保留单位缺口。所有行均为此次回查的未定稿快照，不能推断历史当天首次公开的时间。
 
+### <a id="halt-window"></a>跨周停牌、复牌与国庆短周
+
+[中芯国际 688981.SH](https://www.sse.com.cn/disclosure/announcement/listing/c/c_20200713_5152912.shtml) 的[人民币普通股](https://star.sse.com.cn/disclosure/listedinfo/announcement/c/new/2025-09-09/688981_20250909_XWG6.pdf#page=7)在 2025-09-01 至 11-30 有 **53 个应报日**。按[上交所年度安排](https://www.sse.com.cn/disclosure/announcement/general/c/c_20241223_10767108.shtml)和 [cn.Plan](cn-calendar.md) 核对，91 个自然日中有 59 个开市日。依据[复牌公告](https://star.sse.com.cn/disclosure/listedinfo/announcement/c/new/2025-09-09/688981_20250909_2BQ9.pdf#page=2)和[后续确认](https://star.sse.com.cn/disclosure/listedinfo/announcement/c/new/2025-12-06/688981_20251206_D128.pdf#page=2)，`Halted` 只列 9 月 1 至 5 日及 8 日。6、7 日为周末。9 日按日认定复牌，不能据此确定盘中恢复时刻。
+
+2026-12-31 上海时间 08:38:04 至 08:38:16，在本人 Darwin/arm64 服务器非交互运行独立 Go 1.27.5 工程，关闭 CGO 和工作区，无本地替换，使用 [69f9ff0b6df6](https://github.com/SisyphusSQ/guanchao-go/tree/69f9ff0b6df628fa6f7e516958b57510c295dbcc)。`AsOf` 取本次回查开始时刻，选择日历版本 `sse-10767108` 和 `sse-10767108-2023`，不能证明历史当日已收到行情。08:16 的另一次调用在首次日线请求后因传输错误停止，未取得 HTTP 状态，未请求其他周期或 MoneyTree，未并入本次统计。
+
+1. 按[日线](daily-batch.md)与[周期](stock-periods.md#tickflow)的本人非商业研究权限，声明 `Server | Scheduled` 和 `PersonalResearch`。TickFlow `tickflow-v1.none` 依次读未复权 `1d`、`1w`、`1M` 各一次，`count` 分别为 92、14、4。MoneyTree `moneytree-v1.origin` 按证券签发和取文件各一次。全程串行，拒权、限流或异常即停。
+2. 从 `stock.DailyEndpoint()` 取 TickFlow 日线，连同实收时刻用 `NewCollectedDailySource` 保留在内存中。两边均用 `QueryDaily` 核对同一 `Expected`，各得 53 行，首尾为 9 月 9 日和 11 月 28 日，无缺日、重复、冲突或停牌日记录。另从两份原报分别按十进制有理数核对 318 项。成交量由手乘 100 换成股，MoneyTree 成交额由千元换成元，TickFlow 按元。
+3. 用 `QueryBars` 取 TickFlow 原生周月线，用 `Aggregate` 从上述同一份日线合成。按首开、最高、最低、末收及量额合计复算，按自然周或自然月配对，逐项核实差额。
+
+首周 9 月 1 至 7 日无应报日，两路都没有周线。9 月 8 日当周有 4 个输入日，标签为 9 月 12 日。10 月 1 至 8 日休市，9 月 29 日当周只计 29、30 日，10 月 6 日当周只计 9、10 日。9 至 11 月各用 16、17、20 日。周月标签均为末个应报日。
+
+| 对账方式（左减右） | 配对窗口 | 六列数值相同 | 四价 `Equal` | 量额 `Unconfirmed` |
+| --- | ---: | ---: | ---: | ---: |
+| `DailyPairs`，MoneyTree 减 TickFlow | 53 日 | 267 / 318 | 212 | 106 |
+| `BarPairs`，TickFlow 原生减日线合成 | 12 周 | 72 / 72 | 48 | 24 |
+| `BarPairs`，TickFlow 原生减日线合成 | 3 月 | 18 / 18 | 12 | 6 |
+
+日成交股数 **51 天不同**，MoneyTree 较小 27 天、较大 24 天、相同 2 天。成交额 53 天数值相同。只对名义未复权四价声明 `SameScope`。零股、盘后范围及上游精度未证，量额均保留 `ErrUnresolved`，不能据此认定差异原因或修正股数。
+
+原生与合成周月共 90 项数值相同。因日线以自备来源别名复用，`SameSource=false`，两路实际均来自 TickFlow。两家日线服务的底层独立性也未证。三组对照均未跳过窗口，`Independent=false`。输入和周期覆盖完整，所有行仍为 `Provisional`，没有定稿依据。
+
 ### 事后能对账的八行不代表当时已收到
 
 [工作台四券回查](workbench.md#实际回查)使用独立工程 `1c63f66208bd` 的匿名读数。交易日是 2024-12-31，信息截点是上海时间 2025-04-04 09:00。实际收到两家服务的四只股票日线是在 2026-12-31 04:54。四价 16 项和金额 4 项的数值分别一致，股数 4 项均不同。八行均晚于截点且为 `provisional`，能证明截至当时已收到定稿行情的行数为零。
