@@ -71,3 +71,28 @@ go run ./examples/ashareapi/overseas -symbol usAAPL -online -calendar ./my-xnas.
 | 香港 12-24、12-31 | 当日 12:10 | 按[半日市公告](https://www.hkex.com.hk/-/media/HKEX-Market/Services/Circulars-and-Notices/Participant-and-Members-Circulars/HKSCC/2026/ce_HKSCC_CLR_047_2026.pdf)及收市竞价时段取最晚界限，圣诞节次晨回看前一交易日及 31 日午间各核一项 |
 
 夏令时、香港半日和缓存过早按日历及受控数据检验。停更时须保留原报日期和失效原因。不能由日期匹配推断分钟时效、夜盘成交、香港实际随机结束时间或三个指数的定稿时间。
+
+## <a id="tickflow"></a>TickFlow 港美股票日线收盘价
+
+[免注册服务](https://docs.tickflow.org/zh-Hans/quickstart)提供历史日线。[市场与代码](https://docs.tickflow.org/zh-Hans/sdk/python-quickstart)及[使用授权与时间标签](https://docs.tickflow.org/zh-Hans/faq)限定本次接入范围。本人非商业研究可在本人设备或个人服务器按共享出口每分钟 60 次的上限调用。使用可信、无凭据、单跳的传输，显式指定 `admission.PersonalResearch`，支持 Local、Server、Scheduled。同一客户端串行且至少间隔一秒，不重试。跨进程另行统筹，遇拒权、限流即停。个人留存限本人控制的设备，不对外转发原始资料。
+
+| `Market` / `Venue` / `Code` | 来源代码 | 当地日历 | 每股原价 |
+| --- | --- | --- | --- |
+| HK / XHKG / 00700 | `00700.HK` | Asia/Hong_Kong | 港元，不含 80700 人民币柜台 |
+| US / XNAS / AAPL | `AAPL.US` | America/New_York | 美元 |
+
+`tickflow.NewOverseasHistoryClient` 仅为上表两只 `model.AssetStock` 登记 [overseas.ReportedCloseEndpoint](../../overseas/close.go)。每次按一个场所标识发一次[日线查询](https://docs.tickflow.org/zh-hans/api-reference/k线数据/批量查询-k线数据)，显式 `period=1d`、`adjust=none`。不含指数、实时、盘前或盘后独立报价。查历史时自行确认该代码当时的证券身份和适用币种，不能据此推断存续期。
+
+1. [示例](../../examples/tickflow/overseas/main.go)默认使用自编日历离线检查。换成与上表场所、时区相符的已核日历 JSON（同上方 `Info`、`Days` 结构）并确认额度后才加 `-online`。
+2. `overseas.LatestRegular(cal, at)` 按当时可知的日历定位最近已结束常规时段的日期和结束边界。与 AShareAPI 共用上面的连续交易、收市竞价及延长时段区分规则。上海冬季 07:30 是纽约前一日 18:30，常规时段已结束，日线可能仍缺。香港半日市应列出适用的收市竞价，不能只用中午连续交易结束时刻。
+3. 把选中日期传入 `overseas.CloseRequest{ID: id, Days: []model.Date{day.Date}, Calendar: cal}`。也可传严格递增的多个当地交易日。请求前核对每个指定日，休市或常规时段未结束报 `model.ErrNotCovered`，缺日、未公开或场次不明保留相应日历错误。按当地首日零点至末日次日零点前一毫秒查询，用自然日数加一检查截断，上限 10,000。只核对指定日期，跳过中间未选日期。
+4. 分别检查 `Records`、`Failures` 和错误。空数据对象表示未覆盖，证券键下缺指定日或收盘列该日为空时保留 `overseas.ErrMissingClose`，不沿用旧价。重复日不选其一，触顶保留 `guanchao.ErrTruncated`。有部分有效行时仍可逐日核对。
+
+```sh
+go run ./examples/tickflow/overseas -symbol AAPL.US
+go run ./examples/tickflow/overseas -symbol 00700.HK -calendar ./my-xhkg.json -online
+```
+
+`TimestampMS` 必须是来源交易日的当地零点。`RegularEnd` 是日历边界，实收时按可见安排再核。`Received` 与 `Meta.Collected` 是本次取得时刻，晚于晨报截止的行不得补到该期。价格取 `Close`，仅标未复权和 `stock.Provisional`，没有首发时刻、实测延迟、定稿保证或独立的延长时段成交范围。AShareAPI 的 `last` 另留原报，复权与成交范围不明时不能按数值差宣称报价错误。两个客户端不自动互换，后来的日线不能恢复早先缺失的报价。
+
+上海 2026-12-31 10:34，独立于 SDK 的匿名同批字段核对取得港股 6 行、美股 5 行，七列各自等长。10 月 30 日和 11 月 2 日的纽约零点偏移分别为 −04:00 和 −05:00，香港均为 +08:00。共用请求上界在纽约 11 月 5 日零点前一毫秒，已包含香港 11 月 5 日零点。两地行数差不能据此判作缺报。[受控用例](../../tickflow/overseas_history_test.go)另核跨夏令时、纽约当日收市、香港半日和缺价。字段核对未验证独立 SDK 消费或晨报截止时的可用性。

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/SisyphusSQ/guanchao-go/calendar"
+	"github.com/SisyphusSQ/guanchao-go/internal/regular"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -48,27 +49,9 @@ func LatestRegular(r model.Result[OverseasPrice], cal *calendar.Calendar, cutoff
 	if received.IsZero() || received.After(cutoff) || r.Meta.Collected == nil || !r.Meta.Collected.Time().Equal(received) {
 		return out, model.ErrTimeUncertain
 	}
-	day, err := model.DateAt(cutoff, info.Zone)
+	d, end, err := regular.Latest(cal, cutoff)
 	if err != nil {
 		return out, err
-	}
-	d, err := cal.Previous(day, true, cutoff)
-	if err != nil {
-		return out, err
-	}
-	end, err := regularEnd(d, info.Zone)
-	if err != nil {
-		return out, err
-	}
-	if end.After(cutoff) {
-		d, err = cal.Previous(d.Date, false, cutoff)
-		if err != nil {
-			return out, err
-		}
-		end, err = regularEnd(d, info.Zone)
-		if err != nil {
-			return out, err
-		}
 	}
 	out.Expected, out.End = d.Date, end
 	byDate := make(map[model.Date]OverseasPrice, len(r.Records))
@@ -105,26 +88,9 @@ func LatestRegular(r model.Result[OverseasPrice], cal *calendar.Calendar, cutoff
 		if err != nil {
 			return out, err
 		}
-		end, err = regularEnd(d, info.Zone)
+		end, err = regular.End(d, info.Zone)
 		if err != nil {
 			return out, err
 		}
 	}
-}
-
-func regularEnd(day calendar.Day, zone string) (time.Time, error) {
-	var end time.Time
-	for _, s := range day.Sessions {
-		if s.Kind == calendar.Continuous || s.Kind == calendar.ClosingAuction {
-			end = s.Period.End
-		}
-	}
-	if end.IsZero() {
-		return time.Time{}, calendar.ErrSessions
-	}
-	local, err := model.DateAt(end, zone)
-	if err != nil || local != day.Date {
-		return time.Time{}, calendar.ErrConflict
-	}
-	return end, nil
 }

@@ -79,6 +79,13 @@ func (h dailyHistory[T]) fetchDaily(ctx context.Context, id model.InstrumentID, 
 	if err != nil {
 		return page, err
 	}
+	return h.loadDays(ctx, id, days, req, count, "")
+}
+
+// loadDays 共用单券日线的取得、逐列校验、按日定位和缺口报告。查询边界由各市场决定。
+func (h dailyHistory[T]) loadDays(ctx context.Context, id model.InstrumentID, days []model.Date, req guanchao.HTTPRequest, count int, period string) (guanchao.Page[T], error) {
+	var page guanchao.Page[T]
+	dates := model.DateRange{Start: days[0], End: days[len(days)-1]}
 	out := &page.Result
 	out.Meta = model.Provenance{Source: Source, Method: model.MethodOnline, Origin: model.OriginRaw, Precision: model.PrecisionDate, Coverage: model.Coverage{Market: id.Market, Dates: &dates}}
 	resp, err := guanchao.DoHTTP(ctx, req)
@@ -89,7 +96,7 @@ func (h dailyHistory[T]) fetchDaily(ctx context.Context, id model.InstrumentID, 
 		}
 		out.Meta.Collected = &collected
 		var col columns
-		col, err = readColumns(resp, symbol, count, h.asset)
+		col, err = readBatchColumns(resp, h.symbols[id], count, h.asset, period)
 		if errors.Is(err, model.ErrNotCovered) {
 			out.Completeness = model.NotCovered
 			return page, nil
