@@ -153,3 +153,20 @@ func TestSectorBoardClose(t *testing.T) {
 		}
 	}
 }
+
+func TestSectorBoardMalformedBatchStop(t *testing.T) {
+	queries := []a.SectorBoardQuery{{CheckCodes: []string{boardCode}}, {CheckCodes: []string{"pt01801086"}}}
+	plan := gc.Pagination[a.SectorBoardQuery, a.SectorBoardRow]{Key: func(v a.SectorBoardRow) string { return v.Code }}
+	for _, tc := range []struct{ name, signal string }{
+		{"limit", `"reason":"rate_limited"`}, {"wait", `"retry_after_s":30`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := fixtureAccount(t, a.SectorBoard, accountReply{"sector", 200, paidBoard + tc.signal + `,"structured":{}}`})
+			items, err := gc.QueryBatch(t.Context(), c, a.SectorBoardEndpoint(), selectQuote, queries, plan)
+			if !errors.Is(items[0].Err, model.ErrProtocol) || !errors.Is(items[0].Err, model.ErrRateLimited) ||
+				!errors.Is(items[1].Err, gc.ErrBatchStopped) || !errors.Is(err, model.ErrRateLimited) {
+				t.Fatal(items, err)
+			}
+		})
+	}
+}

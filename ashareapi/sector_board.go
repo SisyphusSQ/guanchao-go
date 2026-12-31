@@ -85,7 +85,7 @@ func (a *account) sectorBoard(ctx context.Context, q SectorBoardQuery, cursor st
 	}
 	var rows []json.RawMessage
 	if json.Unmarshal(raw.Structured, &rows) != nil {
-		return page, model.ErrProtocol
+		return page, raw.rejected(model.ErrProtocol)
 	}
 	out.Meta.Collected = &raw.Received
 	if raw.limited() {
