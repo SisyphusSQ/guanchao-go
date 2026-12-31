@@ -18,6 +18,8 @@ go run ./examples/seats
 
 榜单以统计期末日为界，多日榜也看最后一天。对已可见的记录，用 `Published.DatesIn("Asia/Shanghai")` 换算披露可能落入的上海日期范围。整个范围早于期末时报 `model.ErrInvalidTime`，跨过期末日零点且包含前一日时报 `model.ErrTimeUncertain`，两者均不参与汇总。范围从期末当日或更晚开始时通过日期核对。
 
+跨场所调用 `QueryLeaders` 时，同一 `MethodOnline` 来源返回拒权、限流或额度不足会停止派发。即使前页已有可用记录，也要检查 `Venues` 中每个场所的 `Failures`。未发场所标为 `Failed`，不设置 `Meta`，可用 `errors.Is(f.Err, guanchao.ErrBatchStopped)` 识别。未发送项保留停止分类，具体状态和等待时间看原始失败。单个场所未覆盖仍可继续查其他场所。限制解除后可用 `Venue` 指定待补场所重新核对，避免把先前的部分合计再次加进总数。
+
 ## 事件、席位与榜位
 
 | 层次 | 键和操作 |
