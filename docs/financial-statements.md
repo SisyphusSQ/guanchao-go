@@ -76,3 +76,10 @@
 - `Statement.CashFlowDifference(finance.Current)` 计算净增加额减三类活动净额和汇率影响。比较列可以指定 `Comparative`。显式单季列可以指定 `SingleQuarter`，此时仅检查各项期间一致，季度起止与[财年口径](periods.md)由 `Book.Periods` 另核。余额不能从两期累计差分得到。
 
 2026-12-31 按上列吉峰科技更正后一季报、半年报、三季报和年报核对 28 个合并报表原值。用独立有理数复算 20 处单季流量，四季经营净额又与年报分季度表逐项相符。两项核对各四次，差额均为零。该样本的汇率影响来自报告原文，未验证 PRO 字段覆盖或持续消费。
+
+## 核实其他财报来源时的限制
+
+2026-12-31 核对 F02 至 F04、F11 的替代资料。以下两种产品都没有登记为 SDK 可用入口，不能据此开启后台查询。
+
+- [SEC Company Facts](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)按申报主体汇列标准分类的 XBRL 事实。上海时间 09:16:50 至 09:16:52，个人服务器上以独立 Go 1.27.5 程序按[脚本访问说明](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)声明项目和公开联系入口，正常验证 TLS。对 CIK `0001123658` 的一次请求收到 HTTP 403，没有 `Retry-After`，未读取正文。拒绝原因未确定，整个来源停止。需先确认[访问条件](https://www.sec.gov/about/privacy-information)并恢复正常许可，再按主体和申报编号核对币种、期间和更正版本。境外主体级事实不能证明境内母公司报表、首次披露时间或修订链。
+- [DataBull 个股财务](https://www.databull.cn/docs/financials)虽列为公开接口，[接入说明](https://www.databull.cn/docs)要求 API 密钥。未取得账户，未请求。起止日期筛选公告日，返回的报告期须另核。余额科目按期末，不能对余额差分来求本季金额。即使取得 `report_table`，也要确认报表范围、币种、倍率和版本。需先取得本人账户及后台、留存许可，再用[实际披露记录](filings.md)对照。
