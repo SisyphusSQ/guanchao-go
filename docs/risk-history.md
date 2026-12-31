@@ -112,6 +112,28 @@ result, err := guanchao.Query(ctx, client, security.WarningEndpoint(), sel, q)
 
 另按[交易所日历](cn-calendar.md)核对，两次预计复牌日均为拟停牌后的下一开市日。5 月 1 日至 5 日为休市。两股各自的拟停、拟复日均缺[实际停复牌依据](stock-suspensions.md)，不能据此确认复牌时刻或成交。
 
+### 北市换码前后的警示和摘牌
+
+2026-12-31 上海时间 09:45，在 Darwin arm64 以 Go 1.27.5 独立工程直接引用[提交 c1d44ae5158d](https://github.com/SisyphusSQ/guanchao-go/commit/c1d44ae5158dd4875d906c559e1514ef086aa7f0)，无本地替换，关闭 CGO 和外连。按 `Server | Scheduled | Offline` 登记自备资料。以每只股票的稳定键和业务日核对[当期身份](stock-history.md)、`WarningEndpoint()` 和[停复牌](stock-suspensions.md)。下列公告仅核公开索引所示相关段落，未逐份核阅全文。
+
+| 证券 | 实施依据 | 继续实施与交易状态 |
+| --- | --- | --- |
+| 广道数字 839680 | [2025-037](https://www.bse.cn/disclosure/2025/2025-04-29/a541aced276b466bb9fe7b73e9283e22.pdf#page=1)披露安排。[2025-038 第 2 页](https://www.bse.cn/disclosure/2025/2025-05-06/41aa544df0394d158db15975906a81ab.pdf#page=2)确认因 2024 年度审计无法表示意见，2025-05-06 已实施退市风险警示，当日简称 `*ST广道` | [2025-049](https://www.bse.cn/disclosure/2025/2025-06-13/4cb8c684c10241cca8e3c5fa618989ec.pdf#page=1)和[2025-051](https://www.bse.cn/disclosure/2025/2025-06-18/fbcf113268ca4f11ae157fc6ebee4459.pdf#page=1)确认 6 月 16 日停牌，17 日复牌并按重大违法风险相关规定继续实施退市风险警示。只确认复牌日，17 日 09:30 仍未知 |
+| 云创数据 835305 | [2025-036](https://www.bse.cn/disclosure/2025/2025-04-29/9177c3a7d0bf4c0c861ffb63ae2e7691.pdf#page=1)及换码后的[2026-023 第 1、2 页](https://www.bse.cn/disclosure/2026/2026-04-17/9ed7bc8c7daf4e9289a4287be97483ff.pdf#page=2)确认同样因年度审计意见，2025-05-06 已实施并改称 `*ST云创` | 按 2026-023 披露日 2026-04-17 的财务类退市风险警示状态记一项继续实施，代码 920305。该日交易状态未知 |
+
+2025-04-29 两股的警示均未知，另查 4 月 30 日未将预告写成实际停牌。两股各有一次 `WarningApplied` 和一次 `WarningContinued`，仅覆盖四个已核日点。这四项的 `Delisting` 为真，`Other` 未知，组合 `Risk` 留空。广道 6 月 16 日有停牌证据，当天缺独立警示依据，故只列此前事件。
+
+依[北证公告〔2025〕46 号](https://www.bse.cn/important_news/200026735.html)及[对照表第 174、187 行](https://www.bse.cn/code_mapping/200025792.html)，2025 年 9 月 30 日按 839680、835305 查询，10 月 9 日按 920680、920305 查询。换码前查新码、换码后查旧码，样本中均无候选。这两日的简称未另证，保留为空。云创换码后仍可在 `Past` 看到 835305 的实施记录。
+
+| 证券 | 整理期首末日 | 摘牌日的事后依据 |
+| --- | --- | --- |
+| 广道退 920680 | [2025-092](https://www.bse.cn/disclosure/2025/2025-12-03/042baf7419ce41de97c4eea63206174b.pdf#page=1)及[2025-116](https://www.bse.cn/disclosure/2025/2025-12-31/8690dbac1d5c42db98e9c7388e562129.pdf#page=1)，2025-12-11 至 12-31 | [中信证券 2026-01-21 确权提示](https://www.citics.com/newsite/tzgg/ywgg/202601/t20260121_1207477.html)确认 2026-01-05 摘牌 |
+| 云创退 920305 | [2026-049](https://www.bse.cn/disclosure/2026/2026-07-01/7d206912396248988bfd4c68f768eaef.pdf#page=1)及[2026-076](https://www.bse.cn/disclosure/2026/2026-07-29/8a64d7d9ca1641609307b4f2aa5fecaf.pdf#page=1)，2026-07-09 至 07-29 | [中信证券 2026-08-11 确权提示](https://www.citics.com/newsite/tzgg/ywgg/202608/t20260811_1215648.html)确认 2026-07-30 摘牌 |
+
+在广道 2025-12-03 和云创 2026-07-01 的整理期预告日，只核当日代码和简称，未据此确认当日警示或复牌。两个整理期各有 15 个计划开市日，与末日公告的交易日数相符，未逐日核成交。以首批资料查询，拟摘牌日的实际上市阶段仍未知。加入券商事后确认后，`StockAt` 在摘牌日返回 `Delisted`，不把退市板块确权代码带回北交所。回查此前身份不变。整理期及摘牌日都没有警示解除依据。
+
+按稳定键联查广道 10 个、云创 9 个证券日期组合，场所股票池均为部分结果。另查的两次 4 月 30 日停牌预告不计入。两批资料各按本次组装时刻起可用，提早 1 纳秒查不到该批身份记录。这是事后回放，不能证明历史上已收到这些资料，也不能证明自动获取能力。
+
 ### 在线限制与恢复
 
 **仍未完成个人服务器在线验收。** [逐产品准入](sources/m2-access.csv)未放行三所自动获取。北交所[风险警示交易条款](https://www.bse.cn/jygl_list/200029608.html)的施行日只说明规则版本，不能推断个股警示。Tushare [st](https://tushare.pro/document/2?doc_id=423) 列出警示事件，[stock_st](https://tushare.pro/document/2?doc_id=397) 是逐日名单，受[第三方接入限制](sources/m2-accounts.md#tushare)未调用。[猫爪数据 st](https://meoz.cn/docs/query/stock/st) 使用六位代码与日级标记，缺少明确场所、独立警示原因和撤销链。须先确认[产品权限](sources/m2-accounts.md#meoz)、服务器、留存及展示范围，再用获权的完整身份、正式事件与修订链，在无本地替换的独立工程核对沪深北多标的、多日期、实际交易状态及异常返回。未据此声明自动覆盖。
