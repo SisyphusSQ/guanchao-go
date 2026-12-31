@@ -129,7 +129,23 @@
 
 ## <a id="m2-inventory"></a>开发提交清点
 
-<a id="inventory-69f9ff0b"></a>
+### <a id="inventory-c1d44ae5"></a>新增分词依赖后的清点
+
+2026-12-31 上海时间 09:38 至 09:41，使用 [c1d44ae5158d](https://github.com/SisyphusSQ/guanchao-go/tree/c1d44ae5158dd4875d906c559e1514ef086aa7f0) 的树 `81c086c5d7b9fc729da1778268277b0e5168daed`。首次直接取件失败，随后按同一完整提交从 Git 成功取得，核对下载记录的来源、完整提交和模块摘要。以下只覆盖该开发提交。
+
+| 对象 | 核对结果 |
+| --- | --- |
+| 模块 | Go 1.27.5、`v0.1.1-0.20261231013222-c1d44ae5158d`、无替换。模块 `h1:d+e6+MuDS78UulXwIK1dr7O85N3a5LPgaTyuVqPtr6U=`，`go.mod` 为 `h1:vtLZkoOLGOotxQNoX4FlO3Kw/FdJJL0CRnpn2oS8UaM=` |
+| 归档 | 1,274 份 Git 文件与源码 tar、模块 ZIP 的路径和内容逐项一致。ZIP 的 SHA-256 为 `e3fdf89cc29a8425e080afa58b512ba771e81e5902916001c8f0249c26e2f100` |
+| 变化 | [相对上一轮](https://github.com/SisyphusSQ/guanchao-go/compare/69f9ff0b6df6...c1d44ae5158d) 变动 99 份，含新增 20 份。按类型为 Go 54、Markdown 43 及两份模块文件。变化文件中的 3 处凭据提示和 2 处带参数的地址提示分别为示例变量、测试占位和回环地址，未新增个人路径提示 |
+| 依赖 | 模块图有 5 个直接、14 个间接依赖。含测试的编译清单用到 11 个模块。28 份许可和专利声明中，原 22 份摘要未变。新增 [x/net、x/crypto 与 x/term](file-dependencies.md#国家主要数据表) 各两份，仅 x/net 纳入编译 |
+| 编译范围 | 关闭 CGO，Darwin/arm64 与 Linux/arm64 各含标准包 240、外部包 67，Linux/amd64 为 241、68。两种 [Linux 原生独立安装](ci.md#native-development)均通过，未向数据源发起请求 |
+
+另在 Darwin/arm64 新建空工程，从已按完整提交校验的本地模块缓存安装，用下载包的 197 份 Go 示例文件逐件与 Git 对照。禁用外网、保留回环、关闭 CGO，执行 169 个[命令](examples.md)。168 个按默认参数正常退出，`tdx` 传入证券标识后因 `s23` 待准入而退出，退出码 1，未尝试打开文件。工作目录没有残留文件。纯测试目录 `providercontract`、`quota`、`reliability` 另行通过。示例的离线运行不证明有权取得在线数据。
+
+在 Darwin/arm64 使用 Go 1.27.5 和 govulncheck v1.8.0，按三个目标分别执行 `govulncheck -test -show verbose ./...`。扫描时 [Go 漏洞库](https://vuln.go.dev/)时间为 2026-12-16 21:59:06 UTC。每个目标均含 436 个根包，未发现调用路径命中，仍有相同的 2 条包级与 7 条模块级提示，详见[分词依赖复核](#nsdp-dependency)。其中两条包级提示指向 HTML 渲染和文档树解析。当前实现仅分词。若引入解析树或渲染，或最低 Go 版本变动，需重查可达性与可用修复版本。该结果不覆盖更新的公告、其他构建条件或最终发行物。
+
+### <a id="inventory-69f9ff0b"></a>较早开发提交 69f9ff0b6df6
 
 2026-12-31 上海时间 08:03 至 08:04，从 Git 独立下载 [69f9ff0b6df6](https://github.com/SisyphusSQ/guanchao-go/tree/69f9ff0b6df628fa6f7e516958b57510c295dbcc)。树为 `6977f2d06123a7708b7fbe616b223f397d5314b6`。这是开发证据，未选定发行候选。
 
