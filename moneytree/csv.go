@@ -27,9 +27,9 @@ type snapshot struct {
 }
 
 type line struct {
-	day                                    model.Date
-	number                                 int
-	open, high, low, close, volume, amount string
+	day                                              model.Date
+	number                                           int
+	open, high, low, close, preClose, volume, amount string
 }
 
 // 整表只先核实结构、身份与日期。区间外的历史价格异常不应使本次查询失败。
@@ -86,7 +86,8 @@ func (p *provider) parseCSV(ctx context.Context, s part, body []byte) (*snapshot
 		}
 		if p.symbols[id] && s.dates.Contains(day) {
 			snap.rows[id] = append(snap.rows[id], line{day: day, number: r.Number,
-				open: cell("open"), high: cell("high"), low: cell("low"), close: cell("close"), volume: cell("vol"), amount: cell("amount")})
+				open: cell("open"), high: cell("high"), low: cell("low"), close: cell("close"),
+				preClose: cell("pre_close"), volume: cell("vol"), amount: cell("amount")})
 		}
 	}
 	return snap, nil

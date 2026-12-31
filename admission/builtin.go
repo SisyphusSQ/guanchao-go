@@ -145,6 +145,12 @@ func declarations() []Declaration {
 			Evidence:   "docs/sources/admission.md#local",
 		})
 	}
+	add(Declaration{
+		Path: Path{Source: "moneytree", Market: model.MarketCN, Asset: model.AssetStock, Capability: "stock.daily_reference", Granularity: "day", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.143",
+		Evidence:   "docs/market-breadth.md#moneytree",
+		Conditions: "本人设备或个人服务器按共享匿名额度核对指定日、已确认人民币 A 股的收盘价、涨跌参考价及手数。北市限切换后的 920 代码，仅限非商业研究，不扫库或转发",
+	})
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		add(Declaration{
 			Path: Path{Source: "moneytree", Market: model.MarketCN, Venue: venue, Asset: model.AssetStock, Capability: "stock.daily", Granularity: "day", Mode: Online},

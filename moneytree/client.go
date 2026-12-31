@@ -61,7 +61,8 @@ func (Observation) String() string { return "moneytree.Observation" }
 // GoString 避免调试格式展开核对内容。
 func (o Observation) GoString() string { return o.String() }
 
-// NewClient 注册沪深北股票日线。构造时不联网，不读取账号或环境变量。
+// NewClient 注册沪深北股票日线。ByDate 还可通过 DailyReferenceEndpoint 核对同一文件的涨跌参考价。
+// 构造时不联网，不读取账号或环境变量。
 // 一个客户端串行签发与下载，不自动重试。共享出口的其它流量由应用另行协调。
 func NewClient(config Config, options ...guanchao.Option) (*guanchao.Client, error) {
 	p, err := stockProvider(config)
@@ -80,6 +81,9 @@ func stockProvider(config Config) (*provider, error) {
 		sym := symbol(id)
 		if sym == "" {
 			return nil, model.ErrInvalidRequest
+		}
+		if p.byDate && !p.symbols[sym] {
+			p.confirmed = append(p.confirmed, id)
 		}
 		p.symbols[sym] = true
 	}
@@ -103,14 +107,21 @@ func registerDaily(config Config, p *provider, options []guanchao.Option) (*guan
 		builtin.Bind(Source, model.MethodOnline, p.fetch), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
 		return nil, err
 	}
+	if len(p.confirmed) > 0 {
+		if err := guanchao.RegisterFor(client, dailyReference, Source, model.MethodOnline, []guanchao.Scope{referenceScope},
+			builtin.Bind(Source, model.MethodOnline, p.references), guanchao.Local|guanchao.Server|guanchao.Scheduled); err != nil {
+			return nil, err
+		}
+	}
 	return client, nil
 }
 
 type provider struct {
-	byDate  bool
-	symbols map[string]bool
-	periods map[string][]model.DateRange
-	observe func(Observation)
+	byDate    bool
+	symbols   map[string]bool
+	confirmed []model.InstrumentID
+	periods   map[string][]model.DateRange
+	observe   func(Observation)
 	// 整个两步请求串行，避免并发重复下载和签发后排队过期。等待调用可以取消。
 	gate   chan struct{}
 	issued []time.Time
