@@ -11,7 +11,7 @@ go run ./examples/flow
 - `flow.NewSecurityFlowSource(name, pageSize, rows...)` 用于沪深北个股和有交易身份的场内 ETF。`flow.NewConnectSource` 用于分通道披露或另有权使用的独立记录。将来源注册到 `client`，以 `guanchao.Selection{Source: name, Method: model.MethodCustom}` 查询。只处理已有权限的自备资料。`SecurityFlowEndpoint()` 和 `ConnectEndpoint()` 提供自定义适配器注册与原始分页。**原始端点没有执行历史选版、披露机制判断或缺口核对**。外部来源宜同时设上下文截止时间与 `guanchao.WithPageLimit`。
 - `FlowEvidence` 必须包含 `Publisher`、资料编号 `Reference`、版本 `Version` 和本版可知时间 `Published`。更正用 `Replaces` 指向同观察点被替代的版本。时间用确切时刻，或已知的公布日期和发布地时区。独立获权记录用实际可知时间。只有统计日期时不能承诺历史可见。采集时间、预定公布时间和推测发布时间不能代替证据。
 - `AsOf` 是信息截止时刻，包含有证据的发布时间本身。只知日期时在发布地当天返回 `model.ErrTimeUncertain`，次日才确认可见。按观察点选取可见的最新版本，完全重放只计一次。后页可能有更正，分页未完成时保留失败状态，不用首批页计算或断言已选定版本。
-- `Observation` 表示另有使用依据的独立原始观测，`Estimate` 表示供应商估算，`Official` 用于互联互通的正式披露。用户保存的公开记录仍按 `Official` 处理。`Result.Meta.Origin=raw` 表示来源原样提供该项，具体是否估算看 `Kind`。`Window.Meta` 标明本地计算，估算的合计仍保留估算属性。历史数据均不声称是实时账户余额。
+- `Observation` 表示另有使用依据的独立原始观测，`Estimate` 表示供应商估算，`Official` 用于互联互通的正式披露。转存正式披露不改变其 `Official` 属性。供应商估算即使公开可读，仍按 `Estimate` 处理。`Result.Meta.Origin=raw` 表示来源原样提供该项，具体是否估算看 `Kind`。`Window.Meta` 标明本地计算，估算的合计仍保留估算属性。历史数据均不声称是实时账户余额。
 
 ## 个股和 ETF
 
@@ -36,6 +36,20 @@ go run ./examples/flow
 2. `Daily` 逐开市日核查。`PerMinute` 逐实际场次核一分钟增量，`FlowPoint.At` 为带时区的分钟起点。可给 `Times` 限定左闭右开的区间，日期范围须覆盖相同当地日期。已知午休不计缺口，整日停牌也不会被当成全市场休市。分钟资料要有对应场次。`Snapshot` 只保留实际日内累计快照的截止时刻，不对其求和或推断相邻增量。
 3. `Expected` 是可证明的预期观察点数，`ScheduleKnown` 指示日历或时段能否完整确定。`Result.Records` 为实际可见记录。`Gaps` 列出日期、时刻和缺报或不一致原因。缺日历时可以查看已知原始记录，不能声称窗口完整。只有全窗口可比时才返回 `Window`。来源定义变化报 `ErrFlowMethod`，不会按早期方法倒推新数据。
 4. [合成测试](../flow/security_flow_test.go)用 123 个自然日中明确给定的 120 个开市日验证完整窗口、缺头三日、漏日历、同名不同分档、重叠页和分页截断。**这仅证明自有输入能处理 120 个交易日**。[参考表第 30 项](capabilities/references.csv)的[东财历史路径](sources/access.md#s04)尚未准入，真实历史上限未核。其他日频备选即使有重叠数据也不能证明达标或填补分钟和历史缺口。
+
+### 原报净额与历史可见时间
+
+2026 年 12 月 31 日核对 [369 个股资金手册](https://www.369.top/docs/a/stock_flow)的 `em` 样例。页面当时列出 `sh600519` 在 12 月 24、25、28 日的主力、超大单、大单、中单和小单净额，单位为人民币元。逐日用整数和 `model.Decimal` 复算，三天的主力净额都与超大单加大单相符，四档合计却只有一天为零。不能强行配平，也不能从净额反推买卖双方金额。
+
+独立 Go 工程使用 `69f9ff0b6df6`、Go 1.27.5、darwin/arm64、CGO 关闭，在 `Local | Offline` 下把这 15 项作为手录的供应商估算。原始端点可以逐档读取。资料缺少对应版本和确切披露依据，保留未知后，`QuerySecurityFlows` 每项均报告 `model.ErrTimeUncertain`，没有可见记录或合计。同日第二次查阅时，页面展示的是 12 月 25、28、29 日。沿用同一方法，两个重叠日期的四档合计一致，新增一天的四档合计也不为零。两次页面取样不能证明产品的历史覆盖，查阅日不能替代资料发布日。
+
+此次只核对文档样例和本地处理。没有调用 369 的个股产品，也没有据此设定 [QuantSonar 个股分档](sources/quantsonar.md#证券资金流向)的阈值、单位或算法。两者的原字段和产品权限需分别核实。
+
+### 导入带符号的卖出额
+
+`flow.Amounts.Sell` 需要非负流出额。先核原产品的符号约定，再做单位转换。2026 年 12 月 31 日查阅 [AShareAPI 个股主力榜字段表](https://ashareapi.com/docs/endpoints/bigorder-rank/)，该产品以元计，`main_sell` 是负数。独立工程用 `603629` 的手册示例核算，`main_buy + main_sell` 与 `main_net` 相等，直接相减则不等。只有确认该约定后，才可将卖出列取反填入 `Sell`。不能对未知口径统一取绝对值。
+
+页面标注的 2026 年 10 月 20 日是取样日，示例行没有交易日。这里只检查三列算术，不推断当日排名、覆盖范围或历史版本，也没有调用机构版接口。
 
 ## 互联互通
 
