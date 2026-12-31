@@ -32,6 +32,23 @@ go run ./examples/breadth -mode limit -kind Z -day 2026-02-27
 - `AtUpper/AtLower` 看当前价。触及看截至报价的高低价或当前已在限价，`TouchedUpper/TouchedLower` 的可核分母分别为 `UpperObserved/LowerObserved`。逐证券的 `nil` 表示未知。
 - `ClosedUpper/ClosedLower` 只在 `FinalCount` 内统计。另传对应场所日历及 `Final` 同日未复权定稿日线，检查收盘场次结束、原报采集与截止点、量价及盘中极值。收盘恰好在限价不能证明委托簿封住。未传定稿时这组统计没有样本，即使返回成功也不代表收盘没有涨跌停。
 
+<a id="moneytree"></a>
+## MoneyTree 盘后按日对照
+
+[按日示例](../examples/dailyreference/main.go)用同一份未复权文件，按场所核算本人名单的涨跌平。以下命令仅预检。先逐券核实当日的人民币 A 股身份和有效期，确认[个人非商业研究权限与共享出口额度](daily-batch.md#moneytree)，才可在证券参数前加 `-personal-research`。本人服务器定时使用另加 `-server`。
+
+```sh
+go run ./examples/dailyreference -day 2025-10-09 CN:XSHG:stock:600000 CN:XSHE:stock:000001 CN:BJSE:stock:920000
+```
+
+`moneytree.NewClient` 仅在 `ByDate: true` 时注册 `moneytree.DailyReferenceEndpoint()`。以一个上海日期 `model.Date` 调用 `guanchao.Query`。按 `ConfirmedCNY` 首见顺序，每券至多一条。北市 920 代码在 2025-10-09 以前报未覆盖。与同一客户端的[按日日线](moneytree.md)共用最近一次成功取得的日期文件、签发预算及原采集时刻 `Meta.Collected`。日期列只精确到日，采集时刻不能充作交易、首发或定稿时刻。
+
+按 [MoneyTree 字段口径](https://money-tree.eyunzhu.com/data-sources)，`Close` 和 `PreClose` 为人民币元每股，`Volume` 为手，不含盘后成交，均保留十进制精度。**`pre_close` 是当日涨跌参考价**，除权除息时可能与上一交易日原始收盘价不同。不能用邻日收盘补齐，也不能与上文按昨收计算的分布直接合并。
+
+- 先单列明确零量，不推断停牌。正量须有正收盘价。参考价空白（`Number == nil`）或原报零均单列无基准。其余用 `Close.Number.Cmp(*PreClose.Number)` 分涨、跌、平。
+- 同券三列原文完全相同只计一次，有差异报 `stock.ErrConflict`，不选任一行。缺行报 `stock.ErrMissingDay`。缺量、数字无效及越界等单列其他失败。按 `Failures` 逐券核查，部分成功仍可使用其余行。成交额不参与该查询，空金额仍可对照方向。
+- 每地上述八项之和只覆盖此次去重名单。`Complete` 不能证明全市场分母、实时同步、最终定稿或收盘封板。整份文件未取得时不生成分布。
+
 <a id="ashareapi"></a>
 ## AShareAPI 当期汇总
 
@@ -54,6 +71,6 @@ go run ./examples/breadth -mode limit -kind Z -day 2026-02-27
 
 ## 使用边界及复核
 
-两个来源均须选择 `admission.PersonalResearch` 并按实际环境声明。空报按未覆盖处理，不认定完整空集。先查看错误和 `Completeness` 再用有效记录，示例对带缺口的结果以非零状态退出。401、403、429 及配额耗尽立即停，尊重等待指令。拒权后须由本人核对并恢复既有授权，不换源、不代注册购买。不共享、转发、对外展示或长期保存原始数据。
+三个来源均须选择 `admission.PersonalResearch` 并按实际环境声明。空报按未覆盖处理，不认定完整空集。先查看错误和 `Completeness` 再用有效记录，示例对带缺口的结果以非零状态退出。401、403、429 及配额耗尽立即停，尊重等待指令。拒权后须由本人核对并恢复既有授权，不换源、不代注册购买。不共享、转发、对外展示或长期保存原始数据。
 
-[三地用例](../signal/breadth_test.go)核对六只合成股票、警示与不限幅、收盘前的无效日线及缺口。两条来源的受控测试仅证明请求和解析契约。匿名初次观察已确认返回顶层数组，实际字段和不同市场时段仍需独立消费复核。尚缺获权的全市场同步截面、当时有效的完整三地名单与状态、独立收盘证据及 PRO 榜单。恢复后需在本人服务器用无替换工程持续核对分母、交易时点、量价及失败恢复，分别记录口径差异。
+[三地用例](../signal/breadth_test.go)核对六只合成股票、警示与不限幅、收盘前的无效日线及缺口。各来源的受控测试仅证明请求和解析契约。AShareAPI 匿名初次观察已确认返回顶层数组，实际字段和不同市场时段仍需独立消费复核。尚缺获权的全市场同步截面、当时有效的完整三地名单与状态、独立收盘证据及 PRO 榜单。恢复后需在本人服务器用无替换工程持续核对分母、交易时点、量价及失败恢复，分别记录口径差异。
