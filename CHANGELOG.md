@@ -23,6 +23,7 @@
   - [AShareAPI 账户](docs/sources/ashare-information.md)收到异常响应时保留已确认的限流和等待提示，避免批量查询继续请求下一只证券。
   - [USGS 年报](docs/sources/usgs.md)在启用原件读取时将默认响应上限调至 20 MiB，支持完整读取 2026 年第 1.3 版。只查目录的客户端默认仍为 16 MiB。
   - [HTTP 传输](docs/transport.md)在读响应时取消或到期，仍保留已收到的拒权、限流及 429 的剩余等待时间。
+  - [板块排名](docs/sector-rankings.md)的在线资金源在续页拒权、限流或额度不足时停止后续查询，保留已核结果并标明未发送的证券和日期。
   - [龙虎榜](docs/flow-seats.md)读取后续页遇到在线来源限制时保留先前事件，后续场所标明未发送。
   - [风险警示](docs/risk-history.md)同版重复取件保留最早取得时间，避免被误判为公告版本冲突。
 - note

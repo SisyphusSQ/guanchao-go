@@ -276,3 +276,80 @@ func TestRankingBeforeRoundingAndIncomplete(t *testing.T) {
 		t.Fatal(r, err)
 	}
 }
+
+// 第二只股票的续页单独返回错误，第一只股票和其余交易日有完整资料。
+type rankingFlowPages struct {
+	source *flow.SecurityFlowSource
+	calls  int
+	cause  error
+	cancel context.CancelFunc
+}
+
+func (p *rankingFlowPages) FetchPage(ctx context.Context, q flow.SecurityFlowRequest, cursor string) (guanchao.Page[flow.OrderFlow], error) {
+	p.calls++
+	if cursor != "" {
+		if p.cancel != nil {
+			p.cancel()
+		}
+		return guanchao.Page[flow.OrderFlow]{}, p.cause
+	}
+	page, err := p.source.FetchPage(ctx, q, "")
+	page.Result.Meta.Method = model.MethodOnline
+	if p.calls == 2 {
+		page.Next = "more"
+	}
+	return page, err
+}
+
+func TestRankingStopDuringFlowPagination(t *testing.T) {
+	for _, tc := range []struct {
+		cause  model.ErrorKind
+		cancel bool
+	}{
+		{model.ErrUnauthorized, false}, {model.ErrRateLimited, false}, {model.ErrQuota, true}, {model.ErrNotCovered, false},
+	} {
+		t.Run(tc.cause.Error(), func(t *testing.T) {
+			q, rows := rankingData(t)
+			src, err := flow.NewSecurityFlowSource(q.Flow.Selection.Source, 10, rows...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			detail := errors.New("仅限实际请求的原因")
+			p := &rankingFlowPages{source: src, cause: model.NewError(tc.cause, detail)}
+			if tc.cancel {
+				p.cancel = cancel
+			}
+			c := guanchao.NewClient()
+			q.Flow.Selection.Method = model.MethodOnline
+			scopes := []guanchao.Scope{{Market: "CN", Venue: "XSHG", Asset: model.AssetStock, Granularity: "day"}}
+			if err := guanchao.Register(c, flow.SecurityFlowEndpoint(), q.Flow.Selection.Source, model.MethodOnline, scopes, p); err != nil {
+				t.Fatal(err)
+			}
+			r, err := read(t, fixture()).Rankings(ctx, c, q)
+			stop := tc.cause != model.ErrNotCovered
+			if !errors.Is(err, model.ErrPartial) || len(r.Days) != 2 || errors.Is(err, context.Canceled) != tc.cancel || stop && !errors.Is(err, tc.cause) {
+				t.Fatalf("分派 %d 次，保留 %d 天，错误 %v", p.calls, len(r.Days), err)
+			}
+			first, last := r.Days[0].Union, r.Days[1].Union
+			if first.Flow.Matched != 1 || first.Flow.QuoteOnly != 1 || first.Flow.Net.String() != "8" || !errors.Is(first.Samples[1].FlowErr, detail) {
+				t.Fatal("已核净额、失败对象或原因丢失", first.Flow)
+			}
+			if !stop {
+				if p.calls != 5 || last.Flow.Matched != 2 || last.Flow.Net.String() != "5" {
+					t.Fatal("单券缺报不应阻止后续日期", p.calls, last.Flow)
+				}
+				return
+			}
+			if p.calls != 3 || last.Flow.Matched != 0 || last.Flow.QuoteOnly != 2 || last.Flow.Net != nil || r.Union.Matched != 1 || r.Union.QuoteOnly != 3 {
+				t.Fatal("受限后仍在派发或错误计算覆盖", p.calls, last.Flow, r.Union)
+			}
+			for _, s := range last.Samples {
+				if s.Flow != nil || !errors.Is(s.FlowErr, guanchao.ErrBatchStopped) || !errors.Is(s.FlowErr, tc.cause) || errors.Is(s.FlowErr, detail) {
+					t.Fatal("未发送项误记来源详情或缺少停止分类", s.FlowErr)
+				}
+			}
+		})
+	}
+}

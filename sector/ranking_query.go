@@ -17,6 +17,7 @@ import (
 
 // Rankings 回放一个分类层级。资金查询使用 c 及显式指定的来源，按当日证券身份去重。
 // 只查行情时 c 可以为 nil。部分样本可查看原始缺口，返回的错误匹配 model.ErrPartial。
+// 同一在线资金源拒权、限频或额度不足时，保留已确认样本并停止后续证券日的资金查询。
 func (d *Directory) Rankings(ctx context.Context, c *guanchao.Client, q RankingQuery) (Rankings, error) {
 	if d == nil || !q.Key.valid() || q.Key.Market != model.MarketCN || q.Level < 1 || q.Day.Validate() != nil ||
 		q.AsOf.IsZero() || q.Flow != nil && c == nil || q.Flow == nil && len(q.Frames) == 0 {
@@ -57,10 +58,11 @@ func (d *Directory) Rankings(ctx context.Context, c *guanchao.Client, q RankingQ
 		out.Days = append(out.Days, x)
 	}
 	var partial bool
+	var stop rankingStop
 	for i := range out.Days {
 		day := &out.Days[i]
 		if out.Flow != nil {
-			if err := day.fetch(ctx, c, out.Flow, q.AsOf); err != nil {
+			if err := day.fetch(ctx, c, out.Flow, q.AsOf, &stop); err != nil {
 				return Rankings{}, err
 			}
 		}
@@ -76,6 +78,9 @@ func (d *Directory) Rankings(ctx context.Context, c *guanchao.Client, q RankingQ
 		if err := out.aggregate(); err != nil {
 			return Rankings{}, err
 		}
+	}
+	if stop.cause != nil {
+		return out, errors.Join(model.ErrPartial, stop.cause, ctx.Err())
 	}
 	if err := ctx.Err(); err != nil {
 		return Rankings{}, err

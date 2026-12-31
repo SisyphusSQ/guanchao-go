@@ -7,6 +7,7 @@ import (
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/flow"
+	"github.com/SisyphusSQ/guanchao-go/internal/dispatch"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	"github.com/SisyphusSQ/guanchao-go/security"
 	"github.com/SisyphusSQ/guanchao-go/stock"
@@ -51,9 +52,18 @@ func (d RankingDay) observe(m Member, item stock.QuoteItem) (*Sample, error) {
 	return s, nil
 }
 
-func (d *RankingDay) fetch(ctx context.Context, c *guanchao.Client, f *RankingFlow, asOf time.Time) error {
+// 整个窗口共用一个资金来源。实际失败项保留原因，未发出的证券日只承接停止分类。
+type rankingStop struct {
+	cause, skipped error
+}
+
+func (d *RankingDay) fetch(ctx context.Context, c *guanchao.Client, f *RankingFlow, asOf time.Time, stop *rankingStop) error {
 	for _, s := range d.Union.Samples {
 		if s.Quote.Trading == security.Halted {
+			continue
+		}
+		if stop.skipped != nil {
+			s.FlowErr = stop.skipped
 			continue
 		}
 		q := flow.SecurityFlowQuery{
@@ -62,10 +72,15 @@ func (d *RankingDay) fetch(ctx context.Context, c *guanchao.Client, f *RankingFl
 			AsOf: asOf, Calendar: f.Calendars[s.Instrument.Venue],
 		}
 		report, err := flow.QuerySecurityFlows(ctx, c, f.Selection, q)
+		s.Flow = &report
+		if skip := dispatch.StopAfter(f.Selection.Method, err); skip != nil {
+			s.FlowErr = err
+			stop.cause, stop.skipped = err, skip
+			continue
+		}
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		s.Flow = &report
 		switch {
 		case err != nil:
 			// 来源准入、参数和传输问题不能降级为证券缺报。
