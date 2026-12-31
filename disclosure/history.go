@@ -28,7 +28,7 @@ type Action struct {
 	Event Event
 }
 
-// Revision 保留每个可见动作的来源、时间、原因和原始 Parent。
+// Revision 在 Sources 中保留每个可见动作的来源、时间、原因和原始 Parent。
 // Previous 仅在本批内能确认指向时填写。Next 仅含已见的直接后继。
 // 不能以 Next 为空推断公告在其他时段或渠道没有变化。
 type Revision struct {
@@ -43,6 +43,28 @@ type historyNode struct {
 	issue    error
 }
 
+// versionOwners 在同一证券的可见条目中按签发版本及各渠道原号定位。
+// 跨条目复用的编号标为 -1，不能据此确认上版。
+type versionOwners map[content.ID]int
+
+func (owners versionOwners) add(i int, item Item, ambiguous []bool) {
+	bind := func(id content.ID) {
+		if n, ok := owners[id]; ok && n != i {
+			if n >= 0 {
+				ambiguous[n] = true
+			}
+			ambiguous[i] = true
+			owners[id] = -1
+			return
+		}
+		owners[id] = i
+	}
+	bind(item.ID)
+	for _, source := range item.Sources {
+		bind(source.Origin.ID)
+	}
+}
+
 // History 按显式版本引用双向追溯。排序沿用 Notices 的索引日与稳定键。
 // 看不到旧版、时序矛盾、循环或编号歧义时，不建立相应版本边，保留可核的独立记录与失败范围。
 func (idx *Index) History(ctx context.Context, q HistoryQuery) (model.Result[Revision], error) {
@@ -55,24 +77,10 @@ func (idx *Index) History(ctx context.Context, q HistoryQuery) (model.Result[Rev
 	}
 	out := model.Result[Revision]{Meta: r.Meta, Completeness: r.Completeness, Failures: r.Failures}
 	rows := r.Records
-	owners := map[content.ID]int{}
+	owners := versionOwners{}
 	ambiguous := make([]bool, len(rows))
-	bind := func(id content.ID, i int) {
-		if n, ok := owners[id]; ok && n != i {
-			if n >= 0 {
-				ambiguous[n] = true
-			}
-			ambiguous[i] = true
-			owners[id] = -1
-			return
-		}
-		owners[id] = i
-	}
 	for i, row := range rows {
-		bind(row.Value.ID, i)
-		for _, source := range row.Value.Sources {
-			bind(source.Origin.ID, i)
-		}
+		owners.add(i, row.Value.Item, ambiguous)
 	}
 	var queue []int
 	if i, ok := owners[q.Reference]; ok {

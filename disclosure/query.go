@@ -51,6 +51,7 @@ func (q Query) matches(r Record) bool {
 
 // Item 是一个证券上的一次独立发布。Trusted 表示 ID 来自已核实的 Canonical，
 // 否则仅为渠道内编号。Sources 保留各个满足本次筛选的原始版本。
+// 公告各渠道引用不同原号且同指可核实的上版时，Parent 为该版的签发身份。
 type Item struct {
 	Kind     Kind
 	Security security.ID
@@ -84,9 +85,10 @@ type mapping struct {
 }
 
 type search struct {
-	result model.Result[Item]
-	groups map[string]int
-	ids    map[mapping]security.ID
+	result       model.Result[Item]
+	groups       map[string]int
+	ids          map[mapping]security.ID
+	mixedParents bool
 }
 
 func (idx *Index) query(ctx context.Context, q Query, kind Kind, includeRelated bool) (model.Result[Item], error) {
@@ -110,6 +112,11 @@ func (idx *Index) query(ctx context.Context, q Query, kind Kind, includeRelated 
 			return model.Result[Item]{}, err
 		}
 		if err := s.scan(ctx, idx, scan, kind, venue); err != nil {
+			return model.Result[Item]{}, err
+		}
+	}
+	if s.mixedParents {
+		if err := s.resolveParents(ctx); err != nil {
 			return model.Result[Item]{}, err
 		}
 	}
@@ -240,12 +247,17 @@ func (s *search) include(ctx context.Context, directory *security.Directory, q Q
 	if i, ok := s.groups[k]; ok {
 		existing := &s.result.Records[i].Value
 		first := existing.Sources[0]
-		if first.Instrument != r.Instrument || first.Issuer != r.Issuer || existing.Day != r.Day ||
-			existing.Parent != (content.ID{}) && r.Parent != (content.ID{}) && existing.Parent != r.Parent {
+		if first.Instrument != r.Instrument || first.Issuer != r.Issuer || existing.Day != r.Day {
 			return model.NewError(model.ErrData, guanchao.ErrKeyConflict)
 		}
 		if existing.Parent == (content.ID{}) {
 			existing.Parent = r.Parent
+		} else if r.Parent != (content.ID{}) && existing.Parent != r.Parent {
+			if kind != Notice {
+				return model.NewError(model.ErrData, guanchao.ErrKeyConflict)
+			}
+			// 同一更正可能分别引用各渠道原号。完整扫描后才能核实这些上版引用。
+			s.mixedParents = true
 		}
 		existing.Sources = append(existing.Sources, r)
 		return nil
@@ -253,5 +265,42 @@ func (s *search) include(ctx context.Context, directory *security.Directory, q Q
 	item.Sources = []Record{r}
 	s.groups[k] = len(s.result.Records)
 	s.result.Records = append(s.result.Records, model.Record[Item]{Value: item})
+	return nil
+}
+
+// 仅使用本次查询实际可见、同一证券的唯一签发版本。各渠道 Parent 留在 Sources，
+// 历史时序和增量内容仍以原引用为准，不能用另一渠道的发布时间替代。
+func (s *search) resolveParents(ctx context.Context) error {
+	rows := s.result.Records
+	byStock := make(map[security.ID]versionOwners)
+	ambiguous := make([]bool, len(rows))
+	for i, row := range rows {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		key := row.Value.Security
+		if byStock[key] == nil {
+			byStock[key] = versionOwners{}
+		}
+		byStock[key].add(i, row.Value, ambiguous)
+	}
+	for i := range rows {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		item := &rows[i].Value
+		for _, source := range item.Sources {
+			if source.Parent == (content.ID{}) || source.Parent == item.Parent {
+				continue
+			}
+			owners := byStock[item.Security]
+			p, ok := owners[item.Parent]
+			q, known := owners[source.Parent]
+			if !ok || !known || p < 0 || p != q || p == i || ambiguous[p] || !rows[p].Value.Trusted {
+				return model.NewError(model.ErrData, guanchao.ErrKeyConflict)
+			}
+			item.Parent = rows[p].Value.ID
+		}
+	}
 	return nil
 }

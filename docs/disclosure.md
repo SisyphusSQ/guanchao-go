@@ -85,7 +85,8 @@ CGO_ENABLED=0 go run ./examples/disclosure/changes
 [示例](../examples/disclosure/main.go)通过 `index.History(ctx, disclosure.HistoryQuery{Security: stock.ID, Venue: venue, Dates: dates, AsOf: asOf, Reference: original})` 回查。`Security` 为已核实的稳定证券身份。`Reference` 可选某个渠道的完整 `Origin.ID` 或已核的跨源 `Canonical`。查询日期须同时涵盖旧公告和需要检查的动作。留空场所时核查沪深北三地。按原始发布日期与查询截止判断公开可知性，结果仍按目录披露日及稳定键排列。
 
 - `Revision` 保留原 `Item`，各渠道 `Sources` 分列发布、原始身份与链接。`Reason` 只填可留存的明确变更原因，`FirstCollected` 只填首次取得这一版的带偏移时刻。未知都省略，采集时间不参与公开时点判断。以本地首次收到为界的使用场景应由持有人另核采集时间，缺失时不能还原本地获知过程。
-- `Parent` 保留原引用。`Previous` 和 `Next` 仅列当前结果内可核实的直接关系，使用对应行的 `ID`。一个原公告可有多条独立补充。更正、更新和补充不能推定为替代，只有明确替代才标 `Replacement`。撤回后保留可见的被撤版本及撤回动作。没有可见的后继不能证明版本仍有效。增量处理沿用 `Index.Changes`，每个动作独立追加，不覆盖旧记录。
+- `Sources` 逐渠道保留原始 `Parent`。同一签发版的后续动作在不同渠道可能各自引用该渠道的上版编号。引用不同时，只有这些编号都能在本次筛选后的可见记录中定位到同一证券的唯一上版，且该上版有核实的 `Canonical`，`Item.Parent` 才采用该签发编号。否则仍报 `guanchao.ErrKeyConflict`。因此核对时要包含原版及涉及的渠道，不能用截止后才可见的编号补齐关系。
+- `Previous` 和 `Next` 仅列当前结果内可核实的直接关系，使用对应行的 `ID`。时间先后按每个渠道实际引用的原号核对。一个原公告可有多条独立补充。更正、更新和补充不能推定为替代，只有明确替代才标 `Replacement`。撤回后保留可见的被撤版本及撤回动作。没有可见的后继不能证明版本仍有效。增量处理沿用 `Index.Changes`，每个动作独立追加，不覆盖旧记录。
 - 引用的版本不在窗口时，保留可见动作并报 `disclosure.ErrUnlinked`。没有引用时不按标题、日期或版本号串联。入口本身指向多个条目时报 `guanchao.ErrKeyConflict`。其余编号冲突、矛盾时序或循环引用保留可定位的记录及相应失败，不给出有问题的关系。只有日期的撤回在当日仍属时间不确定，未知时刻不补写。
 - 旧版档案可继续读取。Go 内的 `Record` 构造请使用具名字段。含新增字段或 `replacement` 的档案无法由旧版严格读取，回退须保留原始档案及对应续点。迁移已有版本时不要逐次改写 `FirstCollected`、原因或旧内容，否则续点会报告内容冲突。
 
