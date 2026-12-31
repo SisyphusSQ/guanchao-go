@@ -35,6 +35,8 @@
 | [s19 统计局](access.md#s19) · CN | `macro.pmi` · month | File，PublishedStatistics | 按栏目规则取得本局发布文件，在本地分析并保留来源与指标解释。第三方序列和数据库调用单独审查。 |
 | [local](#local) · XSHG、XSHE、BJSE | `indicator.trend` · day | Compute，OwnInputs | 只使用自有且有权计算的股票日线输入。 |
 
+[ChinaData](chinadata.md#chinadata) 的 M1 同比首次匿名请求收到 403，同一服务其余四项未发。五条在线路径均为 `Candidate`、`Suspended`。只可从本人已获权的内存资料读取，网络访问条件须重新核实。
+
 [Longbridge](access.md#longbridge) 与通达信为可选扩展。长桥仅为获权沪深 A 股未复权日线的开发候选。其 `stock.daily` 在线路径仍待核用户权益、量额单位和配对样本。持有令牌不改变该状态。[通达信盘后包](access.md#s23) 的 `file.tdx` 及相应日线文件路径待核外部读档权，自动取得路径暂停。[历史行情命令](access.md#s02) 保持暂停。其余限制按路径查 `Catalog.Entries()` 返回的 `Reason` 和 `Evidence`。未登记的组合一律拒绝。
 
 <a id="local"></a>

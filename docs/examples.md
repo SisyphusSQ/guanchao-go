@@ -232,6 +232,7 @@
 | 命令 | 预期与边界 |
 | --- | --- |
 | [`go run ./examples/macro`](../examples/macro/main.go) | [宏观序列](macro.md)按截止时点查初值、修订及缺期。 |
+| [`go run ./examples/chinadata`](../examples/chinadata/main.go) | 用[合成月度资料](sources/chinadata.md)核对负的新增贷款和缺值。只读文件，不发网络请求。 |
 | [`go run ./examples/credit`](../examples/credit/main.go) | [社融与货币供应](credit.md)查两次发布，拒绝对不完整分项求和。 |
 | [`go run ./examples/events`](../examples/events/main.go) | [经济日历](macro-calendar.md)按时区重放延期和实际公布。 |
 | [`go run ./examples/rates`](../examples/rates/main.go) | [人民币年化报价](rates.md)把已发布的回购定盘换算成基点，单列未覆盖期限。 |
