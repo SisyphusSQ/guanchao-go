@@ -14,7 +14,7 @@
 | 沪深北 A 股 | [股票目录](docs/stock-directory.md)、[MoneyTree 日线](docs/moneytree.md)、[TickFlow 沪深日周月线](docs/tickflow.md) | TickFlow 沪深股票可查 2024 年起的已结束周期。[北交所另选入口](docs/beijing-bars.md#tickflow)，按 920 代码有效期查，量额单位须另核 |
 | 沪深场内 ETF | [TickFlow 两市目录与单券查询](docs/fund-reference.md#tickflow) | 可核对交易代码、名称和已报上市日。历史份额映射、[场内报价](docs/etf-quotes.md)另查 |
 | 境内主要指数 | [TickFlow 指数目录](docs/index-directory.md#tickflow)与[历史日线](docs/index-history.md#tickflow) | 上证指数、深证成指、北证 50 等按场所和交易日查点位。量额单位待核，成分权重另查 |
-| 港美股和美股指数 | [TickFlow 收盘价](docs/sources/overseas.md#tickflow)仅限腾讯 `00700.HK`、苹果 `AAPL.US`。[AShareAPI](docs/sources/overseas.md#ashareapi) 另含标普 500、道琼斯工业平均和纳斯达克综合指数 | 收盘价按当地已结束的交易日查，未复权、未定稿。AShareAPI 仅提供延迟参照，时间只到日期 |
+| 港美股和美股指数 | [TickFlow 收盘价](docs/sources/overseas.md#tickflow)支持自选港交所港元普通股和纳斯达克、纽交所美元普通股，须核实场所与币种。[AShareAPI](docs/sources/overseas.md#ashareapi) 支持腾讯、苹果、标普 500、道琼斯工业平均和纳斯达克综合指数 | 收盘价按当地已结束的交易日查，未复权、未定稿。AShareAPI 仅提供延迟参照，时间只到日期 |
 | 晨报 | [国家统计局发布](docs/sources/nbs-rss.md)、[美国经济发布日程](docs/sources/bea.md)、[美国国债收益率](docs/sources/treasury.md)、[欧元参考汇率](docs/sources/ecb.md) | 分清计划、实际发布与取得时刻。仅有发布日期时，不能认定盘前已知 |
 
 需要盘中行情时，可查 AShareAPI [沪深股票延迟报价](docs/reported-quote.md#ashareapi)。TickFlow [实时查询](docs/reported-quote.md#tickflow)和[推送](docs/tickflow-push.md)分别要求对应账户权益。无权时停止，SDK 不代开通或自动换源。

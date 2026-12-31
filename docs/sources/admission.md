@@ -19,7 +19,7 @@
 | [MoneyTree](../adjustments.md#moneytree) · XSHG、XSHE、BJSE | `stock.factor_snapshot` · day | Online，PersonalResearch | 本机或本人服务器按匿名额度查单股当前因子文件，按日期核对。北市限 2025-10-09 起已核实的 920 代码。仅非商业学习研究，不扫库、不转发。 |
 | [MoneyTree](../daily-batch.md#moneytree) · XSHG、XSHE、BJSE | `stock.daily` · day | Online，PersonalResearch | 本机及本人服务器可按匿名额度取获权的人民币 A 股原价日线，北市默认限 2025-10-09 起有效的 920 代码，[历史入口](../historical-daily.md#moneytree)另按逐券核实的适用日期取个股文件或指定日期截面。仅个人非商业研究，禁止转发。 |
 | [TickFlow](../daily-batch.md#tickflow) · XSHG、XSHE | `stock.daily` · day，`stock.bars` · week / month | Online，PersonalResearch | 本人有权非商业研究的人民币 A 股，2024 年起已结束的原价日线和[完整自然周月线](../stock-periods.md#tickflow)可在本机及本人服务器查询。禁止对外提供行情。 |
-| [TickFlow 港美日线](overseas.md#tickflow) · XHKG、XNAS | `overseas.reported_close` · day | Online，PersonalResearch | 版本 2026-12-31.138，本人设备或个人服务器按共享 IP 额度查 00700.HK、AAPL.US 已结束常规时段的日线原价。仅非商业研究，不转发。 |
+| [TickFlow 港美日线](overseas.md#tickflow) · XHKG、XNAS、XNYS | `overseas.reported_close` · day | Online，PersonalResearch | 版本 2026-12-31.142，本人设备或个人服务器按共享 IP 额度查已结束常规时段的日线原价。限自行核实场所和币种的港元、美元普通股。仅非商业研究，不转发。 |
 | [TickFlow 北市](../beijing-bars.md#tickflow) · BJSE | `stock.reported_bars` · day / week / month，另有须提供量额依据的 `stock.daily` · day 和 `stock.bars` · week / month | Online，PersonalResearch | 仅 2025-10-09 起逐券核实的北市 920 人民币 A 股。本人非商业研究可在本机或本人服务器查询已结束的日线和完整自然周月线。禁止转发。 |
 | [ashareminute](access.md#ashareminute) · XSHG、XSHE、BJSE | `stock.bars` · 1m | Online，PersonalResearch | 固定公开历史快照，按已核版本和文件摘要下载单只股票，在本机核对。仅限本人有权研究的未复权输入，不开放实时行情或全库访问。 |
 | [ddbsample](access.md#ddbsample) · XSHG、XSHE | `stock.trade_details` · trade_detail | Online，PersonalResearch | 本人确认非商业学习权限后读取公开教材中 2013-01-04 的一只 A 股，保留原始字段与缺失标记。无逐笔、独立对账或全量声明。 |

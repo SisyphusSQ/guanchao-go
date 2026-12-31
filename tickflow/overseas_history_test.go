@@ -163,3 +163,74 @@ func TestOverseasHalfDay(t *testing.T) {
 		}
 	})
 }
+
+func TestOverseasWatchlist(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ny := time.Date(2026, 11, 2, 5, 0, 0, 0, time.UTC)
+		hk := time.Date(2026, 11, 1, 16, 0, 0, 0, time.UTC)
+		time.Sleep(ny.Add(17 * time.Hour).Sub(time.Now()))
+		cases := []struct {
+			id           model.InstrumentID
+			ccy          model.Currency
+			zone, symbol string
+			midnight     time.Time
+		}{
+			{model.InstrumentID{Market: "HK", Venue: "XHKG", Asset: model.AssetStock, Code: "09988"}, model.CurrencyHKD, "Asia/Hong_Kong", "09988.HK", hk},
+			{model.InstrumentID{Market: "US", Venue: "XNAS", Asset: model.AssetStock, Code: "MSFT"}, model.CurrencyUSD, "America/New_York", "MSFT.US", ny},
+			{model.InstrumentID{Market: "US", Venue: "XNYS", Asset: model.AssetStock, Code: "KO"}, model.CurrencyUSD, "America/New_York", "KO.US", ny},
+		}
+		list := make(map[model.InstrumentID]model.Currency)
+		for _, tc := range cases {
+			list[tc.id] = tc.ccy
+		}
+		calls := 0
+		tr := transport(func(r *http.Request) (*http.Response, error) {
+			tc := cases[calls]
+			calls++
+			if r.URL.Query().Get("symbols") != tc.symbol {
+				t.Fatal("来源代码不符", tc.symbol)
+			}
+			body := fmt.Sprintf(`{"data":{"%s":{"timestamp":[%d],"open":[10],"high":[11],"low":[9],"close":[10],"volume":[1],"amount":[10]}}}`, tc.symbol, tc.midnight.UnixMilli())
+			return providertest.NewRecorder(time.Time{}, reply(body)).RoundTrip(r)
+		})
+		c, err := tickflow.NewOverseasWatchlistClient(tickflow.OverseasHistoryConfig{Transport: tr}, list, gc.WithEnvironment(gc.Server|gc.Scheduled))
+		if err != nil {
+			t.Fatal(err)
+		}
+		clear(list)
+		list[apple] = model.CurrencyUSD
+		for _, tc := range cases {
+			day := calendar.Day{Date: "2026-11-02", Status: calendar.Open, Sessions: []calendar.Session{foreignSession(calendar.Continuous, tc.midnight.Add(16*time.Hour))}}
+			q := overseas.CloseRequest{ID: tc.id, Days: []model.Date{day.Date}, Calendar: foreignCalendar(t, tc.id, tc.zone, day)}
+			if tc.id.Venue == apple.Venue {
+				off := q
+				off.ID = apple
+				if _, err := gc.Query(t.Context(), c, overseas.ReportedCloseEndpoint(), selected, off); !errors.Is(err, model.ErrUnsupported) {
+					t.Fatal("不得自动添加默认股票或使用后来改动的名单", err)
+				}
+			}
+			r, err := gc.Query(t.Context(), c, overseas.ReportedCloseEndpoint(), selected, q)
+			if err != nil || len(r.Records) != 1 {
+				t.Fatal(tc.symbol, err)
+			}
+			v := r.Records[0].Value
+			if v.ID != tc.id || v.Symbol != tc.symbol || v.Close.Currency != tc.ccy {
+				t.Fatal(v)
+			}
+		}
+	})
+}
+
+func TestOverseasWatchlistIdentity(t *testing.T) {
+	rmb, other, class := tencent, apple, apple
+	rmb.Code, other.Venue, class.Code = "80700", "XNYS", "BRK.B"
+	cfg := tickflow.OverseasHistoryConfig{Transport: providertest.NewRecorder(time.Time{})}
+	for _, list := range []map[model.InstrumentID]model.Currency{
+		nil, {rmb: model.CurrencyHKD}, {tencent: model.CurrencyUSD}, {class: model.CurrencyUSD},
+		{apple: model.CurrencyUSD, other: model.CurrencyUSD},
+	} {
+		if _, err := tickflow.NewOverseasWatchlistClient(cfg, list); !errors.Is(err, model.ErrInvalidRequest) {
+			t.Fatal(list, err)
+		}
+	}
+}

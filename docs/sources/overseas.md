@@ -81,15 +81,22 @@ go run ./examples/ashareapi/overseas -symbol usAAPL -online -calendar ./my-xnas.
 | HK / XHKG / 00700 | `00700.HK` | Asia/Hong_Kong | 港元，不含 80700 人民币柜台 |
 | US / XNAS / AAPL | `AAPL.US` | America/New_York | 美元 |
 
-`tickflow.NewOverseasHistoryClient` 仅为上表两只 `model.AssetStock` 登记 [overseas.ReportedCloseEndpoint](../../overseas/close.go)。每次按一个场所标识发一次[日线查询](https://docs.tickflow.org/zh-hans/api-reference/k线数据/批量查询-k线数据)，显式 `period=1d`、`adjust=none`。不含指数、实时、盘前或盘后独立报价。查历史时自行确认该代码当时的证券身份和适用币种，不能据此推断存续期。
+`tickflow.NewOverseasHistoryClient` 仍只登记上表两只股票。自选请用 [`tickflow.NewOverseasWatchlistClient(config, confirmed, options...)`](../../tickflow/overseas_history.go)，传入非空的 `map[model.InstrumentID]model.Currency`。新客户端只使用创建时的名单，不附加默认股票。
 
-1. [示例](../../examples/tickflow/overseas/main.go)默认使用自编日历离线检查。换成与上表场所、时区相符的已核日历 JSON（同上方 `Info`、`Days` 结构）并确认额度后才加 `-online`。
+- 香港限 `HK:XHKG:stock` 港元普通股，五位数字代码保留前导零，排除 8 字头人民币柜台。
+- 美国限 `US:XNAS:stock` 或 `US:XNYS:stock` 美元普通股，本地代码只接受大写英文字母。两所都使用 `.US`，同一代码在一份名单内只能登记一个场所。日历按各自场所提供，时区均为 `America/New_York`。
+
+调用方须独立核实查询期间的证券身份、场所、币种和代码有效期。来源的 `.HK`、`.US` 后缀不证明这些信息。名单为空、标识或币种超出上述范围、跨场所重码时，构造函数返回 `model.ErrInvalidRequest`。两种客户端共用 [overseas.ReportedCloseEndpoint](../../overseas/close.go)。每次按一个完整证券标识发一次[日线查询](https://docs.tickflow.org/zh-hans/api-reference/k线数据/批量查询-k线数据)，显式 `period=1d`、`adjust=none`。不含指数、实时、盘前或盘后独立报价。
+
+1. [示例](../../examples/tickflow/overseas/main.go)默认使用自编日历离线检查。换成与所选证券场所、时区相符的已核日历 JSON（同上方 `Info`、`Days` 结构）并确认额度后才加 `-online`。
 2. `overseas.LatestRegular(cal, at)` 按当时可知的日历定位最近已结束常规时段的日期和结束边界。与 AShareAPI 共用上面的连续交易、收市竞价及延长时段区分规则。上海冬季 07:30 是纽约前一日 18:30，常规时段已结束，日线可能仍缺。香港半日市应列出适用的收市竞价，不能只用中午连续交易结束时刻。
 3. 把选中日期传入 `overseas.CloseRequest{ID: id, Days: []model.Date{day.Date}, Calendar: cal}`。也可传严格递增的多个当地交易日。请求前核对每个指定日，休市或常规时段未结束报 `model.ErrNotCovered`，缺日、未公开或场次不明保留相应日历错误。按当地首日零点至末日次日零点前一毫秒查询，用自然日数加一检查截断，上限 10,000。只核对指定日期，跳过中间未选日期。
 4. 分别检查 `Records`、`Failures` 和错误。空数据对象表示未覆盖，证券键下缺指定日或收盘列该日为空时保留 `overseas.ErrMissingClose`，不沿用旧价。重复日不选其一，触顶保留 `guanchao.ErrTruncated`。有部分有效行时仍可逐日核对。
 
 ```sh
 go run ./examples/tickflow/overseas -symbol AAPL.US
+go run ./examples/tickflow/overseas -id US:XNYS:stock:KO -currency USD
+go run ./examples/tickflow/overseas -id HK:XHKG:stock:09988 -currency HKD
 go run ./examples/tickflow/overseas -symbol 00700.HK -calendar ./my-xhkg.json -online
 ```
 
