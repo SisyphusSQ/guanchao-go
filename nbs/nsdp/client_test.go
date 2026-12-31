@@ -93,6 +93,35 @@ func TestCurrentAndPrior(t *testing.T) {
 	}
 }
 
+func TestDomesticCredit(t *testing.T) {
+	const rows = `<tr><td>Domestic Credits<td>100 Million Yuan<td>Nov-25<td>25<td>22
+<tr><td>- Net claims on general government<td>100 Million Yuan<td>Nov-25<td>-1<td>0
+<tr><td>- Claims on Non-financial Sectors<td>100 Million Yuan<td>Nov-25<td>24<td>21
+<tr><td>- Claims on other Financial sectors<td>100 Million Yuan<td>Nov-25<td>2<td>1`
+	body := strings.Replace(sample, "<tr><td> Money", rows+"<tr><td> Money", 1)
+	series := []nsdp.Series{nsdp.DomesticCredit, nsdp.NetClaimsOnGeneralGovernment, nsdp.ClaimsOnNonFinancialSectors, nsdp.ClaimsOnOtherFinancialSectors}
+	r, err := query(t, body, series...)
+	if err != nil || len(r.Records) != 8 {
+		t.Fatal(len(r.Records), err)
+	}
+	for i, amount := range []int64{25, 22, -1, 0, 24, 21, 2, 1} {
+		v := r.Records[i].Value
+		end := [2]model.Date{"2025-11-30", "2025-10-31"}[i%2]
+		if v.Series != series[i/2] || v.Previous != (i%2 == 1) || v.Basis != macro.AtEnd || v.Money != nil ||
+			v.Frequency != macro.Monthly || v.Period.Start != end || v.Period.End != end ||
+			v.Value.Source.Unit != model.UnitHundredMillion || v.Value.Normalized.Currency != model.CurrencyCNY ||
+			v.Value.Normalized.Number.Cmp(model.DecimalFromInt(amount*100_000_000)) != 0 {
+			t.Fatalf("国内信贷行 %d 的口径、月末或金额不符", i)
+		}
+	}
+	// 即使三个分项齐全，缺漏的当期总额也不能由 SDK 补算。
+	r, err = query(t, strings.Replace(body, "<td>25<td>22", "<td><td>22", 1), series...)
+	if !errors.Is(err, macro.ErrMissingValue) || !errors.Is(err, model.ErrPartial) || len(r.Records) != 7 ||
+		!r.Records[0].Value.Previous || len(r.Failures) != 1 || r.Failures[0].Object != "domestic_credit.latest" {
+		t.Fatal(len(r.Records), r.Failures, err)
+	}
+}
+
 func TestPartial(t *testing.T) {
 	for _, tc := range []struct {
 		old, repl string
