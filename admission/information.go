@@ -4,6 +4,7 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 
 // 公告、新闻和研报的目录与正文权限逐产品声明，不能从匿名行情继承。
 func addInformation(add func(Declaration)) {
+	addSFC(add)
 	add(Declaration{
 		Path: Path{Source: "hscloud", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_market_originals", Granularity: "day", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.129",
