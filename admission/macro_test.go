@@ -15,6 +15,7 @@ func reviewedMacro(p Path) bool {
 		Path{Source: "ashareapi", Market: "US", Venue: "XNAS", Asset: "stock", Capability: "overseas.quote", Granularity: "day", Mode: Online},
 		Path{Source: "ashareapi", Market: "US", Asset: "index", Capability: "overseas.quote", Granularity: "day", Mode: Online},
 		Path{Source: "nbu", Market: "UA", Capability: "commodity.metals_reference", Granularity: "day", Mode: Online},
+		Path{Source: "cnb", Market: "CZ", Capability: "fx.reference", Granularity: "day", Mode: Online},
 		Path{Source: "ecb", Market: "EA", Capability: "fx.reference", Granularity: "day", Mode: Online},
 		Path{Source: "nbs-nsdp", Market: "CN", Capability: "macro.nsdp", Granularity: "snapshot", Mode: Online},
 		Path{Source: "nbs-rss", Market: "CN", Capability: "news.statistical_releases", Granularity: "event", Mode: Online},

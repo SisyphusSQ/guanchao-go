@@ -44,6 +44,12 @@ func addMacro(add func(Declaration)) {
 		Evidence:   "docs/sources/bea.md#bea",
 	})
 	add(Declaration{
+		Path: Path{Source: "cnb", Market: "CZ", Capability: "fx.reference", Granularity: "day", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.139",
+		Conditions: "仅限本人低频按公布日读取一份捷克国家银行参考汇率 TXT，保留 Source: the CNB，单列派生结果，不修改或分发原表",
+		Evidence:   "docs/sources/cnb.md#cnb",
+	})
+	add(Declaration{
 		Path: Path{Source: "ecb", Market: "EA", Capability: "fx.reference", Granularity: "day", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: directReview, Revision: "2026-12-30.11",
 		Conditions: "仅本人低频读取 ECB 自行发布的欧元参考价 XML，注明 ECB 来源，原始统计和元数据保持不变，另列用户换算，限信息用途",
