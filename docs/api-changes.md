@@ -1,19 +1,35 @@
 # v0.1.0 到 M2 的公开 API 差异
 
-本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 69f9ff0b6df6](https://github.com/SisyphusSQ/guanchao-go/tree/69f9ff0b6df628fa6f7e516958b57510c295dbcc)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
+本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 c020306e1b07](https://github.com/SisyphusSQ/guanchao-go/tree/c020306e1b07a17976fcbaa4832121667be0d2e1)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
 
 | 对照项 | v0.1.0 | 本次开发快照 |
 | --- | --- | --- |
-| 实际模块版本 | `v0.1.0` | `v0.1.1-0.20261231000259-69f9ff0b6df6` |
-| 模块摘要 | `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=` | `h1:yW6KUmdBwDzRnSXOfyBVSVdU3C+7duiUcgjPS4jI+is=` |
-| 可导入公开包 | 42 | 66，保留全部原包，新增 24 个 |
+| 实际模块版本 | `v0.1.0` | `v0.1.1-0.20261231005542-c020306e1b07` |
+| 模块摘要 | `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=` | `h1:aUnSKWk3NRykJ1dv5vLixkw27RsHiApbIdOs8b8guic=` |
+| 可导入公开包 | 42 | 68，保留全部原包，新增 26 个 |
 | 公开接口 | `Provider`、`ContractProvider`、`HTTPClock` | 三个接口的方法要求保持不变，另加可选的 `QualityProvider` |
 
 模块路径保持 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0。本次 `go.mod` 增加 `github.com/gorilla/websocket v1.5.3`，`golang.org/x/text` 从 v0.28.0 升到 v0.41.0。按实际消费工程确认所选版本。仅导入部分包的可执行文件可能不链接上述全部依赖。
 
 ## 已使用 M2 开发快照的程序
 
-与 [21c216873f0c](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378) 逐项比较，唯一新增的公开声明是根包错误变量 `guanchao.ErrBatchStopped`。其余公开声明、方法集、字段标签和模块依赖保持不变。升级时还要检查以下行为。
+从 [21c216873f0c](https://github.com/SisyphusSQ/guanchao-go/tree/21c216873f0cc84c2c0108c58259a1739c6f4378) 到 [69f9ff0b6df6](https://github.com/SisyphusSQ/guanchao-go/tree/69f9ff0b6df628fa6f7e516958b57510c295dbcc)，公开声明仅新增根包错误变量 `guanchao.ErrBatchStopped`。此后至本次快照新增两个包、22 项[索引条目](api-changes-index.md#新增包)。既有声明、方法集、字段标签及模块依赖保持不变。
+
+- [香港证监会通函](sources/sfc.md#sfc)的 `sfc.NewClient` 只读当期繁体通函索引，须先确认私人阅览条件并保留版权通知。`sfc.Changes` 比较两次结果，条目移出窗口不证明通函已撤回。
+- [ChinaData 月报](sources/chinadata.md#chinadata)的 `chinadata.ReadMonthly` 读取本人获权的内存资料。五条在线路径均已暂停。采集时刻不能当作首发或修订时刻。
+- 两个包都新增了保留来源名。与 `69f9ff0b6df6` 对照，即使使用空目录，以 `SFC` 或 `CHINADATA` 注册自定义快照也从成功变为 `model.ErrUnsupported`。升级前先改用独立来源名，分开对应配置、缓存与续点。
+
+从 `69f9ff0b6df6` 升级还须检查以下行为。
+
+| 场景 | 调用方需要注意的变化 |
+| --- | --- |
+| [跨场所快照](stock-quotes.md)、[龙虎榜](flow-seats.md)和[板块资金排名](sector-rankings.md) | `stock.QuerySnapshot`、`flow.QueryLeaders` 和 `sector.Directory.Rankings` 遇同一在线来源拒权、限流或额度不足时保留已有数据，停止后续派发。用 `errors.Is` 分别检查已发请求的限制和未发项的 `guanchao.ErrBatchStopped`。单项未覆盖不会触发该停止规则。 |
+| [账户分时](stock-minutes.md)、[盘口](reported-book.md)和[板块榜](sector-board.md) | 同一响应中的协议或数据错误可以和 `model.ErrRateLimited` 并存。先检查错误链和等待提示，再决定是否补取。不要将一般解码失败推断为限流。 |
+| [远程原件](content.md)与[恒生 LIGHT 云](sources/hscloud.md) | 回调返回时如已取消或超时，调用方仍需检查同时发生的拒权、限流或额度不足。不要依赖私有回调错误原文。 |
+| [公告](disclosure.md)和[新闻](news.md) | 同一公告在不同渠道指向上版的编号不同时，签发身份须在可见记录中唯一可核。核实时用 `Item.Parent`，原号见 `Sources`。同一证券的新闻映射缺口按档案分别报告，不能只处理首段。 |
+| [期交所日表](sources/taifex.md) | 该产品另接受 `application/octet-stream` 下载类型，仍校验 UTF-8、JSON 数组和各行内容。 |
+
+从 `21c216873f0c` 或更早的开发快照升级，还须注意以下变化。
 
 | 场景 | 调用方需要注意的变化 |
 | --- | --- |
@@ -38,10 +54,8 @@
 
 ### 旧程序还需要检查哪些行为
 
-- 外部适配器使用的来源名不可与内置来源重名，大小写不区分。与旧版相比，新增的 21 个保留名为 `alberta`、`ashareapi`、`asharehub`、`bea`、`ecb`、`hscloud`、`lixinger`、`massive`、`meoz`、`moomoo`、`nbp`、`nbs-rss`、`nbu`、`quantsonar`、`ricequant`、`sh2`、`sparkdata`、`taifex`、`top369`、`treasury`、`usgs-mcs`。原有 `s05` 虽已移除最后一条准入声明，名称继续保留。即使传入空目录，外部适配器使用这些名称注册也会得到 `model.ErrUnsupported`。改用独立标识，更新查询、配置、缓存和续点，并按[来源准入](sources/admission.md)核对用途。
-- 上述对比快照之后新增[香港证监会通函](sources/sfc.md)，另保留来源名 `sfc`。同名自定义来源须改名并区分原有消费位置。
+- 外部适配器使用的来源名不可与内置来源重名，大小写不区分。与旧版相比，新增的 23 个保留名为 `alberta`、`ashareapi`、`asharehub`、`bea`、`chinadata`、`ecb`、`hscloud`、`lixinger`、`massive`、`meoz`、`moomoo`、`nbp`、`nbs-rss`、`nbu`、`quantsonar`、`ricequant`、`sfc`、`sh2`、`sparkdata`、`taifex`、`top369`、`treasury`、`usgs-mcs`。原有 `s05` 虽已移除最后一条准入声明，名称继续保留。即使传入空目录，外部适配器使用这些名称注册也会得到 `model.ErrUnsupported`。改用独立标识，更新查询、配置、缓存和续点，并按[来源准入](sources/admission.md)核对用途。
 - 解析异常页仍须检查错误链。拒权、限流或取消可能与 `model.ErrProtocol` 同时出现。[两融查询](flow-margin.md)的某一路径遇拒权、限流、配额不足、取消或超时会停止后续分派。单个市场明细失败时，不能假定市场总数和核对结果已取得。
-- 该快照之后另保留来源名 `chinadata`。同名外部适配器须改名。只有[已获权文件读取](sources/chinadata.md)可用，保留名不能用于访问已暂停的服务。
 - [TickFlow 日线](sources/daily.md)的空数据对象表示未覆盖。须将未覆盖与返回正确证券的完整空列分开。原始行数触达请求上限时须检查 `stock.ErrSourceLimit` 和 `guanchao.ErrTruncated`，不要把满页当作完整历史。使用[内置日线合成周期](stock-periods.md)时，区间末日必须早于截止时刻在上海的日期。
 
 ### 自备资料的注册环境
@@ -113,7 +127,7 @@
 
 - 删除共 71 项，含 30 个类型、17 个常量、15 个变量、4 个函数、原有接收者上的 4 个方法和 1 个字段。随类型删除的 `signal.LimitPool.Advancement` 和 `research.NaturalQuery` 的 `String`、`GoString`、`MarshalJSON` 已含在类型删除内。
 - 共有包新增 414 项直接声明和原类型字段。另有 23 个嵌入字段选择器，`flow` 通用接收者及两种实例的 `RegisterFor` 在工具里分列 3 行。`stock.EventSource` 的 `RegisterFor` 按通用接收者及三种实例列出 4 行，索引只计一个方法。`Page[T].Diagnose` 出现 4 次，计为一个方法。工具报告新增 446 行，去重为 443 项。
-- [逐包索引](api-changes-index.md)还列出新增类型的直接方法和新包声明。共有包新增类型另有 56 个方法。新包有 683 项包级声明和 108 个直接方法。索引共 1261 项，未重复计入嵌入选择器、通用方法实例或新类型内部字段。
+- [逐包索引](api-changes-index.md)还列出新增类型的直接方法和新包声明。共有包新增类型另有 56 个方法。新包有 701 项包级声明和 112 个直接方法。索引共 1283 项，未重复计入嵌入选择器、通用方法实例或新类型内部字段。
 
 ### 独立消费工程的观察结果
 
@@ -141,12 +155,22 @@
 
 用 `MethodCustom` 对照时，三版均继续分派 C。另在收到 401、403、429 后取消任务，三版均报告取消，本次快照同时保留对应限制，429 还保留正等待时间。未用本次取消样本验证超时。
 
-另将三套历史示例源码原样放入独立工程，依赖固定在本次开发提交。只用 `go list -e -test -export` 检查编译结果，没有批量运行这些旧示例。检查每个包的 `Error`、`DepsErrors` 与 `Export`，不依赖命令退出码。
+另用相同的合成输入核对跨场所快照。按沪、深、北顺序各查一只，沪市成功，深市拒权。限制解除后按失败名单重新查询。
+
+| 快照与方式 | 初次请求 | 应有 / 报价 / 失败 | 恢复时请求 |
+| --- | --- | --- | --- |
+| `69f9ff0b6df6` 在线、两版自备 | 沪、深、北 | 3 / 2 / 1 | 深 |
+| 本次快照在线 | 沪、深 | 3 / 1 / 2 | 深、北 |
+
+两版都保留沪市报价。本次在线快照中的北市项匹配停止标记和拒权分类，不携带深市原始错误。这里的“在线”指 `MethodOnline` 调用合同，所有请求都由本地提供者处理。
+
+另将四套历史示例源码原样放入独立工程，依赖固定在本次开发提交。只用 `go list -e -test -export` 检查编译结果，没有批量运行这些旧示例。检查每个包的 `Error`、`DepsErrors` 与 `Export`，不依赖命令退出码。
 
 | 示例源码 | 主程序编译 | 测试变体编译 | 结果 |
 | --- | ---: | ---: | --- |
 | v0.1.0 | 69/74 | 7/7 | `continuous`、`cyq`、`forecasts`、`optionpricing`、`price-limits` 直接使用已删除的声明。[旧代码迁移说明](migration.md)列出原始调用和替代路径。 |
 | `bfa9c6e5c28f` | 163/163 | 14/14 | 这些示例均可编译。依赖位置初始化、嵌入选择器或严格 JSON 解析的其他程序仍需分别核对。 |
 | `21c216873f0c` | 166/166 | 14/14 | 示例源码均可编译。调用方仍需检查在线批次停止条件和恢复行为。 |
+| `69f9ff0b6df6` | 166/166 | 15/15 | 编译不检验来源名冲突或限制解除后的恢复范围。 |
 
 这些记录覆盖该平台、该提交及合成输入。没有用本次测试验证真实账户、数据许可、跨平台持久格式或所有来源的游标。后续若导出项、行为或模块图有变化，须重做差异说明、独立迁移及回退核对，未解释项保留阻塞。
