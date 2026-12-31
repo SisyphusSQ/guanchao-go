@@ -147,15 +147,22 @@ func TestRejectedStructuredLimit(t *testing.T) {
 }
 
 func TestEmptyDeliveryCooldown(t *testing.T) {
+	// HTTP 200 没有 Retry-After 头，等待仅在失败响应的业务字段中。
+	err := anonymousQueryError(t, a.IndexRollingDays, `{"ok":false,"tier":"free","degraded":true,"reason":"private","retry_after_s":60,"data":[]}`)
+	if !errors.Is(err, model.ErrNotCovered) || !errors.Is(err, model.ErrRateLimited) || a.RetryAfter(err) != time.Minute || strings.Contains(err.Error(), "private") {
+		t.Fatal(model.ErrorKinds(err), a.RetryAfter(err))
+	}
 	for product, body := range map[a.Product]string{
-		a.OverseasQuote: priceHead + `"retry_after_s":90,"data":[{"date":"2024-07-22"}]}`,
-		a.CommodityBar:  commodityHead + `"retry_after_s":90,"data":[{"date":"2024-07-22"}]}`,
-		a.MarketBreadth: `{"ok":true,"tier":"free","source":"multi","endpoint":"changedist","retry_after_s":90,"structured":[{}]}`,
-		a.TradeCalendar: `{"ok":true,"tier":"free","source":"multi","endpoint":"trade-calendar","retry_after_s":90,"structured":[{}]}`,
+		a.IndexRollingDays: commodityHead + `"retry_after_s":90,"data":[{"date":"2024-07-22"}]}`,
+		a.SectorDaily:      commodityHead + `"reason":"rate_limited","retry_after_s":90,"data":[{"date":"2024-07-22"}]}`,
+		a.OverseasQuote:    priceHead + `"retry_after_s":90,"data":[{"date":"2024-07-22"}]}`,
+		a.CommodityBar:     commodityHead + `"retry_after_s":90,"data":[{"date":"2024-07-22"}]}`,
+		a.MarketBreadth:    `{"ok":true,"tier":"free","source":"multi","endpoint":"changedist","retry_after_s":90,"structured":[{}]}`,
+		a.TradeCalendar:    `{"ok":true,"tier":"free","source":"multi","endpoint":"trade-calendar","retry_after_s":90,"structured":[{}]}`,
 	} {
 		t.Run(string(product), func(t *testing.T) {
-			if err := anonymousQueryError(t, product, body); !errors.Is(err, model.ErrRateLimited) {
-				t.Fatal(model.ErrorKinds(err))
+			if err := anonymousQueryError(t, product, body); !errors.Is(err, model.ErrRateLimited) || a.RetryAfter(err) != 90*time.Second {
+				t.Fatal(model.ErrorKinds(err), a.RetryAfter(err))
 			}
 		})
 	}
@@ -169,7 +176,7 @@ func TestRejectedPriceLimit(t *testing.T) {
 				head = commodityHead
 			}
 			err := anonymousQueryError(t, product, head+`"degraded":true,"reason":"upstream_rate_limited",`+wrongPrice)
-			if !errors.Is(err, model.ErrProtocol) || !errors.Is(err, model.ErrRateLimited) {
+			if !errors.Is(err, model.ErrProtocol) || !errors.Is(err, model.ErrRateLimited) || a.RetryAfter(err) != 0 {
 				t.Fatal(model.ErrorKinds(err))
 			}
 		})

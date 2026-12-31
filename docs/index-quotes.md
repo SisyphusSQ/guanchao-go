@@ -30,4 +30,6 @@ go run ./examples/indexquotes -mode day -index sh000300
 2. 将已核当日场次和指数发布约定得到的严格升序分钟标签传入 `index.MissingMinutes(q, result, expected)`，仅检查指定标签是否有有效点位。无日期报 `ErrTimeUncertain`，错市场、越过覆盖和重复标签不任选一条。不要用连续 241 分钟跨过午休，或认定同名标签就是一分钟 K 线的右端。标签检查不取消来源原有缺口。
 3. 同时读取 `Records`、`Failures` 和返回错误。原报量额范围未确认会带 `index.ErrUnverifiedTurnover`，匿名另报 `ErrTimeUncertain`。缺列、协议冲突、限流和降级可能与有效行并存。空响应为未覆盖。示例有缺口时非零退出，不能重试掩盖错误。
 
+2026-12-31 上海时间 10:30，个人服务器使用无替换版本 `1c63f66208bd` 查询沪深 300 匿名滚动日线。HTTP 200 没有 `Retry-After` 头，业务响应为 `ok=false`、降级、零行，要求等待 60 秒。查询同时匹配 `model.ErrNotCovered` 和 `model.ErrRateLimited`，第二只指数未发出。当次等待时长取自传输观测。后续版本已用相同条件的受控响应核对 [`ashareapi.RetryAfter(err)`](reported-quote.md#ashareapi) 可读出一分钟，未补发线上请求。
+
 三项均已按公开协议和受控传输开发。未将匿名日线计作实时验收。个人服务器持续消费还需在获权后使用无替换模块核对沪深 300 及第二个实际指数的盘中和收盘、同刻个股及板块、时效、间断、恢复和账户额度。不保存受限原件。

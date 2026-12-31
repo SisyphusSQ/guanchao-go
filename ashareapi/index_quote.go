@@ -159,6 +159,7 @@ func (p *provider) indexRolling(ctx context.Context, q index.QuoteRequest, curso
 	out.Completeness = model.Partial
 	if len(out.Records) == 0 {
 		out.Completeness = model.Failed
+		retainWait(raw, out)
 	}
 	return page, nil
 }

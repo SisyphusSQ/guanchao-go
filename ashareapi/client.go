@@ -273,19 +273,45 @@ func (e envelope) rateLimited() bool {
 	return e.Reason == "rate_limited" || e.Reason == "upstream_rate_limited"
 }
 
+type retryAfter time.Duration
+
+func (retryAfter) Error() string { return model.ErrRateLimited.Error() }
+
+// RetryAfter 从单次匿名查询未交付记录的错误中读取来源明确给出的正等待时长。
+// 零表示错误中没有该信息。另查已交付行的 RetryAfter 和 HTTP 诊断。
+func RetryAfter(err error) time.Duration {
+	var delay retryAfter
+	errors.As(err, &delay)
+	return time.Duration(delay)
+}
+
+func (e envelope) limitError(cause error) *model.QueryError {
+	if e.waiting() {
+		cause = errors.Join(cause, retryAfter(*e.retryAfter))
+	}
+	return model.NewError(model.ErrRateLimited, cause)
+}
+
 // 无法交付原报时，调用方读不到记录上的限流或等待信号，必须随失败原因一并返回。
 func (e envelope) rejected(err error) error {
 	if err != nil && (e.rateLimited() || e.waiting()) {
-		return model.NewError(model.ErrRateLimited, err)
+		return e.limitError(err)
 	}
 	return err
 }
 
 // 已逐行记录失败却没有可交付的行时，等待信息也不能只留在记录上。
 func retainWait[T any](raw envelope, r *model.Result[T]) {
-	if r.Completeness == model.Failed && raw.waiting() && !raw.rateLimited() {
-		r.Failures = append(r.Failures, model.Failure{Object: "availability", Coverage: r.Meta.Coverage, Err: model.NewError(model.ErrRateLimited, nil)})
+	if r.Completeness != model.Failed || !raw.waiting() {
+		return
 	}
+	for i, f := range r.Failures {
+		if f.Err.Kind == model.ErrRateLimited {
+			r.Failures[i].Err = raw.limitError(f.Err)
+			return
+		}
+	}
+	r.Failures = append(r.Failures, model.Failure{Object: "availability", Coverage: r.Meta.Coverage, Err: raw.limitError(nil)})
 }
 
 func seconds(value *int64) (*time.Duration, error) {
