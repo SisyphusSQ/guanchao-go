@@ -3,7 +3,7 @@ package fundseries
 import (
 	"fmt"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Position 描述一期持仓中的原始身份和待核实数值。

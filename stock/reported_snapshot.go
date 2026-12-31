@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 // ReportedMode 在有权访问的原生整池与按名单组合之间明确选择。不相互回退。

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // MoveField 保留源侧提供的原始量值及单位。未披露的输入不从本地复算结果填补。

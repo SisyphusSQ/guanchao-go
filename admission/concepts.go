@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func addConcepts(add func(Declaration)) {
 	addPath := func(capability string, v model.Venue, asset model.AssetClass) {

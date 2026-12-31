@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/equity"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/equity"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestInterruptedBuyback(t *testing.T) {

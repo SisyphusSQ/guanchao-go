@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Reference 按业务日查询截至 AsOf 可见的每份 IOPV。At 必须是估值基准时刻。

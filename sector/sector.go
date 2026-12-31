@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 // Kind 是一套分类的归属规则。行业为一条层级路径，概念和地域允许多条路径。

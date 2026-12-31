@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func reviewedDisclosedTrading(p Path) bool {
 	shsz := p.Venue == model.VenueXSHG || p.Venue == model.VenueXSHE

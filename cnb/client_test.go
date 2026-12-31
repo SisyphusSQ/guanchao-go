@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/cnb"
-	"github.com/SisyphusSQ/guanchao-go/fx"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/cnb"
+	"github.com/SisyphusSQ/guanchao-go/v2/fx"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 type transport func(*http.Request) (*http.Response, error)

@@ -3,7 +3,7 @@ package equity
 import (
 	"context"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Direction 是公告中的持股变动方向，不表示账户资金流。

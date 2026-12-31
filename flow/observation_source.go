@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 未登记频率只在同名自有来源已注册此能力时解释为缺覆盖，不能掩盖未知来源或其他权限错误。

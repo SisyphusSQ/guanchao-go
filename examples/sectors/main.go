@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"log"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/sector"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/sector"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 func must[T any](v T, err error) T {

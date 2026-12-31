@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/stocklist"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/stocklist"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 // NewShare 保留 new_share 所报的一轮发行与申购资料。日期仅按来源标注，

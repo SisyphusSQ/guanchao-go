@@ -8,9 +8,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/fund"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/fund"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func main() {

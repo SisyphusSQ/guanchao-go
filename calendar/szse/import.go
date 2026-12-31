@@ -12,11 +12,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 const (

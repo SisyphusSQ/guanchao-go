@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/fund"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/fund"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func dates(first, last model.Date) model.DateRange { return model.DateRange{Start: first, End: last} }

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Convention 表示来源累计因子与原价的关系。未识别的关系只可查询原值。

@@ -5,11 +5,11 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // Request 选择一个标的与交易日期闭区间。查询单日时两端相等。

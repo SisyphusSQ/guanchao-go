@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func temporaryStatus(code int) bool {

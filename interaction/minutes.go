@@ -3,8 +3,8 @@ package interaction
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Minutes 按本版原始调研记录和明确部件构造获权阅读请求。

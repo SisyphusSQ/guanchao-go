@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/stock/minutecsv"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock/minutecsv"
 )
 
 // 两段自编连续分桶。分钟内成交价相同，午休两侧价格和手数不同。

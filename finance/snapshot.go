@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // SnapshotQuery 汇总同一报告范围、同一版号的三表本期项目。

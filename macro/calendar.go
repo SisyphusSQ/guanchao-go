@@ -8,8 +8,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // CalendarQuery 用指定时区的日期闭区间筛选。经济体和指标留空时保留所有已载入的事件。

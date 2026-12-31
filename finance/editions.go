@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Edition 是同一主体和会计口径的一版正式报告。公告身份由获权来源提供。

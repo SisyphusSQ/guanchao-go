@@ -8,11 +8,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/flow"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/flow"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // Rankings 回放一个分类层级。资金查询使用 c 及显式指定的来源，按当日证券身份去重。

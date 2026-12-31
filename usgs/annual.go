@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/quotereport"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Entry 是年度书目当次明确披露的字段。Edition 保留整段版本说明。

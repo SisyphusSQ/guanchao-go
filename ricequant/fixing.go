@@ -9,10 +9,10 @@ import (
 	"maps"
 	"slices"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/fx"
-	"github.com/SisyphusSQ/guanchao-go/internal/rqwire"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/fx"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/rqwire"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // CNYFixings 仅使用 econ.get_cny_reference_rate 的 spot（中间价）序列。

@@ -12,10 +12,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 // Source 是本机 SH2 文件的保留来源。

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Access 是当日该份额的一项业务状态。零值表示未确认。

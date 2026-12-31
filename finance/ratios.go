@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // CapitalBasis 提供与正式利润表同版的普通股口径补充资料。

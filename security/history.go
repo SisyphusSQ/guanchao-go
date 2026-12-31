@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Listing 是交易场所内的上市阶段，不表示个股在某一时刻一定可以成交。

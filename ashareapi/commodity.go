@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // CommodityBar 仅启用匿名 kline 单个境外商品品种的日线窗口。

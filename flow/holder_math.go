@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func holderShare(v *model.Value) (*model.Conversion, error) {

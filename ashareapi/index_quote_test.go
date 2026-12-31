@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	a "github.com/SisyphusSQ/guanchao-go/ashareapi"
-	"github.com/SisyphusSQ/guanchao-go/index"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	a "github.com/SisyphusSQ/guanchao-go/v2/ashareapi"
+	"github.com/SisyphusSQ/guanchao-go/v2/index"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestIndexMinute(t *testing.T) {

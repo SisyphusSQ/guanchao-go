@@ -96,10 +96,10 @@ func testConsumer(t *testing.T, name string, contract bool, expected []string) {
 			t.Logf("%s", out)
 		}
 	}
-	const path = "github.com/SisyphusSQ/guanchao-go"
+	const path = "github.com/SisyphusSQ/guanchao-go/v2"
 	runGo("version")
 	runGo("mod", "init", "example.org/"+name)
-	runGo("mod", "edit", "-require="+path+"@v0.0.0", "-replace="+path+"="+sdk)
+	runGo("mod", "edit", "-require="+path+"@v2.0.0", "-replace="+path+"="+sdk)
 	runGo("mod", "download", "all")
 	// 文件适配器会引入间接依赖。只整理临时工程，再用只读模式验证真实消费路径。
 	runGo("mod", "tidy")

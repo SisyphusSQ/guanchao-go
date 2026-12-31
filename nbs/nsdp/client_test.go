@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	"github.com/SisyphusSQ/guanchao-go/macro/credit"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/nbs/nsdp"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro/credit"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/nbs/nsdp"
 )
 
 // 自编数值。主表嵌入布局表中，部分单元省略结束标签。

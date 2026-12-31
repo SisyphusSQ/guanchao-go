@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/indicator"
+	"github.com/SisyphusSQ/guanchao-go/v2/indicator"
 )
 
 // 独立参考只读原始整数，逐窗重算均值和离均差。递推指标对每个时点

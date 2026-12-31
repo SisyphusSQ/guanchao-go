@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/finance"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/finance"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 每个子项只声明一个端点，共用资料或同一来源都不能放大查询范围。

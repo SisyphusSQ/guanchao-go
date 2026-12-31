@@ -3,8 +3,8 @@ package index
 import (
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Profile 是一个来源的当前场所行情标识，不能单独确定 Key、编制方或可得历史。

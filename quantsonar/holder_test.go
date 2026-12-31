@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	qs "github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
 )
 
 func TestHolderCount(t *testing.T) {

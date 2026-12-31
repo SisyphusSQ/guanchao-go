@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	"github.com/SisyphusSQ/guanchao-go/macro/credit"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro/credit"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // AnnualPoint 指定全国年度统计公报中的年份、统计项目和金额或增速口径。

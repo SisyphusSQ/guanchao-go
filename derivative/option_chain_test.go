@@ -7,12 +7,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/derivative"
-	"github.com/SisyphusSQ/guanchao-go/fund"
-	"github.com/SisyphusSQ/guanchao-go/index"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/derivative"
+	"github.com/SisyphusSQ/guanchao-go/v2/fund"
+	"github.com/SisyphusSQ/guanchao-go/v2/index"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 日期、代号、挂牌组合、成交和报价均为自制数据，规格对照见 docs/options.md。

@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	c "github.com/SisyphusSQ/guanchao-go/macro/credit"
-	m "github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	c "github.com/SisyphusSQ/guanchao-go/v2/macro/credit"
+	m "github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 const (

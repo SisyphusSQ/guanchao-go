@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Query 的 Key 指原始方向。Display 为空时仅取原价，不自动换向或改变基准数量。

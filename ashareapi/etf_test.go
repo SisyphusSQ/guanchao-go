@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	a "github.com/SisyphusSQ/guanchao-go/ashareapi"
-	"github.com/SisyphusSQ/guanchao-go/etf"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	a "github.com/SisyphusSQ/guanchao-go/v2/ashareapi"
+	"github.com/SisyphusSQ/guanchao-go/v2/etf"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 var shETF = etf.QuoteRequest{ID: model.InstrumentID{Market: "CN", Asset: model.AssetETF, Venue: "XSHG", Code: "510300"}, Currency: model.CurrencyCNY}

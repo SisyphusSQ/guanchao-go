@@ -8,13 +8,13 @@ import (
 	"testing/synctest"
 	"time"
 
-	g "github.com/SisyphusSQ/guanchao-go"
-	a "github.com/SisyphusSQ/guanchao-go/ashareapi"
-	"github.com/SisyphusSQ/guanchao-go/etf"
-	"github.com/SisyphusSQ/guanchao-go/index"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/providertest"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	g "github.com/SisyphusSQ/guanchao-go/v2"
+	a "github.com/SisyphusSQ/guanchao-go/v2/ashareapi"
+	"github.com/SisyphusSQ/guanchao-go/v2/etf"
+	"github.com/SisyphusSQ/guanchao-go/v2/index"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/providertest"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 const wrongPrice = `"data":[{"date":"2024-07-22","code":"other","last":"1.20"}]}`

@@ -1,6 +1,6 @@
 package finance
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 // BalanceDifference 计算同版、同列、同一时点的资产减负债及所有者权益。
 // 返回以报告币种主单位计的有符号差额，保留舍入差异，不代替专业判断。

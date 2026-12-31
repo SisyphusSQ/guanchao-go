@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // MarginField 区分融资金额、融券数量和融券金额。每个字段只使用来源直接披露的值。

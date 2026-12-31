@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // LimitInput 是单一证券单个交易日的同版资料。Daily 与 FinalClose 二选一。

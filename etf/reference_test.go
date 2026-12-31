@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/etf"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/etf"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestReferenceCollected(t *testing.T) {

@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	a "github.com/SisyphusSQ/guanchao-go/ashareapi"
-	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	a "github.com/SisyphusSQ/guanchao-go/v2/ashareapi"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar/cn"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 const auctionHead = `{"ok":true,"tier":"pro","endpoint":"auction","source":"multi",`

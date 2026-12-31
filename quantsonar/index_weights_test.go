@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/index"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/index"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	qs "github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
 )
 
 var indexDay = qs.IndexQuery{ID: model.InstrumentID{Market: "CN", Venue: "XSHG", Asset: model.AssetIndex, Code: "000300"}, Day: "2024-06-21"}

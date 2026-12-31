@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 // Underlying 以同一名录的稳定证券标识关联正股，实际代码按业务日重新解析。

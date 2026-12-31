@@ -3,7 +3,7 @@ package fundseries
 import (
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Candidate 核对沪深 ETF 候选代码段，实际挂牌及对应份额仍须经目录或公告确认。

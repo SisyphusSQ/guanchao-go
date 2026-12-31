@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/subscription"
+	"github.com/SisyphusSQ/guanchao-go/v2/subscription"
 )
 
 // 有意暂不读取。保留通道内的第一条，再从结果中取出无法入队的第二条。

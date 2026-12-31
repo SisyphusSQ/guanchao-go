@@ -7,8 +7,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // QueryMargin 按同一查询日期和截止时点核对明细与正式总表。单票不拿整市总额作比较。

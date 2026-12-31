@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/dispatch"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/dispatch"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ErrBatchStopped 表示同一在线来源先前已拒权、限流或额度不足，当前项没有分派。

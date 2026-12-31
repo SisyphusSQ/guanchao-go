@@ -5,12 +5,12 @@ import (
 	"math/big"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/moneytree"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/stock/sh1"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/ashare"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/moneytree"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock/sh1"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 // IndependentDaily 对齐同一沪市主板 A 股的 MoneyTree 在线原价和 SH1 自备文件日线。

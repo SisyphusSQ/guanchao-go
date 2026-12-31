@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Observation 是从一条业务记录提取的单字段原值。Date 和 At 只能填一个，

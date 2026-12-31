@@ -3,8 +3,8 @@ package etf
 import (
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ListingRequest 按沪深单一交易场所查 ETF。Code 为空取本场所目录，否则须为六位交易代码。

@@ -9,7 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 var webMarkup = regexp.MustCompile(`(?i)<(?:html|head|body|form|input|script|title)(?:[\s/>]|$)`)

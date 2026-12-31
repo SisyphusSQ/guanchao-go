@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Metal 表示合约所指的金属，不按报价代码的前缀推断。

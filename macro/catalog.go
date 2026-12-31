@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Indicator 是统计对象。调用方可以另行定义不冲突的指标名，来源代码单独保留。

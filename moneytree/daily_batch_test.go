@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/moneytree"
-	"github.com/SisyphusSQ/guanchao-go/providertest"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/moneytree"
+	"github.com/SisyphusSQ/guanchao-go/v2/providertest"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 func TestSharedDailySnapshot(t *testing.T) {

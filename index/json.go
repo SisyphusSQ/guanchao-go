@@ -3,7 +3,7 @@ package index
 import (
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/strictjson"
 )
 
 // ErrDuplicateMember 表示同一 JSON 对象中有重名字段，包含大小写或转义形式不同的同名字段。

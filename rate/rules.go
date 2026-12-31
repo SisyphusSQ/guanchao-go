@@ -4,7 +4,7 @@ package rate
 import (
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Product 区分贷款市场报价、同业拆放及两个不同样本范围的回购定盘。

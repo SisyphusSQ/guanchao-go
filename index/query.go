@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Request 只查询调用方明确列出的应有交易日，日期按严格升序排列。

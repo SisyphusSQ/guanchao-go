@@ -3,11 +3,11 @@ package reconcile
 import (
 	"math"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock/sh1"
-	"github.com/SisyphusSQ/guanchao-go/table"
-	"github.com/SisyphusSQ/guanchao-go/tdx"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock/sh1"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/tdx"
 )
 
 // 仅对已排除范围故障、缺失和冲突的一个交易日建立完整观测，保留外层批次原有状态。

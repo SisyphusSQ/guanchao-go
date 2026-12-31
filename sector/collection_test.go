@@ -3,8 +3,8 @@ package sector_test
 import (
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/sector"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/sector"
 )
 
 func TestIndustryCollectionAndVersions(t *testing.T) {

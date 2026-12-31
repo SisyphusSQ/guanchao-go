@@ -5,8 +5,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // BoardRequest 查询一个场所的原始披露。ID 零值表示整个场所。

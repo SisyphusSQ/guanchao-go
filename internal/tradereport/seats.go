@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/flow"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/flow"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Listings 将 l_amount 的来源定义与同一行的加减复算一并交付。

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // PriceKind 单独标示净价、全价和所含应计利息。

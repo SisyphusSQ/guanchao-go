@@ -5,7 +5,7 @@ import (
 	"errors"
 	"regexp"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // PriceBasis 是来源实际报告的价格口径，零值为未知。

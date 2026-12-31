@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/providertest"
-	"github.com/SisyphusSQ/guanchao-go/usgs"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/providertest"
+	"github.com/SisyphusSQ/guanchao-go/v2/usgs"
 )
 
 const body = `{"recordCount":1,"pageRowStart":0,"records":[{"indexId":"mcs2025","doi":"10.3133/mcs2025","publicationYear":"2025","publisher":"U.S. Geological Survey","edition":"1.2 (sample)","title":"模拟年报","publicationDate":"2025-01-31","publishedDate":"2025-01-31","revisedDate":"2025-03-03","displayToPublicDate":"2025-01-31T09:53:00","seriesTitle":{"code":"MCS"},"noUsgsAuthors":false,"links":[{"url":"https://pubs.usgs.gov/periodicals/mcs2025/mcs2025.pdf","size":"1 MB","type":{"text":"Document"},"linkFileType":{"text":"pdf"}}]}]}`

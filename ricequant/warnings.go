@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/rqwire"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/rqwire"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // WarningChanges 为本人已获权的单券特别处理、变更和撤销原报。源方法不支持日期过滤。

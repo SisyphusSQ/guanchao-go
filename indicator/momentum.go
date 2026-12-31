@@ -1,8 +1,8 @@
 package indicator
 
 import (
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // RSI 以连续 n 次收盘价变化的平均涨额、平均跌额起步，此后用 Wilder 平滑。

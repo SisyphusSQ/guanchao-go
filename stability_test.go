@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 在响应头已达、正文仍未读完时触发取消。统计实际关闭的正文，不靠延时猜测读写时序。

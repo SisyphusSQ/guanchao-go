@@ -4,8 +4,8 @@ package regular
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Latest 使用截止时可见的日历，遇到未发布、缺日或时段不明即返回错误。

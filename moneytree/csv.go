@@ -7,9 +7,9 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 // ErrMissingAmount 表示来源允许的成交额空值。公共日线要求量额齐全，不能补零或推算。

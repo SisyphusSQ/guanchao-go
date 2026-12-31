@@ -4,7 +4,7 @@ package dispatch
 import (
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ErrBatchStopped 标记受前项限制而未分派的请求。

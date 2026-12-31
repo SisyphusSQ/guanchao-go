@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Recovery 控制一次消费允许的重连总数。零值不重连。

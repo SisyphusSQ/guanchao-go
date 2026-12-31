@@ -3,7 +3,7 @@ package finance
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // fiscalQuarter 保留财年首日。只对整月财年做季度切分，不用固定天数跨闰年。

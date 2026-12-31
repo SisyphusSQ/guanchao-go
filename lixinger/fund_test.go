@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	lx "github.com/SisyphusSQ/guanchao-go/lixinger"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	lx "github.com/SisyphusSQ/guanchao-go/v2/lixinger"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func fundClient(t *testing.T, p lx.Product, codes lx.FundCodes, bodies ...string) (*gc.Client, *int) {

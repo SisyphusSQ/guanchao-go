@@ -3,7 +3,7 @@ package fx
 import (
 	"math/big"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Format 是请求的显示方向、基准币数量和小数精度。默认舍入模式为精确，否则报错。

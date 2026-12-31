@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/flow"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/flow"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 var flowSelection = guanchao.Selection{Source: "synthetic-flow", Method: model.MethodCustom}

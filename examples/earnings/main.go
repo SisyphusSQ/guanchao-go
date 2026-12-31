@@ -7,8 +7,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/finance"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/finance"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func money(n int64) *model.Value {

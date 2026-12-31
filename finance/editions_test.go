@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/finance"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/finance"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestReportEditions(t *testing.T) {

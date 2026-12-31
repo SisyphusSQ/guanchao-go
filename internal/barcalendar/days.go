@@ -5,8 +5,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Days 返回应报日和明确休市却被列作停牌的日期，两者都按日期升序。

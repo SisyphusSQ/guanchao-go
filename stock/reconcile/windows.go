@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // 日期范围、真实起止时刻共同标识窗口。统一偏移后，左右标签不同仍可对齐相同区间。

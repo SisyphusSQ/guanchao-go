@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Info 标明一个场所的日历来源和声明范围。范围内缺失的日期仍为缺口。

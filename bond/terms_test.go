@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/bond"
-	m "github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/bond"
+	m "github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func number(s string) m.Decimal {

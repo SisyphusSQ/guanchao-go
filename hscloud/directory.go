@@ -8,9 +8,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/ashare"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // DirectoryRequest 只请求沪深一只股票的指定日期区间、指定页。Page 从 1 起，Size 为 1 至 200。

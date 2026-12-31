@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // BookRequest 按报价时刻读取盘中快照。Depth 是所需最少档数，范围 1 至 5。

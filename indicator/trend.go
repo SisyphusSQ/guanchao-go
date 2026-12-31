@@ -1,8 +1,8 @@
 package indicator
 
 import (
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // MA 计算最近 n 根收盘价的算术平均，n 至少为 1。

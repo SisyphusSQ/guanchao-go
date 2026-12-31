@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Directory 是一个来源下不可变的指数文件，所有查询均为内存读取。

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // HistoricalStock 保留当日身份、简称和上市阶段各自的依据。

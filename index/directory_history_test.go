@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/index"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/index"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestHistoryAndPublishedAliases(t *testing.T) {

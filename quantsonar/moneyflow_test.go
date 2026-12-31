@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/flow"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/flow"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	qs "github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
 )
 
 const orderDay = `{"symbol":"600000.SH","trade_date":"20250919","buy_sm_vol":52,"sell_sm_vol":54,"buy_sm_amount":1.25,"sell_sm_amount":1.375,"buy_md_vol":1,"sell_md_vol":0,"buy_md_amount":3,"sell_md_amount":0,"buy_lg_vol":3,"sell_lg_vol":4,"buy_lg_amount":5,"sell_lg_amount":6,"buy_elg_vol":7,"sell_elg_vol":8,"buy_elg_amount":10,"sell_elg_amount":11,"net_mf_amount":-2.00,"net_mf_vol":-2}`

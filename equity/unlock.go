@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Unlock 以 PlanID 标识独立解禁批次。不同批次或分次执行须单独标识。

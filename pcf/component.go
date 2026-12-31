@@ -1,6 +1,6 @@
 package pcf
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func venue(market string) model.Venue {
 	switch market {

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 var authHeaderName = regexp.MustCompile(`^X-[A-Za-z0-9-]+$`)

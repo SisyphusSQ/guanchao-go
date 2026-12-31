@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 // 公告、新闻和研报的目录与正文权限逐产品声明，不能从匿名行情继承。
 func addInformation(add func(Declaration)) {

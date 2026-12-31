@@ -1,6 +1,6 @@
 package signal
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 // LimitHaltPolicy 只控制连板是否跨过已确认的整日停牌。
 type LimitHaltPolicy string

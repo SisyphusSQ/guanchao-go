@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 func (d *Directory) selectRelease(q Query) (*release, error) {

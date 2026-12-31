@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func addSectorPrices(add func(Declaration)) {
 	for _, product := range []struct{ capability, tier string }{{"sector.industry_flows", "基础版"}, {"sector.concept_flows", "专业版"}} {

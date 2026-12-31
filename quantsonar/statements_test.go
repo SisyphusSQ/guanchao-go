@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/content"
-	f "github.com/SisyphusSQ/guanchao-go/finance"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	f "github.com/SisyphusSQ/guanchao-go/v2/finance"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	qs "github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
 )
 
 func reportClient(t *testing.T, p qs.Product, path, typ, body string) *gc.Client {

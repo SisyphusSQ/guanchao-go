@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // EventStatus 描述截至查询时可知的状态。只有前三项可以出现在计划通知中。

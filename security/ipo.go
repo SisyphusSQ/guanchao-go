@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // IPOField 区分新股发行过程中独立披露的日程和数值。

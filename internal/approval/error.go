@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Check 在回调交还控制权时检查取消，仅保留允许的分类与标准上下文错误。

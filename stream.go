@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Pagination 定义业务唯一键和可选的日期窗口。Key 必须区分独立事件和修订版本。

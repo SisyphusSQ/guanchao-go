@@ -25,7 +25,7 @@ go run ./examples/publicminutes -research -symbol 000001.SZ
 
 ## 用自己的日期和股票
 
-应用导入 `github.com/SisyphusSQ/guanchao-go/ashareminute`。调用前准备以下输入。
+应用导入 `github.com/SisyphusSQ/guanchao-go/v2/ashareminute`。调用前准备以下输入。
 
 1. 核实人民币 A 股、场所、实际上市与代码沿革。适配器限制在[沪深候选代码段](../internal/ashare/code.go)和北交所 `920xxx`。不会从股票代码推断历史归属或把旧代码拼到新代码上。
 2. 在该版本的 `metadata/coverage_by_instrument.csv` 核实单股路径及起止日，同时查看缺日分类和交易日历。标准文件位于 `data/stock_1m/{SH|SZ|BJ}/{六位代码}.parquet`。网页预览只含每只证券最早至多 64 行。快照总体覆盖 2010-01-04 至 2026-08-07 盘中，适配器可选上限为 2026-08-06，各股范围可能更窄。

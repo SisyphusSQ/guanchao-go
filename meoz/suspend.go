@@ -5,7 +5,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Suspension 保存 suspend 的原始日内记录。Symbol 是六位裸码，须另按 Day 核实场所与证券。

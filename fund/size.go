@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Size 按原报分别表示份额数量与规模金额。缺值须用明确的单位和缺失标记。

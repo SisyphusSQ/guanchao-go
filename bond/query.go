@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Listing 是上市区间的日历判断，不能代替逐日成交或停复牌记录。

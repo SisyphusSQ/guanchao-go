@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	"github.com/SisyphusSQ/guanchao-go/macro/credit"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro/credit"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Series 标识主表中的一个统计行。指数是点位，不能直接当作增速。

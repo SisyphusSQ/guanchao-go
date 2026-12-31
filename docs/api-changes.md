@@ -1,5 +1,7 @@
 # v0.1.0 到 M2 的公开 API 差异
 
+v1.0.0 与 v0.1.0 代码相同。v2 Beta 的根包和子包已迁入 `github.com/SisyphusSQ/guanchao-go/v2`，参阅[更新导入路径](migration.md#更新导入路径)。
+
 本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 69dcbcbc62b9](https://github.com/SisyphusSQ/guanchao-go/tree/69dcbcbc62b95c80be73a373e9acfbcf6a997e61)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
 
 | 对照项 | v0.1.0 | 本次开发快照 |
@@ -9,7 +11,7 @@
 | 可导入公开包 | 42 | 72，保留全部原包，新增 30 个 |
 | 公开接口 | `Provider`、`ContractProvider`、`HTTPClock` | 三个接口的方法要求保持不变，另加可选的 `QualityProvider` |
 
-模块路径保持 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0。相较 v0.1.0，`go.mod` 增加 `github.com/gorilla/websocket v1.5.3` 和 `golang.org/x/net v0.58.0`，`golang.org/x/text` 从 v0.28.0 升到 v0.41.0。按实际消费工程确认所选版本。仅导入部分包的可执行文件可能不链接上述全部依赖。
+上表两个历史版本的模块路径均为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0。相较 v0.1.0，`go.mod` 增加 `github.com/gorilla/websocket v1.5.3` 和 `golang.org/x/net v0.58.0`，`golang.org/x/text` 从 v0.28.0 升到 v0.41.0。按实际消费工程确认所选版本。仅导入部分包的可执行文件可能不链接上述全部依赖。
 
 ## 已使用 M2 开发快照的程序
 

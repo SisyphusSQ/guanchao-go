@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/httpquota"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/httpquota"
 )
 
 // HTTPPolicy 控制当前客户端一个来源的请求。零值限制每次 DoHTTP 共 30 秒、一次发送。

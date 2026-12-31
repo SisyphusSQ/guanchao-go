@@ -3,8 +3,8 @@ package meoz
 import (
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // Level2Kind 保留来源中相互独立的记录代码和委托代码，空串也是可能的原值。

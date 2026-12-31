@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/meoz"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/meoz"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 const monitorRow = `["严重异常波动","000001",null,"20250101","20250131","原因"]`

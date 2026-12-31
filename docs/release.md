@@ -1,10 +1,16 @@
 # 版本、兼容与独立消费
 
-模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。已发行的 [`v0.1.0`](#安装正式版本) 保持冻结。主线的适用范围和未验项见 [M2 开发交接](#m2-handoff)。
+两个主版本都要求 Go 1.25.0 或更高版本，支持 `CGO_ENABLED=0`。稳定版使用[原模块路径](#安装正式版本)，主线使用独立的 `/v2` 模块。
 
 ## M2 开发分支
 
-[v0.1.0 迁移说明](migration.md)逐项列出移除的声明、替代取数路径和回退办法。M2 沿用原模块路径。开发版本按需从 `v0.2.0` 递增，候选版本为 `v1.0.0-rc.N`，稳定目标为 `v1.0.0`。这些版本均须另行授权发行。稳定后，兼容修复升 PATCH，兼容新增升 MINOR，破坏性变更升 MAJOR。已发布标签保持不动。
+[v2.0.0-beta.1](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v2.0.0-beta.1) 供开发接入。按[迁移说明](migration.md)更新导入路径和已移除的调用。该版本未进入稳定候选，公开 API 仍可能调整。
+
+```sh
+GOWORK=off CGO_ENABLED=0 go get github.com/SisyphusSQ/guanchao-go/v2@v2.0.0-beta.1
+```
+
+后续 Beta、候选版 `v2.0.0-rc.N` 和稳定版 `v2.0.0` 均需分别授权。已发布标签保持不动。
 
 ### <a id="m2-handoff"></a>M2 开发交接 · TOO-1042
 
@@ -21,9 +27,17 @@
 
 **TOO-1044 承接真实环境未验项。** 按[能力矩阵](capabilities/m2-coverage.md)和[工作台记录](workbench.md)，核心实时行情、公告和财报仍缺持续消费证据，[完整交易日及跨日恢复](capabilities/m2-scenes.csv)待验。本轮于上海时间 11:38 停止新增取数。后续须另行安排，按[产品恢复条件](sources/m2-recovery.md)核权，不回填早先时点。
 
-**TOO-1043 负责发行，尚未获授权。** 待同一提交满足[候选条件](#判断能否进入候选)，再按明确版本和范围单独取得授权。候选与正式标签均未创建，M2 的[发行后回读](maintenance.md#正式发行后的只读核对)尚未执行。
+**TOO-1043 负责稳定版发行。** 本次授权仅覆盖 Beta。待同一提交满足[候选条件](#判断能否进入候选)，再安排候选与正式发行，按[维护手册](maintenance.md#正式发行后的只读核对)回读各版本。
 
 ## 安装正式版本
+
+[v1.0.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v1.0.0) 与 `v0.1.0` 对应同一提交，维护分支为 [release/v1](https://github.com/SisyphusSQ/guanchao-go/tree/release/v1)。2026-12-31 用空缓存从 Go 官方代理取得 v1.0.0，共 628 份文件与 Git 一致。独立工程在 Darwin/arm64 上以 Go 1.27.2 关闭 CGO 构建，选中 `v1.0.0`，无本地替换。模块摘要为 `h1:ID80S0IbnTF3DhsEft88b/CO6vwGW22Hsht9v6RC1es=`。
+
+```sh
+GOWORK=off CGO_ENABLED=0 go get github.com/SisyphusSQ/guanchao-go@v1.0.0
+```
+
+### 历史版本
 
 2026-12-30 发布的 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0) 对应 [7a1dfebe0389](https://github.com/SisyphusSQ/guanchao-go/commit/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8)。在自己的 Go 模块中执行
 
@@ -49,7 +63,7 @@ M2 的稳定候选要以同一提交核对全部 P0 和 P1。在线能力分别�
 
 ### 分笔接口的选择与迁移
 
-- 从 [`c4fb451`](https://github.com/SisyphusSQ/guanchao-go/tree/c4fb4514312a02f95eddedea51c704e0c6536037) 等开发提交升级，已有 `stock.QueryBook`、`stock.QueryTrades`、`tradecsv.Read` 和严格对账调用保持原路径。不要把成交笔数改填到源序号。无需为明细功能迁移既有行情记录。
+- 在旧模块内，从 [`c4fb451`](https://github.com/SisyphusSQ/guanchao-go/tree/c4fb4514312a02f95eddedea51c704e0c6536037) 等开发提交升级，已有 `stock.QueryBook`、`stock.QueryTrades`、`tradecsv.Read` 和严格对账调用保持原路径。不要把成交笔数改填到源序号。无需为明细功能迁移既有行情记录。
 - 需要按源字段时，显式选择 [`tradecsv.ReadDetails` 或 `stock.QueryTradeDetails`](stock-intraday.md#按源返回分笔)。自备数据按 `NewTradeDetailSource` 注册，内置历史教材通过 `ddbsample.NewClient` 注册。分开保存版本、端点、粒度和单位。不能跨端点复用续点或将未知改记为零。
 - 对本次读取检查错误和 `Result.Completeness`。另看 `Missing`、`CoverageVerified` 与 `SummaryChecked`。只有源序列与可比的汇总都已独立核实，才将结果用于要求这些证据的分析。确认市场覆盖和同窗量额时仍采用[严格模式](stock-intraday.md#核对同一时间窗)。
 
@@ -57,12 +71,12 @@ M2 的稳定候选要以同一提交核对全部 P0 和 P1。在线能力分别�
 
 若要读取实际股票目录，按[已核开发提交的完整命令](m2-verification.md)执行。下面演示如何对其他提交使用合成日线。
 
-准备完整的 `REV` 提交号和所需的 Go 工具链。使用有权访问的公开仓库及正常的依赖校验设置。以下步骤会在本机新建临时目录、从远端解析指定提交、下载依赖，并运行只用合成输入的示例。不要在 SDK 源码目录中改写模块声明。
+准备已迁移到 `/v2` 的完整 `REV` 提交号和所需的 Go 工具链。使用有权访问的公开仓库及正常的依赖校验设置。以下步骤会在本机新建临时目录、从远端解析指定提交、下载依赖，并运行只用合成输入的示例。不要在 SDK 源码目录中改写模块声明。
 
 ```sh
 set -eu
 : "${REV:?请先指定已核对的完整提交号}"
-module=github.com/SisyphusSQ/guanchao-go
+module=github.com/SisyphusSQ/guanchao-go/v2
 work=$(mktemp -d)
 mkdir "$work/consumer"
 cd "$work/consumer"
@@ -122,7 +136,7 @@ M2 开发提交 `69f9ff0b6df6` 的[归档、校验与依赖](public-materials.md
 
 ## 保存和比较公开 API
 
-[比较脚本](../scripts/api-baseline.sh)从已提交的 Go 源码导出所有可导入的公开包，跳过 `main`、仅测试目录与 `internal`。将输出保存在仓库外新目录，导出数据可能含构建路径，不能作为发行附件。已准备好的依赖和 [apidiff](https://pkg.go.dev/golang.org/x/exp/cmd/apidiff) 可在断网时使用。该工具只供维护者审查，不加入 SDK 依赖。
+[比较脚本](../scripts/api-baseline.sh)从已提交的 Go 源码导出所有可导入的公开包，跳过 `main`、仅测试目录与 `internal`。脚本按完整导入路径比较，仅适用于同一模块路径。跨 v1、v2 时请结合[迁移清单](migration.md)和[迁移前的声明差异](api-changes.md)逐包核对。将输出保存在仓库外新目录，导出数据可能含构建路径，不能作为发行附件。已准备好的依赖和 [apidiff](https://pkg.go.dev/golang.org/x/exp/cmd/apidiff) 可在断网时使用。该工具只供维护者审查，不加入 SDK 依赖。
 
 本次开发使用 Go 1.27.2 构建工具。下面的准备命令在独立目录固定已用版本，不修改 SDK 的 `go.mod`。缺少工具依赖时会下载，在已核实的模块环境中执行。
 
@@ -165,10 +179,10 @@ export PATH="$tools:$PATH"
 
 从 [e48bde3](https://github.com/SisyphusSQ/guanchao-go/tree/e48bde3f3f5965b38a6fdd5f6206416e23cc634c) 起，单模块最低 Go 版本从 1.23.0 升至 **1.25.0**。读取 Parquet 所选的[压缩库及系统包](file-dependencies.md#分钟档案)要求 Go 1.25。即使只导入根包也受 `go.mod` 的最低要求约束。先核对 `go version`、`GOTOOLCHAIN` 和消费工程的 `go` 指令，升级后对照依赖变化。固定旧工具链的工程无法使用本次提交。按组织要求使用已修补的受支持工具链，避免用旧的解压库绕开版本要求。
 
-- 按 [Go 模块版本](https://go.dev/doc/modules/version-numbers)编号。`v0` 阶段仍可能调整 API。破坏性变更须列出受影响调用、替代方案和数据迁移办法。保持模块路径大小写，主版本达到 v2 时按 Go 规则处理路径后缀。
+- 按 [Go 模块版本](https://go.dev/doc/modules/version-numbers)编号。`v0` 阶段仍可能调整 API。破坏性变更须列出受影响调用、替代方案和数据迁移办法。保持模块路径大小写，v2 的子包路径以模块名和 `/v2/` 开头。
 - 对照[兼容性建议](https://go.dev/blog/module-compatibility)。检查导出类型、方法集、泛型约束、接口、常量和 JSON 表示。调用方使用带字段名的结构体字面量。避免给既有 `Provider` 增加必需方法，扩展能力优先用独立可选接口。废弃接口在 Go 文档独立段落中以 `Deprecated:` 指向替代用法，同时更新示例、迁移说明和预计移除版本。
 - 核对行为。新客户端默认无注册来源，不自动登录、取数或换源。拒权时停止，使用 `errors.Is` 检查各层原因。`Partial` 仍须处理可用记录与失败范围，不能作完整空集。比对交易所、币种、量额单位、历史可见时间、复权锚点、零与空值，另核续点和缓存能否沿用。
-- 在消费工程的独立分支保留变更前的 `go.mod`、`go.sum` 和配置。选择已核实版本执行 `go get github.com/SisyphusSQ/guanchao-go@"$VERSION"`，审查直接和间接依赖差异及实际选版。在开发阶段构建原有调用并核对相同输入。存在前版时还应在隔离副本回退到已知可用版本，检查依赖选择与持久数据。M2 退回 `v0.1.0` 时还须还原原有调用和依赖文件。
+- 在消费工程的独立分支保留变更前的 `go.mod`、`go.sum` 和配置。选择已核实版本执行 `go get github.com/SisyphusSQ/guanchao-go/v2@"$VERSION"`，审查直接和间接依赖差异及实际选版。在开发阶段构建原有调用并核对相同输入。存在前版时还应在隔离副本回退到已知可用版本，检查依赖选择与持久数据。M2 退回 `v1.0.0` 或 `v0.1.0` 时还须还原原有调用和依赖文件。
 - 若已升级的应用必须回退，使用原先保存的依赖锁定、配置及可兼容的数据快照重新构建。不要以旧代码直接读写格式不兼容的缓存。若无已验前版，停用受影响功能，等待经核准的更正。
 
 发行回读、错误版本和数据源故障见[维护手册](maintenance.md)。

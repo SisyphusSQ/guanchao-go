@@ -10,10 +10,10 @@ import (
 	"testing/synctest"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
-	"github.com/SisyphusSQ/guanchao-go/sector"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	qs "github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
+	"github.com/SisyphusSQ/guanchao-go/v2/sector"
 )
 
 const pathA = `{"symbol":"600000.SH","name":"样例甲","l1_code":"A","l1_name":"示例","l2_code":"A2","l2_name":"二级","l3_code":"L","l3_name":"三级","new":1}`

@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 func BenchmarkBatch(b *testing.B) {

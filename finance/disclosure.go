@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Indicator 区分指标定义。相同名称的加权、简单平均和稀释口径不能互换。

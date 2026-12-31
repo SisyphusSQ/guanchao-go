@@ -4,11 +4,11 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/index"
-	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
-	"github.com/SisyphusSQ/guanchao-go/internal/stocklist"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/index"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/stocklist"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // IndexConfig 用于指数名录、单个标识和历史行情查询。Transport 为可信匿名单跳传输。

@@ -3,7 +3,7 @@ package subscription
 import (
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ErrSlowConsumer 表示有界通道已满，第一条未入队事件随 Wait 返回，会话已停止。

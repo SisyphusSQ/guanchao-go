@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	f "github.com/SisyphusSQ/guanchao-go/finance"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	f "github.com/SisyphusSQ/guanchao-go/v2/finance"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestBalanceComparison(t *testing.T) {

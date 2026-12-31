@@ -5,7 +5,7 @@ package builtin
 import (
 	"context"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 内置历史日线的来源名由适配器和跨周期合成共用，避免 stock 反向导入适配器。

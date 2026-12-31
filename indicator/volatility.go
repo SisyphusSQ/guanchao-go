@@ -3,8 +3,8 @@ package indicator
 import (
 	"math"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // Bands 按收盘价的币种和计价单位表示三条布林带。

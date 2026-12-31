@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/dispatch"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/dispatch"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // QuerySeats 按单个标的核对上榜事件和席位。可选的 Venue 必须与证券一致。

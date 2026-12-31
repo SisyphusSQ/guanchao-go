@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // OptionTotals 按来源保留成交量、成交金额和持仓。数量按手或合约张数，不套用标的的交易单位。

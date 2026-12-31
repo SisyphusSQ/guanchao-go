@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // BoardKind 区分原榜与另行披露的统计窗口。

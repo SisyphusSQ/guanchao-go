@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // CurveQuery 使用显式交易日，Days 不必连续。Tenor 为空取每天全部已列节点，

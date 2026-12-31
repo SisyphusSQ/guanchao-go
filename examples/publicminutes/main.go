@@ -10,11 +10,11 @@ import (
 	"os"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/ashareminute"
-	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/ashareminute"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar/cn"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 func main() {

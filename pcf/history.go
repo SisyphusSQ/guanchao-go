@@ -7,8 +7,8 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // HistoryQuery 的 Days 是由调用方按产品和当时适用日历核实的业务日，需严格递增。

@@ -4,8 +4,8 @@ import (
 	"context"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // BlockRequest 选择一个场所和交易日期闭区间。ID 零值表示该场所全部股票。

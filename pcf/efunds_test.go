@@ -11,11 +11,11 @@ import (
 
 	"golang.org/x/text/encoding/simplifiedchinese"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/pcf"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/pcf"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 // 只使用发行产品标识和档案布局。日期、成分与数值均为自编。

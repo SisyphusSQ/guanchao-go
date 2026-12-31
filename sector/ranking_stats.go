@@ -3,9 +3,9 @@ package sector
 import (
 	"math/big"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/ranking"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/ranking"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 func addAmount(dst **model.Decimal, n *model.Decimal) error {

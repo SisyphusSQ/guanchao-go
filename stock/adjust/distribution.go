@@ -4,8 +4,8 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/equity"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/equity"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // DistributionBasis 是除权参考价采用的独立总股本和实际参与分派的股本。

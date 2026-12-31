@@ -3,8 +3,8 @@ package index
 import (
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ReportedDailyRequest 按已核实的场所行情标识和严格升序的应有日取数。

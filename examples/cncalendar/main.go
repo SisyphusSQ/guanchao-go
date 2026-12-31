@@ -7,10 +7,10 @@ import (
 	"log"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar/cn"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func run(ctx context.Context) error {

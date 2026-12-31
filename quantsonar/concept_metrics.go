@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ConceptMetrics 是单个板块的日度原报。RawChange、RawLeaderChange 和 RawTurnover

@@ -14,7 +14,7 @@ import (
     "fmt"
     "strings"
 
-    "github.com/SisyphusSQ/guanchao-go/table"
+    "github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 func main() {

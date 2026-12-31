@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Kind 区分月份合约、没有固定到期月的品种和派生标识。

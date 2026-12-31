@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // NewsQuery 读取国家统计局网站当前「数据发布」栏目中的自有发布索引。

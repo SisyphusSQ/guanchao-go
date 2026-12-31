@@ -4,7 +4,7 @@ package fundseries
 import (
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Range 要求非空、有序且不重复的日期，返回来源查询用的首尾闭区间。

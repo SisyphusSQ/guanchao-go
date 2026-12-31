@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func quotaQuery(t *testing.T, c *guanchao.Client, source string, request guanchao.HTTPRequest) func(context.Context) error {

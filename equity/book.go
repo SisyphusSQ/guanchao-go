@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Disclosure 以完整证券身份、方案号和版本标识一次披露。

@@ -3,7 +3,7 @@ package guanchao
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/httpquota"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/httpquota"
 )
 
 // HTTPWindow 限制一个滑动周期内向来源主站发送的请求数。两项必须为正。

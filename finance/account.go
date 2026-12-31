@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Account 是通用货币科目。不将行业专用科目或同名异义项目猜成某个通用口径。

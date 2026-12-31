@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/asharehub"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/providertest"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/asharehub"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/providertest"
 )
 
 const shBasket = `{"symbol":"510300.SH","trade_date":"20260731","exchange":"SSE","con_symbol":"000099.SZ","con_name":"甲","qty":40,"sub_flag":"7","cpr":0.10,"rdr":null,"sca":0}`

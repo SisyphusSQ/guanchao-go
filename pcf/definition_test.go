@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/pcf"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/pcf"
 )
 
 // 自编表 5 定义文件。身份字段只用便于检查泄露的假文本。

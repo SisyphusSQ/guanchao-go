@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Data 是调用方有权使用的目录、合约规格与品种场次。缺规则或场次时可独立查询目录。

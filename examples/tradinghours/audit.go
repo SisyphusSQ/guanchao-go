@@ -3,11 +3,11 @@ package main
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/subscription"
-	"github.com/SisyphusSQ/guanchao-go/tickflow/realtime"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar/cn"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/subscription"
+	"github.com/SisyphusSQ/guanchao-go/v2/tickflow/realtime"
 )
 
 type segment struct {

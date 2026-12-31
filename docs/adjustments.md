@@ -1,6 +1,6 @@
 # 股票复权、原价与基准日
 
-`github.com/SisyphusSQ/guanchao-go/stock/adjust` 复用[未复权日线](stock-daily.md)与[公司行为](actions.md)。`Prices` 只在本地计算。用户可分别提供有权使用的历史公告、股数和原价，或选择有版本证据的来源因子。复权价可用于可比价格研究，实际报价和历史市值仍应使用原价。
+`github.com/SisyphusSQ/guanchao-go/v2/stock/adjust` 复用[未复权日线](stock-daily.md)与[公司行为](actions.md)。`Prices` 只在本地计算。用户可分别提供有权使用的历史公告、股数和原价，或选择有版本证据的来源因子。复权价可用于可比价格研究，实际报价和历史市值仍应使用原价。
 
 ## 运行与手算
 

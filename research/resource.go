@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
 )
 
 // Document 指定已核实的来源版本和部件。ExpectedBytes 为零表示未知。

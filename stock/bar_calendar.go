@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/internal/barcalendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/barcalendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // slot 同时记录名义周期和可作为标签的首末交易日。分钟区间按绝对时刻对齐。

@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func addSH2(add func(Declaration)) {
 	for _, e := range []struct{ capability, grain string }{{"stock.trade_details", "trade_detail"}, {"stock.ticks", "tick"}} {

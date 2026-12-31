@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/meoz"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/meoz"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestSuspensions(t *testing.T) {

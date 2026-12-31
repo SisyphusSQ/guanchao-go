@@ -4,7 +4,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // RecordQuality 是来源明示的版本和定稿状态。Final 为空时未知，不能从取数时刻推断。

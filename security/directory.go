@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ID 由名录维护方分配，在同一目录内跨更名和换码保持不变。每种证券单独分配。

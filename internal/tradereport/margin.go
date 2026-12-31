@@ -3,9 +3,9 @@ package tradereport
 import (
 	"context"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/flow"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/flow"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // MarginValue 仅用于已注明元、股的股票明细。偿还额与偿还量可有带符号的调整。

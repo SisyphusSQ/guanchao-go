@@ -1,8 +1,22 @@
-# 从 v0.1.0 升级到 M2 开发版
+# 从 v1.0.0 或 v0.1.0 迁移到 v2 Beta
 
-模块路径仍为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0。以下以 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0) 为对照。开发分支包含破坏性变化，尚未发行新版本。读取旧结果时先区分生产它的版本。移除的统计、模型和检索请求均没有等价的新接口。
+v1.0.0 与 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0) 指向相同提交。v2 要求 Go 1.25.0 或更高版本。历史对照表中的提交和模块摘要仍对应原来的导入路径。
 
-先查下表删除项，再按[差异说明](api-changes.md)核对结构体、错误、时间、JSON、续点和缓存。按包查找[新增公开声明](api-changes-index.md)。两份对照表均注明所核实的开发提交，后续提交请重新比较。
+## 更新导入路径
+
+先保存应用代码、依赖文件和配置。将根包和所有子包统一切换到 `/v2`，包名保持不变。例如
+
+```go
+import (
+    "github.com/SisyphusSQ/guanchao-go/v2"
+    "github.com/SisyphusSQ/guanchao-go/v2/model"
+    "github.com/SisyphusSQ/guanchao-go/v2/stock"
+)
+```
+
+v1 和 v2 可以同时安装。共存时可将根包分别命名为 `gc1` 和 `gc2`。来自不同主版本的具名类型（如 `model.InstrumentID`）具有不同的类型标识，适配器、接口和传参应使用同一主版本。
+
+按下表迁移已移除的调用，再[固定依赖并构建](#独立消费和回退)。按[差异说明](api-changes.md)核对结构体、错误、时间、JSON、续点和缓存。按包查找[新增公开声明](api-changes-index.md)。两份对照表均注明所核实的开发提交，后续提交请重新比较。
 
 ## 逐项迁移
 
@@ -89,24 +103,24 @@ done
 
 ## 独立消费和回退
 
-在消费工程独立分支保留原先的代码、`go.mod`、`go.sum`、配置与按版本区分的缓存。用已审查的完整提交号设置 `REV`，同步更新示例和调用代码后核对实际选版。检查下列输出中的模块路径、版本和摘要，确认没有本地替换。
+在消费工程独立分支保留原先的代码、`go.mod`、`go.sum`、配置与按版本区分的缓存。同步更新示例和调用代码后核对实际选版。检查下列输出中的模块路径、版本和摘要，确认没有本地替换。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
-go get "github.com/SisyphusSQ/guanchao-go@${REV:?请指定完整提交号}"
+go get github.com/SisyphusSQ/guanchao-go/v2@v2.0.0-beta.1
 go mod tidy
-go list -m -json github.com/SisyphusSQ/guanchao-go
+go list -m -json github.com/SisyphusSQ/guanchao-go/v2
 go list -m all
 go mod verify
 go build -mod=readonly ./...
 ```
 
-将 `go list` 中的版本和模块校验和同 `go mod download -json "github.com/SisyphusSQ/guanchao-go@$REV"` 核对。查看 `Origin.Hash` 是否与完整提交一致。缺少来源信息时须另行核对提交。将已构建的应用路径放入 `BIN` 后执行 `go version -m "$BIN"`，核实构建版本以及是否存在本地替换。
+将 `go list` 中的版本和模块校验和同 `go mod download -json "github.com/SisyphusSQ/guanchao-go/v2@v2.0.0-beta.1"` 核对。查看 `Origin.Hash` 是否与 Beta 标签解引用到的完整提交一致。缺少来源信息时须另行核对提交。将已构建的应用路径放入 `BIN` 后执行 `go version -m "$BIN"`，核实构建版本以及是否存在本地替换。
 
-要保留旧功能，可继续使用旧调用代码并固定已发行版本。下列命令只选择旧版模块，不能恢复已改写的应用与数据。
+要保留旧功能，可继续使用旧调用代码并固定已发行版本。先还原应用源码、依赖文件、配置和兼容缓存。下列命令只选择旧版模块，不会自动移除 v2 或恢复已改写的数据。
 
 ```sh
-GOWORK=off go get github.com/SisyphusSQ/guanchao-go@v0.1.0
+GOWORK=off go get github.com/SisyphusSQ/guanchao-go@v1.0.0
 GOWORK=off go list -m -json github.com/SisyphusSQ/guanchao-go
 ```
 

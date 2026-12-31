@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/fundseries"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/fundseries"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // NAVQuery 是一项份额的精确估值日序列与独立的信息截止时刻。

@@ -3,9 +3,9 @@ package top369
 import (
 	"encoding/json"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/sector"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/sector"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 func (p Product) identity(q FlowQuery, raw json.RawMessage, batchCode, name string) (SectorFlow, error) {

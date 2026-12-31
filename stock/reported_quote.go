@@ -3,8 +3,8 @@ package stock
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ReportedValue 是单票报价原值。来源有数值但未证实单位时保留空 Unit。

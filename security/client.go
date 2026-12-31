@@ -3,8 +3,8 @@ package security
 import (
 	"context"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 var directoryEndpoint = guanchao.NewEndpoint[Query, Candidate]("security.directory", func(q Query) (guanchao.Scope, error) {

@@ -15,11 +15,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/subscription"
-	"github.com/SisyphusSQ/guanchao-go/tickflow/realtime"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/subscription"
+	"github.com/SisyphusSQ/guanchao-go/v2/tickflow/realtime"
 )
 
 func main() {
@@ -86,7 +86,7 @@ func snapshot() resources {
 func version() string {
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, m := range info.Deps {
-			if m.Path == "github.com/SisyphusSQ/guanchao-go" && m.Replace == nil {
+			if m.Path == "github.com/SisyphusSQ/guanchao-go/v2" && m.Replace == nil {
 				return m.Version
 			}
 		}

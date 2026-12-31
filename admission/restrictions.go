@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 // 下列组合只描述审查对象，不宣称来源具备相应市场覆盖。
 // 同组只共享拒绝理由，展开后每个市场、场所、能力和粒度均有独立的键。

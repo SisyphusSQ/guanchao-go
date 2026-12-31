@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	lx "github.com/SisyphusSQ/guanchao-go/lixinger"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	lx "github.com/SisyphusSQ/guanchao-go/v2/lixinger"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 var creditMonths = model.DateRange{Start: "2024-12-01", End: "2025-01-31"}

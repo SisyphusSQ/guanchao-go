@@ -1,6 +1,6 @@
 # 变更记录
 
-### Unreleased
+### v2.0.0-beta.1(20261231)
 
 - feature
   - 按证券、交易场所和历史时点查[证券名录](docs/stock-directory.md)、[交易日](docs/cn-calendar.md)和[上市状态](docs/stock-history.md)。保留停复牌、风险警示和公告修订的依据。
@@ -37,8 +37,13 @@
   - [龙虎榜](docs/flow-seats.md)读取后续页遇到在线来源限制时保留先前事件，后续场所标明未发送。
   - [风险警示](docs/risk-history.md)同版重复取件保留最早取得时间，避免被误判为公告版本冲突。
 - note
-  - **含破坏性变化。** 移除期权理论定价与隐含波动率求解、期货连续合约生成、筹码分布模型、昨日涨停池及晋级统计、自然语言研报检索。保留原报风险字段、具体期货合约、基础指标、当日状态和普通检索。请核对[逐项迁移与回退](docs/migration.md)及[公开 API 差异](docs/api-changes.md)。
-  - 模块路径不变，已发行的 `v0.1.0` 继续按原版本使用。开发版的[验收矩阵](docs/capabilities/m2-coverage.md)标明各项实测、所需权益与待补证据。新增入口不保证所有环境或市场可用。
+  - **含破坏性变化。** 移除期权理论定价与隐含波动率求解、期货连续合约生成、筹码分布模型、昨日涨停池及晋级统计、自然语言研报检索、本地预测 EPS 均值和样本数。保留原报风险字段、具体期货合约、基础指标、当日状态和普通检索。请核对[逐项迁移与回退](docs/migration.md)及[公开 API 差异](docs/api-changes.md)。
+  - 预发行版使用独立模块 `github.com/SisyphusSQ/guanchao-go/v2`。根包和子包的导入路径均需更新。稳定版继续使用原路径。Beta 的[验收矩阵](docs/capabilities/m2-coverage.md)标明各项实测、所需权益与待补证据。新增入口不保证所有环境或市场可用。
+
+### v1.0.0(20261231)
+
+- note
+  - 将 M1 的公开 API 定为 v1 维护基线。[v1.0.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v1.0.0) 与 `v0.1.0` 指向同一提交，代码、依赖与验收范围不变。
 
 ### v0.1.0(20261230)
 

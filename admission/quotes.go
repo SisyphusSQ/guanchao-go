@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func addReportedQuotes(add func(Declaration)) {
 	add(Declaration{Path: Path{Source: "tickflow", Market: model.MarketCN, Asset: model.AssetStock, Capability: "stock.reported_market", Granularity: "snapshot", Mode: Online},

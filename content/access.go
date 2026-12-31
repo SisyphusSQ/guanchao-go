@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Kind 限制本次申请的原件类型，目录、附件和文字稿须独立核权。

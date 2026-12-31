@@ -5,8 +5,8 @@ import (
 	"errors"
 	"math/big"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // Premium 保留原始行情和可见条款。BondPerFace 与 Value 按每张面值、货币主单位表示，

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // SplitDaily 按后续各段的首日切分查询，边界必须在原区间内严格递增且晚于原首日。

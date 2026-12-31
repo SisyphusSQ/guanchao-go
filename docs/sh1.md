@@ -6,7 +6,7 @@
 
 ## 读取 XLSX 首行起的原始日线
 
-以下代码用于返回 `error` 的函数，`r` 为调用方持有的 `io.Reader`，`ctx` 为查询上下文。请在流使用完毕后自行关闭。导入路径以 `github.com/SisyphusSQ/guanchao-go` 为根，下用根包、`admission`、`model`、`stock`、`stock/sh1` 和 `table`。
+以下代码用于返回 `error` 的函数，`r` 为调用方持有的 `io.Reader`，`ctx` 为查询上下文。请在流使用完毕后自行关闭。导入路径以 `github.com/SisyphusSQ/guanchao-go/v2` 为根，下用根包、`admission`、`model`、`stock`、`stock/sh1` 和 `table`。
 
 ```go
 const day model.Date = "2023-06-01"

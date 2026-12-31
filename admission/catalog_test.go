@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 模拟 Client 先检查准入再进入只读传输。传输只计数，不访问网络。

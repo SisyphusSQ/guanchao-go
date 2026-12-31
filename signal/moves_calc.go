@@ -3,8 +3,8 @@ package signal
 import (
 	"math/big"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 func (out *MoveReport) evaluateDay(venue model.Venue, samples []MoveSample) {
