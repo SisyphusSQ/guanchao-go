@@ -3,11 +3,11 @@ package tickflow
 import (
 	"context"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/quotereport"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/tickflow/realtime"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/quotereport"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/tickflow/realtime"
 )
 
 // DepthConfig 仅供已获 REST 五档权限的股票。独立核实 QuantityUnit 后可填股或手。

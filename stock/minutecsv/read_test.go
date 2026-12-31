@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/stock/minutecsv"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock/minutecsv"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 func options() minutecsv.Options {

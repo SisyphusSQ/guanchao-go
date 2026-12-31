@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ListingQuery 为公司历史身份已独立确认的一只股票显式选择 L 上市、D 退市或 P 暂停上市。

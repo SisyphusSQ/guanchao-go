@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // 按精确键名分离数据与状态，重复键一律拒绝。不能向调用方透出 JSON 错误中的响应片段。

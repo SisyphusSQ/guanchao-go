@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/indicator"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/indicator"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // 合成日历在第二个自然日休市，其他日两段开市，下午的开场时间逐日变化。

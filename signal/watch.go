@@ -7,8 +7,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // WatchKind 分开查询重点监控和风险名单。上市状态中的风险警示不能自动生成名单项。

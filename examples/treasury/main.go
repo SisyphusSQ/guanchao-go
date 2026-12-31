@@ -9,11 +9,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/rate"
-	"github.com/SisyphusSQ/guanchao-go/treasury"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/rate"
+	"github.com/SisyphusSQ/guanchao-go/v2/treasury"
 )
 
 func run(ctx context.Context, online, real bool, dates []string) error {

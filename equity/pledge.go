@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // PledgeAction 区分质押操作和汇总快照。

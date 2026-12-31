@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Gold 保存 NBP 计算的成色千分之千黄金每克波兰兹罗提参考价。

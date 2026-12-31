@@ -3,9 +3,9 @@ package moneytree
 import (
 	"context"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // DailyReference 保留指定日未复权文件的原报。Close 和 PreClose 为人民币元，

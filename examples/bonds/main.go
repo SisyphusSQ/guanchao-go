@@ -7,8 +7,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/bond"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/bond"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func decimal(s string) model.Decimal {

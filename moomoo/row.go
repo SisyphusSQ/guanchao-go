@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 // Bounds 为来源计划上下限。金额和价格以人民币元计，数量以股计。空指针表示未披露。

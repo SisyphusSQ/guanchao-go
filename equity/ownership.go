@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Notice 在同一方案或合同内用 RecordID 标识一个事实。

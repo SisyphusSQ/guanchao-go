@@ -6,10 +6,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/heat"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/news"
-	"github.com/SisyphusSQ/guanchao-go/sector"
+	"github.com/SisyphusSQ/guanchao-go/v2/heat"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/news"
+	"github.com/SisyphusSQ/guanchao-go/v2/sector"
 )
 
 func set(t *testing.T, source string, kind heat.Kind, text string) heat.LabelSet {

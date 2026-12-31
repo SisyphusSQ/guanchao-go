@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 只比较构造后的单票单日取页，按日期、证券交错存放合成观察值。

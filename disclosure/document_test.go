@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/disclosure"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/disclosure"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestDocumentSourceVersion(t *testing.T) {

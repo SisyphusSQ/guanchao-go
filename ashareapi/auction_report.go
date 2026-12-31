@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // AuctionPhase 只表示来源定义的开盘竞价时间段，不表示实际委托状态或交易权限。

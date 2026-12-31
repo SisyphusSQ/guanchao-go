@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/signal"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/signal"
 )
 
 func TestMoveSourceIdentityAndTotals(t *testing.T) {

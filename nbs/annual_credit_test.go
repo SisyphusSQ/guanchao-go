@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	"github.com/SisyphusSQ/guanchao-go/macro/credit"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/nbs"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro/credit"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/nbs"
 )
 
 func annual(t *testing.T, q nbs.AnnualCreditQuery, releases ...string) (model.Result[nbs.AnnualCredit], error) {

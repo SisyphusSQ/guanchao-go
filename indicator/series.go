@@ -8,8 +8,8 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // Missing 是某个指标在该位置没有数值的原因。

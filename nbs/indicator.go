@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Series 是观潮定义的中国全国指标标识，分母和统计对象均固定。

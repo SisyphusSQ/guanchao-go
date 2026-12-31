@@ -3,8 +3,8 @@ package sfc
 import (
 	"strconv"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Change 记录本次新见或同号有变化的通函索引。Previous 为空只表示前次未见。

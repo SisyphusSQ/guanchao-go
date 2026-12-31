@@ -7,9 +7,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 // PMISource 标识国家统计局自行发布、经许可手动取得的 PMI 数据。

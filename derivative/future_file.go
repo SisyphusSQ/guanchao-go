@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 // FutureDay 是一所、一品种的交易日。Date 取日表标明的交易日，不从文件日期推断。

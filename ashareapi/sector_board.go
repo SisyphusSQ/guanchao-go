@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // SectorBoard 是已获权的当期板块行情整表，按响应体积计费。

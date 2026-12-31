@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func request(kind content.Kind, part string) content.Resource {

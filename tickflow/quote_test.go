@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/providertest"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/tickflow"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/providertest"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/tickflow"
 )
 
 const quoteBody = `{"data":[{"symbol":"000008.SZ","region":"CN","timestamp":1704160800123,"last_price":10.25,"prev_close":10.01,"open":10.05,"high":10.80,"low":10.01,"volume":0,"amount":0,"session":"halted"}]}`

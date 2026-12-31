@@ -9,10 +9,10 @@ import (
 	"os"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	rq "github.com/SisyphusSQ/guanchao-go/ricequant"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	rq "github.com/SisyphusSQ/guanchao-go/v2/ricequant"
 )
 
 func main() {

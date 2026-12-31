@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func reviewedStockReport(p Path) bool {
 	if p.Market != model.MarketCN || p.Asset != model.AssetStock || p.Source != "meoz" || p.Granularity != "day" || p.Mode != Online {

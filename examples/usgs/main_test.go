@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/usgs"
+	"github.com/SisyphusSQ/guanchao-go/v2/usgs"
 )
 
 // 只对本次明确核实过的版次开放。沿用同一 DOI 不能授权以后的版本。

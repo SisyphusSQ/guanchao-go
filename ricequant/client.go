@@ -15,11 +15,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
-	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
-	"github.com/SisyphusSQ/guanchao-go/internal/rqwire"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/ashare"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/builtin"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/rqwire"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Source 是固定来源标识。

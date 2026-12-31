@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // AnalystReports 是券商研报预测产品，与公司业绩预告及供应商汇总分别授权。

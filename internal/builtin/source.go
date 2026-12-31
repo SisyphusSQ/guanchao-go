@@ -3,7 +3,7 @@ package builtin
 import (
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
 )
 
 // 即使最后一条准入路径已移除，历史来源的标识仍不能被其他提供方使用。

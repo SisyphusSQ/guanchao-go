@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // TradingStatus 表示所查交易日或场内时刻有证据支持的状态，不承诺成交。

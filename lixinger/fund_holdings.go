@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/fund"
-	"github.com/SisyphusSQ/guanchao-go/internal/fundseries"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/fund"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/fundseries"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // FundHoldings 是大陆公募基金持股产品。主代码和各子代码可能返回同一份组合。

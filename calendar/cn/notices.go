@@ -3,8 +3,8 @@ package cn
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 同一年三所的通知分别核对，只有公告日与休市区间均一致才共用日期。

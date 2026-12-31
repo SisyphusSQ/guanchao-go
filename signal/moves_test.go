@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/content"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
-	"github.com/SisyphusSQ/guanchao-go/signal"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/signal"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 func moveDecimal(value string) *model.Decimal {

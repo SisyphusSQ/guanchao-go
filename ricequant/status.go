@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/rqwire"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/rqwire"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // StatusQuery 选择一只已核历史身份的沪深股票和变动日闭区间。

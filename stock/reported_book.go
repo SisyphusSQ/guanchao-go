@@ -1,8 +1,8 @@
 package stock
 
 import (
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ReportedBookRequest 按完整证券标识取得一次当前原报，仅限已确认人民币的股票。

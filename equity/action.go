@@ -5,7 +5,7 @@ import (
 	"errors"
 	"math/big"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Stage 记录方案的当前披露状态。即使已发布实施公告，也要逐项检查相应日期。

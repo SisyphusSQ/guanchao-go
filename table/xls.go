@@ -10,7 +10,7 @@ import (
 
 	"github.com/richardlehane/mscfb"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 var le = binary.LittleEndian

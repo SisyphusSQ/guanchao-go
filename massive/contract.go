@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Query 同时指明来源简码、完整交割年月 YYYY-MM 和按美国交易日查询的资料日期。

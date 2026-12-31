@@ -3,7 +3,7 @@ package stock
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func (b *barReader) emit(target slot, clipped bool, inputs []slot) {

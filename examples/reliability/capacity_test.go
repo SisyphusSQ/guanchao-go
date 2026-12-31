@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	sub "github.com/SisyphusSQ/guanchao-go/subscription"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	sub "github.com/SisyphusSQ/guanchao-go/v2/subscription"
 )
 
 // BenchmarkCapacity 一轮覆盖一个完整负载。单次运行用 -benchtime=1x，多轮用 -count。

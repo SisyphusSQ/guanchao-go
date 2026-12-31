@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // EventSeries 声明调用方有权处理的单版数据。Window 限定可查询范围，Gaps 记录已知缺口，

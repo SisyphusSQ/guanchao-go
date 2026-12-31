@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Kind 区分分红处理口径，不能用价格指数替代全收益指数。

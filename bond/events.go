@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/revision"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/revision"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 // 不用日级披露的假想时刻选版本。下面的日期下界只控制不同过程的展示顺序。

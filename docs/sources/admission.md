@@ -52,7 +52,7 @@
 
 `admission.Builtin()` 返回只读快照，零值 `Catalog` 全拒。按 `Path` 逐字段精确匹配。来源沿用审查锚点，能力沿用任务 ID，市场、交易场所与资产类别使用 [model](../../model/instrument.go)。场所级日历没有单一资产，宏观统计没有证券场所或资产，留空只匹配相同空值。粒度与方式分别指定，不能将月度换为日度或将文件换为直连。主用、备用、候选是清单角色，不触发自动选择。
 
-下例使用 `github.com/SisyphusSQ/guanchao-go/admission` 和 `github.com/SisyphusSQ/guanchao-go/model`。完整可执行示例见 [ExampleCatalog_Check](../../admission/admission_test.go)。
+下例使用 `github.com/SisyphusSQ/guanchao-go/v2/admission` 和 `github.com/SisyphusSQ/guanchao-go/v2/model`。完整可执行示例见 [ExampleCatalog_Check](../../admission/admission_test.go)。
 
 ```go
 policy := admission.Builtin()

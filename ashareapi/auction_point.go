@@ -3,7 +3,7 @@ package ashareapi
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func (v AuctionReport) point(clock string, period model.TimeRange) (AuctionPoint, error) {

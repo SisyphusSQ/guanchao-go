@@ -3,9 +3,9 @@ package quotereport
 import (
 	"fmt"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // BookPage 核验同次取得的五档盘口。缺列、空值和未知单位均保留原报，不移动后续档号。

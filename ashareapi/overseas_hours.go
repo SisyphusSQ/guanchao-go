@@ -4,9 +4,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/internal/regular"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/regular"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // USIndexCalendar 对齐美股指数对应的常规市场时段，不代表交易场所或指数定稿时间。

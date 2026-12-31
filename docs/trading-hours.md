@@ -21,9 +21,9 @@
 ```sh
 export GOWORK=off CGO_ENABLED=0
 go mod init example.org/tradinghours
-go get "github.com/SisyphusSQ/guanchao-go@${REVISION}"
-go list -m -json github.com/SisyphusSQ/guanchao-go
-module_dir=$(go list -m -f '{{.Dir}}' github.com/SisyphusSQ/guanchao-go)
+go get "github.com/SisyphusSQ/guanchao-go/v2@${REVISION}"
+go list -m -json github.com/SisyphusSQ/guanchao-go/v2
+module_dir=$(go list -m -f '{{.Dir}}' github.com/SisyphusSQ/guanchao-go/v2)
 cp "$module_dir"/examples/tradinghours/*.go .
 go mod tidy
 go mod verify

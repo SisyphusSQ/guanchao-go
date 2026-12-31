@@ -5,8 +5,8 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // 只从定稿日线或单独核实的收盘记录取价。快照最新价不能代替收盘。

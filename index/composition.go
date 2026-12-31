@@ -3,8 +3,8 @@ package index
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 // SecurityCode 保留原码和用于历史目录消歧的范围。Provider 为空时按本地代码匹配。

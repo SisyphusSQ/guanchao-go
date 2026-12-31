@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // LimitTransition 按成交价是否位于同一侧限价记录状态变化，不声明未成交委托的状态。

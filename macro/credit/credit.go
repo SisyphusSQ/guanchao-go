@@ -7,8 +7,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Item 标识统计对象。社融、金融机构贷款与货币供应各自独立。

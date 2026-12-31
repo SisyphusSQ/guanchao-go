@@ -53,7 +53,7 @@ return guanchao.Check(client, ep, selection, q)
 
 ## 改成自己的数据
 
-1. 在自己的 Go 模块中引入观潮，复制 [provider.go](../examples/customdaily/provider.go)、[main.go](../examples/customdaily/main.go) 与 [provider_test.go](../examples/customdaily/provider_test.go)。选择与源码匹配的[开发提交](migration.md#独立消费和回退)。如固定 v0.1.0，请用[该版示例](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0/examples/customdaily)，该版没有环境选项。示例不需要内部包、工作区文件或后台服务。
+1. 在自己的 Go 模块中引入观潮，复制 [provider.go](../examples/customdaily/provider.go)、[main.go](../examples/customdaily/main.go) 与 [provider_test.go](../examples/customdaily/provider_test.go)。选择与源码匹配的[模块版本](migration.md#独立消费和回退)。如固定 v1.0.0 或 v0.1.0，请用[该版示例](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0/examples/customdaily)，该版没有环境选项。示例不需要内部包、工作区文件或后台服务。
 2. 用自有证券名录替换 `id` 与 `ledger-A07` 的明确映射。保持代码前导零，核实市场、交易所与资产类别。以已知的资料覆盖区间配置 `coverage`，不要按首尾成交行推导。用 `register` 把同一公开来源名、`MethodCustom`、`stock.DailyEndpoint()` 和对应的 `day` 范围绑定到客户端。
 3. 把 `openLedger` 换成调用方传入的 `openRows`。它接收上下文和存储键，返回这一证券的自有数据流。示例中每行依次为日期、未复权开高低收、股数、成交额，没有表头。日期为交易场所当地日期，价格为每股人民币元，成交额为人民币元。存储格式不同就同时修改 `mapRow`，保留实际单位和完成标记。
 4. 使用数据库时可将 `FetchPage` 中的开流和 CSV 循环换为参数化的 `QueryContext` 和 `Rows.Scan`。核实返回的证券与区间，分别处理扫描错误、`Rows.Err()`、关闭错误与取消。把阻塞 I/O 绑定到请求上下文，读取期间检查取消信号。本例流由取页方关闭。数据库连接池的生命周期由应用管理。

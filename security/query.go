@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Query 在明确的市场、业务日、信息截止点内检索。场所与资产可省略。

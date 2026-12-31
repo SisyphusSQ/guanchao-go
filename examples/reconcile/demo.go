@@ -6,13 +6,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/longbridge"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/stock/reconcile"
-	"github.com/SisyphusSQ/guanchao-go/tdx"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/longbridge"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock/reconcile"
+	"github.com/SisyphusSQ/guanchao-go/v2/tdx"
 )
 
 // 只使用两个自有合成表。构造十进制与 binary32 的中点，核对就近取偶。

@@ -6,9 +6,9 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/equity"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/equity"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // Direction 决定省略基准日时的归一方向。

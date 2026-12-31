@@ -1,8 +1,8 @@
 package signal
 
 import (
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/security"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/security"
 )
 
 // MoveBoard 由当日的证券名录确认。沪深主板只覆盖 A 股。

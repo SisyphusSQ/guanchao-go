@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 受控的增量源。第二页为空但有后续，第三页首次只返回了部分变更。

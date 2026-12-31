@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/revision"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/revision"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // QueryHolderCounts 保留户数的披露版本，仅在上季同口径有数时计算变化。

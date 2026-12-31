@@ -1,8 +1,8 @@
 package tradereport
 
 import (
-	"github.com/SisyphusSQ/guanchao-go/flow"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/flow"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Blocks 逐条核对披露。两产品都注明万股，价格和金额仅在有依据时填写单位。

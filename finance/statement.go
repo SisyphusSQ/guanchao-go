@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Sheet 是一张报表在一个版本中的自有字段。没有取得的表不提交。

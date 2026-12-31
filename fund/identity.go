@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ProductID 在同一目录、市场内标识一个产品，不能因代码复用而重复分配。

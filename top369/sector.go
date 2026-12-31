@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/sector"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/sector"
 )
 
 // System 是 369 数据明确区分的原始分类来源。不同体系中相同代码或名称不能互换。

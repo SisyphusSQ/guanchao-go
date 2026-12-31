@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func addQuantSonarIndex(add func(Declaration)) {
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {

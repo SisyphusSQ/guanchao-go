@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/fund"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/fund"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Book 保存用户自备的一个行情和份额资料集。构造后只读，查询不联网。

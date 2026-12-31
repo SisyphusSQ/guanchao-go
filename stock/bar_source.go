@@ -7,8 +7,8 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // BarSeries 是一个标的和周期的原生记录。Dates 表示经独立核实的历史范围，不能由行数推算。

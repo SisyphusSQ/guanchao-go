@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/revision"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/revision"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ErrFilingConflict 表示同版不同依据、分支更正或版本关系与实际披露次序矛盾。

@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/moomoo"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/moomoo"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 func tickerRequest(t *testing.T, id model.InstrumentID, symbol, body string) (model.Result[moomoo.Ticker], error) {

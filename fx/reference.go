@@ -1,6 +1,6 @@
 package fx
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 // Reference 是按基准数量报价的单一参考价，不是人民币中间价或买卖报价。
 // 例如原始 EUR/JPY 的 Quantity=1、Rate=172.23 表示 1 欧元对应 172.23 日元。

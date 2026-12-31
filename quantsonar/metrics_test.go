@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	qs "github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
 )
 
 func metricClient(t *testing.T, p qs.Product, wantPath, key, day, body string) *gc.Client {

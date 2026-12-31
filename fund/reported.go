@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ReportedNAV 保留境内基金原报。无 Venue 时 Code 是来源份额代码，有 Venue 时是 ETF 交易代码。

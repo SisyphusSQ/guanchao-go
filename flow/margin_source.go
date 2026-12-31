@@ -5,8 +5,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // MarginRequest 限定单个场所和交易日期。单标的只适用于明细，汇总端点要求 Total 为真。

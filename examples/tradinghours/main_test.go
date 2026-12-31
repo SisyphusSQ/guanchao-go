@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/subscription"
-	"github.com/SisyphusSQ/guanchao-go/tickflow/realtime"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/subscription"
+	"github.com/SisyphusSQ/guanchao-go/v2/tickflow/realtime"
 )
 
 func TestNoCredentials(t *testing.T) {

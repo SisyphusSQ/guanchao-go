@@ -3,9 +3,9 @@ package ashareapi
 import (
 	"fmt"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/ashare"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/ashare"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // NoticeList 将一次 StockNoticeEndpoint 查询的原始参数与整批结果配对。

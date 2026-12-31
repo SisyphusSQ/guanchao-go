@@ -70,6 +70,8 @@ func pauseCalendar(policy admission.Catalog) (admission.Catalog, *guanchao.Clien
 ```sh
 : "${VERSION:?先确认已发布的版本}"
 repo=SisyphusSQ/guanchao-go
+module="github.com/$repo"
+case "$VERSION" in v2.*) module="$module/v2" ;; esac
 git ls-remote --tags "https://github.com/$repo.git" \
   "refs/tags/$VERSION" "refs/tags/$VERSION^{}"
 gh release view "$VERSION" --repo "$repo" \
@@ -85,4 +87,4 @@ gh release view "$VERSION" --repo "$repo" \
 
 先暂停推荐受影响版本，辨明是标签目标、归档、安装、API、数据口径还是材料权限问题。保留原有引用，不移动已有标签，不用相同版本覆盖内容。给出可用前版或停用范围。含敏感资料时停止继续分发，按实际权限处理已公开副本及凭据，不能指望版本撤回使既有副本消失。
 
-按[模块发行说明](https://go.dev/doc/modules/publishing)准备更高的新版本。必要时在新版本的 `go.mod` 中按 [`retract` 规则](https://go.dev/ref/mod#go-mod-file-retract)标注错误版本或区间和可公开原因。新增版本仍须独立授权。回读新版本及 `go list -m -retracted -versions github.com/SisyphusSQ/guanchao-go` 的实际结果。已固定旧版的应用仍须主动升级并处理旧数据。
+按[模块发行说明](https://go.dev/doc/modules/publishing)准备更高的新版本。必要时在新版本的 `go.mod` 中按 [`retract` 规则](https://go.dev/ref/mod#go-mod-file-retract)标注错误版本或区间和可公开原因。新增版本仍须独立授权。回读新版本及 `go list -m -retracted -versions "$module"` 的实际结果。已固定旧版的应用仍须主动升级并处理旧数据。

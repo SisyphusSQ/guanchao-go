@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Observation 是一份完整日程中对指定 UID 的观察。Event 为空仅表示未列出。

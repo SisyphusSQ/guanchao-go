@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/pcf"
+	"github.com/SisyphusSQ/guanchao-go/v2/pcf"
 )
 
 func TestExchange(t *testing.T) {

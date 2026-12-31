@@ -1,8 +1,8 @@
 package flow
 
 import (
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Channel 区分两条北向及两条南向路径。南向证券按 HK:XHKG 标识。

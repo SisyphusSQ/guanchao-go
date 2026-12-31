@@ -1,8 +1,8 @@
 package flow
 
 import (
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ReportedMargin 是股票单日两融原报，不确定是否在当日标的范围内。

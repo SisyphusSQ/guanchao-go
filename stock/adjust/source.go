@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func (f Factor) multiplier() (*big.Rat, error) {

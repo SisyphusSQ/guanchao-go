@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Entry 将同一版产品与所属份额关联，产品信息变动时拆成不重叠的行。

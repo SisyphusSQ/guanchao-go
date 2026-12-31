@@ -4,7 +4,7 @@
 
 ## 选择交易日
 
-以下为合成的跨年案例，使用 `github.com/SisyphusSQ/guanchao-go/calendar` 与 `github.com/SisyphusSQ/guanchao-go/model`，以及标准库的 `time`。给定 1 月 1 日休市安排，向后查询会得到 1 月 2 日。
+以下为合成的跨年案例，使用 `github.com/SisyphusSQ/guanchao-go/v2/calendar` 与 `github.com/SisyphusSQ/guanchao-go/v2/model`，以及标准库的 `time`。给定 1 月 1 日休市安排，向后查询会得到 1 月 2 日。
 
 ```go
 info := calendar.Info{

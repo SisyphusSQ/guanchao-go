@@ -3,8 +3,8 @@ package finance
 import (
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/equity"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/equity"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ClosingTotals 是一版同日有效的公司总股本和报价类别股数。

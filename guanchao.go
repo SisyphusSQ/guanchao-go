@@ -2,7 +2,7 @@
 // 导入包时不读取凭据、不写文件，也不向数据源发送请求。
 package guanchao
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 // NewInstrumentID 用明确的市场、交易场所、资产类别和本地代码构造证券标识。
 // 市场和场所用大写标签，资产用小写标签。代码区分大小写，保留前导零。

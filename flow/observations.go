@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/revision"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/revision"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Frequency 是资料的实际粒度。分钟增量和日内累计快照不能互换。

@@ -3,9 +3,9 @@ package interaction
 import (
 	"context"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/filepage"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/filepage"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func scope(v model.Venue, d *model.DateRange) guanchao.Scope {

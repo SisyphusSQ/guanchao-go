@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/calendar/szse"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar/szse"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 人工构造的摘录结构。内容和时点均不用于说明实际历史安排。

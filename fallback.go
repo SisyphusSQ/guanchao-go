@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // FieldUnit 是字段归一后的计量口径，金额必须同时给出币种。

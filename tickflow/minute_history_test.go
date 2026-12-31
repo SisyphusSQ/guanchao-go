@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/calendar/cn"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/providertest"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	tf "github.com/SisyphusSQ/guanchao-go/tickflow"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar/cn"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/providertest"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	tf "github.com/SisyphusSQ/guanchao-go/v2/tickflow"
 )
 
 // 上海 2024-01-02 的 09:30、10:30、11:30、14:00、15:00，原数为合成数据。

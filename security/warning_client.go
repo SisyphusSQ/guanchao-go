@@ -1,8 +1,8 @@
 package security
 
 import (
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 var warningEndpoint = guanchao.NewEndpoint[HistoryQuery, WarningState]("security.warning_events", HistoryQuery.describe)

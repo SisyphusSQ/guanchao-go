@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/massive"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/massive"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestDeliveryIdentity(t *testing.T) {

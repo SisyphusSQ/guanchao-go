@@ -5,7 +5,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Buyback 是一个回购方案下的计划公告、进度或最终结果。

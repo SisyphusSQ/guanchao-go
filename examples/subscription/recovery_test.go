@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/subscription"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/subscription"
 )
 
 // 使用可控的本地断流。每次都确认同一范围，第二次新快照不补齐历史。

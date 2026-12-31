@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // script 与 style 是 HTML 原始文本元素，内部的小于号不能交给 XML 分词。

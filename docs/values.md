@@ -1,6 +1,6 @@
 # 金融数值、币种与计量单位
 
-使用 `github.com/SisyphusSQ/guanchao-go/model`。一个已知数字用 `Decimal` 表示。接收源字段时用 `Value` 同时记录单位、币种及缺失原因。需要对账时保留 `Conversion` 的 `Source`、`Normalized` 和实际采用的数量规格 `Spec`。
+使用 `github.com/SisyphusSQ/guanchao-go/v2/model`。一个已知数字用 `Decimal` 表示。接收源字段时用 `Value` 同时记录单位、币种及缺失原因。需要对账时保留 `Conversion` 的 `Source`、`Normalized` 和实际采用的数量规格 `Spec`。
 
 ## 十进制与舍入
 

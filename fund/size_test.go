@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/fund"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/fund"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func sizeReports(t *testing.T) (fund.SizeReport, fund.SizeReport, time.Time) {

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/strictjson"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/strictjson"
 )
 
 func TestDecode(t *testing.T) {

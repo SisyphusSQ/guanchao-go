@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func addBeijingBars(add func(Declaration)) {
 	for _, period := range []string{"day", "week", "month"} {

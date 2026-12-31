@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ErrNotRun 表示没有可执行用例，或真实验证前置条件不具备。不能记为通过。

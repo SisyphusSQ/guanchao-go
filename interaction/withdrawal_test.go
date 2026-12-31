@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/interaction"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/interaction"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestWithdrawal(t *testing.T) {

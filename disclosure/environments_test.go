@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/disclosure"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/disclosure"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestSeparateArchiveEnvironments(t *testing.T) {

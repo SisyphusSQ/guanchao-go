@@ -6,8 +6,8 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/fund"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/fund"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Basis 指明折溢价的实际分母。两类结果都不证明行情是实时数据。

@@ -3,8 +3,8 @@ package index
 import (
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // MissingMinutes 按外部已核实且严格升序的分钟标签找未取得有效点位的时刻。

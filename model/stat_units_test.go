@@ -2,7 +2,7 @@ package model_test
 
 import (
 	"errors"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 	"testing"
 )
 

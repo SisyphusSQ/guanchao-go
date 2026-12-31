@@ -3,7 +3,7 @@
 
 观潮是面向个人研究的纯 Go 金融数据 SDK。可以从本人设备或服务器查行情、准备晨报，也能断网回放自有证券和财报资料。导入包不会读取账号、写文件或联网，无须 Python、Node、数据库或常驻服务。
 
-**主线为 M2 开发版。** 第一次使用可[从空工程查沪深北股票目录](docs/m2-verification.md)。升级请先看[迁移清单](docs/migration.md)。[v0.1.0](docs/release.md#安装正式版本) 和[历史验收记录](docs/acceptance.md)保留原范围。
+**主线为 v2.0.0-beta.1 预发行版。** 新项目可按[快速开始](#快速开始)试用。升级请先看[迁移清单](docs/migration.md)。需要稳定版请使用 [v1.0.0](docs/release.md#安装正式版本)。[真实环境验收](docs/capabilities/m2-coverage.md)仍有 69 项能力及 12 个工作台场景待补证，实测已暂停。
 
 ## 选择数据路径
 
@@ -21,15 +21,15 @@
 
 ## 快速开始
 
-使用 Go 1.25.0 或更高版本。[公开示例](docs/examples.md)和 SDK 应来自同一提交。空工程示例固定了复现股票目录的版本，后续新增的产品请选用对应专题列出的开发提交。
-
-继续使用已发行的 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/releases/tag/v0.1.0) 时，配套使用[同版示例](https://github.com/SisyphusSQ/guanchao-go/tree/v0.1.0/examples)。在自己的 Go 模块中执行
+使用 Go 1.25.0 或更高版本。在自己的 Go 模块目录中安装 Beta，配套使用[同版示例](https://github.com/SisyphusSQ/guanchao-go/tree/v2.0.0-beta.1/examples)。
 
 ```sh
-GOWORK=off CGO_ENABLED=0 go get github.com/SisyphusSQ/guanchao-go@v0.1.0
+GOWORK=off CGO_ENABLED=0 go get github.com/SisyphusSQ/guanchao-go/v2@v2.0.0-beta.1
 ```
 
-如果已检出开发版源码，可在仓库根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
+根包导入路径为 `github.com/SisyphusSQ/guanchao-go/v2`，包名仍为 `guanchao`。子包也要加上 `/v2`，例如 `github.com/SisyphusSQ/guanchao-go/v2/stock`。
+
+如果已检出同版源码，可在仓库根目录运行以下命令。第一步准备模块依赖，已缓存后可离线执行其余命令。
 
 ```sh
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
@@ -138,7 +138,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/SisyphusSQ/guanchao-go"
+    "github.com/SisyphusSQ/guanchao-go/v2"
 )
 
 func main() {
@@ -151,7 +151,7 @@ func main() {
 }
 ```
 
-返回的 [`model.InstrumentID`](model/instrument.go) 由市场、交易场所、资产类别和本地代码组成，可直接作为 map 的键。请用字符串保留前导零。自行构造结构体时可调用 `id.Validate()`。字段缺失或首尾含空白时，可导入 `github.com/SisyphusSQ/guanchao-go/model` 并用 `errors.Is(err, model.ErrInvalidInstrumentID)` 判断。当前校验不核对证券名录，不根据裸码推断交易场所。详见[证券身份字典、扩展市场示例和错误说明](docs/instrument-id.md)。
+返回的 [`model.InstrumentID`](model/instrument.go) 由市场、交易场所、资产类别和本地代码组成，可直接作为 map 的键。请用字符串保留前导零。自行构造结构体时可调用 `id.Validate()`。字段缺失或首尾含空白时，可导入 `github.com/SisyphusSQ/guanchao-go/v2/model` 并用 `errors.Is(err, model.ErrInvalidInstrumentID)` 判断。当前校验不核对证券名录，不根据裸码推断交易场所。详见[证券身份字典、扩展市场示例和错误说明](docs/instrument-id.md)。
 
 ## 如何使用公共模型
 

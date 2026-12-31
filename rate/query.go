@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 每个失败只涉及一个产品、期限和适用日。可通过 errors.Is 查明具体原因。

@@ -1,6 +1,6 @@
 package stock
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 // TradeSummary 是独立取得的同窗汇总。Volume 用股，Amount 用货币主单位。
 // 汇总未提供金额时，Amount 仍须写明币种、单位和缺失原因。

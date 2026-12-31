@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // ManagerTerm 是同一产品、一次任期的一版证据。TermID 跨版本不变，连任或再任分别编号。

@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestUnitConversion(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/internal/stocklist"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/stocklist"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // NameChange 保留 namechange 原始名称段。空日期、nil 名称或原因均表示来源未提供。

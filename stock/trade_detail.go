@@ -5,8 +5,8 @@ import (
 	"errors"
 	"maps"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // TradeDetail 是来源披露的一行分笔明细。Fields 保留原始列名和文本，包括未解释的列。

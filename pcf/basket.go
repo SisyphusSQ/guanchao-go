@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 同一字段名在不同格式甚至同一清单的不同层可能指代不同内容。

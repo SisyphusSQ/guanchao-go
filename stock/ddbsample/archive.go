@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 本教材只有一个已复核版本。固定目录覆盖成员名、位置、长度和 CRC。

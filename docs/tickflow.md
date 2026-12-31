@@ -21,7 +21,7 @@
 
 可直接运行[二月示例](stock-bars.md#免注册核对一个月)。下方另以一月说明调用方式。
 
-假设 `cal` 为已独立核实的深交所日历，区间覆盖 2024 年 1 月 1 日至 31 日，1 日为元旦休市。以下片段需要导入 `context`、`net/http`、`time`、`github.com/SisyphusSQ/guanchao-go` 及其中的 `admission`、`calendar`、`model`、`stock`、`tickflow` 包。两个调用各消耗一次匿名请求。
+假设 `cal` 为已独立核实的深交所日历，区间覆盖 2024 年 1 月 1 日至 31 日，1 日为元旦休市。以下片段需要导入 `context`、`net/http`、`time`、`github.com/SisyphusSQ/guanchao-go/v2` 及其中的 `admission`、`calendar`、`model`、`stock`、`tickflow` 包。两个调用各消耗一次匿名请求。
 
 ```go
 func compare(ctx context.Context, cal *calendar.Calendar) (stock.BarResult, stock.BarResult, error) {

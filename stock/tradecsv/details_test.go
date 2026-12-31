@@ -9,10 +9,10 @@ import (
 
 	"golang.org/x/text/encoding/simplifiedchinese"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
-	"github.com/SisyphusSQ/guanchao-go/stock/tradecsv"
-	"github.com/SisyphusSQ/guanchao-go/table"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock/tradecsv"
+	"github.com/SisyphusSQ/guanchao-go/v2/table"
 )
 
 func detailOptions(venue model.Venue) tradecsv.DetailOptions {

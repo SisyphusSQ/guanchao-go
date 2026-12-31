@@ -8,8 +8,8 @@ import (
 	"math/big"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/equity"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/equity"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func (s *Series) fromActions(ctx context.Context, q Query, in Input) error {

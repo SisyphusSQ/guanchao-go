@@ -9,8 +9,8 @@ import (
 	"maps"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Checkpoint 是跨快照的消费位置，零值从头读取。默认 JSON 不含续点内容。

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 凭据失败均可匹配 model.ErrUnauthorized。只保留以下安全分类，禁止传播刷新服务的原始错误。

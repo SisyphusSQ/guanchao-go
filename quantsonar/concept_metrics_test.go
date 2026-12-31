@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	qs "github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
 )
 
 const dailyFields = `,"pct_change":-1.23,"leading":"领涨股","leading_code":"600000.SH","leading_pct":5.31,"total_mv":6.7e3,"turnover_rate":0.12,"up_num":0,"down_num":13}`

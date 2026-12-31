@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Order 仅排序截至查询时已经公开的版本。只有显式要求最新时才传零时刻。

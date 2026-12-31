@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/SisyphusSQ/guanchao-go/chinadata"
-	"github.com/SisyphusSQ/guanchao-go/macro"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/chinadata"
+	"github.com/SisyphusSQ/guanchao-go/v2/macro"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func main() {

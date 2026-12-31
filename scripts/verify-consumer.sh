@@ -3,7 +3,7 @@
 set -eu
 export GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GIT_TERMINAL_PROMPT=0
 unset GOOS GOARCH
-module=github.com/SisyphusSQ/guanchao-go
+module=github.com/SisyphusSQ/guanchao-go/v2
 
 case "${1:-}" in
   prepare)

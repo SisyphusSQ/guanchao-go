@@ -1,6 +1,6 @@
 package flow
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func (s *Subtotal) add(v *model.Decimal) error {
 	if v == nil {

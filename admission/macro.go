@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 // 宏观统计按发布者、市场和频率逐项登记。不同机构的参考值和定盘价不共享准入。
 func addMacro(add func(Declaration)) {

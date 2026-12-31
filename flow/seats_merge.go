@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 type rankKey struct {

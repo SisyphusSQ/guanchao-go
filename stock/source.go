@@ -8,8 +8,8 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // DailySeries 是单只股票的自有记录。Dates 必须由调用方独立确认，

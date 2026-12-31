@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/asharehub"
-	"github.com/SisyphusSQ/guanchao-go/flow"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/quantsonar"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/asharehub"
+	"github.com/SisyphusSQ/guanchao-go/v2/flow"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 const blockRow = `{"symbol":"000001.SZ","trade_date":"20250103","buyer":"甲","seller":"乙","vol":20.01,"price":5.5,"amount":110.06}`

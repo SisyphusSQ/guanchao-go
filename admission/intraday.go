@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func addIntraday(add func(Declaration)) {
 	for _, p := range []struct{ source, capability, grain, terms string }{

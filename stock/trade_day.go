@@ -3,7 +3,7 @@ package stock
 import (
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // TradeDayTerms 是调用方独立确认的可比条件。FullDay 必须覆盖日线统计所含的全部时段。

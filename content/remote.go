@@ -6,9 +6,9 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/approval"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/approval"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Target 仅用于本次授权。地址可含临时签名，不能写入 Origin 或日志。

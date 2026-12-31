@@ -8,9 +8,9 @@ import (
 
 	"github.com/parquet-go/parquet-go"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/stock"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/stock"
 )
 
 // Parquet 的 timestamp[us] 是不含时区的钟面时间。原表按 Asia/Singapore 解读，

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // PaymentKind 区分利息、本金和其他条款产生的现金流。

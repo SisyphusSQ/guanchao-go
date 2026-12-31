@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // object 拒绝重名键。标准库直接解码到结构体会合并重复键并忽略大小写。

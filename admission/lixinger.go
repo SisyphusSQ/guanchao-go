@@ -1,6 +1,6 @@
 package admission
 
-import "github.com/SisyphusSQ/guanchao-go/model"
+import "github.com/SisyphusSQ/guanchao-go/v2/model"
 
 func addLixinger(add func(Declaration)) {
 	for _, spec := range []struct{ capability, grain, product, revision string }{

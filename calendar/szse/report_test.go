@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/calendar/szse"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar/szse"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 自编通知和独立日数，非真实安排。刻意包含脚本中的小于号、标签与伪正文。

@@ -7,9 +7,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
-	sub "github.com/SisyphusSQ/guanchao-go/subscription"
-	"github.com/SisyphusSQ/guanchao-go/tickflow/realtime"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	sub "github.com/SisyphusSQ/guanchao-go/v2/subscription"
+	"github.com/SisyphusSQ/guanchao-go/v2/tickflow/realtime"
 )
 
 // 在虚拟时钟里让同一消费者经过午休和日切。回执关闭中断窗口，但不补齐期间的消息。

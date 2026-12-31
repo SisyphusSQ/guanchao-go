@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/calendar"
-	"github.com/SisyphusSQ/guanchao-go/derivative"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/calendar"
+	"github.com/SisyphusSQ/guanchao-go/v2/derivative"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func TestOptionRiskSources(t *testing.T) {

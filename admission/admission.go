@@ -8,7 +8,7 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Mode 区分程序化直连、用户自备文件和纯计算。

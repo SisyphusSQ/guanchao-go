@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	lx "github.com/SisyphusSQ/guanchao-go/lixinger"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	"github.com/SisyphusSQ/guanchao-go/rate"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	lx "github.com/SisyphusSQ/guanchao-go/v2/lixinger"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/rate"
 )
 
 func macroClient(t *testing.T, p lx.Product, q lx.MacroQuery, code int, body string) *gc.Client {

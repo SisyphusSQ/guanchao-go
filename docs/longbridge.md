@@ -22,7 +22,7 @@ GOWORK=off GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none CGO_ENABLED=0 go test -v
 
 ## 获准后使用
 
-维护者须先核实真实账户权益、OAuth 与 REST 端点的适用性、规格和获准样本，按[复核规则](sources/admission.md)审查对应场所路径。以下函数供独立 Go 程序在条件具备后使用。导入标准库 `context`、`net/http` 和 `github.com/SisyphusSQ/guanchao-go` 及其 `admission`、`longbridge`、`stock` 子包。配置使用应用已核对的真实值，不能把示例中的合成手数或倍率带入。
+维护者须先核实真实账户权益、OAuth 与 REST 端点的适用性、规格和获准样本，按[复核规则](sources/admission.md)审查对应场所路径。以下函数供独立 Go 程序在条件具备后使用。导入标准库 `context`、`net/http` 和 `github.com/SisyphusSQ/guanchao-go/v2` 及其 `admission`、`longbridge`、`stock` 子包。配置使用应用已核对的真实值，不能把示例中的合成手数或倍率带入。
 
 ```go
 func history(ctx context.Context, region longbridge.Region, use admission.Use,

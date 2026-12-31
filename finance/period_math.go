@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // 缓存只在一次查询内复用，证券、口径、科目和截止时间固定。

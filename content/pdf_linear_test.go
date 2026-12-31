@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SisyphusSQ/guanchao-go/content"
+	"github.com/SisyphusSQ/guanchao-go/v2/content"
 )
 
 // 自编双流布局，只验证容器和两段的结构，不依赖真实原件。

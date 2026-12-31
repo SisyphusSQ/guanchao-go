@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 const url = "https://cdn.dolphindb.cn/downloads/tutorial/2013.zip"

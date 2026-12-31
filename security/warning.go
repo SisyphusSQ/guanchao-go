@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // WarningAction 是某类警示的正式变动或经核实的状态。申请、预告和简称不能作为依据。

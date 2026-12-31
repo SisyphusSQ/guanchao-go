@@ -3,9 +3,9 @@ package research
 import (
 	"context"
 
-	"github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/internal/filepage"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/internal/filepage"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Capability 列出自备目录及其可在本地执行的 Query 字段。并不保证每篇报告都披露了这些字段。

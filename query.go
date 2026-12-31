@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Page 是一次取页结果。Result 的完整性仅描述本页，Next 非空时即使本页没有记录也必须续取。

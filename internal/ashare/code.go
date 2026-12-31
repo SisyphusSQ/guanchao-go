@@ -4,7 +4,7 @@ package ashare
 import (
 	"regexp"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 var six = regexp.MustCompile(`^[0-9]{6}$`)

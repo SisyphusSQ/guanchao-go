@@ -7,7 +7,7 @@ import (
 	"math/big"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Performance 给出一项份额的收益或首个不适用的日期和原因。

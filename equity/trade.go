@@ -3,7 +3,7 @@ package equity
 import (
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 // Bounds 保留来源给出的上下限。价格按每股计，数量、金额均为总量。

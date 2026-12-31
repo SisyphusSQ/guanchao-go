@@ -9,13 +9,13 @@ import (
 	"os"
 	"time"
 
-	gc "github.com/SisyphusSQ/guanchao-go"
-	"github.com/SisyphusSQ/guanchao-go/admission"
-	"github.com/SisyphusSQ/guanchao-go/etf"
-	lx "github.com/SisyphusSQ/guanchao-go/lixinger"
-	"github.com/SisyphusSQ/guanchao-go/model"
-	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
-	"github.com/SisyphusSQ/guanchao-go/tickflow"
+	gc "github.com/SisyphusSQ/guanchao-go/v2"
+	"github.com/SisyphusSQ/guanchao-go/v2/admission"
+	"github.com/SisyphusSQ/guanchao-go/v2/etf"
+	lx "github.com/SisyphusSQ/guanchao-go/v2/lixinger"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
+	qs "github.com/SisyphusSQ/guanchao-go/v2/quantsonar"
+	"github.com/SisyphusSQ/guanchao-go/v2/tickflow"
 )
 
 func main() {

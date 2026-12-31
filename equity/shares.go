@@ -5,7 +5,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/SisyphusSQ/guanchao-go/model"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 func (c ShareCounts) normalized() (ShareCounts, error) {

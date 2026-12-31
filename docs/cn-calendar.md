@@ -4,7 +4,7 @@
 
 ## 查询和跨年
 
-在独立 Go 工程中引入 `github.com/SisyphusSQ/guanchao-go/calendar/cn`、`github.com/SisyphusSQ/guanchao-go/model` 与标准库 `fmt`、`time`。以下按上海时间 2026-12-30 08:00 已公开的安排查询。完整的[离线消费示例](../examples/cncalendar/main.go)也演示如何注册到 [calendar.Endpoint](calendar.md)，分别打印三个场所的场次。
+在独立 Go 工程中引入 `github.com/SisyphusSQ/guanchao-go/v2/calendar/cn`、`github.com/SisyphusSQ/guanchao-go/v2/model` 与标准库 `fmt`、`time`。以下按上海时间 2026-12-30 08:00 已公开的安排查询。完整的[离线消费示例](../examples/cncalendar/main.go)也演示如何注册到 [calendar.Endpoint](calendar.md)，分别打印三个场所的场次。
 
 ```go
 plan, err := cn.Plan(model.VenueXSHE)

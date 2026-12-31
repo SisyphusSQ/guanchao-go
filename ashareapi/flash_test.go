@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	g "github.com/SisyphusSQ/guanchao-go"
-	as "github.com/SisyphusSQ/guanchao-go/ashareapi"
-	"github.com/SisyphusSQ/guanchao-go/model"
+	g "github.com/SisyphusSQ/guanchao-go/v2"
+	as "github.com/SisyphusSQ/guanchao-go/v2/ashareapi"
+	"github.com/SisyphusSQ/guanchao-go/v2/model"
 )
 
 const (
