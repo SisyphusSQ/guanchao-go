@@ -47,6 +47,8 @@ func (p *provider) etfQuote(ctx context.Context, q etf.QuoteRequest, cursor stri
 	if err != nil {
 		return empty, raw.rejected(err)
 	}
+	// 沪深 ETF 二级市场每手 100 份。保留 /quote 的原报手数，供调用方按需折算。
+	v.Lot = &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitFundShare, Multiplier: model.DecimalFromInt(100)}
 	page, err := quotereport.ETFPage(Source, v)
 	return page, raw.rejected(err)
 }
