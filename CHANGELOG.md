@@ -20,6 +20,7 @@
   - [新股安排](docs/ipo-history.md)和[实际复牌](docs/stock-suspensions.md)按披露版本核对执行日期，避免把计划当成已经发生的结果。
   - [匿名报价](docs/reported-batches.md)收到错券等异常响应时保留同一次限流或等待信号，批量查询跳过其余证券。有效缓存报价仍可读取。
   - [匿名客户端](docs/reported-quote.md#ashareapi)将已确认的超额行计入共享预算。日线空页保留上游明示的截断。
+  - [AShareAPI 账户](docs/sources/ashare-information.md)收到异常响应时保留已确认的限流和等待提示，避免批量查询继续请求下一只证券。
   - [USGS 年报](docs/sources/usgs.md)在启用原件读取时将默认响应上限调至 20 MiB，支持完整读取 2026 年第 1.3 版。只查目录的客户端默认仍为 16 MiB。
   - [HTTP 传输](docs/transport.md)在读响应时取消或到期，仍保留已收到的拒权、限流及 429 的剩余等待时间。
   - [风险警示](docs/risk-history.md)同版重复取件保留最早取得时间，避免被误判为公告版本冲突。

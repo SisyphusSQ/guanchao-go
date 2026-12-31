@@ -179,6 +179,14 @@ func (d AccountDelivery) limited() bool {
 	return d.Reason == "rate_limited" || d.Reason == "upstream_rate_limited" || d.RetryAfter != nil && *d.RetryAfter > 0
 }
 
+// 协议或档位错误不能吞掉同一信封里已确认的限流，否则批量请求会继续派发。
+func (d AccountDelivery) rejected(err error) error {
+	if d.limited() {
+		return model.NewError(model.ErrRateLimited, err)
+	}
+	return err
+}
+
 func (a *account) read(ctx context.Context, endpoint string, params url.Values) (accountResponse, error) {
 	var out accountResponse
 	select {
@@ -211,36 +219,36 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 		Meta       json.RawMessage `json:"meta"`
 		Structured json.RawMessage `json:"structured"`
 	}
-	if strictjson.DecodeExtensible(r.Body, &wire) != nil || wire.OK == nil {
+	if strictjson.DecodeExtensible(r.Body, &wire) != nil {
 		return out, model.ErrProtocol
 	}
 	out.Reason = safeReason(wire.Reason)
 	out.RetryAfter, err = seconds(wire.Retry)
 	if err != nil {
-		return out, err
+		return out, out.rejected(err)
 	}
 	if out.RetryAfter != nil {
 		a.retry = out.Received.Time().Add(*out.RetryAfter)
 	}
 	// 失败时来源可能省略产品信息，但不能把明确错源或错档位的空响应
 	// 当作普通缺报，否则多证券请求还会继续消费下一只的账户额度。
-	if wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
-		return out, model.ErrProtocol
+	if wire.OK == nil || wire.Endpoint != "" && wire.Endpoint != endpoint || wire.Tier != strings.TrimSpace(wire.Tier) || strings.EqualFold(wire.Tier, "free") {
+		return out, out.rejected(model.ErrProtocol)
 	}
 	if (endpoint == "report" || endpoint == "consensus") && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
-		return out, model.ErrUnauthorized
+		return out, out.rejected(model.ErrUnauthorized)
 	}
 	if (endpoint == "notice" || endpoint == "minute" || endpoint == "flash") && strings.EqualFold(wire.Tier, "trial") {
-		return out, model.ErrUnauthorized
+		return out, out.rejected(model.ErrUnauthorized)
 	}
 	if endpoint == "bigorder-flow" {
 		switch strings.ToLower(wire.Tier) {
 		case "trial", "standard", "pro", "professional":
-			return out, model.ErrUnauthorized
+			return out, out.rejected(model.ErrUnauthorized)
 		}
 	}
 	if endpoint == "auction" && (strings.EqualFold(wire.Tier, "trial") || strings.EqualFold(wire.Tier, "standard")) {
-		return out, model.ErrUnauthorized
+		return out, out.rejected(model.ErrUnauthorized)
 	}
 	// 板块榜只接受独立的结构化列，不用正文或另一个产品的列替代。
 	payload := wire.Data
@@ -248,17 +256,14 @@ func (a *account) read(ctx context.Context, endpoint string, params url.Values) 
 		payload = wire.Structured
 	}
 	if *wire.OK && (wire.Endpoint == "" || wire.Tier == "" || !label.MatchString(wire.Source) || len(payload) == 0) {
-		return out, model.ErrProtocol
+		return out, out.rejected(model.ErrProtocol)
 	}
 	if !*wire.OK || string(payload) == "null" {
-		if out.limited() {
-			return out, model.NewError(model.ErrRateLimited, model.ErrNotCovered)
-		}
-		return out, model.ErrNotCovered
+		return out, out.rejected(model.ErrNotCovered)
 	}
 	out.ServiceAge, err = seconds(wire.Age)
 	if err != nil {
-		return out, err
+		return out, out.rejected(err)
 	}
 	out.Upstream, out.ServiceStale, out.Degraded = wire.Source, wire.Stale, wire.Degraded
 	if endpoint == "sector" {
