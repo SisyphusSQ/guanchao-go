@@ -74,6 +74,10 @@ go run ./examples/stockpools -personal-research -pools CN_Equity_A,CN_Equity_A_E
 
 2026-12-31 上海 11:06 至 11:08 的匿名协议核对中，目录共 1,015 池，含上述两池和 1,005 个申万池。一次批量响应中，`CN_Equity_A` 有沪 2,319、深 2,907、北 360 个成员，`CN_Equity_A_Expired` 有沪 152、深 196 个。各池内唯一数与声明相同，两池未见重叠。这组观测只说明当时的供应商分组，不能代替[历史上市阶段和证券身份](stock-history.md)或证明 SDK 线上验收。
 
+同日上海 11:23，[无替换独立消费者](https://github.com/SisyphusSQ/guanchao-go/tree/dfd5c422ea107e9d2acf6647f2a8064a515311cf)使用 Go 1.27.5、Darwin/arm64、关闭 CGO。本次目录 1,015 个 ID，属于上述范围的有 1,007 个。取两个 A 股池和[四个行业池](industry.md#tickflow)后，逐券核对同次响应的代码与场所，六池均与目录报数、明细报数和实际成员相符。当前 A 股 5,586 个，退市股 348 个，交集为空。`688066.SH` 属于前者，`002711.SZ` 和 `688086.SH` 属于后者。
+
+两池合计沪 2,471、深 3,103、北 360，与下文零时取得的三地目录数量一致。另取同窗目录以逐券核对时，上海首笔请求未收到 HTTP 响应，本组停止，未发深圳和北京请求。数量相符不能证明成员完全相同。盘中是否停牌还要查[交易状态](stock-suspensions.md)。
+
 ## 身份、时点与错误
 
 `StockProfile.ID` 使用 `CN`、交易场所、`stock` 和六位本地代码，保留前导零。`Symbol` 是来源原码，`Version` 是字段口径。`ObservedOn` 仅指来源逐行观察日，`Zone` 为沪深北业务日期适用的 `Asia/Shanghai`。采集时刻见 `Meta.Collected`，不能当作上市日、披露时间或历史已知时间。涉及跨期身份和历史别名时需要[有效期及发布证据](directory.md)。
