@@ -240,3 +240,34 @@ func TestNestedAndUnclosed(t *testing.T) {
 		}
 	}
 }
+
+func TestCarriedColumn(t *testing.T) {
+	const amounts = "<td>Nov-25<td>8<td>9"
+	for _, prior := range []string{
+		"<td>Nov-25<td>8<td rowspan=2>9",
+		"<td>Nov-25<td colspan=2 rowspan=2>9",
+		"<td>Nov-25<td>8<td rowspan=0>9",
+	} {
+		body := strings.Replace(sample, amounts, prior, 1)
+		// 不请求占列的 M2，仍须识别 M1 上期值已在第六列。
+		r, err := query(t, body, nsdp.M1)
+		if !errors.Is(err, model.ErrProtocol) || len(r.Records) != 0 {
+			t.Errorf("上行占用前五列仍返回 M1，记录 %d 错误 %v", len(r.Records), err)
+		}
+		r, err = query(t, body, nsdp.CPIBase2025, nsdp.M1)
+		if !errors.Is(err, model.ErrPartial) || len(r.Records) != 2 || r.Records[0].Value.Series != nsdp.CPIBase2025 {
+			t.Errorf("仅应保留 CPI，记录 %d 错误 %v", len(r.Records), err)
+		}
+	}
+	for _, prior := range []string{
+		amounts + "<td rowspan=2>related",
+		"<td>Nov-25<td>8<td rowspan=2>9<tr><td>other",
+		"<td>Nov-25<td>8<td rowspan=0>9</tbody><tbody>",
+	} {
+		body := strings.Replace(sample, amounts, prior, 1)
+		r, err := query(t, body, nsdp.M1)
+		if err != nil || len(r.Records) != 2 || r.Records[1].Value.Value.Source.Number.Sign() != 0 {
+			t.Errorf("第六列或已结束的跨行不能影响 M1，记录 %d 错误 %v", len(r.Records), err)
+		}
+	}
+}

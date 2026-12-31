@@ -17,6 +17,7 @@ import (
 type column struct {
 	text          string
 	columns, rows int
+	position      int // 主表前五列从 1 计，0 表示超出范围或占位冲突。
 }
 
 func key(s string) string {
@@ -33,6 +34,7 @@ type sheet struct {
 	id            int
 	open, writing bool
 	cells         []column
+	carried       [5]int // 本行起各列仍被占用的行数，-1 表示本行组余下各行。
 	text          strings.Builder
 }
 
@@ -44,8 +46,47 @@ func (s *sheet) flushCell() {
 	}
 }
 
+// 仅跟踪指标、单位、期标和两期值。上一行留出的空位决定下一格的真实列号。
+// 第六列以后的相关链接无论如何合并，都不会占用前五列。
+func (s *sheet) align() {
+	col := 0
+	for i := range s.cells {
+		for col < len(s.carried) && s.carried[col] != 0 {
+			col++
+		}
+		if col == len(s.carried) {
+			break
+		}
+		c := &s.cells[i]
+		if c.columns > 0 && c.rows >= 0 {
+			c.position = col + 1
+		}
+		n := min(max(c.columns, 1), len(s.carried)-col)
+		for j := range n {
+			left := &s.carried[col+j]
+			if *left != 0 {
+				c.position = 0
+			}
+			if c.rows == 0 {
+				*left = -1
+			} else if *left >= 0 {
+				*left = max(*left, c.rows)
+			}
+		}
+		col += n
+	}
+	for i, left := range s.carried {
+		if left > 0 {
+			s.carried[i]--
+		}
+	}
+}
+
 func (s *sheet) flushRow(visit func(int, []column)) {
 	s.flushCell()
+	if s.open {
+		s.align()
+	}
 	if len(s.cells) > 0 {
 		visit(s.id, s.cells)
 	}
@@ -134,6 +175,9 @@ func rows(ctx context.Context, b []byte, visit func(int, []column)) error {
 			if s.writing {
 				s.text.WriteByte(' ')
 			}
+		case "thead", "tbody", "tfoot":
+			s.flushRow(visit)
+			clear(s.carried[:])
 		case "tr":
 			s.flushRow(visit)
 			s.open = !end
@@ -148,9 +192,13 @@ func rows(ctx context.Context, b []byte, visit func(int, []column)) error {
 				k, v, more = z.TagAttr()
 				switch string(k) {
 				case "colspan":
-					c.columns, _ = strconv.Atoi(string(v))
+					c.columns, _ = strconv.Atoi(strings.TrimSpace(string(v)))
 				case "rowspan":
-					c.rows, _ = strconv.Atoi(string(v))
+					n, e := strconv.Atoi(strings.TrimSpace(string(v)))
+					if e != nil {
+						n = -1
+					}
+					c.rows = n
 				}
 			}
 			s.cells = append(s.cells, c)

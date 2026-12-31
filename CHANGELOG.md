@@ -15,6 +15,7 @@
   - [历史估值](docs/valuation.md)允许单独核对当日总股本和同类股数。缺少流通明细时保留总市值，流通市值明确报缺。
   - 为独立消费者补充按来源隔离的配额、取消、恢复与连接释放验证。见[公开示例](docs/examples.md)和[独立模块验收](docs/m2-verification.md)。
 - bugFix
+  - [国家主要数据页](docs/sources/nsdp.md)按实际列位读取两期数值。上行占用本行统计列时报告错位，保留其他有效指标。
   - [市场涨跌分布](docs/market-breadth.md#ashareapi)分别读取摘要和区间家数，匿名预算也计入分组表。开发版 `ReportedBreadth` 新增切片，不能再直接比较。
   - [个股新闻](docs/news.md)按档案分别报告缺少证券映射的时间段。另一只证券的关联仍然有效。
   - [公告历史](docs/disclosure.md)按同一证券可见的签发版核对上版引用，避免两条渠道各引原号时误报更正或撤回冲突。
