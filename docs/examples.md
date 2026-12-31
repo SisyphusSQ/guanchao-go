@@ -109,8 +109,8 @@
 | --- | --- | --- |
 | [`go run ./examples/indexdirectory`](../examples/indexdirectory/main.go) | [指数名录](index-directory.md) | 显示查询参数 |
 | [`go run ./examples/indexquotes`](../examples/indexquotes/main.go) | [指数行情](index-quotes.md) | 检查报价配置，不与同码股票混用 |
-| [`go run ./examples/indexdaily`](../examples/indexdaily/main.go) | [指数日线](index-history.md) | 核对单次请求 |
-| [`go run ./examples/indexhistory`](../examples/indexhistory/main.go) | [指数历史](index-history.md) | 按场所交易日检查应有日期 |
+| [`go run ./examples/indexdaily`](../examples/indexdaily/main.go) | [QuantSonar 指数日线](index-history.md#quantsonar) | 核对账户产品的单次请求 |
+| [`go run ./examples/indexhistory`](../examples/indexhistory/main.go) | [TickFlow 指数日线](index-history.md#tickflow) | 按场所交易日检查日期，确认个人研究用途后可匿名查上证指数 |
 | [`go run ./examples/indexweights`](../examples/indexweights/main.go) | [成分权重](index-members.md) | 检查历史日期请求 |
 | [`go run ./examples/industry`](../examples/industry/main.go) | [行业分类](industry.md) | 显示查询参数 |
 | [`go run ./examples/concepts`](../examples/concepts/main.go) | [概念归属](concepts.md) | 核对当日所属和明确调出 |
@@ -123,7 +123,7 @@
 
 | 命令 | 说明 | 默认行为 |
 | --- | --- | --- |
-| [`go run ./examples/fundreference`](../examples/fundreference/main.go) | [基金资料](fund-reference.md) | 核对产品与查询参数 |
+| [`go run ./examples/fundreference`](../examples/fundreference/main.go) | [基金资料](fund-reference.md) | 核对产品与查询参数。加 `-product listing` 检查 [TickFlow 匿名 ETF 单券](fund-reference.md#tickflow) |
 | [`go run ./examples/fundmanagers`](../examples/fundmanagers/main.go) | [基金经理](fund-managers.md) | 按指定时点回放任职记录 |
 | [`go run ./examples/reportednav`](../examples/reportednav/main.go) | [基金净值](reported-nav.md) | 核对净值产品及请求 |
 | [`go run ./examples/fundsize`](../examples/fundsize/main.go) | [基金规模](fund-size.md) | 核对产品与日期 |
@@ -158,7 +158,8 @@
 | [`go run ./examples/bearevisions`](../examples/bearevisions/main.go) | [美国 GDP 发布与修订](sources/bea.md) | 按公告日期离线回放十个截点，区分延期、取消与实际发布 |
 | [`go run ./examples/ecb`](../examples/ecb/main.go) | [欧元参考汇率](sources/ecb.md) | 核对参考汇率请求 |
 | [`go run ./examples/rqfixing`](../examples/rqfixing/main.go) | [人民币中间价](sources/rq-fixing.md) | 核对百日元对人民币的即期中间价请求，账户和基准数据使用权各自确认 |
-| [`go run ./examples/ashareapi/overseas`](../examples/ashareapi/overseas/main.go) | [境外行情](sources/overseas.md) | 核对标的参数和准入 |
+| [`go run ./examples/tickflow/overseas`](../examples/tickflow/overseas/main.go) | [腾讯和苹果日收盘价](sources/overseas.md#tickflow) | 用自编日历离线检查。联网须另给已核当地日历 |
+| [`go run ./examples/ashareapi/overseas`](../examples/ashareapi/overseas/main.go) | [港美股及美股指数延迟报价](sources/overseas.md#ashareapi) | 核对标的参数和准入 |
 | [`go run ./examples/ashareapi/commodities`](../examples/ashareapi/commodities/main.go) | [商品报价](sources/commodities.md) | 单品种请求 |
 | [`go run ./examples/massive`](../examples/massive/main.go) | [美国商品期货](sources/massive.md) | 仅提示供应商和交易所的两层授权，不自行选主力合约 |
 | [`go run ./examples/taifex`](../examples/taifex/main.go) | [黄金和布兰特原油](sources/taifex.md) | 默认提示使用条件，确认后按明确的交割月份读取一次 |
