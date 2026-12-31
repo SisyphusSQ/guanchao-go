@@ -31,6 +31,7 @@
 | [SH2 成交](../sh2.md#sh2) · XSHG | `stock.trade_details` · trade_detail，`stock.ticks` · tick | File，PersonalResearch | 本机核对获权的沪市人民币 A 股成交表，限单日单通道。单位未证仅原列，盘后与竞价分开。无自动下载或再分发。 |
 | [s14 上交所](access.md#s14) · XSHG | `calendar.sessions` · day | File，PersonalCalendar | 本人依法手动取得的普通休市通知，非商业自用，无额外限制。不能推定已覆盖整月。 |
 | [s15 深交所](access.md#s15) · XSHE | `calendar.sessions` · day | File，PersonalCalendar | 同样条件下的普通交易日历、休市安排，或用[正式通知和独立日数](../szse.md)复核已结束月份的交易日。不能自动下载、提取行情或分发原件。 |
+| [TickFlow 免费标的](../fund-reference.md#tickflow) · XSHG、XSHE | `etf.reported_listing` · snapshot | Online，PersonalResearch | 本人设备或个人服务器按 IP 共享免费额度，查询单场所 ETF 目录或单券标识。仅限个人非商业研究，不转发原始资料，产品和份额另核。 |
 | [s14 上交所](access.md#s14) · XSHG、[s15 深交所](access.md#s15) · XSHE | `etf.basket` · day | File，PersonalResearch | 手动取得的[交易所公告 XML](../pcf.md#免注册核对交易所公告)，仅限本人有权进行的非商业研究。不下载、转发或开通 ETF 份额统计。 |
 | [s14 上交所](access.md#s14) · XSHG、[s15 深交所](access.md#s15) · XSHE | `etf.basket` · day | Online，PersonalResearch | 本人按代码和业务日取单份公开申赎公告 XML。沪市只取当前文件，深市按日取件，拒绝日期不匹配。文件与在线可分别暂停。 |
 | [efunds100](access.md#efunds100) · XSHE | `etf.basket` · day | Online，PersonalResearch | 限本人选定的易方达深证 100 场内申赎档案，校验管理人公开文本链接、产品和日期，不遍历历史。 |

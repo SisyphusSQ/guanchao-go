@@ -197,6 +197,8 @@ func reviewedOnline(p Path) bool {
 		return p.Source == "quantsonar" && shsz && p.Asset == model.AssetETF && p.Granularity == "day"
 	case "fund.reference", "fund.profile", "fund.reported_managers":
 		return p.Source == "lixinger" && p.Venue == "" && p.Asset == model.AssetFund && p.Granularity == "snapshot"
+	case "etf.reported_listing":
+		return p.Source == "tickflow" && shsz && p.Asset == model.AssetETF && p.Granularity == "snapshot"
 	case "etf.reported_close":
 		return p.Source == "tickflow" && shsz && p.Asset == model.AssetETF && p.Granularity == "day"
 	case "etf.reported_quote":

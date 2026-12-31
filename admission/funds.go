@@ -45,6 +45,12 @@ func addFunds(add func(Declaration)) {
 	})
 	for _, venue := range []model.Venue{model.VenueXSHG, model.VenueXSHE} {
 		add(Declaration{
+			Path: Path{Source: "tickflow", Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.reported_listing", Granularity: "snapshot", Mode: Online},
+			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.137",
+			Conditions: "本人非商业研究可在本人设备或个人服务器直连免费标的接口，遵守共享 IP 限额，仅取沪深 ETF 当前场内标识，不转发原始资料",
+			Evidence:   "docs/fund-reference.md#tickflow",
+		})
+		add(Declaration{
 			Path: Path{Source: "asharehub", Market: model.MarketCN, Venue: venue, Asset: model.AssetETF, Capability: "etf.reported_basket", Granularity: "day", Mode: Online},
 			Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.78",
 			Conditions: "本人已核实相应市场的 ETF 申赎篮子、个人服务器或当前设备及账户额度许可，限个人研究，不代替正式文件，不共享或分发",
