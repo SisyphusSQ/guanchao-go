@@ -159,3 +159,58 @@ func TestHistoryIndependentActions(t *testing.T) {
 		}
 	}
 }
+
+func TestHistoryChannelParents(t *testing.T) {
+	a, b := entry("one", "A"), entry("two", "B")
+	a.Canonical = content.ID{Namespace: "issuerA", Value: "original", Version: "1"}
+	b.Canonical = a.Canonical
+	c := eventAfter(a, "C", disclosure.Withdrawal, "2025-06-02T09:00:00+08:00")
+	d := eventAfter(b, "D", disclosure.Withdrawal, "2025-06-02T09:01:00+08:00")
+	d.Origin = content.Origin{Publisher: b.Origin.Publisher, ID: content.ID{Namespace: "two", Value: "D", Version: "1"}, Published: d.Origin.Published}
+	c.Canonical = content.ID{Namespace: "issuerA", Value: "withdrawal", Version: "1"}
+	d.Canonical = c.Canonical
+	idx := open(t, archive("two", d, b), archive("one", c, a))
+	ctx := t.Context()
+	q := history(d.Origin.ID)
+	r, err := idx.History(ctx, q)
+	if err != nil || len(r.Records) != 2 {
+		t.Fatal(r, err)
+	}
+	child, parent := r.Records[0].Value, r.Records[1].Value
+	if child.Parent != a.Canonical || child.Previous != a.Canonical || len(child.Sources) != 2 ||
+		child.Sources[0].Parent != a.Origin.ID || child.Sources[1].Parent != b.Origin.ID ||
+		len(parent.Next) != 1 || parent.Next[0].ID != c.Canonical || parent.Next[0].Event != disclosure.Withdrawal {
+		t.Fatal(child, parent)
+	}
+	cq := query
+	cq.PageSize = 0
+	cq.AsOf = c.Origin.Published.At.Time()
+	first, err := idx.Changes(ctx, cq, disclosure.Checkpoint{})
+	if err != nil || len(first.Result.Records) != 3 {
+		t.Fatal(first, err)
+	}
+	cq.AsOf = asOf
+	next, err := idx.Changes(ctx, cq, first.Checkpoint)
+	if err != nil || len(next.Result.Records) != 1 || next.Result.Records[0].Value.Parent != b.Origin.ID {
+		t.Fatal(next, err)
+	}
+
+	// 渠道二的原版尚不可见，不能借另一渠道或未来的同版记录补证。
+	late, _ := model.ParseInstant("2025-06-02T09:02:00+08:00")
+	b.Origin.Published = model.Publication{At: &late}
+	idx = open(t, archive("one", c, a), archive("two", d, b))
+	q.AsOf = d.Origin.Published.At.Time()
+	if _, err := idx.History(ctx, q); !errors.Is(err, guanchao.ErrKeyConflict) {
+		t.Fatal(err)
+	}
+	// 原版可见后，仍须按各自实际引用的渠道时刻核对先后。
+	q.AsOf = asOf
+	r, err = idx.History(ctx, q)
+	if !errors.Is(err, model.ErrInvalidTime) || len(r.Records) != 2 || len(r.Records[1].Value.Next) != 0 {
+		t.Fatal(r, err)
+	}
+	b.Canonical.Version = "2"
+	if _, err := open(t, archive("one", a, c), archive("two", b, d)).History(ctx, q); !errors.Is(err, guanchao.ErrKeyConflict) {
+		t.Fatal(err)
+	}
+}
