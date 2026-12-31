@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/dispatch"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -21,6 +22,7 @@ func QuerySeats(ctx context.Context, c *guanchao.Client, sel guanchao.Selection,
 }
 
 // QueryLeaders 按市场日期核对榜单。Venue 为空时逐一核对沪深北，保留部分成功与未覆盖场所。
+// 同一在线来源拒权、限流或额度不足后，未发送场所的失败项匹配 guanchao.ErrBatchStopped。
 func QueryLeaders(ctx context.Context, c *guanchao.Client, sel guanchao.Selection, q LeaderRequest) (LeaderReport, error) {
 	return queryBoards(ctx, c, sel, model.InstrumentID{}, q)
 }
@@ -44,15 +46,21 @@ func queryBoards(ctx context.Context, c *guanchao.Client, sel guanchao.Selection
 	r.Meta = model.Provenance{Source: "flow.leaders", Method: model.MethodCompute, Origin: model.OriginDerived,
 		Coverage: model.Coverage{Market: model.MarketCN, Dates: &req.Dates}, Precision: model.PrecisionDate}
 	var available, failed bool
+	var stop error
 	var causes []error
 	for _, v := range []model.Venue{model.VenueXSHG, model.VenueXSHE, model.VenueBJSE} {
 		if q.Venue != "" && q.Venue != v {
 			continue
 		}
 		req.Venue = v
-		raw, err := guanchao.Query(ctx, c, ep, sel, req)
-		if err == model.ErrInvalidRequest {
-			return LeaderReport{}, err
+		var raw model.Result[BoardInput]
+		err := stop
+		if stop == nil {
+			raw, err = guanchao.Query(ctx, c, ep, sel, req)
+			if err == model.ErrInvalidRequest {
+				return LeaderReport{}, err
+			}
+			stop = dispatch.StopAfter(sel.Method, err)
 		}
 		venue := out.reconcile(req, q, raw, err)
 		out.Venues = append(out.Venues, venue)

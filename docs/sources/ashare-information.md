@@ -9,7 +9,7 @@
 
 - [标准版](https://ashareapi.com/pricing/)列有公告和新闻，29.9 元，10 万次，120 次/分钟，10 个 IP。专业版 99 元，50 万次，300 次/分钟，20 个 IP，另列研报、评级和一致预期。具体权益仍按本人账户核查。没有借用免费通道、体验额度或付费账户做线上验证。
 - SDK 单并发，至少间隔 500 毫秒，同一个客户端每分钟最多 120 次。`Windows` 可追加更紧的请求上限，不能计算按行扣费的可用余额。多个客户端、服务或出口须合并预算。单次响应上限 1 MiB，不做自动重试或切源。上游平台可能自行选择渠道，核对每条 `AccountDelivery.Upstream`，不把它当成唯一原始发布单位。
-- `Received` 为收到响应的时间，`ServiceStale`、`ServiceAge`、`Degraded`、`Reason`、`RetryAfter` 为服务端缓存与限流证据。未报告的时长为空，原因只输出已知标签或 `other`。显式限流或等待提示与可用行可以同时存在，请按 `model.ErrRateLimited` 停止请求。
+- `Received` 为收到响应的时间，`ServiceStale`、`ServiceAge`、`Degraded`、`Reason`、`RetryAfter` 为服务端缓存与限流证据。未报告的时长为空，原因只输出已知标签或 `other`。显式限流或等待提示与可用行可以同时存在，请按 `model.ErrRateLimited` 停止请求。信封可解码时，即使缺少 `ok`、数据字段或档位不足，仍会保留明确的 `rate_limited`、`upstream_rate_limited` 或正的等待秒数，`errors.Is` 可同时识别原错误和限流。一般超时或未知原因本身不表示限流。
 - 401、403 或缺少凭据为 `model.ErrUnauthorized`。429 为 `model.ErrRateLimited`，不能单凭状态码区分分钟限制和总量耗尽。先向账户核对余额、IP 和窗口。本地预算按公共 HTTP 规则处理。422 报参数错误。`ok:false`、缺报或空列表都不是已证明的完整空集。其他产品的信封、匿名档结果或错误形态不能作账户数据。
 
 ## 个股资讯列表
