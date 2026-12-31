@@ -7,11 +7,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/SisyphusSQ/guanchao-go/internal/dispatch"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
 // ErrBatchStopped 表示同一在线来源先前已拒权、限流或额度不足，当前项没有分派。
-var ErrBatchStopped = errors.New("guanchao: batch stopped before dispatch")
+var ErrBatchStopped = dispatch.ErrBatchStopped
 
 // BatchItem 按输入位置保留一个请求的结果、续点和独立错误。请求和续点由调用方私下保存。
 // Result 只含可确认的记录。Pending 保留失败页的证据，不能与续取后的结果重复合入。
@@ -63,9 +64,7 @@ func QueryBatch[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], se
 		}
 		if err != nil {
 			causes = append(causes, err)
-			if selection.Method == model.MethodOnline {
-				stop = onlineBatchStop(err)
-			}
+			stop = dispatch.StopAfter(selection.Method, err)
 		}
 		if item.Checkpoint.pos.Binding == "" {
 			continue
@@ -79,16 +78,6 @@ func QueryBatch[Q, T any](ctx context.Context, c *Client, ep *Endpoint[Q, T], se
 		causes = append(causes, model.ErrPartial)
 	}
 	return items, errors.Join(causes...)
-}
-
-// 仅转交共享的限制分类。前一项的 HTTP 状态和失败范围不属于未发出的请求。
-func onlineBatchStop(err error) error {
-	for _, kind := range []model.ErrorKind{model.ErrUnauthorized, model.ErrRateLimited, model.ErrQuota} {
-		if errors.Is(err, kind) {
-			return model.NewError(kind, ErrBatchStopped)
-		}
-	}
-	return nil
 }
 
 func appendPage[T any](out *model.Result[T], page model.Result[T]) {
