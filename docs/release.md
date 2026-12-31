@@ -1,10 +1,27 @@
 # 版本、兼容与独立消费
 
-模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。已发行的 `v0.1.0` 用作 M2 迁移和退回的基线。
+模块路径为 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0，支持 `CGO_ENABLED=0`。已发行的 [`v0.1.0`](#安装正式版本) 保持冻结。主线的适用范围和未验项见 [M2 开发交接](#m2-handoff)。
 
 ## M2 开发分支
 
 [v0.1.0 迁移说明](migration.md)逐项列出移除的声明、替代取数路径和回退办法。M2 沿用原模块路径。开发版本按需从 `v0.2.0` 递增，候选版本为 `v1.0.0-rc.N`，稳定目标为 `v1.0.0`。这些版本均须另行授权发行。稳定后，兼容修复升 PATCH，兼容新增升 MINOR，破坏性变更升 MAJOR。已发布标签保持不动。
+
+### <a id="m2-handoff"></a>M2 开发交接 · TOO-1042
+
+**2026-12-31，开发版，尚未进入候选。** 本轮代码对照为 [`69dcbcbc62b9`](https://github.com/SisyphusSQ/guanchao-go/tree/69dcbcbc62b95c80be73a373e9acfbcf6a997e61)，见[材料清点](public-materials.md#inventory-69dcbcbc)。开发验收覆盖功能实现、定向测试、交叉审查和合并。真实环境按取数时的版本和时点分别判定。
+
+[主流市场入口](../README.md#选择数据路径)覆盖沪深北 A 股、沪深场内 ETF、境内主要指数、港美股票、部分美股指数及晨报所需金融发布。逐产品核对[使用条件](sources/m2-access.csv)和[个人服务器权限](sources/m2-server.md)。匿名历史或延迟产品不能代替持权实时行情。
+
+| 核对项 | 证据与边界 |
+| --- | --- |
+| 公开 API 与回退 | [六组移除及迁移](migration.md#逐项迁移)、[声明与行为差异](api-changes.md)从 `v0.1.0` 查起。[独立工程升级及回退](api-changes.md#独立消费工程的观察结果)使用 `c1d44ae5158d`。退回时同步还原调用代码、依赖、配置和兼容缓存，见[回退步骤](#兼容性升级和回退)。 |
+| 受控验证 | [公开材料、模块摘要与六个示例](public-materials.md#inventory-dfd5c422)和 [Linux 双架构独立安装](ci.md#native-development)对应 `dfd5c422ea10`。原生安装无本地替换，回环测试未访问业务源。[PR 离线回归](ci.md#离线回归)按各自的预合并提交记录。 |
+| 后续功能 | [相对 `dfd5c422ea10` 的增量](https://github.com/SisyphusSQ/guanchao-go/compare/dfd5c422ea10...69dcbcbc62b9)中，[港美自选](sources/overseas.md#tickflow)要求调用方确认身份、场所及币种。[沪深北按日方向](market-breadth.md#moneytree)使用同一份文件的涨跌参考价，不能当作原始昨收。[自选用例](../tickflow/overseas_history_test.go)和[按日用例](../moneytree/daily_reference_test.go)均为受控输入，两个新入口尚无真实消费记录。 |
+| 真实取数 | [三地目录](m2-verification.md#实际观察)在 `1c63f66208bd` 上遇到 TickFlow 传输失败、MoneyTree 部分成功。后用 `f8d2aa9e6a9e` 取得 TickFlow 目录。[沪深 ETF 目录](fund-reference.md#tickflow)使用 `44a9d6ee739b`，[腾讯与苹果收盘价](sources/overseas.md#tickflow)使用 `2356ccde104e`。其余按[消费记录](capabilities/m2-receipts.csv)逐项查证，不能合并为同版通过。 |
+
+**TOO-1044 承接真实环境未验项。** 按[能力矩阵](capabilities/m2-coverage.md)和[工作台记录](workbench.md)，核心实时行情、公告和财报仍缺持续消费证据，[完整交易日及跨日恢复](capabilities/m2-scenes.csv)待验。本轮于上海时间 11:38 停止新增取数。后续须另行安排，按[产品恢复条件](sources/m2-recovery.md)核权，不回填早先时点。
+
+**TOO-1043 负责发行，尚未获授权。** 待同一提交满足[候选条件](#判断能否进入候选)，再按明确版本和范围单独取得授权。候选与正式标签均未创建，M2 的[发行后回读](maintenance.md#正式发行后的只读核对)尚未执行。
 
 ## 安装正式版本
 
