@@ -70,7 +70,7 @@ func run() error {
 		fmt.Println("原报汇总", r.Completeness, "采集", r.Meta.Collected, "缺口", len(r.Failures))
 		for _, row := range r.Records {
 			v := row.Value
-			fmt.Println("有涨跌平三列", v.Up != nil && v.Down != nil && v.Flat != nil, "降级", v.Degraded, "陈旧", v.ServiceStale)
+			fmt.Println("有涨跌平三列", v.Up != nil && v.Down != nil && v.Flat != nil, "已读区间行数", len(v.Buckets), "降级", v.Degraded, "陈旧", v.ServiceStale)
 		}
 		return err
 	case "limit":
