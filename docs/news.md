@@ -59,3 +59,21 @@
 - 个股关联采用英国驻广州总领馆的 [2020-11-13 世界新闻入口](https://www.gov.uk/government/news/new-uk-ambassador-promotes-ambitious-climate-change-collaboration-in-guangdong)，按[比亚迪公开资料](https://www.bydglobal.com/cn/about)手工关联深市证券，名录为自编。仅使用政府发布元数据，排除第三方文字、图片和商标。Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - 财经快报的来源为 Eurostat，[Euro area annual inflation up to 2.0%](https://ec.europa.eu/eurostat/en/web/products-euro-indicators/w/2-01072025-ap)，发布于 2025-07-01，访问于 2026-12-29。见[引用格式与欧盟自有编辑内容的 CC BY 4.0 说明](https://ec.europa.eu/eurostat/help/copyright-notice)。仅手工映射索引字段，不转载指标数据或第三方内容。
 - 节目仅对照 [NASA TV 官方直播说明](https://www.nasa.gov/blogs/spacestation/2023/02/23/nasa-tv-is-live-as-uncrewed-replacement-soyuz-prepares-to-launch/)中的频道与日期事实，未使用视频或文字稿，也未把该页作为中国节目输入。国内节目、国内新闻和快讯原渠道未获准实测。取得权限后可另用本地入口对照真实播出日、上线时间、补发版本与页尾。
+
+### 深交所新闻中的证券关联
+
+人工核对深圳证券交易所三篇新闻的页面时间栏与正文。时间只到当地日期，按上海时区回放。正文直接列出股票简称、代码和实际上市日，再逐只对照上市交易公告的简称、代码和预定上市日。五组均相符。下表第一列链接到新闻，第二列链接到各自的上市交易公告。
+
+| 新闻日期及原站页面标识 | 证券关联 |
+| --- | --- |
+| 2025-09-10 [t20250910_616031](https://www.szse.cn/aboutus/trends/news/t20250910_616031.html) | [301575 艾芬达](https://www.szse.cn/disclosure/notice/company/t20250909_615986.html) |
+| 2025-09-25 [t20250925_616282](https://www.szse.cn/aboutus/trends/news/t20250925_616282.html) | [301584 建发致新](https://www.szse.cn/disclosure/notice/company/t20250924_616246.html)、[301656 联合动力](https://www.szse.cn/disclosure/notice/company/t20250924_616245.html) |
+| 2025-09-30 [t20250930_616400](https://www.szse.cn/aboutus/trends/news/t20250930_616400.html) | [001285 瑞立科密](https://www.szse.cn/disclosure/notice/company/t20250929_616379.html)、[301563 云汉芯城](https://www.szse.cn/disclosure/notice/t20250929_616378.html) |
+
+手录的 `news.Stock` 档案以页面标识为 `Origin.ID.Value`，每稿只有一个键，关联证券各占一个 `Link`。栏目、版本标记和本地证券身份是受控输入。页面标识不能证明供应商新闻编号、修订版本或早期已收录。未录入标题、新闻正文或交易数据。
+
+2026-12-31 在个人服务器用 [69f9ff0b6df6](https://github.com/SisyphusSQ/guanchao-go/tree/69f9ff0b6df628fa6f7e516958b57510c295dbcc) 的独立模块禁网回放，Go 1.27.5、Darwin/arm64、关闭 CGO、无替换，使用 `Server | Scheduled | Offline`。三个日期各核零点前一纳秒、零点、当天最后一纳秒和次日零点。前三次均无可见行，日内两次及切开当日的检索均报告时间不确定。次日分别可见一篇。同一稿从各只关联证券回查仍是同一键，按单篇分页跨日共取三篇。
+
+另在每篇双券新闻中轮流去掉一只证券的名录映射。按另一只查仍交付原稿，缺失位置留空并报错。按缺映射的身份查无可确认的行。35 次文件查询均为部分覆盖，三个日期的增量均未推进。另用自编标题核实，缺少显式关联的个股档案拒收，未关联快讯仍可单独读取。以上仅核对[公开事实](sources/access.md#s15)和本地检索，未取得账户产品的真实响应或平台自动化权限。
+
+**同日多个档案的缺口。** 旧版会跨窗口复用缺失的映射，只报首次涉及的时段。修复后，同一档案内重复遇到同一证券和代码日只报一次，各档案分别报告与查询范围相交的时段。[受控回归](../news/feed_test.go)用上午两篇、下午一篇验证两个时段各有一个缺口，另一只证券的三篇稿件全部保留。
