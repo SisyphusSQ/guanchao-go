@@ -37,7 +37,11 @@ go run ./examples/breadth -mode limit -kind Z -day 2026-02-27
 
 2026-12-31 核对[产品文档](https://ashareapi.com/docs/endpoints/changedist/)、[匿名脚本条件](sources/m2-free.md#market)和[条款](https://ashareapi.com/terms/)。仅限本人控制的设备或个人服务器作非商业研究，调用方需同意条款并核实后台使用权。显式注册 `ashareapi.MarketBreadth`，用 `BreadthEndpoint()` 与 `BreadthQuery{}` 请求 `stock.reported_breadth`。匿名单次 `GET /v1/changedist`，不传密钥或证券。脚本每分钟最多两次，客户端至少间隔 35 秒，每次最多 30 行，每 IP 每日按 2,000 行及次两种上限从严统筹。不同进程和客户端须共用预算，不自动提额。
 
-仅按顶层 `structured` 的七个具名列读取上涨、下跌、平盘、停牌、涨停、跌停家数及带百分号的上涨占比。明确的零与缺报分开。跨行重复指标报 `ErrKeyConflict`，缺列、坏列可与其余有效指标并存。不解析 Markdown、分组表或用前一日概览补齐。来源的涨跌停家数按收盘触价统计，包含 ST 及收盘触价但未封住的证券，不与封板池或本地触及数直接对账。
+仅按顶层 `structured` 的七个具名列读取上涨、下跌、平盘、停牌、涨停、跌停家数及带百分号的上涨占比。明确的零与缺报分开。跨行重复指标报 `ErrKeyConflict`，缺列、坏列可与其余有效指标并存。不从 Markdown、分组表或前一日概览补齐摘要。来源的涨跌停家数按收盘触价统计，包含 ST 及收盘触价但未封住的证券，不与封板池或本地触及数直接对账。
+
+`ReportedBreadth.Buckets` 另列顶层 `tables` 中的涨跌幅分组。`Table` 和 `Row` 是从 1 开始的表号和行号，`Range` 保留来源的“区间”标签，`Count` 是原报“家数”，可为零。保留原顺序和同名区间，不猜端点开闭，不将分组总数视作在市分母。没有给出区间表时切片为空，不能据此认定各区间家数为零。带上述列但缺值或数值无效的行按 `breadth.tables.表号.行号` 报告，保留其余可用行。
+
+多张表与摘要在[匿名预算](reported-quote.md)中分别计行。来源没有说明重叠行如何扣费，本地保守计入全部已报行。表结构损坏或摘要为空时保留整页预扣。摘要显式给出空数组但有可读区间时，仍以部分结果交付区间。新增的切片使开发版 `ReportedBreadth` 不能直接用 `==` 比较或用作映射键。调用方应按用途选取可比较的身份或字段。
 
 接收时间见 `Meta.Collected`。服务降级、陈旧、缓存年龄及响应体等待时间保留在行内，缓存年龄不代表行情延迟。有效汇总仍报 `Partial`，同时保留 `ErrBreadthCoverage` 与 `model.ErrTimeUncertain`，不能据此认定实际交易日、盘中时效、名单、全量或分场所家数。
 

@@ -162,6 +162,8 @@ type envelope struct {
 	Received model.Instant     `json:"-"`
 
 	serviceAge, retryAfter *time.Duration
+	tables                 [][]json.RawMessage
+	badTables              bool
 }
 
 func (p *provider) read(ctx context.Context, endpoint string, params url.Values) (envelope, error) {
@@ -196,6 +198,7 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 		*envelope
 		Data       json.RawMessage `json:"data"`
 		Structured json.RawMessage `json:"structured"`
+		Tables     json.RawMessage `json:"tables"`
 	}{envelope: &out}
 	if strictjson.DecodeExtensible(resp.Body, &wire) != nil {
 		return envelope{}, model.ErrProtocol
@@ -210,9 +213,16 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	}
 	// 失败时保留整页预扣。即使响应违规，已确认的超额行也消耗预算。
 	charge := &p.calls[len(p.calls)-1]
-	if len(out.Data) > pageLimit {
-		charge.rows = len(out.Data)
+	// 涨跌分布还会返回多张表。即使摘要重复，也不能假定来源只计一次。
+	grouped := 0
+	if endpoint == breadthPath && len(wire.Tables) != 0 {
+		out.badTables = json.Unmarshal(wire.Tables, &out.tables) != nil
+		for _, rows := range out.tables {
+			grouped += len(rows)
+		}
 	}
+	total := len(out.Data) + grouped
+	charge.rows = max(pageLimit, total)
 	// 即使本次未取得记录，也必须执行来源要求的等待窗口。
 	out.retryAfter, err = seconds(out.Retry)
 	if err != nil {
@@ -227,10 +237,10 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	if !*out.OK {
 		return envelope{}, out.rejected(model.ErrNotCovered)
 	}
-	if out.Endpoint != endpoint || out.Tier != "free" || !label.MatchString(out.Source) || out.Data == nil || len(out.Data) > pageLimit {
+	if out.Endpoint != endpoint || out.Tier != "free" || !label.MatchString(out.Source) || out.Data == nil || total > pageLimit {
 		return envelope{}, out.rejected(model.ErrProtocol)
 	}
-	if len(out.Data) == 0 {
+	if len(out.Data) == 0 && grouped == 0 && !out.badTables {
 		if endpoint == "kline" && out.capped() {
 			return envelope{}, out.rejected(model.NewError(model.ErrNotCovered, guanchao.ErrTruncated))
 		}
@@ -240,7 +250,9 @@ func (p *provider) read(ctx context.Context, endpoint string, params url.Values)
 	if err != nil {
 		return envelope{}, out.rejected(err)
 	}
-	charge.rows = len(out.Data)
+	if !out.badTables && len(out.Data) > 0 {
+		charge.rows = total
+	}
 	out.Received = received
 	return out, nil
 }

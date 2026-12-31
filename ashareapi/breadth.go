@@ -22,12 +22,21 @@ const (
 // BreadthQuery 无日期、无场所筛选，只能请求供应商当前的汇总。
 type BreadthQuery struct{}
 
+// BreadthBucket 是来源分组表的一行。Table 和 Row 从 1 起，Range 只保留原区间标签。
+// 不从标签推断边界是否包含端点，也不跨表合并同名区间。
+type BreadthBucket struct {
+	Table, Row int
+	Range      string
+	Count      int
+}
+
 // ReportedBreadth 是来源的股票家数和上涨占比。涨跌停按来源的收盘触价口径，
 // 不能从中推算封板池、各交易所覆盖或未报家数。未知量为 nil。
 type ReportedBreadth struct {
 	Up, Down, Flat, Halted *int
 	LimitUp, LimitDown     *int
 	UpPercent              *model.Value
+	Buckets                []BreadthBucket
 	Zone, Upstream         string
 	ServiceStale, Degraded bool
 	ServiceAge, RetryAfter *time.Duration
@@ -80,8 +89,19 @@ func (p *provider) breadth(ctx context.Context, _ BreadthQuery, cursor string) (
 	} else if v.ServiceStale || v.Degraded {
 		fail("service", model.ErrNotCovered, nil)
 	}
+	if raw.badTables {
+		fail("tables", model.ErrProtocol, nil)
+	}
+	v.parseBuckets(raw.tables, fail)
+	if len(raw.Data) == 0 && len(v.Buckets) == 0 && len(r.Failures) == 0 {
+		r.Completeness = model.NotCovered
+		if raw.waiting() {
+			return page, raw.rejected(model.ErrNotCovered)
+		}
+		return page, nil
+	}
 	v.parse(raw.Data, fail)
-	if v.Up == nil && v.Down == nil && v.Flat == nil && v.Halted == nil && v.LimitUp == nil && v.LimitDown == nil && v.UpPercent == nil {
+	if v.Up == nil && v.Down == nil && v.Flat == nil && v.Halted == nil && v.LimitUp == nil && v.LimitDown == nil && v.UpPercent == nil && len(v.Buckets) == 0 {
 		r.Completeness = model.Failed
 		retainWait(raw, r)
 		return page, nil
@@ -149,6 +169,44 @@ func (v *ReportedBreadth) parse(rows []json.RawMessage, fail func(string, model.
 			fail("up_percent", model.ErrData, nil)
 		} else {
 			v.UpPercent = &pct
+		}
+	}
+}
+
+func (v *ReportedBreadth) parseBuckets(tables [][]json.RawMessage, fail func(string, model.ErrorKind, error)) {
+	for i, table := range tables {
+		for j, raw := range table {
+			var row map[string]json.RawMessage
+			key := "tables." + strconv.Itoa(i+1) + "." + strconv.Itoa(j+1)
+			if json.Unmarshal(raw, &row) != nil || row == nil {
+				fail(key, model.ErrProtocol, nil)
+				continue
+			}
+			label, count := row["区间"], row["家数"]
+			if label == nil && count == nil {
+				continue // 另一张表可能是重复的市场摘要。
+			}
+			if label == nil || count == nil {
+				fail(key, model.ErrNotCovered, nil)
+				continue
+			}
+			var name, text string
+			if json.Unmarshal(label, &name) != nil || json.Unmarshal(count, &text) != nil {
+				fail(key, model.ErrProtocol, nil)
+				continue
+			}
+			name = strings.TrimSpace(name)
+			text = strings.TrimSpace(text)
+			if name == "" || text == "" {
+				fail(key, model.ErrNotCovered, nil)
+				continue
+			}
+			n, err := strconv.ParseUint(text, 10, 31)
+			if err != nil {
+				fail(key, model.ErrData, nil)
+				continue
+			}
+			v.Buckets = append(v.Buckets, BreadthBucket{Table: i + 1, Row: j + 1, Range: name, Count: int(n)})
 		}
 	}
 }
