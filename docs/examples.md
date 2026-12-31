@@ -96,6 +96,7 @@
 | [`go run ./examples/meoz/questions`](../examples/meoz/questions/main.go) | [互动问答](sources/meoz-information.md) | 按原报版本核对覆盖 |
 | [`go run ./examples/ashareapi/news`](../examples/ashareapi/news/main.go) | [个股新闻](sources/ashare-information.md) | 检查用途和参数 |
 | [`go run ./examples/ashareapi/flash`](../examples/ashareapi/flash/main.go) | [全市场快讯](sources/ashare-flash.md) | 检查快讯请求，不能沿用个股新闻权限 |
+| [`go run ./examples/sfc`](../examples/sfc/main.go) | [香港证监会通函](sources/sfc.md) | 提示本人核实条款，不请求真实订阅 |
 | [`go run ./examples/lawstar`](../examples/lawstar/main.go) | [法规订阅增量](sources/lawstar.md) | 解析合成批次，按目录版本对照施行日期 |
 | [`go run ./examples/asharehub`](../examples/asharehub/main.go) | [调研活动](sources/asharehub.md) | 说明如何按接待日查活动或选择参与记录 |
 | [`go run ./examples/ashareapi/reports`](../examples/ashareapi/reports/main.go) | [研报](sources/ashare-information.md) | 说明如何选择目录或逐篇获权文字，不下载附件 |

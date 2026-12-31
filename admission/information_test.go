@@ -3,6 +3,9 @@ package admission
 import "github.com/SisyphusSQ/guanchao-go/model"
 
 func reviewedInformation(p Path) bool {
+	if p.Source == "sfc" {
+		return p == (Path{Source: "sfc", Market: "HK", Capability: "news.regulatory_circulars", Granularity: "event", Mode: Online})
+	}
 	if p.Capability == "disclosure.reported_market_originals" {
 		return p == (Path{Source: "hscloud", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_market_originals", Granularity: "day", Mode: Online})
 	}

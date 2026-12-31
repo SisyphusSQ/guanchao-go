@@ -39,6 +39,7 @@
 ### 旧程序还需要检查哪些行为
 
 - 外部适配器使用的来源名不可与内置来源重名，大小写不区分。与旧版相比，新增的 21 个保留名为 `alberta`、`ashareapi`、`asharehub`、`bea`、`ecb`、`hscloud`、`lixinger`、`massive`、`meoz`、`moomoo`、`nbp`、`nbs-rss`、`nbu`、`quantsonar`、`ricequant`、`sh2`、`sparkdata`、`taifex`、`top369`、`treasury`、`usgs-mcs`。原有 `s05` 虽已移除最后一条准入声明，名称继续保留。即使传入空目录，外部适配器使用这些名称注册也会得到 `model.ErrUnsupported`。改用独立标识，更新查询、配置、缓存和续点，并按[来源准入](sources/admission.md)核对用途。
+- 上述对比快照之后新增[香港证监会通函](sources/sfc.md)，另保留来源名 `sfc`。同名自定义来源须改名并区分原有消费位置。
 - 解析异常页仍须检查错误链。拒权、限流或取消可能与 `model.ErrProtocol` 同时出现。[两融查询](flow-margin.md)的某一路径遇拒权、限流、配额不足、取消或超时会停止后续分派。单个市场明细失败时，不能假定市场总数和核对结果已取得。
 - [TickFlow 日线](sources/daily.md)的空数据对象表示未覆盖。须将未覆盖与返回正确证券的完整空列分开。原始行数触达请求上限时须检查 `stock.ErrSourceLimit` 和 `guanchao.ErrTruncated`，不要把满页当作完整历史。使用[内置日线合成周期](stock-periods.md)时，区间末日必须早于截止时刻在上海的日期。
 
