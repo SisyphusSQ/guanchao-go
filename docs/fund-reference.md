@@ -2,6 +2,41 @@
 
 先用本人有权取得的原报核对代码，再将有日期、版次和渠道依据的资料录入[基金目录](funds.md)。基础资料仅说明采集时来源返回的内容。主基金代码、份额代码和交易代码各自保留前导零。名称相同、数字相同或指定代码只返回一行，都不能代替份额映射。核对后可另读[基金规模与份额变化](fund-size.md)、[基金经理任免](fund-managers.md)。
 
+## <a id="tickflow"></a>TickFlow 匿名查询沪深 ETF 场内证券
+
+按 [TickFlow 免费服务](https://docs.tickflow.org/zh-Hans/quickstart)和[使用限制](https://docs.tickflow.org/zh-Hans/faq)，本人非商业研究可从本人设备或个人服务器访问免费标的接口。各进程和客户端共享每个出口 IP 每分钟 60 次额度。仅在本人控制的本地设备留存原始资料，不向第三方分发。使用 `tickflow.NewETFDirectoryClient` 指定可信、无凭据、单跳的传输，支持 Local、Server、Scheduled，单并发，调用间隔至少一秒，不重试。
+
+`etf.ReportedListingEndpoint()` 仅查一个场所，`Venue` 取 `model.VenueXSHG` 或 `model.VenueXSHE`。
+
+| `etf.ListingRequest.Code` | 匿名接口 | 范围 |
+| --- | --- | --- |
+| 留空 | [交易所标的列表](https://docs.tickflow.org/zh-hans/api-reference/交易所/获取交易所的标的列表) `GET /v1/exchanges/{SH或SZ}/instruments?type=etf` | `count` 只核对本次场所原始行数，不能保证覆盖全市场。空目录或少于声明数时报截断 |
+| 六位交易代码 | [标的元数据](https://docs.tickflow.org/zh-hans/api-reference/标的/查询标的元数据) `GET /v1/instruments?symbols=510300.SH` 等 | 空数组报 `model.ErrNotCovered`，不推断该证券不存在或已退市 |
+
+核对场所、后缀、代码及来源所报的 ETF 类型。冲突的同一工具不选其一。缺名、错类型等问题与有效行可同时返回，请检查 `Records`、`Failures` 和错误。每行保留完整场内标识、来源代码和名称。上市日仅取 `ext.listing_date` 到 `ReportedListingDate`，缺失留空。资料时点未知，`Meta.Collected` 是本次取得时间。目录没有证明历史名称、当日可交易状态、币种、份额类别或存续期。
+
+例如，已有获权的 `*fund.Directory` 时，可按自己的业务日和截止时刻反查。下例的 `client` 是已配置的 TickFlow 匿名目录客户端。
+
+```go
+func lookup(ctx context.Context, client *guanchao.Client, directory *fund.Directory,
+    day model.Date, asOf time.Time) (etf.Listing, error) {
+    sel := guanchao.Selection{Source: tickflow.Source, Method: model.MethodOnline, Use: admission.PersonalResearch}
+    q := etf.ListingRequest{Venue: model.VenueXSHG, Code: "510300"}
+    r, err := guanchao.Query(ctx, client, etf.ReportedListingEndpoint(), sel, q)
+    if err != nil {
+        return etf.Listing{}, err
+    }
+    if len(r.Records) != 1 {
+        return etf.Listing{}, model.ErrNotCovered
+    }
+    return etf.ResolveListing(ctx, directory, r.Records[0].Value.ID, day, asOf)
+}
+```
+
+成功后从 `Listing.Key.Product` 和 `Listing.Key.Share` 读取产品键与份额键。历史关系只由该日有效且截至 `asOf` 可知的独立目录确认，不能把今日查询到的名称或上市日倒填历史。缺少精确映射时保留错误，不将六位数当作基金主代码。
+
+上海时间 2026-12-31 的匿名单次原报核对中，`510300.SH` 和 `159915.SZ` 有 ETF 类型、名称和上市日字段，同批没有 `161725.SZ`。这次只核接口字段，单场所目录范围及独立客户端实测另核。
+
 ## <a id="lixinger"></a>理杏仁两项独立权限
 
 上海 2026-12-31 核对[基金信息](https://www.lixinger.com/api/open-api/html-doc/cn/fund)和[基金概况](https://www.lixinger.com/api/open-api/html-doc/cn/fund/profile)。沿用[本人开放平台账户条件](sources/lixinger.md#lixinger)，两项分别核实并在同一 `lixinger.NewClient` 选择。与公司产品共用单并发和本人明确设置的请求窗口。向固定 HTTPS POST 地址注入 JSON 令牌。不把产品名拼为任意路径。
@@ -33,6 +68,6 @@
 
 ## 使用与验证
 
-[示例](../examples/fundreference/main.go) `go run ./examples/fundreference -product funds` 默认只检查本地请求，可分别选 `profile`、`etf`。本人核实产品、环境、流量及单次额度后，在本机配置对应的 `LIXINGER_TOKEN` 或 `QUANTSONAR_API_KEY` 并加 `-online -server`。每次示例最多一次查询，仅输出覆盖状态及数量，部分结果以非零状态退出。不要把令牌、原件或受限报文写入日志。
+[示例](../examples/fundreference/main.go) `go run ./examples/fundreference -product listing` 默认只检查本地请求。本人核实非商业研究用途、运行环境和共享额度后加 `-online` 才查一次 TickFlow 匿名单券，无需任何密钥。在个人服务器运行时加 `-server`。其他产品用 `-product funds`、`profile` 或 `etf`，联网须配置对应的 `LIXINGER_TOKEN` 或 `QUANTSONAR_API_KEY`。每次示例最多一次查询，仅输出覆盖状态及数量，部分结果以非零状态退出。不要把令牌、原件或受限报文写入日志。
 
-[基金受控响应](../lixinger/fund_test.go)、[ETF 受控响应](../quantsonar/etf_test.go)与公开事实核对只覆盖协议及目录逻辑。尚无本人产品授权及账户实测。需在个人服务器上通过无本地替换的独立工程，按两市多日期核对主子代码回显、实际交易所标签、费率倍率、币种、状态、分页完整性、异常和账户计费。每次调用前确认环境、自动执行、展示和留存授权。不代注册、购买或向外传播。
+[TickFlow 受控响应](../tickflow/etf_directory_test.go)核对两市请求、缺日期、混入其他类型、重复与截断等情况。理杏仁和 QuantSonar 仍仅有[基金受控响应](../lixinger/fund_test.go)、[ETF 受控响应](../quantsonar/etf_test.go)及公开事实核对，尚无本人产品授权及账户实测。需在个人服务器上通过无本地替换的独立工程，按两市多日期核对主子代码回显、实际交易所标签、费率倍率、币种、状态、分页完整性、异常和账户计费。每次调用前确认环境、自动执行、展示和留存授权。不代注册、购买或向外传播。

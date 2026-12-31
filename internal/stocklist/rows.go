@@ -18,7 +18,7 @@ func ID(symbol, exchange, code string) (model.InstrumentID, error) {
 	return Instrument(symbol, exchange, code, model.AssetStock)
 }
 
-// Instrument 核对已经由来源类型确认的股票或指数代码。
+// Instrument 核对已经由来源类型确认的股票、指数或 ETF 代码。
 func Instrument(symbol, exchange, code string, asset model.AssetClass) (model.InstrumentID, error) {
 	var venue model.Venue
 	switch exchange {

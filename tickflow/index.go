@@ -3,7 +3,6 @@ package tickflow
 import (
 	"context"
 	"net/http"
-	"net/url"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/index"
@@ -63,13 +62,7 @@ func indexPage(ctx context.Context, venue model.Venue, code, cursor string) (gua
 		if market.venue != venue {
 			continue
 		}
-		path := "/v1/exchanges/" + market.exchange + "/instruments?type=index"
-		var symbol string
-		if code != "" {
-			symbol = code + "." + market.exchange
-			path = "/v1/instruments?symbols=" + url.QueryEscape(symbol)
-		}
-		result, err := readInstruments(ctx, path, market, symbol, model.AssetIndex, 0, indexRows, func(p instrument) index.Profile {
+		result, err := readInstruments(ctx, market, code, model.AssetIndex, 0, indexRows, func(p instrument) index.Profile {
 			return index.Profile{ID: p.id, Name: p.name, Symbol: p.symbol, Zone: zone, Version: instrumentVersion, ReportedListingDate: p.listed}
 		})
 		if err != nil {

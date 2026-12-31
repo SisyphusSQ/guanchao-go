@@ -2,7 +2,6 @@ package tickflow
 
 import (
 	"context"
-	"net/url"
 
 	"github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/internal/builtin"
@@ -50,8 +49,7 @@ func stockList(ctx context.Context, q security.StockListRequest, cursor string) 
 		return page, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
 	}
 	market := directoryMarkets[n-1]
-	path := "/v1/exchanges/" + market.exchange + "/instruments?type=stock"
-	page.Result, err = readStocks(ctx, path, market, "", q.Expected[market.venue])
+	page.Result, err = readStocks(ctx, market, "", q.Expected[market.venue])
 	if err != nil {
 		return stocklist.Failed(Source, string(market.venue), err)
 	}
@@ -73,8 +71,7 @@ func stockDetail(ctx context.Context, id model.InstrumentID, cursor string) (gua
 		if market.venue != id.Venue {
 			continue
 		}
-		symbol := id.Code + "." + market.exchange
-		result, err := readStocks(ctx, "/v1/instruments?symbols="+url.QueryEscape(symbol), market, symbol, 0)
+		result, err := readStocks(ctx, market, id.Code, 0)
 		if err != nil {
 			return stocklist.Failed(Source, string(id.Venue), err)
 		}
@@ -84,8 +81,8 @@ func stockDetail(ctx context.Context, id model.InstrumentID, cursor string) (gua
 	return page, model.ErrUnsupported
 }
 
-func readStocks(ctx context.Context, path string, market directoryMarket, symbol string, expected int) (model.Result[security.StockProfile], error) {
-	return readInstruments(ctx, path, market, symbol, model.AssetStock, expected, stocklist.New, func(p instrument) security.StockProfile {
+func readStocks(ctx context.Context, market directoryMarket, code string, expected int) (model.Result[security.StockProfile], error) {
+	return readInstruments(ctx, market, code, model.AssetStock, expected, stocklist.New, func(p instrument) security.StockProfile {
 		return security.StockProfile{ID: p.id, Symbol: p.symbol, Name: p.name, ListedOn: p.listed, Zone: zone, Version: instrumentVersion}
 	})
 }

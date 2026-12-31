@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"mime"
 	"net/http"
+	"net/url"
 	"strings"
 	"unicode/utf8"
 
@@ -16,9 +17,15 @@ import (
 
 const instrumentVersion = "tickflow-v1.instruments"
 
-func readInstruments[T any](ctx context.Context, path string, market directoryMarket, symbol string, asset model.AssetClass, expected int,
+func readInstruments[T any](ctx context.Context, market directoryMarket, code string, asset model.AssetClass, expected int,
 	newRows func(string, model.TimePrecision) (*stocklist.Rows[T], error), convert func(instrument) T) (model.Result[T], error) {
 	var empty model.Result[T]
+	path := "/v1/exchanges/" + market.exchange + "/instruments?type=" + string(asset)
+	var symbol string
+	if code != "" {
+		symbol = code + "." + market.exchange
+		path = "/v1/instruments?symbols=" + url.QueryEscape(symbol)
+	}
 	resp, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: origin + path})
 	if err != nil {
 		return empty, err

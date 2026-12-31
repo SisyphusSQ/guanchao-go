@@ -11,14 +11,16 @@ import (
 
 	gc "github.com/SisyphusSQ/guanchao-go"
 	"github.com/SisyphusSQ/guanchao-go/admission"
+	"github.com/SisyphusSQ/guanchao-go/etf"
 	lx "github.com/SisyphusSQ/guanchao-go/lixinger"
 	"github.com/SisyphusSQ/guanchao-go/model"
 	qs "github.com/SisyphusSQ/guanchao-go/quantsonar"
+	"github.com/SisyphusSQ/guanchao-go/tickflow"
 )
 
 func main() {
-	product := flag.String("product", "funds", "选一个产品 funds、profile 或 etf")
-	online := flag.Bool("online", false, "已确认本人权限及额度，允许单次查询")
+	product := flag.String("product", "funds", "选一个产品 funds、profile、etf 或 listing（TickFlow 匿名 ETF 标识）")
+	online := flag.Bool("online", false, "确认本人非商业研究用途、权限及额度，允许单次查询")
 	server := flag.Bool("server", false, "运行于本人有权使用的个人服务器")
 	flag.Parse()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -37,6 +39,13 @@ func run(ctx context.Context, product string, online, server bool) error {
 	}
 	tr := &http.Transport{}
 	defer tr.CloseIdleConnections()
+	if product == "listing" {
+		c, err := tickflow.NewETFDirectoryClient(tickflow.ETFDirectoryConfig{Transport: tr}, gc.WithEnvironment(env))
+		if err != nil {
+			return err
+		}
+		return read(ctx, c, tickflow.Source, etf.ReportedListingEndpoint(), etf.ListingRequest{Venue: model.VenueXSHG, Code: "510300"}, online)
+	}
 	token := func(name string) gc.TokenSource {
 		key := ""
 		if online {
