@@ -104,3 +104,25 @@ func TestNoticeHistoryPosition(t *testing.T) {
 		t.Fatal(r, err)
 	}
 }
+
+func TestNoticeBatchRestrictions(t *testing.T) {
+	queries := []ashareapi.StockNoticeQuery{{Stock: newsSH, Limit: 1, MaxPages: 1}, {Stock: newsSZ, Limit: 1, MaxPages: 1}}
+	plan := guanchao.Pagination[ashareapi.StockNoticeQuery, ashareapi.NoticeItem]{Key: func(item ashareapi.NoticeItem) string { return item.ID }}
+	for _, tc := range []struct {
+		name, body string
+		want       error
+	}{
+		{"missing-data", noticeHead + `"reason":"rate_limited"}`, model.ErrProtocol},
+		{"missing-ok", `{"reason":"upstream_rate_limited"}`, model.ErrProtocol},
+		{"wait", noticeHead + `"retry_after_s":30}`, model.ErrProtocol},
+		{"trial", `{"ok":true,"endpoint":"notice","tier":"trial","reason":"rate_limited"}`, model.ErrUnauthorized},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := fixtureAccount(t, ashareapi.StockNotices, accountReply{noticeQuery + "0", 200, tc.body})
+			items, err := guanchao.QueryBatch(t.Context(), c, ashareapi.StockNoticeEndpoint(), newsSelection, queries, plan)
+			if !errors.Is(items[0].Err, tc.want) || !errors.Is(items[0].Err, model.ErrRateLimited) || !errors.Is(items[1].Err, guanchao.ErrBatchStopped) || !errors.Is(err, model.ErrRateLimited) {
+				t.Fatal(items, err)
+			}
+		})
+	}
+}
