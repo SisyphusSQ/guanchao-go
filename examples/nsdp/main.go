@@ -29,7 +29,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	q := nsdp.Query{Series: []nsdp.Series{nsdp.M1, nsdp.M2, nsdp.GDPQuarterCurrent, nsdp.GDPQuarterConstant2025, nsdp.GDPQuarterIndex, nsdp.CPIBase2025, nsdp.PPIBase2025}}
+	q := nsdp.Query{Series: []nsdp.Series{
+		nsdp.M1, nsdp.M2, nsdp.DomesticCredit, nsdp.NetClaimsOnGeneralGovernment,
+		nsdp.ClaimsOnNonFinancialSectors, nsdp.ClaimsOnOtherFinancialSectors,
+		nsdp.GDPQuarterCurrent, nsdp.GDPQuarterConstant2025, nsdp.GDPQuarterIndex,
+		nsdp.CPIBase2025, nsdp.PPIBase2025,
+	}}
 	route := guanchao.Selection{Source: nsdp.Source, Method: model.MethodOnline, Use: admission.PersonalResearch}
 	if err := guanchao.Check(client, nsdp.Endpoint(), route, q); err != nil {
 		log.Fatal(err)

@@ -22,6 +22,12 @@ const (
 	GDPQuarterIndex        Series = "gdp.quarter.index"         // 生产法不变价，上年同季=100
 	CPIBase2025            Series = "cpi.2025"                  // 居民消费价格，2025=100
 	PPIBase2025            Series = "ppi.2025"                  // 工业生产者出厂价格，2025=100
+
+	// 存款性公司概览的国内信贷及分项月末余额。各行独立披露，不作为人民币贷款或社融。
+	DomesticCredit                Series = "domestic_credit"                   // 国内信贷
+	NetClaimsOnGeneralGovernment  Series = "net_claims_on_general_government"  // 对政府债权（净）
+	ClaimsOnNonFinancialSectors   Series = "claims_on_non_financial_sectors"   // 对非金融部门债权
+	ClaimsOnOtherFinancialSectors Series = "claims_on_other_financial_sectors" // 对其他金融部门债权
 )
 
 // Observation 保留一格数值、统计范围和所在页的更新日期。
@@ -49,13 +55,17 @@ type rowSpec struct {
 }
 
 var specs = map[Series]rowSpec{
-	M1:                     {"depository", "Money(M1)", yuan, macro.Monthly, ""},
-	M2:                     {"depository", "Money & Quasi Money(M2)", yuan, macro.Monthly, ""},
-	GDPQuarterCurrent:      {"accounts", "GDP at current prices, by production approach", yuan, macro.Quarterly, "current prices"},
-	GDPQuarterConstant2025: {"accounts", "GDP at constant 2025 prices, by production approach", yuan, macro.Quarterly, "constant 2025 prices"},
-	GDPQuarterIndex:        {"accounts", "Indices of GDP, at constant prices, by production approach", "the same quarter last year=100", macro.Quarterly, "the same quarter last year=100"},
-	CPIBase2025:            {"prices", "Consumer Price Index", "2025=100", macro.Monthly, "2025=100"},
-	PPIBase2025:            {"prices", "Producer Price Index (PPI) for the Industrial Sector", "2025=100", macro.Monthly, "2025=100"},
+	M1:                            {"depository", "Money(M1)", yuan, macro.Monthly, ""},
+	M2:                            {"depository", "Money & Quasi Money(M2)", yuan, macro.Monthly, ""},
+	DomesticCredit:                {"depository", "Domestic Credits", yuan, macro.Monthly, ""},
+	NetClaimsOnGeneralGovernment:  {"depository", "- Net claims on general government", yuan, macro.Monthly, ""},
+	ClaimsOnNonFinancialSectors:   {"depository", "- Claims on Non-financial Sectors", yuan, macro.Monthly, ""},
+	ClaimsOnOtherFinancialSectors: {"depository", "- Claims on other Financial sectors", yuan, macro.Monthly, ""},
+	GDPQuarterCurrent:             {"accounts", "GDP at current prices, by production approach", yuan, macro.Quarterly, "current prices"},
+	GDPQuarterConstant2025:        {"accounts", "GDP at constant 2025 prices, by production approach", yuan, macro.Quarterly, "constant 2025 prices"},
+	GDPQuarterIndex:               {"accounts", "Indices of GDP, at constant prices, by production approach", "the same quarter last year=100", macro.Quarterly, "the same quarter last year=100"},
+	CPIBase2025:                   {"prices", "Consumer Price Index", "2025=100", macro.Monthly, "2025=100"},
+	PPIBase2025:                   {"prices", "Producer Price Index (PPI) for the Industrial Sector", "2025=100", macro.Monthly, "2025=100"},
 }
 
 var grouped = regexp.MustCompile(`^[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?$`)
@@ -131,9 +141,11 @@ func (s snapshot) selectRow(out *model.Result[Observation], id Series) {
 		a := start.AddDate(0, -i*width, 0)
 		period := model.DateRange{Start: model.Date(a.Format(time.DateOnly)), End: model.Date(a.AddDate(0, width, -1).Format(time.DateOnly))}
 		v := Observation{Series: id, Frequency: spec.frequency, Basis: macro.Current, Base: spec.base, Period: period, LatestLabel: row.label, Previous: i == 1, PageUpdated: s.updated}
-		if id == M1 || id == M2 {
+		if spec.section == "depository" {
 			v.Basis = macro.AtEnd
 			v.Period.Start = v.Period.End
+		}
+		if id == M1 || id == M2 {
 			// Edition 标记这一行的统计范围，页面更新日单独保留。
 			edition := "nsdp-depository"
 			if id == M1 {
