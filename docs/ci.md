@@ -41,6 +41,8 @@
 
 [09:38 至 09:39 的运行](https://github.com/SisyphusSQ/guanchao-go/actions/runs/52880095831)核实新增 HTML 分词依赖后的 [c1d44ae5158d](public-materials.md#inventory-c1d44ae5)。Go 1.27.5 分别在 Linux/arm64 与 Linux/amd64 安装、构建和使用无替换模块，两边均核实相同提交和模块摘要。在各自的 12 轮受控请求中，并发峰值 4、关闭响应体 49/49、剩余连接和处理函数均为零，协程数从 2 回到 2。该运行没有使用真实行情凭据。
 
+[11:24 至 11:25 的运行](https://github.com/SisyphusSQ/guanchao-go/actions/runs/52893530468)使用 [dfd5c422ea10](public-materials.md#inventory-dfd5c422)。Linux/amd64 和 Linux/arm64 均用 Go 1.27.5、关闭 CGO、无本地替换，模块选版与摘要一致。各自 12 轮回环请求的并发峰值为 4，响应体关闭 49/49，剩余连接和处理函数均为零，协程数从 2 回到 2。没有访问业务数据源。
+
 ## 核对结果与失败
 
 在 [PR 回归记录](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/ci.yml)按 PR 和提交号定位回归。在 [主线运行记录](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/native.yml)查阅未使用本地替换的消费结果。逐项保存运行链接、时间、内核、架构、Go、CGO、模块选版、验证范围和结果。未触发、排队、跳过、取消或超时须单列。没有成功日志的组合保持未验证。
