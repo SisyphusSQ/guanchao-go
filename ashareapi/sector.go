@@ -136,20 +136,17 @@ func (p *provider) sector(ctx context.Context, q SectorDays, cursor string) (gua
 	raw, err := p.read(ctx, path, args)
 	if errors.Is(err, model.ErrNotCovered) && !errors.Is(err, model.ErrRateLimited) {
 		out.Completeness = model.NotCovered
+		if errors.Is(err, guanchao.ErrTruncated) {
+			return page, err
+		}
 		return page, nil
 	}
 	if err != nil {
 		return page, err
 	}
-	if !label.MatchString(raw.Source) {
-		return page, model.ErrProtocol
-	}
 	base.Received, base.Upstream, base.ServiceStale, base.Degraded = raw.Received, raw.Source, raw.Stale, raw.Degraded
 	base.Reason = safeReason(raw.Reason)
-	if base.ServiceAge, err = seconds(raw.Age); err != nil {
-		return page, err
-	}
-	base.RetryAfter, _ = seconds(raw.Retry)
+	base.ServiceAge, base.RetryAfter = raw.serviceAge, raw.retryAfter
 	out.Meta.Collected = &raw.Received
 	out.Failures = raw.priceFailures(q.Code, out.Meta.Coverage)
 	if len(out.Failures) == 0 && base.RetryAfter != nil && *base.RetryAfter > 0 {
@@ -163,15 +160,13 @@ func (p *provider) sector(ctx context.Context, q SectorDays, cursor string) (gua
 	}
 	sectorGap(out, "basis", model.ErrNotCovered, ErrSectorBasis)
 	if err := sectorPrices(q, raw.Data, base, out); err != nil {
-		return guanchao.Page[SectorPrice]{}, err
+		return guanchao.Page[SectorPrice]{}, raw.rejected(err)
 	}
 	out.Completeness = model.Partial
 	if len(out.Records) == 0 {
 		out.Completeness = model.Failed
 	}
-	switch string(raw.RangeCapped) {
-	case "", "false", "null":
-	default:
+	if raw.capped() {
 		page.Info.Truncated = true
 		if out.Completeness == model.Failed {
 			sectorGap(out, "window", model.ErrNotCovered, guanchao.ErrTruncated)

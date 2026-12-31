@@ -54,6 +54,10 @@ func Page(source string, v stock.ReportedQuote) (guanchao.Page[stock.ReportedQuo
 	if v.At == nil {
 		fail("quote_time", model.ErrNotCovered, model.ErrTimeUncertain)
 	}
+	// 保留可用报价，同时让仅检查错误链的批量查询停止后续分派。
+	if v.Reason == "rate_limited" || v.Reason == "upstream_rate_limited" || v.RetryAfter != nil && *v.RetryAfter > 0 {
+		fail("availability", model.ErrRateLimited, nil)
+	}
 	for _, f := range []struct {
 		name  string
 		val   *stock.ReportedValue

@@ -75,16 +75,11 @@ func (p *provider) tradeCalendar(ctx context.Context, dates model.DateRange, cur
 	if err != nil {
 		return page, err
 	}
-	if !label.MatchString(raw.Source) {
-		return page, model.ErrProtocol
-	}
 	meta.Collected = &raw.Received
 	facts := TradeDate{Zone: "Asia/Shanghai", Upstream: raw.Source, ServiceStale: raw.Stale, Degraded: raw.Degraded, Reason: safeReason(raw.Reason)}
-	if facts.ServiceAge, err = seconds(raw.Age); err != nil {
-		return page, err
-	}
-	facts.RetryAfter, _ = seconds(raw.Retry) // 共享客户端已核对并安排退避。
+	facts.ServiceAge, facts.RetryAfter = raw.serviceAge, raw.retryAfter
 	page.Result = tradeCalendarRows(raw.Data, days, meta, facts)
+	retainWait(raw, &page.Result)
 	return page, nil
 }
 

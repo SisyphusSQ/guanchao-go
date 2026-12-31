@@ -45,7 +45,8 @@ func (p *provider) etfQuote(ctx context.Context, q etf.QuoteRequest, cursor stri
 	}
 	v, err := decode(raw, q.ID, code)
 	if err != nil {
-		return empty, err
+		return empty, raw.rejected(err)
 	}
-	return quotereport.ETFPage(Source, v)
+	page, err := quotereport.ETFPage(Source, v)
+	return page, raw.rejected(err)
 }

@@ -28,8 +28,5 @@ func ETFPage(source string, v stock.ReportedQuote) (guanchao.Page[etf.ReportedQu
 	if v.ServiceStale || v.Degraded {
 		fail("cache", model.ErrNotCovered, nil)
 	}
-	if v.Reason == "rate_limited" || v.Reason == "upstream_rate_limited" || v.RetryAfter != nil && *v.RetryAfter > 0 {
-		fail("availability", model.ErrRateLimited, nil)
-	}
 	return page, nil
 }

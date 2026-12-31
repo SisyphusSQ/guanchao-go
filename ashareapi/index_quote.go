@@ -63,25 +63,24 @@ func (p *provider) indexRolling(ctx context.Context, q index.QuoteRequest, curso
 	raw, err := p.read(ctx, "kline", url.Values{"code": {symbol}, "period": {"day"}, "count": {"2"}})
 	if errors.Is(err, model.ErrNotCovered) && !errors.Is(err, model.ErrRateLimited) {
 		out.Completeness = model.NotCovered
+		if errors.Is(err, guanchao.ErrTruncated) {
+			return page, err
+		}
 		return page, nil
 	}
 	if err != nil {
 		return page, err
 	}
-	if !label.MatchString(raw.Source) || len(raw.Data) > 2 {
-		return page, model.ErrProtocol
+	if len(raw.Data) > 2 {
+		return page, raw.rejected(model.ErrProtocol)
 	}
 	obs := index.Observation{QuoteRequest: q, Symbol: symbol, Zone: minuteZone, Version: "ashareapi-v1.kline.day", Upstream: raw.Source, Received: raw.Received,
 		ServiceStale: raw.Stale, Degraded: raw.Degraded, Reason: safeReason(raw.Reason)}
-	obs.ServiceAge, err = seconds(raw.Age)
-	if err != nil {
-		return page, err
-	}
-	obs.RetryAfter, _ = seconds(raw.Retry)
+	obs.ServiceAge, obs.RetryAfter = raw.serviceAge, raw.retryAfter
 	out.Meta.Collected = &raw.Received
 	today, err := model.DateAt(raw.Received.Time(), minuteZone)
 	if err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
 	gap := func(field string, kind model.ErrorKind, err error) {
 		out.Failures = append(out.Failures, model.Failure{Instrument: &q.ID, Object: field, Coverage: out.Meta.Coverage, Err: model.NewError(kind, err)})
@@ -97,9 +96,7 @@ func (p *provider) indexRolling(ctx context.Context, q index.QuoteRequest, curso
 	if len(raw.Data) < 2 {
 		gap("window", model.ErrNotCovered, nil)
 	}
-	switch string(raw.RangeCapped) {
-	case "", "false", "null":
-	default:
+	if raw.capped() {
 		page.Info.Truncated = true
 		gap("range", model.ErrNotCovered, guanchao.ErrTruncated)
 	}
