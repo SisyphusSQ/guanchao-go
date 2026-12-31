@@ -21,25 +21,40 @@ import (
 )
 
 func main() {
-	symbol := flag.String("symbol", "AAPL.US", "AAPL.US 或 00700.HK")
+	symbol := flag.String("symbol", "", "内置 AAPL.US（默认）或 00700.HK")
+	id := flag.String("id", "", "自选普通股完整标识，如 US:XNYS:stock:KO，与 -currency 同用")
+	currency := flag.String("currency", "", "已核实的计价币种 HKD 或 USD")
 	path := flag.String("calendar", "", "本人有权使用的当地日历 JSON，含 Info 和 Days")
 	online := flag.Bool("online", false, "已确认个人研究权限及共享额度，查询一次已结束日线")
 	flag.Parse()
-	if err := run(*symbol, *path, *online); err != nil {
+	if err := run(*symbol, *id, *currency, *path, *online); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(symbol, path string, online bool) error {
-	id := model.InstrumentID{Market: "US", Venue: "XNAS", Asset: model.AssetStock, Code: "AAPL"}
-	zone := "America/New_York"
-	switch symbol {
-	case "AAPL.US":
-	case "00700.HK":
-		id = model.InstrumentID{Market: "HK", Venue: "XHKG", Asset: model.AssetStock, Code: "00700"}
-		zone = "Asia/Hong_Kong"
-	default:
-		return model.ErrUnsupported
+func run(symbol, rawID, currency, path string, online bool) error {
+	if rawID == "" && currency == "" {
+		switch symbol {
+		case "", "AAPL.US":
+			rawID, currency = "US:XNAS:stock:AAPL", "USD"
+		case "00700.HK":
+			rawID, currency = "HK:XHKG:stock:00700", "HKD"
+		default:
+			return model.ErrUnsupported
+		}
+	} else if symbol != "" || rawID == "" || currency == "" {
+		return errors.New("自选须同时指定 -id 和 -currency，不能与 -symbol 混用")
+	}
+	id, err := model.ParseInstrumentID(rawID)
+	if err != nil {
+		return err
+	}
+	tr := &http.Transport{Proxy: http.ProxyFromEnvironment}
+	defer tr.CloseIdleConnections()
+	confirmed := map[model.InstrumentID]model.Currency{id: model.Currency(currency)}
+	c, err := tickflow.NewOverseasWatchlistClient(tickflow.OverseasHistoryConfig{Transport: tr}, confirmed, gc.WithEnvironment(gc.Server|gc.Scheduled))
+	if err != nil {
+		return err
 	}
 	var input struct {
 		Info calendar.Info
@@ -54,6 +69,10 @@ func run(symbol, path string, online bool) error {
 	} else if online {
 		return errors.New("联网查询须用 -calendar 提供已核实的真实日历")
 	} else {
+		zone := "America/New_York"
+		if id.Market == "HK" {
+			zone = "Asia/Hong_Kong"
+		}
 		loc, err := time.LoadLocation(zone)
 		if err != nil {
 			return err
@@ -69,12 +88,6 @@ func run(symbol, path string, online bool) error {
 		return err
 	}
 	d, end, err := overseas.LatestRegular(cal, at)
-	if err != nil {
-		return err
-	}
-	tr := &http.Transport{Proxy: http.ProxyFromEnvironment}
-	defer tr.CloseIdleConnections()
-	c, err := tickflow.NewOverseasHistoryClient(tickflow.OverseasHistoryConfig{Transport: tr}, gc.WithEnvironment(gc.Server|gc.Scheduled))
 	if err != nil {
 		return err
 	}

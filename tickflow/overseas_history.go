@@ -3,6 +3,8 @@ package tickflow
 import (
 	"context"
 	"net/http"
+	"regexp"
+	"slices"
 	"strconv"
 	"time"
 
@@ -30,24 +32,64 @@ type foreignStock struct {
 	currency     model.Currency
 }
 
-var foreignStocks = map[model.InstrumentID]foreignStock{
-	{Market: "HK", Venue: "XHKG", Asset: model.AssetStock, Code: "00700"}: {"00700.HK", "Asia/Hong_Kong", model.CurrencyHKD},
-	{Market: "US", Venue: "XNAS", Asset: model.AssetStock, Code: "AAPL"}:  {"AAPL.US", "America/New_York", model.CurrencyUSD},
-}
+type overseasWatchlist map[model.InstrumentID]foreignStock
+
+var (
+	hkStockCode = regexp.MustCompile(`^[0-9]{5}$`)
+	usStockCode = regexp.MustCompile(`^[A-Z]+$`)
+)
 
 // NewOverseasHistoryClient 只登记 00700.HK 和 AAPL.US 的未复权日线收盘价。
 // 限本人非商业研究。每次查询一个证券，不含指数、盘中或延长时段独立报价。
 func NewOverseasHistoryClient(config OverseasHistoryConfig, options ...guanchao.Option) (*guanchao.Client, error) {
+	return NewOverseasWatchlistClient(config, map[model.InstrumentID]model.Currency{
+		{Market: "HK", Venue: "XHKG", Asset: model.AssetStock, Code: "00700"}: model.CurrencyHKD,
+		{Market: "US", Venue: "XNAS", Asset: model.AssetStock, Code: "AAPL"}:  model.CurrencyUSD,
+	}, options...)
+}
+
+// NewOverseasWatchlistClient 只登记 confirmed 内的港元或美元普通股，限本人非商业研究。
+// 调用方须核实查询期间的证券身份、上市场所及币种。来源代码不区分美股上市场所。
+// 每次查询一只股票已结束常规时段的日线收盘价，不自动添加默认名单。
+func NewOverseasWatchlistClient(config OverseasHistoryConfig, confirmed map[model.InstrumentID]model.Currency, options ...guanchao.Option) (*guanchao.Client, error) {
+	if len(confirmed) == 0 {
+		return nil, model.ErrInvalidRequest
+	}
+	stocks := make(overseasWatchlist, len(confirmed))
+	symbols := make(map[string]bool, len(confirmed))
+	var scopes []guanchao.Scope
+	for id, currency := range confirmed {
+		if id.Asset != model.AssetStock {
+			return nil, model.ErrInvalidRequest
+		}
+		var zone string
+		switch {
+		case id.Market == "HK" && id.Venue == "XHKG" && currency == model.CurrencyHKD &&
+			hkStockCode.MatchString(id.Code) && id.Code[0] != '8': // 8 字头为人民币柜台
+			zone = "Asia/Hong_Kong"
+		case id.Market == "US" && (id.Venue == "XNAS" || id.Venue == "XNYS") &&
+			currency == model.CurrencyUSD && usStockCode.MatchString(id.Code):
+			zone = "America/New_York"
+		default:
+			return nil, model.ErrInvalidRequest
+		}
+		symbol := id.Code + "." + string(id.Market)
+		if symbols[symbol] {
+			return nil, model.NewError(model.ErrInvalidRequest, model.ErrAmbiguousCode)
+		}
+		symbols[symbol] = true
+		stocks[id] = foreignStock{symbol: symbol, zone: zone, currency: currency}
+		scope := guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: "day"}
+		if !slices.Contains(scopes, scope) {
+			scopes = append(scopes, scope)
+		}
+	}
 	c, err := httpClient(config.Transport, config.Policy, config.Diagnose, options)
 	if err != nil {
 		return nil, err
 	}
-	var scopes []guanchao.Scope
-	for id := range foreignStocks {
-		scopes = append(scopes, guanchao.Scope{Market: id.Market, Venue: id.Venue, Asset: id.Asset, Granularity: "day"})
-	}
 	const uses = guanchao.Local | guanchao.Server | guanchao.Scheduled
-	if err := guanchao.RegisterFor(c, overseas.ReportedCloseEndpoint(), Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, overseasClose), uses); err != nil {
+	if err := guanchao.RegisterFor(c, overseas.ReportedCloseEndpoint(), Source, model.MethodOnline, scopes, builtin.Bind(Source, model.MethodOnline, stocks.overseasClose), uses); err != nil {
 		return nil, err
 	}
 	return c, nil
@@ -72,12 +114,12 @@ func regularClose(cal *calendar.Calendar, day model.Date, at time.Time) (time.Ti
 	return end, nil
 }
 
-func overseasClose(ctx context.Context, q overseas.CloseRequest, cursor string) (guanchao.Page[overseas.ReportedClose], error) {
+func (stocks overseasWatchlist) overseasClose(ctx context.Context, q overseas.CloseRequest, cursor string) (guanchao.Page[overseas.ReportedClose], error) {
 	var page guanchao.Page[overseas.ReportedClose]
 	if cursor != "" {
 		return page, model.NewError(model.ErrInvalidRequest, guanchao.ErrCursor)
 	}
-	market, ok := foreignStocks[q.ID]
+	market, ok := stocks[q.ID]
 	if !ok {
 		return page, model.ErrUnsupported
 	}

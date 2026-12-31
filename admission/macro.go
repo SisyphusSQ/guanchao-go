@@ -108,11 +108,12 @@ func addMacro(add func(Declaration)) {
 	for _, path := range []Path{
 		{Source: "tickflow", Market: "HK", Venue: "XHKG", Asset: "stock", Capability: "overseas.reported_close", Granularity: "day", Mode: Online},
 		{Source: "tickflow", Market: "US", Venue: "XNAS", Asset: "stock", Capability: "overseas.reported_close", Granularity: "day", Mode: Online},
+		{Source: "tickflow", Market: "US", Venue: "XNYS", Asset: "stock", Capability: "overseas.reported_close", Granularity: "day", Mode: Online},
 	} {
 		add(Declaration{
 			Path: path, Role: Primary, Status: Approved, RequiredUse: PersonalResearch,
-			ReviewedOn: "2026-12-31", Revision: "2026-12-31.138",
-			Conditions: "本人非商业研究可在本人设备或个人服务器查询 00700.HK 或 AAPL.US 已结束常规时段的日线原价，遵守匿名共享 IP 限额，不转发原始资料",
+			ReviewedOn: "2026-12-31", Revision: "2026-12-31.142",
+			Conditions: "本人非商业研究可在本人设备或个人服务器查询已核实场所和币种的港元或美元普通股已结束常规时段的日线原价，遵守匿名共享 IP 限额，不转发原始资料",
 			Evidence:   "docs/sources/overseas.md#tickflow",
 		})
 	}
