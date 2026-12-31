@@ -6,6 +6,12 @@ import "github.com/SisyphusSQ/guanchao-go/model"
 func addInformation(add func(Declaration)) {
 	addSFC(add)
 	add(Declaration{
+		Path: Path{Source: "fed-rss", Market: "US", Capability: "news.fed_press", Granularity: "event", Mode: Online},
+		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.140",
+		Conditions: "本人非商业低频订阅美联储理事会 All Press Releases 公开索引，保留理事会署名。仅当前窗口，不取摘要、正文或第三方资料",
+		Evidence:   "docs/sources/fed.md#fed-rss",
+	})
+	add(Declaration{
 		Path: Path{Source: "hscloud", Market: model.MarketCN, Asset: model.AssetStock, Capability: "disclosure.reported_market_originals", Granularity: "day", Mode: Online},
 		Role: Primary, Status: Approved, RequiredUse: PersonalResearch, ReviewedOn: "2026-12-31", Revision: "2026-12-31.129",
 		Conditions: "限本人核实实名订购、第三方授权、后台环境、预算和响应契约后，单独批准 896 沪深跨场所公告目录。显式单页，证券归属另核，不保证增量、版次或完整，不含原件、存档及展示权",
