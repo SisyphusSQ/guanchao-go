@@ -52,13 +52,27 @@
 
 | 场所与项目 | 对照依据和边界 |
 | --- | --- |
-| 沪市中芯国际 | [2020 年 7 月 6 日发行材料](https://star.sse.com.cn/disclosure/listedinfo/bulletin/star/c/688981_20200706_2.pdf#page=34)区分 688981 与网上申购代码 787981，申购计划在 7 日。[7 月 13 日上市安排](https://www.sse.com.cn/disclosure/announcement/listing/c/c_20200713_5152912.shtml)指向 16 日，[后续披露](https://static.sse.com.cn/stock/disclosure/announcement/c/202602/688981_20260225_J877.pdf#page=8)确认上市日期 |
+| 沪市中芯国际 | [2020 年 7 月 6 日发行材料](https://star.sse.com.cn/disclosure/listedinfo/bulletin/star/c/688981_20200706_2.pdf#page=34)区分 688981 与网上申购代码 787981，申购计划在 7 日。[7 月 15 日上市安排](https://www.sse.com.cn/disclosure/announcement/listing/c/c_20200713_5152912.shtml)指向 16 日，[后续披露](https://static.sse.com.cn/stock/disclosure/announcement/c/202602/688981_20260225_J877.pdf#page=8)确认上市日期 |
 | 沪市蚂蚁集团 | [2020 年 11 月 3 日暂缓决定](https://www.sse.com.cn/disclosure/announcement/general/c/c_20201103_5253315.shtml)涉及原定 5 日上市。只确认暂缓 |
 | 深市 301557 | [2025 年 2 月 19 日披露](https://static.cninfo.com.cn/finalpage/2025-02-19/1222570411.PDF#page=1)确认前一日发行和申购。[3 月 3 日安排](https://www.szse.cn/disclosure/notice/company/t20250303_612129.html)和[次日上市说明](https://www.szse.cn/aboutus/trends/news/t20250304_612164.html)分别核对 4 日的计划与结果 |
 | 北市瑞尔竞达 | [2026 年 4 月 7 日发行公告](https://www.bse.cn/disclosure/2026/2026-04-07/1775558905_118199.pdf#page=1)核对 920191 和 9 日申购安排，[4 月 20 日说明](https://www.bse.cn/issue_report_meeting/200028171.html)核对实际上市 |
 
-2026-12-30 上海时间 23:40，Darwin arm64、Go 1.25.0、关闭 CGO，独立模块未使用本地替换，直接引用[提交 af97388931c6](https://github.com/SisyphusSQ/guanchao-go/commit/af97388931c6efdc0edcfc0e29ba21117e7842ff)。本机回放上表四个项目的十项事实，三十个披露边界均符合预期。只确认本次核实的十项，场所覆盖仍不完整。这次核对早于执行日校验的改动。
+2026-12-30 上海时间 23:40，Darwin arm64、Go 1.25.0、关闭 CGO，独立模块未使用本地替换，直接引用[提交 af97388931c6](https://github.com/SisyphusSQ/guanchao-go/commit/af97388931c6efdc0edcfc0e29ba21117e7842ff)。当时用四个项目的十条手录资料回放三十个披露边界。这次核对早于执行日校验的改动，其中一条的披露日已更正。
 
-2026-12-31 用 Go 1.27.5、本地替换开发版、关闭 CGO 和外连，按 `Server | Scheduled` 注册同一份手录资料，三十个边界的结论一致。另用合成记录核对执行依据早于业务日、跨日时区、同日公告顺序不明、后续正式更正和提前定价，详见[回归测试](../security/ipo_test.go)。这些资料不证明本人在历史当日已经取得原公告。
+2026-12-31 用 Go 1.27.5、本地替换开发版、关闭 CGO 和外连，按 `Server | Scheduled` 注册同一份手录资料，同样受这一手录日期影响。另用合成记录核对执行依据早于业务日、跨日时区、同日公告顺序不明、后续正式更正和提前定价，详见[回归测试](../security/ipo_test.go)。这些资料不证明本人在历史当日已经取得原公告。
+
+### 更正中芯国际上市安排的披露日期
+
+[上证公告（股票）〔2020〕85 号](https://www.sse.com.cn/disclosure/announcement/listing/c/c_20200713_5152912.shtml)的页面日期和落款均为 2020 年 7 月 15 日。地址中的 `20200713` 不能作为披露日。此前按 7 月 13 日手录的三个边界作废，包括在工作台联查中复用的这一项。上市安排仍为 7 月 16 日。仅有公告日时，不能把上市计划提前两天提供给调用方，也不能由计划确认实际上市。
+
+2026-12-31 上海时间 08:05，在 [69f9ff0b6df6](https://github.com/SisyphusSQ/guanchao-go/tree/69f9ff0b6df628fa6f7e516958b57510c295dbcc) 的无替换独立工程以 Go 1.27.5、Darwin/arm64、关闭 CGO 和外连、`Server | Scheduled` 回放更正后的十条记录。三十个常规边界符合预期。另针对这份公告核对以下六个上海时点，均保留目录不完整的提示。
+
+| 查询截止 | 可见的上市计划 | 可见的实际上市 | 时间判断 |
+| --- | ---: | ---: | --- |
+| 7 月 13 日零时、13 日及 14 日各自最后一纳秒 | 0 | 0 | 早于所选公告 |
+| 7 月 15 日零时及最后一纳秒 | 0 | 0 | 仅有披露日，`ErrTimeUncertain` |
+| 7 月 16 日零时 | 1 | 0 | 计划可见，实际结果另据后续材料 |
+
+这里按所选公告核对可见性，不能据此断言没有更早的其他材料。使用旧手录样本的调用方应更正该条 `Published.Day` 并重算受影响的历史查询。
 
 [上交所](sources/access.md#s14)、[深交所](sources/access.md#s15)和[北交所](sources/access.md#s22)的公开材料不能证明获得了后台批量调用或再分发权。[猫爪](sources/m2-accounts.md#meoz)仍需逐产品确认套餐、本人密钥、额度、后台自动调用、留存及展示权。[Tushare 新股资料](https://tushare.pro/document/2?doc_id=123)还受[第三方客户端限制](sources/m2-accounts.md#tushare)。当前无已核准的完整在线历史。获权后仍需无本地替换的独立工程在个人服务器非交互核对三市多轮发行、改期、取消及未上市样本，逐项与实际公告比对。
