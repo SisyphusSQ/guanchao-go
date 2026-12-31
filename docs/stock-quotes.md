@@ -59,6 +59,8 @@ if err != nil {
 
 ## 如何解释结果
 
+对同一 `MethodOnline` 快照来源按沪、深、北顺序查询。某场所拒权、限流或额度不足后，保留已收记录，后续场所不再请求。仍按原名单计算应有数量，未发送场所的证券计入 `Failed`，不计为缺报或无报价。按 `errors.Is(f.Err, guanchao.ErrBatchStopped)` 识别未发送的场所，另查停止分类。实际 HTTP 状态及等待提示只在已发请求中检查。限制解除后重新选择需要的范围和快照时点。单个场所未覆盖不会阻止其他场所查询，自备资料仍逐场所核对。
+
 `Snapshot` 和每个 `VenueQuotes` 各有一份统计。`Expected = Quoted + Absent + Missing + Failed + Uncovered`。`DenominatorKnown` 为假时只统计已核实的部分，零不代表确认没有上市股票。逐场所 `Universe` 保留股票池原结果，`Unmatched` 保留已返回却无法与该范围匹配的有效行。二者都不能拿来凑成功数。
 
 | 行情状态 | 含义及处理 |

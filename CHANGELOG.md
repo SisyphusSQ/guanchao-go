@@ -12,16 +12,19 @@
   - [历史估值](docs/valuation.md)允许单独核对当日总股本和同类股数。缺少流通明细时保留总市值，流通市值明确报缺。
   - 为独立消费者补充按来源隔离的配额、取消、恢复与连接释放验证。见[公开示例](docs/examples.md)和[独立模块验收](docs/m2-verification.md)。
 - bugFix
+  - [个股新闻](docs/news.md)按档案分别报告缺少证券映射的时间段。另一只证券的关联仍然有效。
   - [股票周期行情](docs/stock-bars.md#时间边界)遇到整日停牌与场所休市矛盾时报告冲突，原生和合成周月线不再把该窗口当作完整记录参与对账。
   - [报价时效](docs/reported-quote.md)按实际接收时刻判断当时能否看到报价。[周月线与日线合成](docs/stock-bars.md)在有场次记录时核对最后应报场次的结束时刻。
   - [批量查询](docs/pagination.md)遇同一在线来源拒权、限流或额度不足后停止分派。用 `ErrBatchStopped` 识别因前项限制而跳过的请求。
   - [账户分时](docs/stock-minutes.md#ashareapi)遇异常格式或跨日超限时保留同一响应中的限流信号，批量查询停止后续请求。
+  - [跨市场快照](docs/stock-quotes.md)遇同一在线来源拒权、限流或额度不足后保留名单及已收报价，并标记未发送场所。
   - [新股安排](docs/ipo-history.md)和[实际复牌](docs/stock-suspensions.md)按披露版本核对执行日期，避免把计划当成已经发生的结果。
   - [匿名报价](docs/reported-batches.md)收到错券等异常响应时保留同一次限流或等待信号，批量查询跳过其余证券。有效缓存报价仍可读取。
   - [匿名客户端](docs/reported-quote.md#ashareapi)将已确认的超额行计入共享预算。日线空页保留上游明示的截断。
   - [AShareAPI 账户](docs/sources/ashare-information.md)收到异常响应时保留已确认的限流和等待提示，避免批量查询继续请求下一只证券。
   - [USGS 年报](docs/sources/usgs.md)在启用原件读取时将默认响应上限调至 20 MiB，支持完整读取 2026 年第 1.3 版。只查目录的客户端默认仍为 16 MiB。
   - [HTTP 传输](docs/transport.md)在读响应时取消或到期，仍保留已收到的拒权、限流及 429 的剩余等待时间。
+  - [龙虎榜](docs/flow-seats.md)读取后续页遇到在线来源限制时保留先前事件，后续场所标明未发送。
   - [风险警示](docs/risk-history.md)同版重复取件保留最早取得时间，避免被误判为公告版本冲突。
 - note
   - **含破坏性变化。** 移除期权理论定价与隐含波动率求解、期货连续合约生成、筹码分布模型、昨日涨停池及晋级统计、自然语言研报检索。保留原报风险字段、具体期货合约、基础指标、当日状态和普通检索。请核对[逐项迁移与回退](docs/migration.md)及[公开 API 差异](docs/api-changes.md)。
