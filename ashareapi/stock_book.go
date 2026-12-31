@@ -41,6 +41,15 @@ func (a *account) stockBook(ctx context.Context, q stock.ReportedBookRequest, cu
 	if err != nil {
 		return page, err
 	}
+	page, err = decodeStockBook(r, q.ID, code)
+	if err != nil {
+		return page, r.rejected(err)
+	}
+	return page, nil
+}
+
+func decodeStockBook(r accountResponse, id model.InstrumentID, code string) (guanchao.Page[stock.ReportedBook], error) {
+	var page guanchao.Page[stock.ReportedBook]
 	var row map[string]json.RawMessage
 	var echoed, clock string
 	if strictjson.Decode(r.Data, &row) != nil || json.Unmarshal(row["code"], &echoed) != nil || echoed != code || json.Unmarshal(row["time"], &clock) != nil {
@@ -59,7 +68,7 @@ func (a *account) stockBook(ctx context.Context, q stock.ReportedBookRequest, cu
 		return page, err
 	}
 	b := stock.ReportedBook{Snapshot: stock.ReportedQuote{
-		ID: q.ID, Symbol: code, Echoed: true, Version: "ashareapi-v1.orderbook", Upstream: r.Upstream, At: &at, Received: r.Received, Delivery: stock.DelayUnknown,
+		ID: id, Symbol: code, Echoed: true, Version: "ashareapi-v1.orderbook", Upstream: r.Upstream, At: &at, Received: r.Received, Delivery: stock.DelayUnknown,
 		RefreshInterval: 10 * time.Second, ServiceStale: r.ServiceStale, ServiceAge: r.ServiceAge, Degraded: r.Degraded, Reason: r.Reason, RetryAfter: r.RetryAfter,
 		Lot: &model.QuantitySpec{Per: model.UnitLot, Unit: model.UnitShare, Multiplier: model.DecimalFromInt(100)},
 	}}
