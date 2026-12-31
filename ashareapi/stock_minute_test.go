@@ -55,3 +55,31 @@ func TestMainlandIntraday(t *testing.T) {
 		t.Fatal(out, e)
 	}
 }
+
+func TestMinuteBatchRejectedSignal(t *testing.T) {
+	req := []stock.IntradayRequest{{ID: newsSH, Currency: "CNY", Days: 1}, {ID: newsSZ, Currency: "CNY", Days: 1}}
+	plan := gc.Pagination[stock.IntradayRequest, stock.IntradayPoint]{Key: func(p stock.IntradayPoint) string { return p.Clock }}
+	const extraDay = `[{"code":"sh600000","date":"2024-06-11","time":"0930"},{"code":"sh600000","date":"2024-06-12","time":"0930"}]`
+	for _, tc := range []struct {
+		name, signal, data string
+		limited            bool
+	}{
+		{"not-array", `"reason":"upstream_rate_limited"`, `{}`, true},
+		{"extra-day", `"retry_after_s":30`, extraDay, true},
+		{"ordinary", `"reason":"timeout"`, `{}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := `{"ok":true,"endpoint":"minute","source":"test","tier":"standard",` + tc.signal + `,"data":` + tc.data + `}`
+			replies := []accountReply{{"minute?code=sh600000&days=1", 200, body}}
+			if !tc.limited {
+				replies = append(replies, accountReply{"minute?code=sz000001&days=1", 200, minutesHead + `]}`})
+			}
+			c := fixtureAccount(t, a.StockMinute, replies...)
+			items, err := gc.QueryBatch(t.Context(), c, stock.IntradayEndpoint(), selectQuote, req, plan)
+			if !errors.Is(items[0].Err, model.ErrProtocol) || errors.Is(items[0].Err, model.ErrRateLimited) != tc.limited ||
+				errors.Is(items[1].Err, gc.ErrBatchStopped) != tc.limited || errors.Is(err, model.ErrRateLimited) != tc.limited {
+				t.Fatal(items, err)
+			}
+		})
+	}
+}

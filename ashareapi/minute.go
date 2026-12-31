@@ -120,7 +120,7 @@ func readMinutes[T any](ctx context.Context, a *account, q minuteRequest, cursor
 
 	rows, err := minuteRows(raw.Data, code, q.days, raw.Received.Time(), minuteZone)
 	if err != nil {
-		return page, err
+		return page, raw.rejected(err)
 	}
 	out.Meta.Collected = &raw.Received
 	fail := func(object string, cov model.Coverage, err *model.QueryError) {
@@ -144,7 +144,7 @@ func readMinutes[T any](ctx context.Context, a *account, q minuteRequest, cursor
 	undated := false
 	for i, r := range rows {
 		if err := ctx.Err(); err != nil {
-			return guanchao.Page[T]{}, err
+			return guanchao.Page[T]{}, raw.rejected(err)
 		}
 		pos := "row." + strconv.Itoa(i+1)
 		if r.issue != nil {
