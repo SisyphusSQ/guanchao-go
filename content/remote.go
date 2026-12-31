@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/SisyphusSQ/guanchao-go"
+	"github.com/SisyphusSQ/guanchao-go/internal/approval"
 	"github.com/SisyphusSQ/guanchao-go/model"
 )
 
@@ -70,17 +71,12 @@ func (p remote) FetchPage(ctx context.Context, r Resource, cursor string) (guanc
 	}
 	r.Origin = r.Origin.Clone()
 	target, err := p.authorize(ctx, r)
-	if stopped := ctx.Err(); stopped != nil {
-		return page, stopped
+	if err == nil && target.URL == "" {
+		err = model.ErrUnauthorized
 	}
-	if err != nil || target.URL == "" {
-		// 即使授权方返回了带地址或账号信息的错误，也只返回公共分类。
-		for _, kind := range []model.ErrorKind{model.ErrUnauthorized, model.ErrUnsupported, model.ErrNotCovered, model.ErrQuota, model.ErrRateLimited, model.ErrTimeout, model.ErrCanceled} {
-			if errors.Is(err, kind) {
-				return page, kind
-			}
-		}
-		return page, model.ErrUnauthorized
+	if err := approval.Check(ctx, err, model.ErrUnauthorized, model.ErrUnauthorized, model.ErrUnsupported,
+		model.ErrNotCovered, model.ErrQuota, model.ErrRateLimited, model.ErrTimeout, model.ErrCanceled); err != nil {
+		return page, err
 	}
 	res, err := guanchao.DoHTTP(ctx, guanchao.HTTPRequest{Method: http.MethodGet, URL: target.URL, RequireAuth: target.RequireAuth})
 	if err != nil {
