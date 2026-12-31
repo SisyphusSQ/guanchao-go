@@ -36,6 +36,8 @@ go run ./examples/publicbars -research -sample running
 
 沪深人民币 A 股自 2024-01-01 起。原生 `1w`、`1M` 只接收早于截止日的完整自然周期，日线 `1d` 可合成未完窗口。使用 `adjust=none`，原生标签须为末个应报交易日的上海零点。按手和元对照沪深日线，一手按 100 股。日线口径与期间精度限制见 [TickFlow](tickflow.md)。不同周期的金额及零股处理可能有差异，不修平。
 
+本页的原生周线和月线指直接向来源请求 `1w`、`1M`。[TickFlow 说明](https://docs.tickflow.org/zh-Hans/faq)两者均由日线聚合。因此，与 SDK 本地聚合核对能发现窗口、标签或计算差异，不能当作两个独立来源。其手和人民币元等日线口径明确适用于 2024 年起的沪深 A 股和 ETF，不向北市外推。
+
 [北市原生周期](beijing-bars.md#tickflow)需使用独立客户端。未证单位时只提供原数，不能直接参与标准化合成。原生日、周、月的单位须分别确认，周月口径不从日线继承。
 
 从 v0.1.0 升级时，空 `data` 对象未给出证券身份，返回 `model.NotCovered`。完整空集须有对应证券的七个空列且日历无应报日。恰到 `count` 的响应保留可验证的原生行并报告 `stock.ErrSourceLimit`、`guanchao.ErrTruncated`。超出上限或列错位按协议错误处理。
