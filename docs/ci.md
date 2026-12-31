@@ -37,6 +37,8 @@
 
 [同日稍后的原生运行](https://github.com/SisyphusSQ/guanchao-go/actions/runs/52856358470)使用 [1a7f8727ed56](https://github.com/SisyphusSQ/guanchao-go/tree/1a7f8727ed56746f4dd965fdd3ff0aac0f88f166)。两种架构均按上述条件独立安装，分别运行新增的[跨时段恢复测试](../examples/tradinghours/recovery_test.go)。在受控的三次会话、五条样本和两次中断中核对午间重订及跨日旧快照。另行运行的 HTTP 回环在各自 12 轮中都关闭了 49/49 个响应体，连接与处理函数归零，协程数均从 2 回到 2。该次运行没有连接真实交易所或行情服务。
 
+[08:03 至 08:04 的原生执行](https://github.com/SisyphusSQ/guanchao-go/actions/runs/52867091335)使用 [69f9ff0b6df6](public-materials.md#inventory-69f9ff0b)。两种架构均从远端独立安装，Go 1.27.5、关闭 CGO，无本地替换。[批量恢复](../examples/reliability/failure_test.go)验证权限恢复后续读，另核对重置连接、短读、超时、拒权、限流、取消及[订阅读取时取消与拒权并存](../examples/subscription/main_test.go)。每种架构的回环负载为 12 轮、12 个工作协程，峰值 4，响应体关闭 49/49，存活连接和处理函数归零，协程数从 2 回到 2。实际供应商访问需另验。
+
 ## 核对结果与失败
 
 在 [PR 回归记录](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/ci.yml)按 PR 和提交号定位回归。在 [主线运行记录](https://github.com/SisyphusSQ/guanchao-go/actions/workflows/native.yml)查阅未使用本地替换的消费结果。逐项保存运行链接、时间、内核、架构、Go、CGO、模块选版、验证范围和结果。未触发、排队、跳过、取消或超时须单列。没有成功日志的组合保持未验证。
