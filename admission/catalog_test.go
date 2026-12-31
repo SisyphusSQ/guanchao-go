@@ -244,7 +244,7 @@ func reviewedOnline(p Path) bool {
 		return p.Source == "quantsonar" && p.Venue == "" && p.Asset == model.AssetStock && p.Granularity == "day"
 	case "stock.reported_breadth":
 		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == model.AssetStock && p.Granularity == "snapshot"
-	case "stock.reported_batch", "stock.reported_market":
+	case "stock.reported_batch", "stock.reported_market", "security.stock_pools", "security.stock_pool_members":
 		return p.Asset == model.AssetStock && p.Granularity == "snapshot" && p.Venue == "" && p.Source == "tickflow"
 	case "calendar.trade_dates":
 		return p.Source == "ashareapi" && p.Venue == "" && p.Asset == "" && p.Granularity == "day"

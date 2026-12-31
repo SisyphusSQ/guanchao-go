@@ -1,5 +1,16 @@
 # 按体系和时点核对行业分类
 
+<a id="tickflow"></a>
+## TickFlow 申万标的池
+
+用[股票标的池客户端](stock-directory.md#stock-pools)从目录按 `CN_Equity_SW1_`、`CN_Equity_SW2_` 或 `CN_Equity_SW3_` 加数字识别来源标注的层级，以完整 ID 批量查成员。同名池分别保留。按股票反查仅覆盖已选择且完整读取的池，不能根据编号前缀或共同成员构造父子关系。
+
+```sh
+go run ./examples/stockpools -pools CN_Equity_SW2_350104,CN_Equity_SW3_640301 -id CN:XSHG:stock:600000
+```
+
+示例默认仅预检。2026-12-31 上海 11:08 的匿名协议核对中，以上两池分别有 5 个沪市成员、10 个沪市及 28 个深市成员。来源以 ID 为键，返回顺序与请求相反。该观测不代表两池有隶属关系，也不提供分类版本、历史生效区间或概念归属。其他来源的分类和历史档案分别查询。
+
 <a id="quantsonar"></a>
 ## QuantSonar 当前申万三级行业
 

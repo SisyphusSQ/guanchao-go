@@ -2,6 +2,8 @@
 
 `security.History.StockPool` 回答指定场所、日期和信息截止点上有哪些证券属于上市范围、分别用什么代码和简称。它直接使用调用方核实的[历史名录](directory.md)与[上市阶段和名称段](history.md)。不要求交易日历或停牌记录，不能据此判断个股能否交易。
 
+[TickFlow 股票标的池](stock-directory.md#stock-pools)可为当下目录补充退出证券的代码线索。2026-12-31 上海 11:07 的匿名协议核对中，`002711.SZ` 和 `688086.SH` 在沪深退市池出现，未见于同次 A 股池。沪深退市池不含北市范围。两池均未提供代码生效区间、上市或退市日、原简称和更名记录。不要将 `Meta.Collected` 当成公告时刻，也不要用今天的池成员覆盖历史。
+
 ## 按稳定键回放
 
 [可运行示例](../examples/stockhistory/main.go)提供一只合成证券的换码、更名、整理和摘牌样本。在仓库根目录执行 `CGO_ENABLED=0 GOWORK=off go run ./examples/stockhistory`。三天都保留 `partial`，因为样本没有覆盖整个场所。
