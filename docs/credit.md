@@ -1,6 +1,6 @@
 # 社融、人民币贷款与货币供应量
 
-相对 v0.1.0，月表新增 `credit.M1`，沿用 `credit.MoneyEndpoint()`。2025 年起修订的 M1 和按新口径追溯的早期月份须与原报分开指定 `Edition`。需要在线取得全国年度公报，见[年度货币、社融与信贷](sources/nbs-credit.md#nbs-rss)。
+相对 v0.1.0，月表新增 `credit.M1`，沿用 `credit.MoneyEndpoint()`。2025 年起修订的 M1 和按新口径追溯的早期月份须与原报分开指定 `Edition`。已有权使用完整 JSON 时可[读取 ChinaData 月度快照](sources/chinadata.md#chinadata)，其五项在线路径均已暂停。需要在线取得全国年度公报，见[年度货币、社融与信贷](sources/nbs-credit.md#nbs-rss)。
 
 `CGO_ENABLED=0 go run ./examples/credit` 可运行[自编月报](../examples/credit/main.go)。一月社融增量从 10.50 亿元改为 10.49 亿元。第一次查询只能看见旧版，第二次能同时追查两次发布。月报只列一项企业债，程序拒绝把它与总额对账。另一张表独立披露 M1 余额 1.20 万亿元。
 
@@ -58,3 +58,9 @@
 - [存量表](https://www.pbc.gov.cn/eportal/fileDir/diaochatongjisi/resource/cms/2025/02/2025021419411781490.pdf#page=1)的余额与同比成对读取。415.20 万亿元对应 415200000000000 元，同比增长 8.0% 的输出为百分值 8.0。另将社融口径的实体人民币贷款与[金融机构各项贷款](https://www.pbc.gov.cn/eportal/fileDir/diaochatongjisi/resource/cms/2025/02/2025021419375994796.pdf#page=1)、M2 分开核对。
 
 [自编用例](../macro/credit/credit_test.go)覆盖有日期的版本回放、脚注变更、缺列、预留栏、旧口径、负数、真实零及缺值。未接通人民银行网站，未取得整批文件下载或提取授权。内置路径仍按[准入条件](sources/access.md)限制。
+
+### 月报累计数的独立核对
+
+以中国人民银行 2026 年[8 月](https://jrj.sh.gov.cn/SCGK194/20260915/8b8f76bb432e4c4b8aa290646d19231b.html)、[前三季度](https://jrj.sh.gov.cn/SCGK194/20261015/24a15f78c09947de9eb58a48c2fdb451.html)、[10 月](https://jrj.sh.gov.cn/SCGK194/20261116/00d09e641a1148d5bdee81e3f0f483de.html)和[11 月](https://jrj.sh.gov.cn/SCGK194/20261215/2e32f261ee514fc2b90323d259a3d889.html)《金融统计数据报告》的上海转载页为依据，按报告分开手录社融与人民币贷款的年内累计增加额，另取后三期 M1 同比、M2 余额和社融存量。用自备月表核对 17 项原值、期间和单位换算，未见差异。各页转载日无法证明原始首发时刻，四份快照均不提供修订链。
+
+按两份报告展示的精度，10 月报告所列人民币贷款累计增加额减去前三季度报告所列累计增加额，差为 −1,000 亿元。这项算术核对保留负号。不同批次的初步数可能修订，各自还有舍入，不能据此认定 10 月正式新增数。不同统计范围或币种的累计值不能直接相减。上述核对没有使用 ChinaData 的响应。
