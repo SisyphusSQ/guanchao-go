@@ -1,21 +1,36 @@
 # v0.1.0 到 M2 的公开 API 差异
 
-本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 c1d44ae5158d](https://github.com/SisyphusSQ/guanchao-go/tree/c1d44ae5158dd4875d906c559e1514ef086aa7f0)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
+本页对照 [v0.1.0](https://github.com/SisyphusSQ/guanchao-go/tree/7a1dfebe0389d1f6e607c4869a4620f4dc11cbd8) 和 [开发提交 dfd5c422ea10](https://github.com/SisyphusSQ/guanchao-go/tree/dfd5c422ea107e9d2acf6647f2a8064a515311cf)。这次比较只覆盖表中快照。后续提交和发行候选须重新比对，未核实的破坏性变化会阻塞候选。
 
 | 对照项 | v0.1.0 | 本次开发快照 |
 | --- | --- | --- |
-| 实际模块版本 | `v0.1.0` | `v0.1.1-0.20261231013222-c1d44ae5158d` |
-| 模块摘要 | `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=` | `h1:d+e6+MuDS78UulXwIK1dr7O85N3a5LPgaTyuVqPtr6U=` |
-| 可导入公开包 | 42 | 69，保留全部原包，新增 27 个 |
+| 实际模块版本 | `v0.1.0` | `v0.1.1-0.20261231032300-dfd5c422ea10` |
+| 模块摘要 | `h1:xJDO1i1eqf4/whvIsCkDnudv+/H4lJr+++3D8YqXPYA=` | `h1:1vXCguib/Oz9NQ3u6uO1/edrRXOIKVMfHJ4l22gwklY=` |
+| 可导入公开包 | 42 | 72，保留全部原包，新增 30 个 |
 | 公开接口 | `Provider`、`ContractProvider`、`HTTPClock` | 三个接口的方法要求保持不变，另加可选的 `QualityProvider` |
 
-模块路径保持 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0。本次 `go.mod` 增加 `github.com/gorilla/websocket v1.5.3` 和 `golang.org/x/net v0.58.0`，`golang.org/x/text` 从 v0.28.0 升到 v0.41.0。按实际消费工程确认所选版本。仅导入部分包的可执行文件可能不链接上述全部依赖。
+模块路径保持 `github.com/SisyphusSQ/guanchao-go`，最低 Go 1.25.0。相较 v0.1.0，`go.mod` 增加 `github.com/gorilla/websocket v1.5.3` 和 `golang.org/x/net v0.58.0`，`golang.org/x/text` 从 v0.28.0 升到 v0.41.0。按实际消费工程确认所选版本。仅导入部分包的可执行文件可能不链接上述全部依赖。
 
 ## 已使用 M2 开发快照的程序
 
+### 从 c1d44ae5158d 升级
+
+对照[前一开发快照](https://github.com/SisyphusSQ/guanchao-go/tree/c1d44ae5158dd4875d906c559e1514ef086aa7f0)，新增 `cnb`、`fed`、`overseas` 三个包，共增 46 项[公开声明](api-changes-index.md)。原有签名、方法集、字段位置、JSON 标签、可比较性及模块依赖均未变。**自定义来源使用 `cnb` 或 `fed-rss` 的程序须先改名**，大小写变体也受限。同步修改选择条件和缓存键，旧续点留给原版本，不能移作内置来源的续点。
+
+| 涉及的调用 | 升级时需要处理的变化 |
+| --- | --- |
+| [沪深 ETF 匿名快照](etf-quotes.md#匿名快照的手数与份额) | AShareAPI 的 `Lot` 现在给出每手 100 份。原报成交量仍为手，用 `Convert(model.UnitFundShare, v.Lot)` 换算一次。旧缓存缺规格时不要径直按份读取。该项不再因每手数量未知返回 `model.ErrUnitMismatch`，仍要核对时效和其他缺口。分时及 TickFlow 的量纲另查。 |
+| [匿名报价等待](reported-quote.md) | 无可交付行时，用 `ashareapi.RetryAfter(err)` 从单次调用的错误链取明确的正等待时长，返回零只说明未取到。已交付的行和 HTTP 诊断分别检查，多个等待要求取最晚截止。`model.QueryError` 的 JSON 不保存业务等待时长，跨进程共享额度时需另存等待截止。 |
+| [沪深 ETF 目录](fund-reference.md#tickflow) | `tickflow.NewETFDirectoryClient` 配合 `etf.ReportedListingEndpoint()`，按场所查目录或六位代码。上市日缺失时 JSON 省略 `ReportedListingDate`。场内标识不能替代基金及份额的时点映射。 |
+| [股票与行业标的池](stock-directory.md#stock-pools) | `tickflow.NewStockPoolClient` 分开查询目录和显式指定的成员。目录中 `Members` 为 nil，详情完整且确实为空时才是空列表。按完整池 ID 和证券场所反查，不能据采集快照推断历史存续或行业父子关系。 |
+| [港美股票日收盘](sources/overseas.md#tickflow) | `tickflow.NewOverseasHistoryClient` 只接入 `00700.HK` 和 `AAPL.US`。用 `overseas.LatestRegular` 按香港或纽约当地日历找已结束的常规时段。缺指定日或缺收盘时检查 `overseas.ErrMissingClose`，不要拿旧价或盘后价补齐。 |
+| [国家统计局主表](sources/nsdp.md#nbs-nsdp) | 页眉和唯一数据主表可分开。按 `nsdp.Series` 枚举处理的程序须识别新增的国内信贷及三项债权。四者均为期末余额，`Money` 为空。不可把两期差当作新增信贷，缺总额也不按分项补齐。 |
+| [捷克国家银行](sources/cnb.md#cnb) | `cnb.ReferenceEndpoint()` 按布拉格公布日查报价，保留期号。按 `Reference.Quantity` 个基准币对应 `Rate` 个捷克克朗解读，不把百单位报价当成单价，也不把周末沿用的旧价当新报。 |
+| [美联储新闻稿](sources/fed.md#fed-rss) | `fed.PressEndpoint()` 读取当次索引。`fed.Page` 的游标仅对原完整结果和同一页长有效。换窗口以 GUID 核对条目，同秒可多条，移出窗口不代表撤回。 |
+
 ### 从 c020306e1b07 升级
 
-与[上一快照](https://github.com/SisyphusSQ/guanchao-go/tree/c020306e1b07a17976fcbaa4832121667be0d2e1)相比，**`ashareapi.ReportedBreadth` 不再可比较**。它是 M2 才有的类型，从 v0.1.0 直接升级的程序不涉及这项破坏性变化。
+从 [c020306e1b07](https://github.com/SisyphusSQ/guanchao-go/tree/c020306e1b07a17976fcbaa4832121667be0d2e1) 到 `c1d44ae5158d`，**`ashareapi.ReportedBreadth` 不再可比较**。它是 M2 才有的类型，从 v0.1.0 直接升级的程序不涉及这项破坏性变化。
 
 - [市场广度](market-breadth.md#ashareapi)在 `UpPercent` 后增加 `Buckets []BreadthBucket`，后续七个字段的位置顺延。改用具名初始化。不要再把整个结果用作映射键、传给要求 `comparable` 的泛型或用 `==` 比较。同一快照内可用表号和行号定位，跨快照另核来源和版本。按顺序比较分组可用 `slices.Equal(a.Buckets, b.Buckets)`。同名区间可重复，未报分组不能按零家处理。
 - 新版标准 JSON 即使对零值也写出 `"Buckets":null`。旧版严格解码会拒绝该键，普通解码再编码会丢失分组。用新对象读旧 JSON 时，分组未知。新旧缓存分开保存。
@@ -73,7 +88,7 @@
 
 ### 旧程序还需要检查哪些行为
 
-- 外部适配器使用的来源名不可与内置来源重名，大小写不区分。与旧版相比，新增的 24 个保留名为 `alberta`、`ashareapi`、`asharehub`、`bea`、`chinadata`、`ecb`、`hscloud`、`lixinger`、`massive`、`meoz`、`moomoo`、`nbp`、`nbs-nsdp`、`nbs-rss`、`nbu`、`quantsonar`、`ricequant`、`sfc`、`sh2`、`sparkdata`、`taifex`、`top369`、`treasury`、`usgs-mcs`。原有 `s05` 虽已移除最后一条准入声明，名称继续保留。即使传入空目录，外部适配器使用这些名称注册也会得到 `model.ErrUnsupported`。改用独立标识，更新查询、配置、缓存和续点，并按[来源准入](sources/admission.md)核对用途。
+- 外部适配器使用的来源名不可与内置来源重名，大小写不区分。与旧版相比，新增的 26 个保留名为 `alberta`、`ashareapi`、`asharehub`、`bea`、`chinadata`、`cnb`、`ecb`、`fed-rss`、`hscloud`、`lixinger`、`massive`、`meoz`、`moomoo`、`nbp`、`nbs-nsdp`、`nbs-rss`、`nbu`、`quantsonar`、`ricequant`、`sfc`、`sh2`、`sparkdata`、`taifex`、`top369`、`treasury`、`usgs-mcs`。原有 `s05` 虽已移除最后一条准入声明，名称继续保留。即使传入空目录，外部适配器使用这些名称注册也会得到 `model.ErrUnsupported`。改用独立标识，更新查询、配置、缓存和续点，并按[来源准入](sources/admission.md)核对用途。
 - 解析异常页仍须检查错误链。拒权、限流或取消可能与 `model.ErrProtocol` 同时出现。[两融查询](flow-margin.md)的某一路径遇拒权、限流、配额不足、取消或超时会停止后续分派。单个市场明细失败时，不能假定市场总数和核对结果已取得。
 - [TickFlow 日线](sources/daily.md)的空数据对象表示未覆盖。须将未覆盖与返回正确证券的完整空列分开。原始行数触达请求上限时须检查 `stock.ErrSourceLimit` 和 `guanchao.ErrTruncated`，不要把满页当作完整历史。使用[内置日线合成周期](stock-periods.md)时，区间末日必须早于截止时刻在上海的日期。
 
@@ -142,22 +157,24 @@
 
 ## 如何核实这份差异
 
-2026-12-31 在本机使用 Go 1.27.5、Darwin/arm64、`CGO_ENABLED=0` 和 `GOWORK=off`，按照[公开 API 比较步骤](release.md#保存和比较公开-api)导出模块。用固定版本的 `apidiff` 作离线比较。旧标签重新导出的 42 个包与冻结基线逐包一致。在独立模块解析两端版本，用 `go list -deps -export` 的编译数据核对包级名称、接收者和值与指针方法集、接口、泛型约束、可比较性、常量值、字段类型及标签。与 v0.1.0 对照，保留的同名声明未见上述类型、可比较性或标签变化。共有 18 个保留字段的位置发生变化，涉及 `equity.HoldingChange.After`、`equity.HoldingChange.Before`、`equity.HoldingChange.Direction`、`equity.Notice.Cutoff`、`equity.Notice.Start`、`finance.PricingInputs.Actions`、`finance.PricingInputs.Cash`、`finance.PricingInputs.FloatScope`、`finance.PricingInputs.Report`、`finance.PricingInputs.Statements`、`finance.Repricing.Cash`、`finance.Repricing.Events`、`finance.Repricing.Result`、`finance.Repricing.Shares`、`finance.Repricing.Window`、`sector.View.Issues`、`stock.Bar.Inputs`、`stock/adjust.ExDate.Rights`。请检查字段名映射，勿依赖位置和反射序号。`stock.DailySource` 和 `stock.BarSource` 各增加一个非公开的采集时刻字段。两者原先均无公开字段，这两个内部变化不计入新增公开字段。
+2026-12-31 在本机使用 Go 1.27.5、Darwin/arm64、`CGO_ENABLED=0` 和 `GOWORK=off`，按照[公开 API 比较步骤](release.md#保存和比较公开-api)导出模块。用固定版本的 `apidiff` 作离线比较。沿用上期已与冻结基线逐包对齐的 42 个旧包，本期重新导出 8 个涉及变更的包。使用已核提交和摘要的模块缓存，用 `go list -deps -export` 的编译数据核对包级名称、接收者和值与指针方法集、接口、泛型约束、可比较性、常量值、字段类型及标签。与 v0.1.0 对照，保留的同名声明未见上述类型、可比较性或标签变化。共有 18 个保留字段的位置发生变化，涉及 `equity.HoldingChange.After`、`equity.HoldingChange.Before`、`equity.HoldingChange.Direction`、`equity.Notice.Cutoff`、`equity.Notice.Start`、`finance.PricingInputs.Actions`、`finance.PricingInputs.Cash`、`finance.PricingInputs.FloatScope`、`finance.PricingInputs.Report`、`finance.PricingInputs.Statements`、`finance.Repricing.Cash`、`finance.Repricing.Events`、`finance.Repricing.Result`、`finance.Repricing.Shares`、`finance.Repricing.Window`、`sector.View.Issues`、`stock.Bar.Inputs`、`stock/adjust.ExDate.Rights`。请检查字段名映射，勿依赖位置和反射序号。`stock.DailySource` 和 `stock.BarSource` 各增加一个非公开的采集时刻字段。两者原先均无公开字段，这两个内部变化不计入新增公开字段。
 
 - 删除共 71 项，含 30 个类型、17 个常量、15 个变量、4 个函数、原有接收者上的 4 个方法和 1 个字段。随类型删除的 `signal.LimitPool.Advancement` 和 `research.NaturalQuery` 的 `String`、`GoString`、`MarshalJSON` 已含在类型删除内。
-- 共有包新增 414 项直接声明和原类型字段。另有 23 个嵌入字段选择器，`flow` 通用接收者及两种实例的 `RegisterFor` 在工具里分列 3 行。`stock.EventSource` 的 `RegisterFor` 按通用接收者及三种实例列出 4 行，索引只计一个方法。`Page[T].Diagnose` 出现 4 次，计为一个方法。工具报告新增 446 行，去重为 443 项。
-- [逐包索引](api-changes-index.md)还列出新增类型的直接方法和新包声明。共有包新增类型另有 56 个方法。新包有 716 项包级声明和 114 个直接方法。索引共 1300 项，未重复计入嵌入选择器、通用方法实例或新类型内部字段。
+- 共有包新增 425 项直接声明和原类型字段。另有 23 个嵌入字段选择器，`flow` 通用接收者及两种实例的 `RegisterFor` 在工具里分列 3 行。`stock.EventSource` 的 `RegisterFor` 按通用接收者及三种实例列出 4 行，索引只计一个方法。`Page[T].Diagnose` 出现 4 次，计为一个方法。工具报告新增 457 行，去重为 454 项。
+- [逐包索引](api-changes-index.md)还列出新增类型的直接方法和新包声明。共有包新增类型另有 60 个方法。新包有 743 项包级声明和 118 个直接方法。索引共 1,346 项，未重复计入嵌入选择器、通用方法实例或新类型内部字段。
 
 ### 独立消费工程的观察结果
+
+以下迁移和回退实测对应 **v0.1.0 与 `c1d44ae5158d`**。本轮仅核对至 `dfd5c422ea10` 的导出和行为变化，未对新快照重跑这些消费者。新增两项来源名限制依据内置准入登记和注册规则，不计入下表的注册实测。
 
 从 Go 模块缓存读取两个已按来源提交和摘要核对的版本，无工作区、无本地替换。依赖准备后断网执行。每一阶段均核对所选版本、`go mod verify`、依赖图和 `go version -m`。每个阶段分别运行[通用消费者](../examples/consumer/main.go)、[分页](../examples/pagination/main.go)和迁移表的六组示例。
 
 | 场景 | 实际结果 |
 | --- | --- |
-| 原样升级 | 旧调用在 v0.1.0 编译。锁定开发快照后，迁移表每组各一个已删调用及 `SourceContract`、`index.Query` 的旧位置初始化分别报错。 |
+| 原样升级 | 旧调用在 v0.1.0 编译。锁定 `c1d44ae5158d` 后，迁移表每组各一个已删调用及 `SourceContract`、`index.Query` 的旧位置初始化分别报错。 |
 | 迁移后 | 移除旧调用，改用保留功能和具名字段。八组示例可运行。自备来源仅用 `Register` 时服务器环境拒绝分派，显式声明对应环境后可读取合成页。 |
-| 来源名 | 对照两版内置目录，在空目录客户端以大写形式注册各来源名称。旧版曾允许的新增保留名均被开发版拒绝，历史编号 `s05` 两版均被拒绝。外部独立名称仍可注册，全程无分派。 |
-| 具名初始化和嵌入 | 另用独立模块对照 v0.1.0、[较早的开发快照 bfa9c6e5c28f](https://github.com/SisyphusSQ/guanchao-go/commit/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9) 和本次快照。前两版能编译的两处财务结构位置初始化和一处嵌入选择器，在本次均编译失败。改用字段名及明确接收者后可运行。 |
+| 来源名 | 对照两版内置目录，在空目录客户端以大写形式注册各来源名称。旧版曾允许的 24 个新增保留名均被 `c1d44ae5158d` 拒绝，历史编号 `s05` 两版均被拒绝。外部独立名称仍可注册，全程无分派。 |
+| 具名初始化和嵌入 | 另用独立模块对照 v0.1.0、[较早的开发快照 bfa9c6e5c28f](https://github.com/SisyphusSQ/guanchao-go/commit/bfa9c6e5c28fc4bf6f23263170752667bbcf8aa9) 和 `c1d44ae5158d`。前两版能编译的两处财务结构位置初始化和一处嵌入选择器，在 `c1d44ae5158d` 均编译失败。改用字段名及明确接收者后可运行。 |
 | 当日股本缓存 | 合成输入只给当日两项股数，复算总市值时将流通市值列为缺口。两份旧程序严格读取新输入和新结果都拒绝 `Totals`，普通读取再编码均丢失该字段。 |
 | 结果与时间 | 带失败范围的 `model.Result[model.Conversion]` 跨版往返，保留 `0.00`、采集时刻、`ErrPartial` 和 `ErrUnauthorized`，未把底层错误原文写入 JSON。另验日期级同日不确定、已公开但来源尚不可用、来源已可用但本人尚未取得三种情况。 |
 | 续点 | 对固定两页合成快照，第一页提交后取消。条件不变时跨版恢复第二页，重叠项去重后共 3 条。以 `index.Query` 作为自备端点请求时，两版 JSON 不同，双向跨版恢复都在分派前报 `ErrCursor`。只变规则版本也会被拒。 |
@@ -170,31 +187,31 @@
 | 所选 SDK | 首次在线派发 | 恢复时派发 | 观察结果 |
 | --- | --- | --- | --- |
 | v0.1.0 和 `21c216873f0c` | A、B、C | B | B 被拒后仍读取 C。回退至旧版后恢复原行为，旧二进制和模块文件逐字节一致。 |
-| 本次快照 | A、B | B、C | A 已确认，B 保留 403，C 匹配 `ErrBatchStopped`，无 HTTP 错误对象。恢复时不重读 A。 |
+| `c1d44ae5158d` | A、B | B、C | A 已确认，B 保留 403，C 匹配 `ErrBatchStopped`，无 HTTP 错误对象。恢复时不重读 A。 |
 
-用 `MethodCustom` 对照时，三版均继续分派 C。另在收到 401、403、429 后取消任务，三版均报告取消，本次快照同时保留对应限制，429 还保留正等待时间。未用本次取消样本验证超时。
+用 `MethodCustom` 对照时，三版均继续分派 C。另在收到 401、403、429 后取消任务，三版均报告取消，`c1d44ae5158d` 同时保留对应限制，429 还保留正等待时间。未用本次取消样本验证超时。
 
 另用相同的合成输入核对跨场所快照。按沪、深、北顺序各查一只，沪市成功，深市拒权。限制解除后按失败名单重新查询。
 
 | 快照与方式 | 初次请求 | 应有 / 报价 / 失败 | 恢复时请求 |
 | --- | --- | --- | --- |
 | `69f9ff0b6df6` 在线、两版自备 | 沪、深、北 | 3 / 2 / 1 | 深 |
-| 本次快照在线 | 沪、深 | 3 / 1 / 2 | 深、北 |
+| `c1d44ae5158d` 在线 | 沪、深 | 3 / 1 / 2 | 深、北 |
 
-两版都保留沪市报价。本次在线快照中的北市项匹配停止标记和拒权分类，不携带深市原始错误。这里的“在线”指 `MethodOnline` 调用合同，所有请求都由本地提供者处理。
+两版都保留沪市报价。`c1d44ae5158d` 在线快照中的北市项匹配停止标记和拒权分类，不携带深市原始错误。这里的“在线”指 `MethodOnline` 调用合同，所有请求都由本地提供者处理。
 
-另用 `c020306e1b07` 和本次快照运行同一套本地合成传输，客户端环境为本人服务器定时使用。两版差异如下。
+另用 `c020306e1b07` 和 `c1d44ae5158d` 运行同一套本地合成传输，客户端环境为本人服务器定时使用。两版差异如下。
 
-| 用例 | `c020306e1b07` | 本次快照 |
+| 用例 | `c020306e1b07` | `c1d44ae5158d` |
 | --- | --- | --- |
 | `ReportedBreadth` 四种旧写法 | 位置初始化、直接比较、用作映射键和传给要求可比较类型的泛型均能编译 | 四种写法均编译失败。改用具名字段、表内位置及逐行比较后运行成功。 |
 | 7 行摘要和 24 行表格 | 返回摘要 | 拒绝超量响应。另用空摘要和三个有效区间时，旧版未覆盖，新版保留三个区间，包括一行零家数。 |
 | 空目录注册 `NBS-NSDP` | 允许 | 拒绝。独立来源名在两版都可注册。 |
 | 盘后结算列为字符串 `"NULL"` | 报解析错误 | 保留为缺失。两版都拒绝该列的 JSON `null` 和一般交易时段的字符串 `"NULL"`。 |
 
-另对本次快照注入两份自编国家统计局主表，每份只访问一次本地传输。四项各两期，M2 前期空白时保留七项，其中 M1 前期为零。金融部门表头错列时两项货币各报一处错误，GDP、CPI 的四个观察值仍在。未声明用途和请求货币同比的两种调用都在传输前失败。
+另对 `c1d44ae5158d` 注入两份自编国家统计局主表，每份只访问一次本地传输。四项各两期，M2 前期空白时保留七项，其中 M1 前期为零。金融部门表头错列时两项货币各报一处错误，GDP、CPI 的四个观察值仍在。未声明用途和请求货币同比的两种调用都在传输前失败。
 
-另将五套历史示例源码原样放入独立工程，依赖固定在本次开发提交。只用 `go list -e -test -export` 检查编译结果，没有批量运行这些旧示例。检查每个包的 `Error`、`DepsErrors` 与 `Export`，不依赖命令退出码。
+另将五套历史示例源码原样放入独立工程，依赖固定在 `c1d44ae5158d`。只用 `go list -e -test -export` 检查编译结果，没有批量运行这些旧示例。检查每个包的 `Error`、`DepsErrors` 与 `Export`，不依赖命令退出码。
 
 | 示例源码 | 主程序编译 | 测试变体编译 | 结果 |
 | --- | ---: | ---: | --- |
@@ -204,4 +221,4 @@
 | `69f9ff0b6df6` | 166/166 | 15/15 | 编译不检验来源名冲突或限制解除后的恢复范围。 |
 | `c020306e1b07` | 168/168 | 15/15 | 这些示例可编译。前述四种市场广度旧写法需要迁移。 |
 
-这些记录覆盖该平台、该提交及合成输入。没有用本次测试验证真实账户、数据许可、跨平台持久格式或所有来源的游标。后续若导出项、行为或模块图有变化，须重做差异说明、独立迁移及回退核对，未解释项保留阻塞。
+这些记录的运行范围是 Darwin/arm64、表列提交和合成输入。这些测试未验证真实账户、数据许可、跨平台持久格式或所有来源的游标。后续若导出项、行为或模块图有变化，须更新差异说明，按候选范围核对迁移和回退。未解释项继续阻塞候选。
